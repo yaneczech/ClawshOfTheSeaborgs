@@ -1,17 +1,15 @@
 class_name BoardTerrain
 extends Node3D
-## Organic height field grown over the hex cells, plus decoration and overlays.
+## The sea floor: sand inside a ring of reef, the abyss, whatever grows and lies around, and overlays.
 
-const STEP := 0.46
-const HALF := Vector2(13.5, 10.0)
-const RES := 0.085
-const DECOR := ["grass", "grass_tall", "clover", "clover_b", "pebble", "rock_b", "mushroom", "daisy", "dryleaf", "twig"]
+const HALF := Vector2(17.0, 13.0)
+const RES := 0.095
+const DEPTH := 3.6
 
 var battle: Battle
 var warp := FastNoiseLite.new()
 var rough := FastNoiseLite.new()
 var material := ShaderMaterial.new()
-var water := ShaderMaterial.new()
 var map_image := Image.create(32, 16, false, Image.FORMAT_RGBA8)
 var mark_image := Image.create(32, 16, false, Image.FORMAT_RGBA8)
 var map_texture: ImageTexture
@@ -22,31 +20,35 @@ var rows := 0
 var sampled := []
 var level_cache := {}
 var lines := BoardLines.new()
-var bank := 0.62          # how mossy the ground around the board is
+var calm := false                 # a scene without a board: no grid, no landmarks in the way
+
+## What every floor looks like: ground colours, what stands for a rock, what grows close and far away.
+const LOOKS := {
+	"reef": {"rock": ["reef"], "ground": {},
+		"near": ["stone_a", "stone_b", "coral_a", "coral_b", "coral_brain", "sponge", "seagrass", "pebble", "pebble", "starfish", "scallop"],
+		"far": [["stone_a", 0.07, 1.3], ["stone_b", 0.07, 1.3], ["stone_c", 0.06, 1.3], ["coral_a", 0.11, 1.05], ["coral_b", 0.11, 1.05], ["coral_brain", 0.10, 1.1], ["sponge", 0.10, 1.0], ["kelp", 0.12, 0.95], ["seagrass", 0.18, 1.05]],
+		"props": [["anchor", Vector2(-9.7, -5.6), 1.25], ["tire", Vector2(9.4, -4.6), 1.0], ["can", Vector2(8.9, 3.4), 0.9], ["can", Vector2(-8.6, 5.0), 0.8]]},
+	"vents": {"rock": ["basalt"], "ground": {"sand_dark": Vector3(0.050, 0.050, 0.056), "sand_light": Vector3(0.150, 0.140, 0.138), "stone_tint": Vector3(0.30, 0.30, 0.34), "growth": Vector3(0.085, 0.075, 0.045), "crust": Vector3(0.10, 0.075, 0.07), "ember": 0.75},
+		"near": ["basalt", "basalt", "pebble", "pebble", "sponge"],
+		"far": [["basalt", 0.16, 1.1], ["basalt_b", 0.20, 1.1], ["sponge", 0.05, 0.9], ["vent", 0.03, 1.2]],
+		"props": [["vent", Vector2(-8.8, -4.6), 1.7], ["vent", Vector2(9.0, -5.2), 1.9], ["anchor", Vector2(9.7, 2.6), 1.0], ["can", Vector2(-8.6, 4.6), 0.8]]},
+	"garden": {"rock": ["reef"], "ground": {"sand_dark": Vector3(0.125, 0.105, 0.092), "sand_light": Vector3(0.250, 0.205, 0.170), "stone_tint": Vector3(0.62, 0.60, 0.72), "growth": Vector3(0.11, 0.07, 0.11), "crust": Vector3(0.24, 0.09, 0.15)},
+		"near": ["coral_a", "coral_b", "coral_brain", "sponge", "sponge", "seagrass", "seagrass", "starfish", "scallop", "pebble"],
+		"far": [["anemone", 0.07, 1.2], ["coral_a", 0.15, 1.15], ["coral_b", 0.15, 1.15], ["coral_brain", 0.12, 1.2], ["sponge", 0.14, 1.1], ["seagrass", 0.18, 1.2], ["stone_b", 0.04, 1.2]],
+		"props": [["anemone", Vector2(-8.9, -4.6), 2.0], ["anemone", Vector2(9.0, -4.8), 1.8], ["tire", Vector2(9.0, 3.2), 0.9], ["can", Vector2(-8.6, 4.8), 0.8]]},
+	"wreck": {"rock": ["engine", "drums"], "ground": {"sand_dark": Vector3(0.105, 0.100, 0.075), "sand_light": Vector3(0.225, 0.195, 0.135), "stone_tint": Vector3(0.66, 0.66, 0.56), "growth": Vector3(0.14, 0.065, 0.025)},
+		"near": ["pebble", "pebble", "stone_a", "seagrass", "can", "tire", "scallop", "sponge"],
+		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["tire", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["coral_a", 0.05, 0.9]],
+		"props": [["ribs", Vector2(-9.4, -4.4), 1.35], ["ribs", Vector2(-2.6, -8.6), 1.5], ["ribs", Vector2(9.2, -5.4), 1.4], ["anchor", Vector2(9.2, 3.0), 1.2], ["ribs", Vector2(-10.6, 2.0), 1.1]]},
+}
+const FLAT := ["pebble", "starfish", "scallop", "seagrass", "can"]
+var smokers := {}                 # cell -> {glow, smoke, heat} of the vents
 
 static var texture_cache := {}
 
-## How each biome looks. `fade` takes the colour out of the soil before `soil` tints it,
-## `snow` powders level ground, `green` tints moss, the rest colours leaves and light.
-const LOOKS := {
-	"yard": {"soil": Color(1, 1, 1), "fade": 0.0, "snow": 0.0, "green": Color(1, 1, 1), "root": Color(0.05, 0.10, 0.02), "tip": Color(0.36, 0.52, 0.12),
-		"sun": Color("ffe2b0"), "power": 2.3, "sky": Color(0.8, 0.8, 0.8), "motes": Color(1.0, 0.85, 0.5, 0.55)},
-	"pond": {"soil": Color(0.60, 0.72, 0.62), "fade": 0.25, "snow": 0.0, "green": Color(0.80, 1.05, 0.95), "root": Color(0.03, 0.11, 0.05), "tip": Color(0.24, 0.50, 0.20),
-		"sun": Color("fff0d2"), "power": 2.1, "sky": Color(0.70, 0.84, 0.88), "motes": Color(0.8, 0.95, 0.8, 0.5)},
-	"stump": {"soil": Color(0.95, 0.60, 0.34), "fade": 0.1, "snow": 0.0, "green": Color(1.05, 0.95, 0.70), "root": Color(0.09, 0.09, 0.02), "tip": Color(0.50, 0.44, 0.10),
-		"sun": Color("ffcf90"), "power": 2.3, "sky": Color(0.88, 0.74, 0.58), "motes": Color(1.0, 0.75, 0.4, 0.55)},
-	"sand": {"soil": Color(3.3, 2.45, 1.45), "fade": 0.75, "snow": 0.0, "green": Color(1.35, 1.15, 0.65), "root": Color(0.16, 0.15, 0.05), "tip": Color(0.62, 0.58, 0.26),
-		"sun": Color("fff0cf"), "power": 2.0, "sky": Color(0.98, 0.90, 0.74), "motes": Color(1.0, 0.92, 0.7, 0.5)},
-	"frost": {"soil": Color(0.85, 0.95, 1.15), "fade": 0.7, "snow": 1.0, "green": Color(0.75, 1.0, 1.10), "root": Color(0.10, 0.16, 0.14), "tip": Color(0.60, 0.74, 0.74),
-		"sun": Color("e2ecff"), "power": 1.75, "sky": Color(0.66, 0.80, 1.0), "motes": Color(0.95, 0.98, 1.0, 0.9)},
-	"embers": {"soil": Color(0.40, 0.36, 0.36), "fade": 0.85, "snow": 0.0, "green": Color(0.62, 0.58, 0.48), "root": Color(0.06, 0.05, 0.03), "tip": Color(0.32, 0.27, 0.14),
-		"sun": Color("ffb27a"), "power": 1.9, "sky": Color(0.62, 0.42, 0.34), "motes": Color(1.0, 0.45, 0.12, 0.95)},
-}
-
 ## Cached: 2D draw commands keep only the RID, so somebody has to own the texture.
 static func load_texture(label: String) -> Texture2D:
-	if texture_cache.has(label):
-		return texture_cache[label]
+	if texture_cache.has(label): return texture_cache[label]
 	for ending in [".jpg", ".png"]:
 		var path: String = "res://game/assets/textures/" + label + ending
 		if ResourceLoader.exists(path):
@@ -54,96 +56,72 @@ static func load_texture(label: String) -> Texture2D:
 			return texture_cache[label]
 	return null
 
-func build(state: Battle, biome: String, scenery_seed: int) -> void:
+func build(state: Battle, scenery_seed: int) -> void:
 	battle = state
-	bank = {"sand": 0.22, "embers": 0.45}.get(biome, 0.62)
 	warp.seed = scenery_seed
 	warp.frequency = 0.55
 	rough.seed = scenery_seed + 9
 	rough.frequency = 0.9
 	rough.fractal_octaves = 4
-	material.shader = preload("res://game/shaders/terrain.gdshader")
-	for label in ["soil", "soil_n", "moss", "moss_n", "cliff", "cliff_n"]:
-		material.set_shader_parameter(label, load_texture(label))
-	var look: Dictionary = LOOKS[biome]
-	material.set_shader_parameter("soil_tint", Vector3(look.soil.r, look.soil.g, look.soil.b))
-	material.set_shader_parameter("moss_tint", Vector3(look.green.r, look.green.g, look.green.b))
-	material.set_shader_parameter("fade", look.fade)
-	material.set_shader_parameter("snow", look.snow)
-	var leaf := Props.surface("Leaf") as ShaderMaterial
-	leaf.set_shader_parameter("root", look.root)
-	leaf.set_shader_parameter("tip", look.tip)
+	material.shader = Coat.noise(preload("res://game/shaders/terrain.gdshader"))
+	for label in ["soil_n", "cliff", "cliff_n"]: material.set_shader_parameter(label, load_texture(label))
+	var tones: Dictionary = LOOKS[battle.biome].ground
+	for key in tones: material.set_shader_parameter(key, tones[key])
 	map_texture = ImageTexture.create_from_image(map_image)
 	mark_texture = ImageTexture.create_from_image(mark_image)
 	material.set_shader_parameter("board_map", map_texture)
 	material.set_shader_parameter("board_mark", mark_texture)
 	grow()
-	add_water()
-	decorate(biome, scenery_seed)
+	decorate(scenery_seed)
 	lines.terrain = self
 	add_child(lines)
 	clear_overlay()
+	push_overlay()
 
+## The reef around the board is what everybody crashes into; towards the camera it stays low.
 func cell_height(cell: Vector2i) -> float:
-	if battle.cells.has(cell):
-		var data: Dictionary = battle.cells[cell]
-		return data.h * STEP - (0.52 if data.t == "water" else 0.0)
+	if battle.cells.has(cell): return 0.0
 	var at := Hex.to_world(cell)
-	var back := clampf(-at.y - 3.0, 0.0, 6.0)
-	return STEP * 1.0 + rough.get_noise_2d(at.x * 0.3, at.y * 0.3) * 0.9 + back * 0.16 - clampf(at.y - 4.0, 0.0, 6.0) * 0.22
+	var away := maxf(0.0, at.length() - 7.4)
+	var back := clampf(-at.y * 0.16, -0.75, 0.9)
+	return maxf(0.30, 0.85 + back + rough.get_noise_2d(at.x * 0.4, at.y * 0.4) * 1.3 - maxf(0.0, away - 3.0) * 0.14)
 
-## Returns height, moss, wet, sap, hole, ice, coals.
+## Returns height, stone, current, nearness of the abyss, on the board.
 func sample(x: float, z: float) -> Array:
-	var wx := x + warp.get_noise_2d(x, z) * 0.11
-	var wz := z + warp.get_noise_2d(x + 40.0, z) * 0.11
-	var p := Vector2(wx, wz)
+	var p := Vector2(x + warp.get_noise_2d(x, z) * 0.13, z + warp.get_noise_2d(x + 40.0, z) * 0.13)
 	var home := Hex.from_world(p)
 	var total := 0.0
 	var h := 0.0
-	var moss := 0.0
-	var wet := 0.0
-	var sap := 0.0
+	var stone := 0.0
+	var stream := 0.0
 	var hole := 0.0
-	var ice := 0.0
-	var coal := 0.0
+	var on := 0.0
 	for index in 7:
 		var cell := home if index == 6 else home + Hex.DIRS[index]
 		var weight := exp(-7.5 * p.distance_to(Hex.to_world(cell)))
 		weight *= weight
 		total += weight
-		h += level_cache[cell] * weight
+		h += level_cache.get(cell, 0.4) * weight
 		if battle.cells.has(cell):
-			match battle.cells[cell].t:
-				"moss": moss += weight
-				"water": wet += weight
-				"sap": sap += weight
-				"burrow": hole += weight
-				"ice": ice += weight
-			if battle.cells[cell].fire > 50: coal += weight
-		else:
-			moss += weight * bank
+			on += weight
+			var data: Dictionary = battle.cells[cell]
+			if data.t == "abyss": hole += weight
+			elif data.t == "rock": stone += weight
+			if data.flow >= 0: stream += weight
+		else: stone += weight
 	h /= total
-	moss /= total
-	wet = clampf(wet / total * 1.6, 0.0, 1.0)
-	sap /= total
+	stone /= total
+	stream /= total
 	hole /= total
-	ice /= total
-	coal /= total
-	h += rough.get_noise_2d(x * 1.6, z * 1.6) * 0.075 * (1.0 - ice * 0.9) + coal * rough.get_noise_2d(x * 5.0, z * 5.0) * 0.16 - ice * 0.05 + moss * 0.05 - sap * 0.03
-	var dark := 0.0
-	if hole > 0.05:
-		var center := Vector2(x, z).distance_to(Hex.to_world(Hex.from_world(Vector2(x, z))))
-		if battle.cells.get(Hex.from_world(Vector2(x, z)), {}).get("t", "") == "burrow":
-			h += 0.20 * exp(-pow((center - 0.56) / 0.13, 2.0))
-			h -= 0.75 * (1.0 - smoothstep(0.24, 0.46, center))
-			dark = 1.0 - smoothstep(0.26, 0.47, center)
-	return [h, moss, wet, sap, dark, ice, coal]
+	on /= total
+	h += rough.get_noise_2d(x * 1.6, z * 1.6) * (0.05 + stone * 0.26) + rough.get_noise_2d(x * 5.0, z * 5.0) * stone * 0.10 - stream * 0.05
+	h -= smoothstep(0.34, 0.86, hole) * (DEPTH + rough.get_noise_2d(x * 2.0, z * 2.0) * 0.8)
+	return [h, clampf(stone + smoothstep(0.2, 0.5, hole), 0.0, 1.0), stream, smoothstep(0.05, 0.5, hole), on]
 
 func sample_row(j: int) -> void:
 	var row := []
 	row.resize(columns)
-	for i in columns:
-		row[i] = sample(i * RES - HALF.x, j * RES - HALF.y)
+	for i in columns: row[i] = sample(i * RES - HALF.x, j * RES - HALF.y)
 	sampled[j] = row
 
 func grow() -> void:
@@ -151,32 +129,26 @@ func grow() -> void:
 	rows = int(HALF.y * 2.0 / RES) + 1
 	heights.resize(columns * rows)
 	# Rows are independent, so they are sampled on all cores.
-	for r in range(-14, 15):
-		for q in range(-20, 21):
-			level_cache[Vector2i(q, r)] = cell_height(Vector2i(q, r))
+	for r in range(-16, 17):
+		for q in range(-26, 27): level_cache[Vector2i(q, r)] = cell_height(Vector2i(q, r))
 	sampled.resize(rows)
-	var job := WorkerThreadPool.add_group_task(sample_row, rows, -1, true)
-	WorkerThreadPool.wait_for_group_task_completion(job)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(sample_row, rows, -1, true))
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var tangents := PackedFloat32Array()
-	var extra := PackedVector2Array()
-	extra.resize(columns * rows)
 	var indices := PackedInt32Array()
 	vertices.resize(columns * rows)
 	normals.resize(columns * rows)
 	colors.resize(columns * rows)
 	for j in rows:
 		for i in columns:
-			var x := i * RES - HALF.x
-			var z := j * RES - HALF.y
 			var s: Array = sampled[j][i]
 			var k := j * columns + i
 			heights[k] = s[0]
-			vertices[k] = Vector3(x, s[0], z)
+			vertices[k] = Vector3(i * RES - HALF.x, s[0], j * RES - HALF.y)
 			colors[k] = Color(s[1], s[2], s[3], s[4])
-			extra[k] = Vector2(s[5], s[6])
+	sampled.clear()
 	for j in rows:
 		for i in columns:
 			var k := j * columns + i
@@ -186,15 +158,13 @@ func grow() -> void:
 			var down := heights[k + columns] if j < rows - 1 else heights[k]
 			normals[k] = Vector3(left - right, RES * 2.0, up - down).normalized()
 			tangents.append_array([1.0, 0.0, 0.0, 1.0])
-			if i < columns - 1 and j < rows - 1:
-				indices.append_array([k, k + 1, k + columns, k + 1, k + columns + 1, k + columns])
+			if i < columns - 1 and j < rows - 1: indices.append_array([k, k + 1, k + columns, k + 1, k + columns + 1, k + columns])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TANGENT] = tangents
 	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV] = extra
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -208,144 +178,138 @@ func height_at(x: float, z: float) -> float:
 	var v := clampf((z + HALF.y) / RES, 0.0, rows - 1.001)
 	var i := int(u)
 	var j := int(v)
-	var fu := u - i
-	var fv := v - j
 	var k := j * columns + i
-	return lerpf(lerpf(heights[k], heights[k + 1], fu), lerpf(heights[k + columns], heights[k + columns + 1], fu), fv)
+	return lerpf(lerpf(heights[k], heights[k + 1], u - i), lerpf(heights[k + columns], heights[k + columns + 1], u - i), v - j)
 
-## Standing height: burrow mouths would otherwise swallow the feet.
-func stand_height(x: float, z: float) -> float:
-	var h := height_at(x, z)
-	var cell := Hex.from_world(Vector2(x, z))
-	if battle != null and battle.cells.has(cell):
-		var data: Dictionary = battle.cells[cell]
-		if data.t == "burrow":
-			return maxf(h, data.h * STEP + 0.03)
-		if data.t == "water" and data.bridge:
-			return maxf(h, data.h * STEP - 0.10)
-		if data.t == "water": return maxf(h, -0.30)     # swimmers float, the rest goes under
-	return h
+## Where feet and shadows go; nobody stands in the abyss, they only fly over it.
+func stand_height(x: float, z: float) -> float: return maxf(height_at(x, z), -0.08)
 
-func add_water() -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	tool.set_tangent(Plane(1, 0, 0, 1))
-	for cell in battle.cells:
-		if battle.cells[cell].t == "water":
-			var center := Hex.to_world(cell)
-			for k in 6:
-				var a := Vector2.from_angle(PI / 6.0 + k * PI / 3.0)
-				var b := Vector2.from_angle(PI / 6.0 + (k + 1) * PI / 3.0)
-				for corner in [Vector2.ZERO, a, b]:
-					var at: Vector2 = center + corner * 1.22
-					tool.set_uv(at)
-					tool.add_vertex(Vector3(at.x, 0, at.y))
-	water.shader = preload("res://game/shaders/water.gdshader")
-	var noise := NoiseTexture2D.new()
-	noise.seamless = true
-	noise.as_normal_map = true
-	noise.bump_strength = 6.0
-	noise.noise = FastNoiseLite.new()
-	noise.noise.frequency = 0.02
-	water.set_shader_parameter("ripple", noise)
-	water.set_shader_parameter("board_map", map_texture)
-	water.set_shader_parameter("board_mark", mark_texture)
-	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
-	node.material_override = water
-	node.position = Vector3(0, -0.13, 0)
-	add_child(node)
-
-func decorate(biome: String, scenery_seed: int) -> void:
+func decorate(scenery_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scenery_seed
+	var look: Dictionary = LOOKS[battle.biome]
 	var batches := {}
-	for label in DECOR:
-		batches[label] = []
+	var put := func(label: String, at: Vector2, size: float, sunk := 0.04):
+		if not batches.has(label): batches[label] = []
+		batches[label].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, height_at(at.x, at.y) - sunk * size, at.y)))
+	for cell in battle.cells:
+		if battle.has(cell, "vent"): add_vent(cell)
+		elif battle.cells[cell].t == "rock": put.call(look.rock[rng.randi() % look.rock.size()], Hex.to_world(cell), rng.randf_range(0.92, 1.0), 0.10)
+		if battle.has(cell, "anemone"): put.call("anemone", Hex.to_world(cell), 1.0, -0.05)
 	for tries in 1500:
-		var at := Vector2(rng.randf_range(-13, 13), rng.randf_range(-9.6, 8.5))
+		var at := Vector2(rng.randf_range(-16, 16), rng.randf_range(-12.4, 11))
 		var cell := Hex.from_world(at)
-		var inside := battle.cells.has(cell)
-		var edge := 99.0
-		if not inside:
-			for dir in 6:
-				if battle.cells.has(cell + Hex.DIRS[dir]):
-					edge = 1.0
-		var pick := ""
-		var size := 1.0
-		if inside:
-			var tile: String = battle.cells[cell].t
-			var rim := at.distance_to(Hex.to_world(cell))
-			if rim < 0.62 or tile in ["water", "burrow", "sap", "ice"] or battle.cells[cell].fire > 0:
-				continue
-			if rng.randf() < 0.45:
-				continue
-			pick = ["grass", "pebble", "pebble", "clover"][rng.randi_range(0, 3)] if tile == "moss" else ["pebble", "pebble", "grass"][rng.randi_range(0, 2)]
-			size = rng.randf_range(0.16, 0.34)
-		else:
-			var front := at.y > 5.0
+		if battle.cells.has(cell):
+			# Only small things, and only in the corners of cells: the board has to stay readable.
+			if battle.cells[cell].t != "sand" or battle.has(cell, "anemone") or battle.cells[cell].flow >= 0 or at.distance_to(Hex.to_world(cell)) < 0.72 or rng.randf() < 0.72: continue
 			var roll := rng.randf()
-			if front:
-				pick = "clover" if roll < 0.25 else ("pebble" if roll < 0.55 else "grass")
-				size = rng.randf_range(0.35, 0.7)
-				if edge < 2.0: size *= 0.5
-			elif edge < 2.0:
-				pick = ["grass", "clover", "clover_b", "pebble", "rock_b"][rng.randi_range(0, 4)]
-				size = rng.randf_range(0.5, 0.95)
-				if pick == "rock_b": size *= 1.1
-			else:
-				pick = ["grass_tall", "grass_tall", "grass", "clover_b", "clover", "daisy", "mushroom", "rock_b"][rng.randi_range(0, 7)]
-				size = rng.randf_range(0.8, 1.5)
-				if pick in ["grass_tall", "daisy"]:
-					if at.y > -5.5 and absf(at.x) < 9.8: size *= 0.55
-				if pick == "daisy" and rng.randf() < 0.6: continue
-				if pick == "mushroom" and biome != "stump" and rng.randf() < 0.5: continue
-		match biome:      # what grows where
-			"sand":
-				if pick in ["clover", "clover_b", "mushroom", "daisy"]: pick = "pebble"
-				elif pick in ["grass", "grass_tall"] and rng.randf() < 0.55: continue
-				if pick in ["pebble", "rock_b"] and rng.randf() < 0.4: continue
-			"embers":
-				if pick in ["clover", "clover_b", "daisy", "mushroom"]: pick = "pebble" if rng.randf() < 0.6 else "twig"
-				elif pick in ["grass", "grass_tall"] and rng.randf() < 0.6: continue
-				if pick == "twig": size *= 0.6
-			"frost":
-				if pick in ["daisy", "mushroom"]: continue
-			"pond":
-				if pick == "mushroom": pick = "grass_tall"
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size)
-		batches[pick].append(Transform3D(basis, Vector3(at.x, height_at(at.x, at.y) - 0.03 * size, at.y)))
-	for landmark in [["dryleaf", Vector2(-7.6, 5.4), 1.25], ["dryleaf", Vector2(8.6, -5.6), 1.4], ["twig", Vector2(5.2, 6.3), 1.1], ["twig", Vector2(-6.5, -6.4), 1.5]]:
-		var at: Vector2 = landmark[1]
-		batches[landmark[0]].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * landmark[2]), Vector3(at.x, height_at(at.x, at.y) + 0.02, at.y)))
+			put.call("pebble" if roll < 0.55 else ("seagrass" if roll < 0.80 else ("scallop" if roll < 0.92 else "starfish")), at, rng.randf_range(0.14, 0.26))
+			continue
+		var edge := range(6).any(func(d): return battle.cells.has(Hex.neighbor(cell, d)))
+		var near := at.y > 5.5            # between the camera and the board
+		var roll := rng.randf()
+		if edge or near:
+			var pick: String = look.near[rng.randi() % look.near.size()]
+			var size := rng.randf_range(0.35, 0.72)
+			if near: size *= 0.8
+			if pick in ["pebble", "starfish", "scallop"]: size *= 0.8
+			put.call(pick, at, size)
+		else:
+			for one in look.far:
+				roll -= one[1]
+				if roll > 0.0: continue
+				if one[0] != "kelp" or at.y < -4.0: put.call(one[0], at, one[2] * rng.randf_range(0.65, 1.38), 0.12)
+				break
+	if not calm:
+		for one in look.props: put.call(one[0], one[1], one[2], 0.2 if one[0] in ["anchor", "ribs"] else 0.04)
 	for label in batches:
-		var scene := (load("res://game/assets/models/%s.glb" % label) as PackedScene).instantiate()
+		var scene := Coat.model(label)
 		var source := scene.find_child("Body", true, false) as MeshInstance3D
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		var mesh := source.mesh.duplicate() as ArrayMesh
-		for index in mesh.get_surface_count():
-			mesh.surface_set_material(index, Props.surface(mesh.surface_get_material(index).resource_name))
+		for index in mesh.get_surface_count(): mesh.surface_set_material(index, Coat.scenery(mesh.surface_get_material(index).resource_name))
 		multi.mesh = mesh
 		multi.instance_count = batches[label].size()
-		for index in batches[label].size():
-			multi.set_instance_transform(index, batches[label][index])
+		for index in batches[label].size(): multi.set_instance_transform(index, batches[label][index])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = multi
+		node.lod_bias = 0.6
+		if label in FLAT: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		scene.free()
 
+# --- vents -------------------------------------------------------------------
+
+func add_vent(cell: Vector2i) -> void:
+	var at := Hex.to_world(cell)
+	var rock := Coat.model("vent")
+	add_child(rock)
+	rock.position = Vector3(at.x, 0.0, at.y)
+	rock.rotation.y = cell.x * 1.3 + cell.y
+	var smoke := GPUParticles3D.new()
+	smoke.amount = 70
+	smoke.lifetime = 2.6
+	smoke.preprocess = 2.6
+	var m := ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = 9.0
+	m.initial_velocity_min = 0.7
+	m.initial_velocity_max = 1.4
+	m.gravity = Vector3(0.10, 0.35, 0)
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.20
+	smoke.process_material = m
+	smoke.draw_pass_1 = Fx.bubble_mesh(0.15)
+	smoke.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 7, 4))
+	smoke.position = rock.position + Vector3(0, 0.95, 0)
+	add_child(smoke)
+	var heat := OmniLight3D.new()
+	heat.light_color = Color("ff6a22")
+	heat.omni_range = 2.6
+	heat.position = rock.position + Vector3(0, 1.25, 0)
+	add_child(heat)
+	smokers[cell] = {"glow": Coat.dress(rock), "smoke": smoke, "heat": heat, "power": 0.0}
+
+## A round before the blow the vents bubble and glow.
+func _process(delta: float) -> void:
+	for cell in smokers:
+		var one: Dictionary = smokers[cell]
+		one.power = move_toward(one.power, 1.0 if battle.rumbling() else 0.0, delta * 1.5)
+		var beat := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.007)
+		one.smoke.amount_ratio = 0.10 + 0.90 * one.power
+		one.heat.light_energy = 0.4 + 3.2 * one.power * beat
+		for mesh in one.glow: mesh.set_instance_shader_parameter("glow", 0.25 + 1.3 * one.power * beat)
+
+func erupt(cell: Vector2i, fx: Fx) -> void:
+	var at: Vector3 = smokers[cell].heat.position
+	fx.light(at, Color(1.0, 0.55, 0.2), 14, 7, 0.6)
+	fx.sparks(at, Vector3.UP, 120, 0.6)
+	fx.bubbles(at, 90, 2.6, 0.24)
+	fx.dust(at - Vector3(0, 0.9, 0), 30, 2.0)
+	fx.wave(at - Vector3(0, 1.1, 0), Color(1.0, 0.65, 0.35, 0.9), 2.7, 0.5)
+
+## Everything the next blow would reach.
+func blown() -> Array:
+	var result := []
+	if battle.rumbling():
+		for cell in smokers:
+			for dir in 6:
+				var to := Hex.neighbor(cell, dir)
+				if battle.walkable(to) and to not in result: result.append(to)
+	return result
+
 # --- overlays ----------------------------------------------------------------
 
-func pixel(cell: Vector2i) -> Vector2i:
-	return cell + Vector2i(16, 8)
+func pixel(cell: Vector2i) -> Vector2i: return cell + Vector2i(16, 8)
 
 func clear_overlay() -> void:
 	map_image.fill(Color(0, 0, 0, 0))
 	mark_image.fill(Color(0, 0, 0, 0))
+	if calm: return
 	for cell in battle.cells:
-		mark_image.set_pixelv(pixel(cell), Color(1, 0, 0, 0))
+		var data: Dictionary = battle.cells[cell]
+		mark_image.set_pixelv(pixel(cell), Color(1 if data.t != "abyss" else 0, 0, (data.flow + 1) * 0.1, 0))
 
 func mark(cells: Array, channel: int, on_marks := false, value := 1.0) -> void:
 	var image := mark_image if on_marks else map_image
@@ -358,9 +322,13 @@ func mark(cells: Array, channel: int, on_marks := false, value := 1.0) -> void:
 
 func push_overlay() -> void:
 	lines.clear()
+	var hot := blown()
+	mark(hot, 2, false, 0.55)
+	lines.outline("blown", hot, 0.05, 0.07, Color("ff8a2a"), 0.85)
+	if not calm: lines.outline("abyss", battle.cells.keys().filter(func(c): return battle.cells[c].t == "abyss"), 0.02, 0.07, Color("ff7a3c"), 0.75)
 	map_texture.update(map_image)
 	mark_texture.update(mark_image)
 
 func fade_overlay(strength: float) -> void:
 	lines.fade(strength)
-	for one in [material, water]: one.set_shader_parameter("overlay_strength", strength)
+	material.set_shader_parameter("overlay_strength", strength)

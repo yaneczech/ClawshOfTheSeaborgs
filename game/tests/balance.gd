@@ -1,38 +1,26 @@
 extends SceneTree
-## Random teams of greedy players: how often does a team with each beetle win?
-## GAMES=60 START=0 Godot --headless --path . -s res://game/tests/balance.gd
-const Greedy := preload("res://game/tests/greedy.gd")
-func _init() -> void:
+## How often a side wins with each animal, module and on each floor. Random crews on both sides.
+## GAMES=100 FROM=0 Godot --headless --path . -s res://game/tests/balance.gd
+const Bot := preload("res://game/tests/bot.gd")
+func _initialize() -> void:
 	var games := int(OS.get_environment("GAMES")) if OS.has_environment("GAMES") else 60
-	var start := int(OS.get_environment("START"))
-	var limit := Time.get_ticks_msec() + 48000
-	var kinds: Array = Defs.HEROES.keys()
-	var tally := {}
-	var uses := {}
-	for game in range(start, start + games):
-		if Time.get_ticks_msec() > limit: break
-		var rng := RandomNumberGenerator.new(); rng.seed = game * 7717 + 3
-		var teams := []
+	var from := int(OS.get_environment("FROM"))
+	for number in range(from, from + games):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77000 + number
+		var crews := [LevelGen.random_crew(rng), LevelGen.random_crew(rng)]
+		var biome: String = OS.get_environment("BIOME") if OS.has_environment("BIOME") else Defs.BIOMES.keys()[number % 4]
+		var b := LevelGen.match_for_two(5000 + number, 2, (number / 4) % 2, crews, biome)
+		var acts := 0
+		while b.winner < 0 and acts < 600:
+			Bot.obey(b, Bot.think(b, rng, 1.0))
+			b.log.clear()
+			acts += 1
 		for who in 2:
-			var pool := kinds.duplicate(); var team := []
-			for i in 3: team.append(pool.pop_at(rng.randi() % pool.size()))
-			teams.append(team)
-		var b := LevelGen.duel(Defs.BIOMES[game % Defs.BIOMES.size()].id, 5000 + game, teams[0], teams[1])
-		while b.outcome == "":
-			for step in 8:
-				var c := Greedy.think(b)
-				if c.is_empty(): break
-				if c.t == "skill": uses[c.skill] = uses.get(c.skill, 0) + 1
-				var u := b.unit_by_id(c.id)
-				if c.t == "move": b.do_move(u, c.to)
-				else: b.use_skill(u, c.skill, c.at, c.drop)
-				if b.outcome != "": break
-			if b.outcome == "": b.end_turn()
-			b.take_log()
-		for who in 2:
-			for kind in teams[who]:
-				if not tally.has(kind): tally[kind] = [0.0, 0]
-				tally[kind][0] += 1.0 if b.winner == who else 0.5 if b.winner == 2 else 0.0
-				tally[kind][1] += 1
-	print("BALANCE ", JSON.stringify(tally)); print("USES ", JSON.stringify(uses))
+			var won := 0.5 if b.winner == 2 else float(b.winner == who)
+			for one in crews[who]:
+				print("ROW kind ", one.kind, " ", won)
+				print("ROW module ", one.module, " ", won)
+			if who == b.first: print("ROW first ", biome, " ", won)
+		print("ROW rounds ", biome, " ", b.round_no)
 	quit()

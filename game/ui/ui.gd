@@ -1,28 +1,25 @@
 class_name Ui
-## The visual language: enamel sign plates and pages of an insect atlas.
-## Yellow is yours, red is a threat. Everything else is ink on paper or paper on ink.
+## The visual language: gunmetal with cut corners, stencilled capitals, hexagons.
+## Amber and blue are the players, red is what hurts. Everything else is dark steel.
 
-const INK := Color("16150f")
-const PAPER := Color("f4ead2")
-const SHELL := Color("e4d8ba")      # quiet fill on paper
-const LINE := Color("cdbf9d")       # hairline on paper
-const QUIET := Color("665a42")      # secondary text on paper
-const MUTED := Color("bfb396")      # secondary text on ink
-const GOLD := Color("ffc21a")
-const RED := Color("ff4a2a")
-const BRICK := Color("cf3414")      # red with enough contrast for text on paper
-const SKY := Color("5cb2f2")        # the second player of a duel
+const INK := Color("0a1215")
+const PAPER := Color("dfe7e2")
+const SHELL := Color("1b282d")      # quiet fill on a panel
+const LINE := Color("3c4d52")       # hairline on a panel
+const QUIET := Color("93a7a8")      # secondary text on a panel
+const MUTED := Color("a9c0bd")      # secondary text on ink
+const GOLD := Color("f2a316")
+const RED := Color("ff3d1f")
+const SKY := Color("4aa3ea")        # the second player of a duel
 const SIDES := [GOLD, SKY]
-const SIDE_NAMES := ["žlutí", "modří"]
 const EDGE := 128.0                 # outer margin of every full screen
 
 static var fonts := {}
 static var loose: RegEx
-static var box := StyleBoxFlat.new()
 static var haze: GradientTexture2D
 
 ## body and bold for reading, head and title for the sign-plate voice of the game,
-## name is title for sizes where letters set tight would touch, such as names of beetles,
+## name is title for sizes where letters set tight would touch, such as names of animals,
 ## latin only for species names, as an atlas would set them.
 static func font(kind := "body") -> Font:
 	if fonts.is_empty():
@@ -43,7 +40,7 @@ static func font(kind := "body") -> Font:
 	return fonts[kind]
 
 static func text(c: CanvasItem, at: Vector2, value: String, size := 22, color := PAPER, kind := "body", align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	c.draw_string(font(kind), at, value, align, width, size, color)
+	c.draw_string(font(kind), at, set_as(value, kind), align, width, size, color)
 
 ## Czech typesetting: one-letter words and numbers stay with the word that follows.
 static func tie(value: String) -> String:
@@ -56,40 +53,76 @@ static func block(c: CanvasItem, at: Vector2, value: String, width: float, size 
 	c.draw_multiline_string(font(kind), at, value, HORIZONTAL_ALIGNMENT_LEFT, width, size, -1, color)
 	return font(kind).get_multiline_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, width, size).y
 
+## Everything short is stencilled in capitals.
+static func set_as(value: String, kind: String) -> String: return value.to_upper() if kind in ["head", "title", "name"] else value
+
 static func wide(value: String, size: int, kind := "body") -> float:
+	value = set_as(value, kind)
 	return font(kind).get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 ## Centred text for use over the 3D scene; the soft edge keeps it legible anywhere.
 static func floating(c: CanvasItem, at: Vector2, value: String, size: int, color: Color, kind := "head") -> void:
+	value = set_as(value, kind)
 	var p := at - Vector2(wide(value, size, kind) * 0.5, 0)
 	for i in 3:
 		c.draw_string_outline(font(kind), p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4 + i * 4, Color(INK, color.a * 0.22))
 	c.draw_string(font(kind), p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
+## A piece of sheet metal. Small cuts go to two opposite corners, large ones to all four.
+static func sheet(rect: Rect2, cut: float) -> PackedVector2Array:
+	var all := cut > 16.0
+	var k := minf(cut * (0.62 if all else 1.2), minf(rect.size.x, rect.size.y) * (0.36 if all else 0.5))
+	var a := rect.position
+	var b := rect.end
+	var points := PackedVector2Array([a + Vector2(k, 0)])
+	points.append_array([Vector2(b.x - k, a.y), Vector2(b.x, a.y + k)] if all else [Vector2(b.x, a.y)])
+	points.append_array([Vector2(b.x, b.y - k), Vector2(b.x - k, b.y)])
+	points.append_array([Vector2(a.x + k, b.y), Vector2(a.x, b.y - k)] if all else [Vector2(a.x, b.y)])
+	points.append(Vector2(a.x, a.y + k))
+	return points
+
+static func trace(c: CanvasItem, points: PackedVector2Array, color: Color, thick: float) -> void:
+	var line := points.duplicate()
+	line.append(points[0])
+	line.append(points[1])
+	c.draw_polyline(line, color, thick, true)
+
 static func fill(c: CanvasItem, rect: Rect2, color: Color, radius := 14.0, border := 0.0, edge := INK) -> void:
-	box.bg_color = color
-	box.set_corner_radius_all(int(radius))
-	box.set_border_width_all(int(border))
-	box.border_color = edge
-	box.anti_aliasing_size = 0.8
-	c.draw_style_box(box, rect)
+	var points := sheet(rect, radius)
+	c.draw_colored_polygon(points, color)
+	if border > 0.0: trace(c, points, edge, border)
+	elif color.a > 0.99: trace(c, points, color, 1.0)
 
-## Enamel sign: flat colour with a thin line just inside the edge.
+## Panel: lit from above, a hard edge, one bright corner.
 static func plate(c: CanvasItem, rect: Rect2, color: Color, line: Color, radius := 12.0) -> void:
-	fill(c, Rect2(rect.position + Vector2(0, 3), rect.size), Color(0.05, 0.03, 0.01, 0.35 * color.a), radius)
-	fill(c, rect, color, radius)
-	box.bg_color = Color(0, 0, 0, 0)
-	box.set_corner_radius_all(int(radius - 5))
-	box.set_border_width_all(2)
-	box.border_color = line
-	c.draw_style_box(box, rect.grow(-6))
+	c.draw_colored_polygon(sheet(Rect2(rect.position + Vector2(0, 5), rect.size), radius), Color(0, 0, 0, 0.35 * color.a))
+	var points := sheet(rect, radius)
+	var tones := PackedColorArray()
+	for p in points:
+		var t := (p.y - rect.position.y) / rect.size.y
+		tones.append(Color(color.lightened(0.10).lerp(color.darkened(0.18), t), color.a))
+	c.draw_polygon(points, tones)
+	trace(c, points, line, 1.5)
+	var k := points[0].x - rect.position.x
+	c.draw_polyline(PackedVector2Array([rect.position + Vector2(0, k + 14), rect.position + Vector2(0, k), rect.position + Vector2(k, 0), rect.position + Vector2(k + 14, 0)]), Color(line, minf(1.0, line.a * 2.6)), 3.0, true)
 
-## Small enamel badge with a beetle, readable on dark plates.
+static func hexagon(at: Vector2, r: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 6: points.append(at + Vector2.from_angle(PI / 6 + i * PI / 3) * r)
+	return points
+
+## A cell of the board as a frame for whoever stands on it.
+static func cell(c: CanvasItem, at: Vector2, r: float, inside: Color, edge: Color, thick := 3.0) -> void:
+	var points := hexagon(at, r)
+	var tones := PackedColorArray()
+	for p in points: tones.append(Color(inside.lightened(0.16).lerp(inside.darkened(0.35), (p.y - at.y) / r * 0.5 + 0.5), inside.a))
+	c.draw_polygon(points, tones)
+	trace(c, points, edge, thick)
+
 static func badge(c: CanvasItem, kind: String, at: Vector2, r: float, side := 0, fade := 1.0) -> void:
-	c.draw_circle(at, r, Color(SIDES[side], fade), true, -1.0, true)
-	c.draw_arc(at, r - 3.5, 0, TAU, 48, Color(INK, 0.45 * fade), 1.5, true)
+	cell(c, at, r, Color(SIDES[side].darkened(0.62), fade), Color(SIDES[side], fade), maxf(2.5, r * 0.05))
 	var face := Portraits.of(kind, side)
-	if face != null: c.draw_texture_rect(face, Rect2(at - Vector2.ONE * r * 1.3, Vector2.ONE * r * 2.6), false, Color(1, 1, 1, fade))
+	if face != null: c.draw_texture_rect(face, Rect2(at - Vector2.ONE * r * 0.98, Vector2.ONE * r * 1.96), false, Color(1, 1, 1, fade))
 
 static func rule(c: CanvasItem, from: Vector2, length: float, color := LINE, thick := 2.0) -> void:
 	c.draw_rect(Rect2(from, Vector2(length, thick)), color)
@@ -112,7 +145,7 @@ static func shade(c: CanvasItem, center: Vector2, reach: Vector2, strength := 0.
 		haze.fill_to = Vector2(1.0, 0.5)
 		haze.width = 256
 		haze.height = 256
-	c.draw_texture_rect(haze, Rect2(center - reach, reach * 2.0), false, Color(0.05, 0.045, 0.03, strength))
+	c.draw_texture_rect(haze, Rect2(center - reach, reach * 2.0), false, Color(0.005, 0.02, 0.028, strength))
 
 # --- icons: one stroke width, round ends, no decoration ----------------------
 
@@ -148,138 +181,54 @@ static func icon(c: CanvasItem, kind: String, at: Vector2, r: float, color: Colo
 		var under := INK if color.get_luminance() > 0.4 else PAPER
 		color = Color(under.lerp(Color(color, 1.0), color.a), 1.0)
 	match kind:
-		"horn", "slam":
-			dot(c, at, r, Vector2(-0.66, 0), 0.24, color)
-			stroke(c, at, r, [Vector2(-0.18, 0), Vector2(0.82, 0)], color)
-			head(c, at, r, Vector2(0.86, 0), 0, color)
-		"flip":
-			bend(c, at, r, Vector2(0, 0.3), 0.72, 0.0, -PI * 0.97, color)
-			dot(c, at, r, Vector2(0.72, 0.52), 0.22, color)
-		"bulldoze":
-			for x in [-0.68, -0.12, 0.44]: stroke(c, at, r, [Vector2(x, -0.52), Vector2(x + 0.42, 0), Vector2(x, 0.52)], color)
-		"grab":
-			curve(c, at, r, Vector2.ZERO, 0.82, PI * 0.68, PI * 1.32, color)
-			curve(c, at, r, Vector2.ZERO, 0.82, -PI * 0.32, PI * 0.32, color)
-			dot(c, at, r, Vector2.ZERO, 0.24, color)
-		"crush", "bite":
-			stroke(c, at, r, [Vector2(-0.86, -0.5), Vector2(-0.38, 0), Vector2(-0.86, 0.5)], color)
-			stroke(c, at, r, [Vector2(0.86, -0.5), Vector2(0.38, 0), Vector2(0.86, 0.5)], color)
-			dot(c, at, r, Vector2.ZERO, 0.17, color)
-		"whirl", "roll":
-			bend(c, at, r, Vector2.ZERO, 0.72, -PI * 0.42, PI * 1.12, color)
-			if kind == "roll": dot(c, at, r, Vector2.ZERO, 0.2, color)
-		"spray":
-			dot(c, at, r, Vector2(-0.7, 0), 0.2, color)
-			stroke(c, at, r, [Vector2(-0.28, 0), Vector2(0.86, 0)], color)
-			stroke(c, at, r, [Vector2(-0.3, -0.2), Vector2(0.7, -0.66)], color)
-			stroke(c, at, r, [Vector2(-0.3, 0.2), Vector2(0.7, 0.66)], color)
-		"lob":
-			bend(c, at, r, Vector2(-0.12, 0.4), 0.72, -PI * 0.98, -PI * 0.14, color)
-			stroke(c, at, r, [Vector2(0.18, 0.66), Vector2(0.92, 0.66)], color)
-		"bigbang", "blast":
-			for i in 8: stroke(c, at, r, [Vector2.from_angle(i * PI / 4) * 0.46, Vector2.from_angle(i * PI / 4) * (0.92 if i % 2 == 0 else 0.76)], color)
-			dot(c, at, r, Vector2.ZERO, 0.2, color)
-		"dash":
-			stroke(c, at, r, [Vector2(-0.3, 0), Vector2(0.84, 0)], color)
-			head(c, at, r, Vector2(0.88, 0), 0, color, 0.44)
-			for y in [-0.42, 0.42]: stroke(c, at, r, [Vector2(-0.86, y), Vector2(-0.1, y)], color)
+		"shove":      # a sideways push
+			dot(c, at, r, Vector2(-0.52, 0.34), 0.26, color)
+			stroke(c, at, r, [Vector2(-0.14, 0.12), Vector2(0.78, -0.42)], color)
+			head(c, at, r, Vector2(0.82, -0.44), -0.53, color, 0.42)
+			stroke(c, at, r, [Vector2(-0.06, 0.66), Vector2(0.62, 0.66)], color)
+		"blast":      # pressure rings
+			dot(c, at, r, Vector2(-0.72, 0), 0.20, color)
+			for radius in [0.52, 0.96, 1.42]: curve(c, at, r, Vector2(-0.72, 0), radius, -0.62, 0.62, color)
+		"snip":       # an open claw
+			curve(c, at, r, Vector2(0.02, 0.10), 0.72, PI * 0.42, PI * 1.72, color)
+			curve(c, at, r, Vector2(0.20, 0.14), 0.40, PI * 0.42, PI * 1.60, color)
+			stroke(c, at, r, [Vector2(0.44, -0.50), Vector2(0.88, -0.20), Vector2(0.34, -0.24)], color)
+			stroke(c, at, r, [Vector2(0.20, 0.80), Vector2(0.88, 0.32), Vector2(0.26, 0.52)], color)
 		"swap":
 			stroke(c, at, r, [Vector2(-0.8, -0.32), Vector2(0.8, -0.32)], color)
 			head(c, at, r, Vector2(0.82, -0.32), 0, color, 0.34)
 			stroke(c, at, r, [Vector2(-0.8, 0.32), Vector2(0.8, 0.32)], color)
 			head(c, at, r, Vector2(-0.82, 0.32), PI, color, 0.34)
-		"blur":
-			for radius in [0.42, 0.86, 1.3]: curve(c, at, r, Vector2(-0.62, 0), radius, -0.8, 0.8, color)
-		"roll_ball":
-			curve(c, at, r, Vector2(-0.42, 0), 0.44, 0, TAU, color)
-			stroke(c, at, r, [Vector2(0.24, 0), Vector2(0.84, 0)], color)
-			head(c, at, r, Vector2(0.88, 0), 0, color)
-		"heap":
-			curve(c, at, r, Vector2(0, -0.12), 0.56, 0, TAU, color)
-			stroke(c, at, r, [Vector2(-0.84, 0.72), Vector2(0.84, 0.72)], color)
-		"avalanche":
-			for a in [-0.62, 0.0, 0.62]:
-				var tip := Vector2(-0.8, 0) + Vector2.from_angle(a) * 1.35
-				stroke(c, at, r, [Vector2(-0.8, 0) + Vector2.from_angle(a) * 0.3, Vector2(-0.8, 0) + Vector2.from_angle(a) * 1.05], color)
-				dot(c, at, r, tip, 0.2, color)
-		"harpoon":
-			stroke(c, at, r, [Vector2(0.44, 0), Vector2(-0.8, 0)], color)
-			head(c, at, r, Vector2(-0.84, 0), PI, color)
-			curve(c, at, r, Vector2(0.44, 0), 0.4, -PI * 0.5, PI * 0.5, color)
-		"surge":
-			for y in [-0.42, 0.06, 0.54]:
-				var line := []
-				for i in 17: line.append(Vector2(-0.84 + i * 0.105, y + sin(i * PI / 4.0) * 0.15))
-				stroke(c, at, r, line, color)
-		"vortex":
-			var spiral := []
-			for i in 41: spiral.append(Vector2.from_angle(i * TAU * 1.7 / 40.0) * (0.12 + i * 0.019))
-			stroke(c, at, r, spiral, color)
-		"balm":
-			stroke(c, at, r, [Vector2(0, -0.76), Vector2(0, 0.76)], color)
-			stroke(c, at, r, [Vector2(-0.76, 0), Vector2(0.76, 0)], color)
-		"goo":
-			var drop := [Vector2(0, -0.86)]
-			for i in 17: drop.append(Vector2(0, 0.24) + Vector2.from_angle(-0.5 + i * (PI + 1.0) / 16.0) * 0.54)
-			drop.append(Vector2(0, -0.86))
-			stroke(c, at, r, drop, color)
-		"swarm":
-			for p in [Vector2(0, -0.5), Vector2(-0.56, 0.42), Vector2(0.56, 0.42)]:
-				stroke(c, at, r, [p + Vector2(0, -0.3), p + Vector2(0, 0.3)], color)
-				stroke(c, at, r, [p + Vector2(-0.3, 0), p + Vector2(0.3, 0)], color)
-		"leap":
-			bend(c, at, r, Vector2(0, 0.3), 0.7, -PI, -PI * 0.03, color)
-			stroke(c, at, r, [Vector2(-0.9, 0.72), Vector2(-0.4, 0.72)], color)
-			stroke(c, at, r, [Vector2(0.4, 0.72), Vector2(0.98, 0.72)], color)
-		"snap":
-			stroke(c, at, r, [Vector2(-0.84, 0.66), Vector2(0.2, 0.66)], color)
-			stroke(c, at, r, [Vector2(-0.7, 0.4), Vector2(0.6, -0.56)], color)
-			head(c, at, r, Vector2(0.66, -0.6), -0.64, color)
-		"quake":
-			stroke(c, at, r, [Vector2(0, -0.86), Vector2(0, 0.14)], color)
-			head(c, at, r, Vector2(0, 0.2), PI * 0.5, color)
-			stroke(c, at, r, [Vector2(-0.9, 0.36), Vector2(-0.6, 0.66), Vector2(-0.3, 0.46), Vector2(0, 0.76), Vector2(0.3, 0.46), Vector2(0.6, 0.66), Vector2(0.9, 0.36)], color)
-		"scythe":
-			curve(c, at, r, Vector2(0, 0.42), 0.88, -PI * 0.92, -PI * 0.08, color)
-			dot(c, at, r, Vector2(0, 0.42), 0.18, color)
+		"roll":       # a drum on its way
+			curve(c, at, r, Vector2(0.18, 0), 0.62, 0.0, TAU, color)
+			curve(c, at, r, Vector2(0.18, 0), 0.30, -2.4, 0.9, color)
+			for y in [-0.42, 0.0, 0.42]: stroke(c, at, r, [Vector2(-0.95, y), Vector2(-0.62 if y != 0.0 else -0.70, y)], color)
+		"punch":      # one, two
+			for x in [-0.34, 0.42]:
+				dot(c, at, r, Vector2(x, 0), 0.24, color)
+				for a in [-0.9, 0.0, 0.9]: stroke(c, at, r, [Vector2(x, 0) + Vector2.from_angle(a - 0.0) * 0.40, Vector2(x, 0) + Vector2.from_angle(a) * 0.58], color)
+		"soap":
+			curve(c, at, r, Vector2.ZERO, 0.80, 0.0, TAU, color)
+			curve(c, at, r, Vector2.ZERO, 0.46, PI * 1.05, PI * 1.45, color)
+		"stuck":      # an anchor
+			stroke(c, at, r, [Vector2(0, -0.45), Vector2(0, 0.80)], color)
+			curve(c, at, r, Vector2(0, -0.66), 0.20, 0.0, TAU, color)
+			curve(c, at, r, Vector2(0, 0.08), 0.72, 0.15, PI - 0.15, color)
+			stroke(c, at, r, [Vector2(-0.36, -0.18), Vector2(0.36, -0.18)], color)
 		"brace":
 			stroke(c, at, r, [Vector2(0, -0.84), Vector2(0.66, -0.56), Vector2(0.62, 0.1), Vector2(0.36, 0.56), Vector2(0, 0.84), Vector2(-0.36, 0.56), Vector2(-0.62, 0.1), Vector2(-0.66, -0.56), Vector2(0, -0.84)], color)
-		"sting":
-			stroke(c, at, r, [Vector2(0, -0.8), Vector2(0, 0.76)], color)
-			head(c, at, r, Vector2(0, 0.8), PI / 2, color)
-		"shot":
-			curve(c, at, r, Vector2.ZERO, 0.56, 0, TAU, color)
-			for i in 4: stroke(c, at, r, [Vector2.from_angle(i * PI / 2) * 0.56, Vector2.from_angle(i * PI / 2) * 0.92], color)
-		"undo":
-			bend(c, at, r, Vector2(0.06, 0.1), 0.62, PI * 0.62, -PI * 0.86, color, 0.42)
-		"cocoon":
-			var shape := PackedVector2Array()
-			for i in 32:
-				var a := i * TAU / 32
-				shape.append(at + Vector2(cos(a) * r * (0.52 + 0.07 * sin(a)), sin(a) * r * 0.84))
-			c.draw_colored_polygon(shape, color)
-			shape.append(shape[0])
-			c.draw_polyline(shape, color, 1.0, true)
-		"battle":
+		"undo": bend(c, at, r, Vector2(0.06, 0.1), 0.62, PI * 0.62, -PI * 0.86, color, 0.42)
+		"charger":
+			var bolt := PackedVector2Array()
+			for p in [Vector2(0.18, -0.95), Vector2(-0.58, 0.16), Vector2(-0.08, 0.16), Vector2(-0.22, 0.95), Vector2(0.58, -0.20), Vector2(0.08, -0.20)]: bolt.append(at + p * r)
+			c.draw_colored_polygon(bolt, color)
+			bolt.append(bolt[0])
+			c.draw_polyline(bolt, color, 1.5, true)
+		"out":
 			stroke(c, at, r, [Vector2(-0.6, -0.6), Vector2(0.6, 0.6)], color)
 			stroke(c, at, r, [Vector2(0.6, -0.6), Vector2(-0.6, 0.6)], color)
-		"elite":
-			stroke(c, at, r, [Vector2(-0.66, -0.12), Vector2(0, -0.72), Vector2(0.66, -0.12)], color)
-			stroke(c, at, r, [Vector2(-0.66, 0.52), Vector2(0, -0.08), Vector2(0.66, 0.52)], color)
-		"workshop":
-			var nut := []
-			for i in 7: nut.append(Vector2.from_angle(i * PI / 3) * 0.86)
-			stroke(c, at, r, nut, color)
-			curve(c, at, r, Vector2.ZERO, 0.32, 0, TAU, color)
-		"boss":
-			stroke(c, at, r, [Vector2(-0.78, 0.56), Vector2(-0.84, -0.46), Vector2(-0.36, 0.02), Vector2(0, -0.66), Vector2(0.36, 0.02), Vector2(0.84, -0.46), Vector2(0.78, 0.56), Vector2(-0.78, 0.56)], color)
-		"roh":
-			curve(c, at, r, Vector2(-0.3, -0.36), 0.98, -0.06, PI * 0.52, color)
-			curve(c, at, r, Vector2(-0.3, -0.36), 0.52, -0.06, PI * 0.52, color)
-		"krovky":
-			var shell := []
-			for i in 33: shell.append(Vector2(cos(i * TAU / 32) * 0.62, sin(i * TAU / 32) * 0.86))
-			stroke(c, at, r, shell, color)
-			stroke(c, at, r, [Vector2(0, -0.86), Vector2(0, 0.86)], color)
-		"bio":
-			for i in 3: stroke(c, at, r, [Vector2.from_angle(i * PI / 3 + PI / 6) * 0.82, -Vector2.from_angle(i * PI / 3 + PI / 6) * 0.82], color)
+		"fall":
+			stroke(c, at, r, [Vector2(0, -0.86), Vector2(0, 0.62)], color)
+			head(c, at, r, Vector2(0, 0.70), PI * 0.5, color, 0.5)
+		"empty":
+			for i in 8: curve(c, at, r, Vector2.ZERO, 0.78, i * PI / 4, i * PI / 4 + 0.42, color)

@@ -97,23 +97,76 @@ def effects():
     for i in range(5): ratchet = at(ratchet, noise(.02, 1800, 9000)*env(t(.02), .0005, .004) , i*.05, 1.0)
     save("equip", room(at(ratchet, tin(640, .5), .27, .9), .3, .2), .7)
 
+def bubbles(count, sec, lo=300, hi=1500):
+    out = np.zeros(int(sec*SR))
+    for i in range(count):
+        f = lo+rng.random()*(hi-lo); d = .03+.05*rng.random()
+        out = at(out, sweep(d, f, f*1.7)*env(t(d), .003, d*.4), rng.random()**1.5*(sec-.1), .3+.5*rng.random())
+    return out
+
+def ratchet(count, gap, sec=0):
+    out = np.zeros(int(max(sec, count*gap+.05)*SR))
+    for i in range(count): out = at(out, noise(.02, 1500, 9000)*env(t(.02), .0005, .004)+.25*tin(900+i*40, .02), i*gap)
+    return out
+
+def machines():
+    """What only cyborgs do: tear, snap on, saw, shoot a harpoon."""
+    x = t(1.2); rip = noise(1.2, 900, 7000)*env(x, .004, .10)*(1+.8*np.sign(np.sin(2*np.pi*58*x)))
+    rip += 1.3*thump(1.2, 260, 48, .16)
+    f = 330*np.exp(-x*1.4); shriek = np.sin(2*np.pi*np.cumsum(f)/SR+3.5*np.sin(2*np.pi*np.cumsum(f*2.76)/SR))
+    rip += .55*shriek*env(x, .002, .22)
+    for i in range(14): rip = at(rip, tin(700+rng.random()*2200, .2), .06+rng.random()*.5, .22*rng.random())
+    save("tear", room(rip, .8, .3), .95)
+    save("snap", room(at(at(ratchet(4, .032), at(1.3*thump(.3, 230, 62, .07), tin(560, .6), 0, .9), .15, 1.2), at(bar(784, .5), bar(1175, .7), .07), .24, .55), .4, .2), .9)
+    save("pop", at(sweep(.12, 260, 900)*env(t(.12), .002, .03), bubbles(6, .3), .02, .6), .65)
+    save("clang", room(at(tin(300, .8), tin(431, .7), .004, .7)+np.pad(.8*thump(.3, 200, 70, .06), (0, len(at(tin(300, .8), tin(431, .7), .004, .7))-int(.3*SR))), .5, .25), .8)
+    x = t(1.15); rev = 55+75*np.minimum(1, x/.18)-45*np.maximum(0, (x-.75)/.4); ph = 2*np.pi*np.cumsum(rev)/SR
+    saw = sum(np.sin(ph*k+k*k)/k**.7 for k in range(1, 26))*.22; saw += noise(1.15, 1200, 7000)*(1+np.sin(ph))*.9*np.exp(-((x-.55)/.28)**2)
+    save("chainsaw", saw*np.minimum(1, x/.03)*np.minimum(1, (1.15-x)/.2), .75)
+    x = t(.7); shot = noise(.7, 400, 6000)*env(x, .001, .05)+1.4*thump(.7, 240, 60, .08)+.5*noise(.7, 1500, 9000)*env(x, .02, .22)
+    save("harpoon", at(shot, ratchet(10, .028), .12, .4), .85)
+    save("cock", at(ratchet(3, .055), tin(480, .25), .16, .5), .55)
+    x = t(1.0); claw = 1.5*noise(1.0, 600, 14000)*env(x, .0004, .012)+1.6*thump(1.0, 190, 36, .24)+.5*noise(1.0, 60, 900)*env(x, .002, .2)
+    save("snapclaw", room(at(claw, bubbles(18, .8), .06, .5), .7, .3), .92)
+    save("snip", at(at(noise(.05, 1800, 9000)*env(t(.05), .001, .012), tin(620, .3), .05, .9), 1.1*thump(.25, 260, 90, .05), .05), .75)
+    x = t(1.5); f = 420*np.exp(-x*1.9)+30; down = sum(np.sin(2*np.pi*np.cumsum(f*k)/SR)/k**1.3 for k in (1, 2, 3, 5))
+    save("powerdown", room(down*np.minimum(1, (1.5-x)/.4), .6, .3), .7)
+    scurry = np.zeros(int(1.0*SR))
+    for i in range(16): scurry = at(scurry, bar(520+(i % 4)*70+i*12, .08)*.6, i*.055, .7)
+    save("flee", at(scurry, sweep(.35, 500, 1300)*env(t(.35), .02, .12), 0, .45), .6)
+    save("fall", room(at(sweep(1.3, 760, 90, .8)*np.exp(-t(1.3)*1.1), bubbles(20, 1.4, 150, 700), .5, .8), 1.4, .5, 2500), .7)
+    save("brace", room(at(1.1*thump(.25, 150, 60, .06), tin(240, .4), .02, .6), .3, .15), .6)
+    x = t(1.1); save("current", (noise(1.1, 150, 900)+.4*noise(1.1, 900, 3000))*np.sin(np.pi*x/1.1)**2+.5*np.pad(bubbles(12, 1.0), (0, int(1.1*SR)-int(1.0*SR))), .55)
+    x = t(.9); save("shadow", room((sweep(.9, 130, 88)+.5*sweep(.9, 196, 132))*np.sin(np.pi*x/.9)**2, .8, .4), .55)
+    save("crate", room(at(at(1.6*thump(.7, 170, 38, .16)+noise(.7, 100, 2500)*env(t(.7), .001, .06), tin(180, .5), .01, .6), bubbles(16, .8), .1, .6), .6, .25), .9)
+    # The full range: roll, punch, magnet, bubble gun, rocket, armour, vent, anemone.
+    x = t(1.0); roll = noise(1.0, 60, 700)*(1+.8*np.sin(2*np.pi*(5+5*x)*x*2))*np.minimum(1, x/.08)*np.minimum(1, (1-x)/.15)*.7
+    for i in range(9): roll = at(roll, tin(210+rng.random()*160, .3), i*.105, .35)
+    save("roll", room(roll, .4, .2), .8)
+    hit = at(at(1.7*thump(.4, 210, 44, .11), noise(.2, 300, 9000)*env(t(.2), .0005, .018), 0), tin(190, .5), .004, .5); save("punch", room(hit, .35, .2), .92)
+    x = t(1.1); hum = sum(np.sin(2*np.pi*55*k*x+.6*np.sin(2*np.pi*7*x))/k for k in range(1, 9))*np.minimum(1, x/.25)*np.exp(-np.maximum(0, x-.6)*7); hum *= 1+.7*np.sign(np.sin(2*np.pi*(14+30*x)*x))*.5
+    save("magnet", room(at(.6*hum, tin(520, .5), .62, .9), .4, .2), .75)
+    blow = at(sweep(.7, 170, 520)*env(t(.7), .12, .25), bubbles(16, .8, 300, 1500), .05, .8); save("bubble", room(blow, .5, .25), .75)
+    x = t(1.3); burn = (noise(1.3, 80, 1400)+.5*noise(1.3, 1400, 8000)*np.exp(-x*2))*np.minimum(1, x/.03)*np.exp(-x*1.6)*(1+.4*np.sin(2*np.pi*31*x)); save("rocket", room(at(burn, 1.2*thump(.4, 160, 45, .1), 0), .5, .25), .85)
+    x = t(1.1); bang = 1.6*noise(1.1, 60, 9000)*env(x, .0005, .06)+1.8*thump(1.1, 150, 32, .3)
+    for i in range(12): bang = at(bang, tin(600+rng.random()*2400, .3), .05+rng.random()*.45, .2*rng.random())
+    save("burst", room(bang, .8, .3), .95)
+    x = t(1.9); blow = (noise(1.9, 50, 1100)*1.2+noise(1.9, 1100, 7000)*.4)*np.minimum(1, x/.05)*np.exp(-x*1.5)+1.7*np.pad(thump(.9, 95, 28, .35), (0, int(1.9*SR)-int(.9*SR))); save("erupt", room(at(blow, bubbles(40, 1.6, 120, 800), .1, .7), 1.0, .35), .95)
+    x = t(.5); goo = noise(.5, 200, 1600)*np.abs(np.sin(2*np.pi*(9-6*x)*x))**3*np.exp(-x*3); save("stuck", room(at(goo, sweep(.25, 420, 140)*env(t(.25), .005, .08), .02, .8), .3, .2), .75)
+
 def ambience():
     n = 24*SR; out = np.zeros((n, 2)); f = np.fft.rfftfreq(n, 1/SR); x = np.arange(n)/SR
-    for ch in range(2):                       # wind: circular filtering keeps the loop seamless
-        s = np.fft.rfft(rng.standard_normal(n))*np.exp(-((np.log(np.maximum(f, 1)/420))/.8)**2)
-        w = np.fft.irfft(s, n); out[:, ch] += w/np.std(w)*.05*(1+.5*np.sin(2*np.pi*x*(2+ch)/24))
+    for ch in range(2):                       # the weight of water: circular filtering keeps the loop seamless
+        for middle, width, gain, turns in ((95, .7, .11, 2), (420, .6, .025, 3)):
+            s = np.fft.rfft(rng.standard_normal(n))*np.exp(-((np.log(np.maximum(f, 1)/middle))/width)**2)
+            w = np.fft.irfft(s, n); out[:, ch] += w/np.std(w)*gain*(1+.4*np.sin(2*np.pi*x*(turns+ch)/24))
     def put(sig, sec, pan, g):
         i = (int(sec*SR)+np.arange(len(sig))) % n
         out[i, 0] += sig*g*np.sqrt(1-pan); out[i, 1] += sig*g*np.sqrt(pan)
-    for c, (f0, pan) in enumerate([(4300, .2), (3850, .85), (5100, .6)]):   # crickets
-        s = rng.random()
-        while s < 23.5:
-            for p in range(int(rng.integers(3, 6))): put(np.sin(2*np.pi*f0*t(.028))*np.sin(np.pi*t(.028)/.028)**2, s+p*.045, pan, .035)
-            s += .7+rng.random()*(1.6+c)
-    for i in range(11):                       # birds far away
-        s, f0, pan = rng.random()*22, 2300+rng.random()*1700, rng.random()
-        for p in range(int(rng.integers(2, 6))):
-            d = .07+rng.random()*.07; put(sweep(d, f0*(1+.3*rng.random()), f0*(.8+.5*rng.random()))*np.sin(np.pi*t(d)/d)**2, s+p*.14, pan, .03)
+    for i in range(9): put(bubbles(int(rng.integers(4, 12)), .9, 350, 1300), rng.random()*24, rng.random(), .07)
+    for i in range(70): put(noise(.012, 2500, 9000)*env(t(.012), .0005, .003), rng.random()*24, rng.random(), .05)   # shrimps far away
+    for i in range(3):                        # something big, a long way off
+        sec = 3.2; y = t(sec); v = 120+45*np.sin(np.pi*y/sec)+6*np.sin(2*np.pi*4*y); put(np.sin(2*np.pi*np.cumsum(v)/SR)*np.sin(np.pi*y/sec)**2, 2+i*7.7, .2+.3*i, .05)
     save("ambience", out, .55)
 
 class Song:
@@ -208,8 +261,9 @@ def battle(name, bpm, boss):
         if q < 16 and not boss: s.put(s.note("bar", n+12, .8), 16+q, .12, .7, .6)
     s.finish(name, 1.2, .4)
 
-only = os.environ.get("ONLY", "fx,ambience,menu,battle,boss").split(",")
+only = os.environ.get("ONLY", "fx,machines,ambience,menu,battle,boss").split(",")
 if "fx" in only: effects()
+if "machines" in only: machines()
 if "ambience" in only: ambience()
 if "menu" in only: menu()
 if "battle" in only: battle("music_battle", 118, False)

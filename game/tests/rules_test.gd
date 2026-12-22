@@ -1,190 +1,628 @@
 extends SceneTree
-## Rules, invariants and a greedy bot that plays whole battles.
-## Godot --headless --path . -s res://game/tests/rules_test.gd
-
+## Every rule of the concept on a small board, then whole matches of two bots that check
+## after every action that the preview was right and nothing got lost.
+## FROM=40 starts at the fortieth match, so that several runs can share the work.
+## GAMES=40 Godot --headless --path . -s res://game/tests/rules_test.gd
 const Bot := preload("res://game/tests/bot.gd")
-var failures := 0
-var finished_sections := 0
+var bad := 0
+var count := 0
 
-func expect(ok: bool, message: String) -> void:
+func expect(ok: bool, what: String) -> void:
+	count += 1
 	if not ok:
-		failures += 1
-		printerr("FAIL  ", message)
+		bad += 1
+		print("FAIL  ", what)
 
-func flat(width := 5) -> Battle:
+func same(got: Variant, want: Variant, what: String) -> void:
+	expect(got == want, "%s: got %s, want %s" % [what, got, want])
+
+## An empty board. Yellow acts; both sides keep somebody far away so that nothing ends early.
+func board(game := 1) -> Battle:
 	var b := Battle.new()
-	for q in range(-width, width + 1):
-		for r in range(-3, 4):
-			b.cells[Vector2i(q, r)] = {"h": 1, "t": "dirt", "fire": 0, "bridge": false}
-	b.add_unit("cocoon", Vector2i(-width, 3))
-	b.waves = [["ant"]]
+	b.cells = LevelGen.plain()
+	b.game = game
+	for who in 2:
+		b.add_unit("charger", who, LevelGen.mirror(Vector2i(-4, 0), who))
+		b.add_unit("charger", who, LevelGen.mirror(Vector2i(-4, 4), who))
+		b.add_unit("crab", who, LevelGen.mirror(Vector2i(0, 4), who))
 	return b
 
+func go(b: Battle) -> void:
+	b.start()
+	for unit in b.team(0): unit.steps = 3
+	b.take_log()
+
+func types(b: Battle) -> Array: return b.log.map(func(e): return e.type)
+func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
+
 func _initialize() -> void:
-	OS.set_environment("SEABORGS_TEST", "1")
-	physics()
-	save_roundtrip()
-	simulate()
-	expect(finished_sections == 3, "a script error interrupted the tests")
-	print("PASS" if failures == 0 else "FAILED: %d" % failures)
-	quit(1 if failures else 0)
+	walking(); tearing(); crashing(); landing(); picking(); crates(); currents(); abyss(); bracing()
+	attacks(); batteries(); endings(); boards()
+	hermits(); boxers(); magnets(); bubbles(); rockets(); armours(); vents(); anemones(); biomes()
+	matches()
+	print("%d checks, %d wrong" % [count, bad])
+	print("RULES PASS" if bad == 0 else "RULES FAILED")
+	quit(1 if bad else 0)
 
-func physics() -> void:
-	var b := flat()
-	var rhino := b.add_unit("rhino", Vector2i(0, 0))
-	var ant := b.add_unit("ant", Vector2i(1, 0))
-	expect(b.use_skill(rhino, "horn", ant.pos), "horn is usable")
-	expect(ant.pos == Vector2i(3, 0) and ant.hp == 1, "horn pushes two cells")
-	expect(b.ap == Defs.AP - 2 and not b.use_skill(rhino, "horn", Vector2i(1, 0)), "one attack per turn")
+func walking() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	b.cells[c(1, 0)].t = "rock"
+	b.start()
+	same(a.steps, 2, "the first turn is one step shorter")
+	expect(not b.reachable(a).has(c(1, 0)), "nobody walks into a rock")
+	expect(not b.reachable(a).has(c(3, 0)), "three cells are too far in the first turn")
+	b.do_move(a, c(0, 1)); b.do_move(a, c(0, 2))
+	same(a.steps, 0, "steps can be spent one by one")
+	expect(b.reachable(a).is_empty(), "and then they are gone")
+	b.end_turn(); b.end_turn()
+	same(a.steps, 3, "later turns have three steps")
+	var foe := b.add_unit("lobster", 1, c(1, 2))
+	expect(b.do_attack(a, "base", foe.pos), "attacks a neighbour")
+	expect(b.reachable(a).is_empty() and b.targets(a, "base").is_empty(), "after an attack it neither walks nor attacks")
 
-	b = flat()
-	rhino = b.add_unit("rhino", Vector2i(0, 0))
-	ant = b.add_unit("ant", Vector2i(1, 0))
-	b.add_unit("nail", Vector2i(2, 0))
-	b.use_skill(rhino, "horn", ant.pos)
-	expect(not ant.alive, "the nail finishes a shoved ant")
+func tearing() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	var saw := foe.claw
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	same(foe.claw, 0, "a blow for two takes the claw")
+	same(foe.hp, 4, "a torn module softens the blow to one life")
+	same(b.loose.get(c(2, 0)), saw, "the module lands behind whoever was hit")
+	b = board()
+	var crab := b.add_unit("crab", 0, c(0, 0))
+	foe = b.add_unit("lobster", 1, c(1, 0), "saw")
+	go(b)
+	b.do_attack(crab, "base", foe.pos, 1)
+	expect(foe.claw != 0 and foe.hp == 4, "a blow for one takes no claw")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "saw")
+	foe = b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	b.do_attack(a, "claw", foe.pos)
+	same(foe.hp, 2, "without a claw the saw takes three lives")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "saw")
+	foe = b.add_unit("lobster", 1, c(1, 0), "battery")
+	go(b)
+	b.do_attack(a, "claw", foe.pos)
+	expect(foe.back != 0, "a blow does not take the back")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0))
+	foe = b.add_unit("shrimp", 1, c(1, 0), "saw")
+	b.add_module("battery"); foe.back = b.modules.size(); foe.hp = 1
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(not foe.alive and b.loose.size() == 2, "whoever is out leaves all modules behind")
 
-	b = flat()
-	b.cells[Vector2i(2, 0)].t = "water"
-	rhino = b.add_unit("rhino", Vector2i(0, 0))
-	ant = b.add_unit("soldier", Vector2i(1, 0))
-	b.use_skill(rhino, "horn", ant.pos)
-	expect(not ant.alive, "ground bugs drown")
-	var wasp := b.add_unit("wasp", Vector2i(1, 0))
-	rhino.acted = false
-	b.use_skill(rhino, "horn", wasp.pos)
-	expect(wasp.alive and wasp.pos == Vector2i(3, 0), "wasps fly over water")
+func crashing() -> void:
+	var b := board()
+	var a := b.add_unit("shrimp", 0, c(-2, 0))
+	var foe := b.add_unit("shrimp", 1, c(0, 0), "battery")
+	var other := b.add_unit("lobster", 1, c(1, 0), "saw")
+	b.add_module("weight"); other.back = b.modules.size()
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.back == 0 and other.back == 0, "in a crash of two both lose the back")
+	expect(foe.hp == 4 and other.hp == 4, "and one life each")
+	expect(other.claw != 0, "a crash does not take the claw")
+	same(foe.pos, c(0, 0), "nobody moves when the way is blocked")
+	b = board()
+	a = b.add_unit("shrimp", 0, c(2, -1))
+	foe = b.add_unit("shrimp", 1, c(3, -1), "battery")
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.pos == c(4, -1) and foe.back == 0 and foe.hp == 4, "the rim of the board is a wall")
+	same(b.loose.size(), 1, "the back stays on the board")
+	b = board()
+	a = b.add_unit("shrimp", 0, c(0, 0))
+	foe = b.add_unit("lobster", 1, c(3, 0))
+	var charger := b.at(c(4, 0))
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	same(charger.hp, 2, "a crash hurts a charger too")
 
-	b = flat()
-	b.cells[Vector2i(3, 0)].t = "water"
-	rhino = b.add_unit("rhino", Vector2i(0, 0))
-	b.add_unit("cap", Vector2i(1, 0))
-	b.use_skill(rhino, "horn", Vector2i(1, 0))
-	expect(b.cells[Vector2i(3, 0)].bridge, "the cap bridges water")
+func landing() -> void:
+	var b := board()
+	b.add_unit("lobster", 1, c(0, 0))
+	same(b.landing(c(0, 0), 0), c(1, 0), "a module lands one cell behind")
+	b.add_unit("lobster", 1, c(1, 0))
+	same(b.landing(c(0, 0), 0), c(0, 1), "clockwise, if somebody is there")
+	b.lay(b.add_module("saw"), c(0, 1))
+	same(b.landing(c(0, 0), 0), c(-1, 1), "and further, if a module is there")
+	b.cells[c(-1, 0)].t = "abyss"
+	same(b.landing(c(0, 0), 3), c(-1, 0), "straight into the abyss")
+	for dir in 6: b.cells[Hex.neighbor(c(0, 0), dir)].t = "rock"
+	same(Hex.distance(b.landing(c(0, 0), 0), c(0, 0)), 2, "all full: the nearest free cell")
+	b = board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	b.cells[c(2, 0)].t = "abyss"
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.claw == 0 and b.loose.is_empty(), "in the abyss a module is lost for good")
 
-	b = flat()
-	rhino = b.add_unit("rhino", Vector2i(-1, 0))
-	ant = b.add_unit("ant", Vector2i(0, 0))
-	b.add_unit("puffball", Vector2i(2, 0))
-	b.add_unit("puffball", Vector2i(3, 0))
-	b.use_skill(rhino, "horn", ant.pos)
-	expect(b.team(BugUnit.PROP).size() == 1, "puffballs chain")
-	expect(b.bang > 0 and b.best_chain >= 3, "chains feed the Bang meter")
+func picking() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	var saw := b.add_module("saw")
+	b.lay(saw, c(1, 0))
+	go(b)
+	b.do_move(a, c(2, 0))
+	expect(a.claw == saw and b.loose.is_empty(), "a free slot fills itself on the way")
+	same(types(b), ["walk", "snap", "walk"], "and the view hears about it in order")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "saw")
+	var mine := a.claw
+	var found := b.add_module("harpoon")
+	b.lay(found, c(1, 0))
+	go(b)
+	b.do_move(a, c(1, 0))
+	expect(a.claw == mine and b.swappable(a) == found, "a full slot picks nothing up by itself")
+	b.do_swap(a)
+	expect(a.claw == found and b.loose[c(1, 0)] == mine, "exchange leaves the old one lying")
+	expect(a.steps == 2 and not a.acted, "and costs nothing")
+	expect(b.do_attack(a, "claw", c(1, 0)) == false, "there is nobody to harpoon on its own cell")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0))
+	b.lay(b.add_module("saw"), c(1, 0))
+	go(b)
+	same(b.reachable(a)[c(1, 1)][0], c(1, 0), "of equally long ways it takes the one with a module")
+	b = board()
+	a = b.add_unit("shrimp", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0))
+	b.lay(b.add_module("saw"), c(3, 0))
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.pos == c(3, 0) and foe.claw == 0, "whoever is shoved onto a module does not get it at once")
+	b.end_turn()
+	expect(foe.claw != 0 and b.loose.is_empty(), "but at the start of their own turn")
 
-	b = flat()
-	b.cells[Vector2i(1, 0)].t = "burrow"
-	b.cells[Vector2i(-3, 0)].t = "burrow"
-	rhino = b.add_unit("rhino", Vector2i(-1, 0))
-	ant = b.add_unit("ant", Vector2i(0, 0))
-	b.use_skill(rhino, "horn", ant.pos)
-	expect(ant.pos == Vector2i(-3, 0), "a burrow spits the victim out elsewhere")
+func crates() -> void:
+	var b := board()
+	b.start()
+	expect(not b.crate.is_empty(), "the shadow of the first crate is there from the first round")
+	var spot: Vector2i = b.crate.at
+	var inside: int = b.crate.module
+	b.end_turn()
+	expect(b.loose.is_empty() and b.crate.at == spot, "it waits a whole round")
+	b.end_turn()
+	expect(b.round_no == 2 and b.loose.get(spot) == inside, "and lands where the shadow was")
+	expect(b.crate.is_empty(), "round two has no shadow")
+	b.end_turn(); b.end_turn()
+	expect(b.round_no == 3 and not b.crate.is_empty(), "round three has the next one")
+	for game_seed in 40:
+		var real := LevelGen.match_for_two(game_seed)
+		var far := [99, 99]
+		for who in 2:
+			for unit in real.team(who): far[who] = mini(far[who], Hex.distance(real.crate.at, unit.pos))
+		expect(absi(far[0] - far[1]) <= 1, "crate %d lands about as far from both teams" % game_seed)
+	b = board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	b.start()
+	b.crate = {"at": a.pos, "module": b.add_module("saw")}
+	b.end_turn(); b.end_turn()
+	same(b.kind_of(a.claw), "saw", "whoever stands under the crate catches it")
+	b = board(0)
+	b.start()
+	expect(b.crate.is_empty(), "the first game has no crates")
 
-	b = flat()
-	var stag := b.add_unit("stag", Vector2i(0, 0))
-	ant = b.add_unit("soldier", Vector2i(1, 0))
-	ant.intent = {"kind": "slam", "dir": 3}
-	expect(b.use_skill(stag, "grab", ant.pos, Vector2i(0, 1)), "grab works")
-	expect(ant.pos == Vector2i(0, 1) and b.intent_cells(ant) == [Vector2i(-1, 1)], "a moved attack hits elsewhere")
+func currents() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	var foe := b.add_unit("shrimp", 1, c(1, 1))
+	b.cells[c(0, 0)].flow = 0
+	b.cells[c(1, 0)].flow = 0
+	b.cells[c(1, 1)].flow = 1
+	var saw := b.add_module("saw")
+	b.lay(saw, c(1, 0))
+	go(b)
+	a.claw = b.add_module("harpoon")
+	b.crate = {}
+	b.do_attack(a, "claw", foe.pos)
+	b.log.clear()
+	a.acted = true
+	b.end_turn()
+	same(a.pos, c(0, 0), "the current waits for the end of the round")
+	b.end_turn()
+	expect(a.pos == c(1, 0), "it carries whoever attacked")
+	same(b.loose.get(c(2, 0)), saw, "and modules, those in front first")
+	same(foe.pos, c(1, 1), "but not those who braced")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0))
+	b.cells[c(0, 0)].flow = 0
+	b.cells[c(1, 0)].t = "abyss"
+	b.lay(b.add_module("saw"), c(0, 0))
+	go(b)
+	b.crate = {}
+	a.acted = true
+	b.end_turn(); b.end_turn()
+	expect(not a.alive and b.loose.is_empty(), "a current into the abyss takes everything")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0))
+	b.add_unit("lobster", 1, c(1, 0))
+	b.cells[c(0, 0)].flow = 0
+	go(b)
+	a.acted = true
+	b.end_turn(); b.end_turn()
+	expect(a.pos == c(0, 0) and a.hp == 5, "a blocked current does nothing")
 
-	b = flat()
-	rhino = b.add_unit("rhino", Vector2i(0, 0))
-	b.use_skill(rhino, "brace", rhino.pos)
-	b.push(rhino, 0, 2)
-	b.hurt(rhino, 1)
-	expect(rhino.pos == Vector2i(0, 0) and rhino.hp == 6, "brace holds")
+func abyss() -> void:
+	var b := board()
+	var a := b.add_unit("shrimp", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	b.cells[c(2, 0)].t = "abyss"
+	go(b)
+	expect(not b.reachable(a).has(c(2, 0)), "nobody walks into the abyss")
+	b.do_attack(a, "base", foe.pos)
+	expect(not foe.alive and b.loose.is_empty(), "whoever falls in is gone, modules and all")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "harpoon")
+	foe = b.add_unit("lobster", 1, c(3, 0))
+	b.cells[c(1, 0)].t = "abyss"
+	go(b)
+	b.do_attack(a, "claw", foe.pos)
+	expect(not foe.alive, "the harpoon can drag somebody in")
 
-	b = flat()
-	b.cells[Vector2i(2, 0)].h = 3
-	rhino = b.add_unit("rhino", Vector2i(1, 0))
-	expect(not b.reachable(rhino, 1).has(Vector2i(2, 0)), "a two-level wall cannot be climbed directly")
-	var before := JSON.stringify(b.cells)
-	var copy := b.clone()
-	copy.ignite(Vector2i(0, 0))
-	expect(JSON.stringify(b.cells) == before, "previews never touch the real battle")
-	var duel := Battle.new()
-	for q in range(-4, 5):
-		for r in range(-2, 3): duel.cells[Vector2i(q, r)] = {"h": 1, "t": "dirt", "fire": 0, "bridge": false}
-	duel.boss = true
-	duel.last_turn = 99
-	duel.add_unit("cocoon", Vector2i(-4, 0)); duel.add_unit("rhino", Vector2i(-4, 2))
-	var queen := duel.add_unit("mantis", Vector2i(4, -2))
-	duel.hurt(queen, 50)
-	expect(queen.hp == 8, "one turn breaks at most one plate")
-	duel.end_turn()
-	expect(queen.gate == 4 and queen.rage == 1, "a broken plate makes the boss angrier")
-	duel.cells[queen.pos].t = "water"
-	duel.settle(queen, true)
-	expect(queen.alive and queen.hp == 5, "water only wounds the boss")
-	finished_sections += 1
+func bracing() -> void:
+	var b := board()
+	var a := b.add_unit("shrimp", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	b.first = 1
+	b.start(); b.end_turn()
+	expect(foe.braced, "whoever did not attack braces")
+	b.take_log()
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.pos == c(1, 0) and "held" in types(b), "and cannot be moved")
+	var lobster := b.add_unit("lobster", 0, c(0, 1), "saw")
+	lobster.steps = 3
+	b.do_attack(lobster, "base", foe.pos)
+	expect(foe.claw == 0, "a module can be torn off all the same")
+	same(foe.hp, 4, "for two minus one, one life goes")
+	b.end_turn()
+	expect(not foe.braced, "bracing ends with their next turn")
+	expect(not a.braced, "whoever attacked is not braced")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "saw")
+	foe = b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	foe.braced = true
+	b.do_attack(a, "claw", foe.pos)
+	same(foe.hp, 3, "a braced one loses one life less")
+	b = board()
+	a = b.add_unit("shrimp", 0, c(-1, 0))
+	var thrown := b.add_unit("lobster", 1, c(0, 0))
+	foe = b.add_unit("shrimp", 1, c(1, 0), "battery")
+	go(b)
+	foe.braced = true
+	b.do_attack(a, "base", thrown.pos)
+	expect(foe.hp == 5 and foe.back == 0 and thrown.hp == 4, "a crash into a braced one takes only the back")
+	b = board(0)
+	foe = b.add_unit("lobster", 0, c(1, 0))
+	b.start(); b.end_turn()
+	expect(not foe.braced, "nobody braces in the first game")
 
-func save_roundtrip() -> void:
-	var had := FileAccess.get_file_as_string(Run.SAVE) if FileAccess.file_exists(Run.SAVE) else ""
-	var run := Run.start(["rhino", "stag", "scout"], 77)
-	run.current = 0
-	run.equip("plate", "stag")
-	run.save()
-	var loaded := Run.resume()
-	expect(loaded != null and loaded.hero("stag").max == 7 and loaded.options() == run.options(), "a run survives saving")
-	if had != "":
-		FileAccess.open(Run.SAVE, FileAccess.WRITE).store_string(had)
-	else:
-		Run.forget()
-	finished_sections += 1
+func attacks() -> void:
+	var b := board()
+	var crab := b.add_unit("crab", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	var left := b.clone()
+	left.do_attack(left.by_id(crab.id), "base", foe.pos, 0)
+	same(left.by_id(foe.id).pos, c(2, -1), "the crab shoves to one side")
+	b.do_attack(crab, "base", foe.pos, 1)
+	same(foe.pos, c(1, 1), "or to the other")
+	same(foe.hp, 4, "for one life")
+	b = board()
+	var shrimp := b.add_unit("shrimp", 0, c(-3, 0))
+	foe = b.add_unit("lobster", 1, c(0, 0))
+	go(b)
+	b.do_attack(shrimp, "base", foe.pos)
+	expect(foe.pos == c(2, 0) and foe.hp == 5, "the shrimp throws two cells and hurts nobody by itself")
+	b = board()
+	shrimp = b.add_unit("shrimp", 0, c(-3, 0))
+	foe = b.add_unit("crab", 1, c(0, 0), "weight")
+	go(b)
+	b.do_attack(shrimp, "base", foe.pos)
+	same(foe.pos, c(1, 0), "a weight moves by one cell at most")
+	b = board()
+	shrimp = b.add_unit("shrimp", 0, c(-3, 0))
+	foe = b.add_unit("lobster", 1, c(0, 0))
+	b.cells[c(-1, 0)].t = "rock"
+	go(b)
+	expect(b.targets(shrimp, "base").is_empty(), "rocks stop the wave")
+	b = board()
+	var hunter := b.add_unit("lobster", 0, c(-3, 0), "harpoon")
+	foe = b.add_unit("lobster", 1, c(0, 0))
+	go(b)
+	b.do_attack(hunter, "claw", foe.pos)
+	expect(foe.pos == c(-2, 0) and foe.hp == 4, "the harpoon hurts for one and drags all the way")
+	b = board()
+	hunter = b.add_unit("lobster", 0, c(3, 0), "saw")
+	shrimp = b.add_unit("shrimp", 0, c(2, 0))
+	go(b)
+	expect(c(4, 0) in b.targets(hunter, "claw") and b.targets(shrimp, "base") == [c(3, 0)], "chargers can be cut, not blown away")
+	b.do_attack(hunter, "claw", c(4, 0))
+	same(b.chargers(1).size(), 1, "a saw finishes a charger at once")
+	expect(b.targets(b.team(0)[0], "claw").is_empty(), "no module, no second attack")
 
-# --- greedy bot ------------------------------------------------------------
+func hermits() -> void:
+	var b := board()
+	var a := b.add_unit("hermit", 0, c(-3, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0))
+	b.lay(b.add_module("saw"), c(-1, 0))
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(a.pos == c(0, 0) and foe.pos == c(2, 0) and foe.hp == 5, "the hermit rolls three cells and shoves whom it hits")
+	expect(a.claw != 0, "and picks up what it rolls over")
+	b = board()
+	a = b.add_unit("hermit", 0, c(-3, 0))
+	b.add_unit("lobster", 1, c(0, 0))
+	b.cells[c(-1, 0)].t = "abyss"
+	go(b)
+	expect(b.targets(a, "base").is_empty(), "it does not roll over the abyss")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0))
+	var mate := b.add_unit("lobster", 0, c(2, 0))
+	foe = b.add_unit("hermit", 1, c(1, 0))
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	same(foe.hp, 4, "the first blow in a round hurts the hermit one less")
+	b.do_attack(mate, "base", foe.pos)
+	same(foe.hp, 2, "the second one hurts in full")
+	b.end_turn(); b.end_turn()
+	expect(not foe.guard, "and the tin is ready again")
 
-func check_invariants(b: Battle) -> void:
+func boxers() -> void:
+	var b := board()
+	var a := b.add_unit("boxer", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.hp == 3 and foe.claw != 0 and a.acted, "the boxer hits twice for one and tears nothing off")
+	b = board()
+	a = b.add_unit("boxer", 0, c(0, 0))
+	foe = b.add_unit("lobster", 1, c(1, 0))
+	var next := b.add_unit("lobster", 1, c(0, 2))
+	foe.hp = 2
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(not foe.alive and not a.acted and a.steps == 1, "after a knockout it goes on, with one step")
+	b.do_move(a, c(0, 1))
+	expect(b.do_attack(a, "base", next.pos) and next.hp == 3 and a.acted, "and attacks again")
+
+func magnets() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0), "magnet")
+	var foe := b.add_unit("crab", 1, c(1, 2), "weight")
+	var iron := foe.back
+	go(b)
+	b.do_attack(a, "claw", foe.pos)
+	expect(foe.back == 0 and a.back == iron and foe.hp == 5 and b.tears[0] == 1, "the magnet takes a back, not only in a straight line")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "magnet")
+	a.back = b.add_module("battery")
+	foe = b.add_unit("crab", 1, c(3, 0), "weight")
+	go(b)
+	b.do_attack(a, "claw", foe.pos)
+	expect(foe.back == 0 and b.loose.has(c(1, 0)), "with a full back it lands beside the puller")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "magnet")
+	b.lay(b.add_module("rocket"), c(2, 2))
+	go(b)
+	b.do_attack(a, "claw", c(2, 2))
+	expect(b.kind_of(a.back) == "rocket" and b.loose.is_empty() and a.acted, "a loose module comes from four cells")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "magnet")
+	b.add_unit("crab", 1, c(1, 0))
+	b.add_unit("crab", 0, c(0, 1), "weight")
+	go(b)
+	expect(b.targets(a, "claw").is_empty(), "nothing to take from bare backs and friends")
+
+func bubbles() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(-3, 0), "bubble")
+	var shrimp := b.add_unit("shrimp", 0, c(-1, 0))
+	var foe := b.add_unit("lobster", 1, c(0, 0), "battery")
+	a.pos = c(0, -2)
+	go(b)
+	foe.braced = true
+	b.do_attack(a, "claw", foe.pos)
+	expect(foe.bubbled and not foe.braced and foe.hp == 5, "a bubble lifts even a braced one")
+	expect(foe.pos not in b.targets(a, "claw"), "nobody needs two bubbles")
+	b.do_attack(shrimp, "base", foe.pos)
+	expect(foe.pos == c(3, 0) and foe.hp == 4 and foe.back == 0 and not foe.bubbled, "a shove sends it to the first obstacle, there it pops")
+	b = board()
+	foe = b.add_unit("lobster", 0, c(0, 0))
+	go(b)
+	foe.bubbled = true
+	b.end_turn()
+	expect(not foe.braced and not foe.bubbled, "in a bubble nobody braces; it lasts until the end of their turn")
+	b = board()
+	shrimp = b.add_unit("shrimp", 0, c(-1, 0))
+	foe = b.add_unit("lobster", 1, c(0, 0), "weight")
+	go(b)
+	foe.bubbled = true
+	b.do_attack(shrimp, "base", foe.pos)
+	same(foe.pos, c(1, 0), "a weight holds even in a bubble")
+
+func rockets() -> void:
+	var b := board()
+	var a := b.add_unit("boxer", 0, c(0, 0), "rocket")
+	b.cells[c(1, 0)].t = "abyss"
+	b.add_unit("lobster", 1, c(2, 0))
+	b.lay(b.add_module("saw"), c(2, 0))
+	go(b)
+	expect(b.reachable(a).has(c(3, 0)) and not b.reachable(a).has(c(1, 0)) and not b.reachable(a).has(c(2, 0)), "a rocket flies over everything but lands on free floor")
+	b.do_move(a, c(3, 0))
+	expect(a.pos == c(3, 0) and a.claw == 0 and b.loose.has(c(2, 0)), "and takes nothing from under others")
+	expect(not b.reachable(a).has(c(5, 0)), "it does not leave the board")
+
+func armours() -> void:
+	var b := board()
+	var a := b.add_unit("shrimp", 0, c(-2, 0))
+	var foe := b.add_unit("lobster", 1, c(0, 0))
+	var tank := b.add_unit("hermit", 1, c(1, 0), "armor")
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.hp == 2 and tank.hp == 5, "whoever crashes into the armour gets one for the crash and two more")
+	expect(tank.back == 0 and b.loose.is_empty(), "and the armour is used up")
+	b = board()
+	a = b.add_unit("shrimp", 0, c(2, 0))
+	tank = b.add_unit("hermit", 1, c(3, 0), "armor")
+	b.at(c(4, 0)).pos = c(4, -1)
+	b.cells[c(4, 0)].t = "rock"
+	go(b)
+	b.do_attack(a, "base", tank.pos)
+	expect(tank.back == 0 and tank.hp == 4 and b.loose.size() == 1, "thrown against a rock it just comes off")
+
+func vents() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(1, 0))
+	var foe := b.add_unit("lobster", 1, c(-1, 0))
+	b.cells[c(0, 0)].t = "rock"
+	b.cells[c(0, 0)].vent = true
+	go(b)
+	a.acted = true
+	b.end_turn()
+	foe.acted = true
+	b.end_turn()
+	expect(a.pos == c(1, 0) and b.round_no == 2 and b.rumbling(), "a vent waits and bubbles in the second round")
+	a.acted = true
+	b.end_turn()
+	expect(a.pos == c(1, 0), "until the round is over")
+	b.end_turn()
+	expect(a.pos == c(3, 0), "then it throws those around by two")
+	expect(foe.pos == c(-1, 0) and b.tears == [0, 0], "but nobody who braced")
+
+func anemones() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	b.cells[c(1, 0)].anemone = true
+	for cell in [c(1, -1), c(0, 1)]: b.cells[cell].t = "rock"
+	go(b)
+	expect(b.reachable(a).has(c(1, 0)) and not b.reachable(a).has(c(2, 0)), "an anemone ends every walk")
+	b = board()
+	a = b.add_unit("shrimp", 0, c(-1, 0))
+	var foe := b.add_unit("lobster", 1, c(0, 0))
+	b.cells[c(1, 0)].anemone = true
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.pos == c(1, 0) and foe.stuck, "it catches whoever is thrown in")
+	b.end_turn()
+	expect(foe.steps == 0 and b.can_attack(foe, "base"), "they cannot walk in their next turn, only fight")
+	b.end_turn(); b.end_turn()
+	same(foe.steps, 3, "and then they are free")
+
+func biomes() -> void:
+	for biome in Defs.BIOMES:
+		for game_seed in 60:
+			var b := LevelGen.match_for_two(game_seed, 2, 0, [], biome)
+			var fair := LevelGen.connected(b.cells)
+			var n := {"vent": 0, "anemone": 0}
+			for cell in b.cells:
+				for what in n:
+					n[what] += int(b.has(cell, what))
+					fair = fair and b.has(cell, what) == b.has(-cell, what)
+				fair = fair and b.cells[cell].t == b.cells[-cell].t
+			for cell in b.loose: fair = fair and b.kind_of(b.loose[cell]) == b.kind_of(b.loose.get(-cell, 0))
+			expect(fair and n.vent == Defs.BIOMES[biome].vent * 2 and n.anemone == Defs.BIOMES[biome].anemone * 2, "%s %d is symmetric and has its landmarks" % [biome, game_seed])
+
+func batteries() -> void:
+	var b := board()
+	var a := b.add_unit("shrimp", 0, c(0, 0), "battery")
+	var mate := b.add_unit("lobster", 0, c(-1, 0))
+	b.start()
+	expect(a.steps == 3 and mate.steps == 3, "a battery gives the whole team a step")
+	b.end_turn(); b.end_turn()
+	same(mate.steps, 4, "every turn")
+	a.back = 0
+	b.end_turn(); b.end_turn()
+	same(mate.steps, 3, "until somebody tears it off")
+
+func endings() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(3, 0), "saw")
+	go(b)
+	b.do_attack(a, "claw", c(4, 0))
+	same(b.winner, -1, "one charger is not enough")
+	a.acted = false; a.steps = 9
+	b.at(c(4, -4)).hp = 1
+	a.pos = c(3, -3)
+	b.do_attack(a, "claw", c(4, -4))
+	same(b.winner, 0, "both chargers win the match")
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, -3), "saw")
+	go(b)
+	var last := b.at(c(0, -4))
+	last.hp = 1
+	b.do_attack(a, "base", last.pos)
+	same(b.winner, 0, "so does knocking everybody out")
+	b = board()
+	b.start()
+	b.at(c(4, 0)).hp = 1
+	for i in 40: b.end_turn()
+	expect(b.winner == 0 and b.round_no == 12, "after twelve rounds the lives decide")
+
+func boards() -> void:
+	for game_seed in 200:
+		var b := LevelGen.match_for_two(game_seed)
+		var fair := b.cells.size() == 61 and LevelGen.connected(b.cells)
+		for cell in b.cells:
+			var twin: Dictionary = b.cells[-cell]
+			fair = fair and twin.t == b.cells[cell].t and (b.cells[cell].flow < 0 or twin.flow == (b.cells[cell].flow + 3) % 6)
+		var spears := b.loose.keys()
+		expect(fair and spears.size() == 2 and spears[0] == -spears[1], "board %d is symmetric and connected" % game_seed)
+		expect(b.units.size() == 10 and b.chargers(0).size() == 2, "board %d has everybody" % game_seed)
+
+## Everything that must hold whatever happens.
+func sane(b: Battle) -> bool:
 	var seen := {}
 	for unit in b.units:
-		if not unit.alive: continue
-		expect(b.cells.has(unit.pos), "%s stays on the board" % unit.kind)
-		expect(not seen.has(unit.pos), "%s shares a cell" % unit.kind)
-		seen[unit.pos] = true
-	expect(b.ap >= 0, "AP never goes negative")
+		for module in [unit.claw, unit.back]:
+			if module != 0:
+				if seen.has(module) or not unit.alive: return false
+				seen[module] = true
+		if unit.alive and (b.ground(unit.pos) != "sand" or b.units.any(func(u): return u != unit and u.alive and u.pos == unit.pos)): return false
+	for cell in b.loose:
+		if seen.has(b.loose[cell]) or b.ground(cell) != "sand": return false
+		seen[b.loose[cell]] = true
+	return true
 
-func simulate() -> void:
-	var games := int(OS.get_environment("GAMES")) if OS.has_environment("GAMES") else 3
-	var sloppy := float(OS.get_environment("SLOPPY")) if OS.has_environment("SLOPPY") else 6.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5 + int(OS.get_environment("START"))
-	var teams := [["rhino", "stag", "bombardier"], ["rhino", "bombardier", "scout"], ["stag", "bombardier", "scout"], ["rhino", "stag", "scout"],
-		["dung", "diver", "ladybird"], ["click", "dung", "rhino"], ["diver", "ladybird", "click"], ["stag", "ladybird", "dung"]]
-	var start := int(OS.get_environment("START"))
-	var table := {}
-	for game in range(start, start + games):
-		var run := Run.start(teams[game % teams.size()], 1000 + game * 13)
-		while run.finished == "":
-			var options := run.options()
-			run.current = options[rng.randi_range(0, options.size() - 1)]
-			var node: Dictionary = run.nodes[run.current]
-			var key := "%d %s" % [node.col, node.type]
-			if node.type == "workshop":
-				for hero in run.heroes: hero.hp = mini(hero.max, hero.hp + 3)
-			else:
-				var b := run.make_battle()
-				check_invariants(b)
-				while b.outcome == "" and b.turn < 20:
-					b = Bot.bot_turn(b, sloppy, rng)
-					check_invariants(b)
-					b.end_turn()
-					check_invariants(b)
-				var row: Array = table.get(key, [0, 0, 0, 0, 0])
-				row[0] += 1
-				row[1] += 1 if b.outcome == "win" else 0
-				row[2] += b.cocoons().size()
-				row[3] += b.turn
-				row[4] += b.best_chain
-				table[key] = row
-				run.settle_battle(b)
-			if run.finished == "":
-				var offer := run.offers(3, 1)
-				if not offer.is_empty():
-					for hero in run.heroes:
-						if run.fits(offer[0], hero.kind):
-							run.equip(offer[0], hero.kind)
-							break
-		print("run %d %s: %s at column %d, kills %d, best chain %d" % [game, teams[game % teams.size()], run.finished, run.level(), run.stats.kills, run.stats.chain])
-	for key in table:
-		var row: Array = table[key]
-		print("%-12s battles %d  won %d  cocoons %.1f  turns %.1f  chain %.1f" % [key, row[0], row[1], row[2] / float(row[0]), row[3] / float(row[0]), row[4] / float(row[0])])
-	finished_sections += 1
+func matches() -> void:
+	var games := int(OS.get_environment("GAMES")) if OS.has_environment("GAMES") else 24
+	var sum := {"first": 0.0, "rounds": 0, "torn": 0, "snapped": 0, "crates": 0, "falls": 0, "limit": 0, "draws": 0}
+	var from := int(OS.get_environment("FROM"))
+	for number in range(from, from + games):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = number
+		# Every other match uses everything there is.
+		var full := number % 2 == 1
+		var crews := [LevelGen.random_crew(rng), LevelGen.random_crew(rng)] if full else []
+		var b := LevelGen.match_for_two(1000 + number, 2 if full else (1 if number % 4 else 0), (number / 2) % 2, crews, Defs.BIOMES.keys()[(number / 2) % 4] if full else "reef")
+		var acts := 0
+		while b.winner < 0 and acts < 600:
+			var plan := Bot.think(b, rng, 1.5)
+			var trial := b.clone()
+			Bot.obey(trial, plan)
+			var before := b.checksum()
+			expect(before != trial.checksum(), "a preview leaves the real match alone")
+			if not Bot.obey(b, plan): expect(false, "the bot made a legal move"); break
+			if trial.checksum() != b.checksum() or trial.log != b.log: expect(false, "preview differs from what happened: %s" % plan)
+			if not sane(b): expect(false, "modules or units went astray: %s" % plan)
+			for event in b.take_log():
+				match event.type:
+					"tear": sum.torn += 1
+					"snap", "swap": sum.snapped += 1
+					"crate": sum.crates += 1
+					"fall": sum.falls += 1
+			acts += 1
+		expect(b.winner >= 0, "match %d ends" % number)
+		sum.first += 0.5 if b.winner == 2 else (1.0 if b.winner == b.first else 0.0)
+		sum.rounds += b.round_no
+		sum.draws += int(b.winner == 2)
+		sum.limit += int(b.round_no == Defs.ROUNDS)
+	print("%d matches of bots: starting side wins %d %%, %.1f rounds, per match %.1f torn, %.1f snapped on, %.1f crates, %.1f falls; %d at the limit, %d draws" % [games,
+		sum.first / games * 100, float(sum.rounds) / games, float(sum.torn) / games, float(sum.snapped) / games, float(sum.crates) / games, float(sum.falls) / games, sum.limit, sum.draws])

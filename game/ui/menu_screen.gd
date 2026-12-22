@@ -1,128 +1,222 @@
 class_name MenuScreen
 extends Node3D
+## A workshop on the sea floor: every time somebody else stands on the lift and gets tuned.
 
-signal start
-signal duel
-signal online
-signal rival
-signal resume
+signal play
 signal settings
-var saved: Run
+const FLOOR := 0.225
+const LIFT := Vector3(2.35, 0, 0)
+static var last := ""        # never the same guest twice in a row
+static var wish := {}        # tests may ask for {kind, side}
 var stage := Stage.new()
 var terrain := BoardTerrain.new()
-var actors: Array[BugActor] = []
-var clock := 0.0
 var fx := Fx.new()
+var guest := BorgActor.new()
+var torch := RobotArm.new()
+var grip := RobotArm.new()
+var spares: Array[Gadget] = []       # hanging on the wall
+var pegs: Array[Vector3] = []
 
 func _ready() -> void:
 	add_child(stage)
-	var battle := LevelGen.build("yard", 0, "battle", 4242)
-	for cell in battle.cells:
-		battle.cells[cell].t = "moss" if (cell.x * 7 + cell.y * 13) % 5 == 0 else "dirt"
-		battle.cells[cell].h = 1 if Hex.to_world(cell).length() < 4.5 else battle.cells[cell].h
+	var battle := Battle.new()
+	battle.cells = LevelGen.plain()
+	terrain.calm = true
 	add_child(terrain)
-	terrain.build(battle, "yard", 12)
+	terrain.build(battle, 12)
 	terrain.fade_overlay(0.0)
 	add_child(fx)
-	for setup in [["rhino", Vector2(1.2, 0.3), 0.12], ["stag", Vector2(3.5, 0.1), PI + 0.1], ["scout", Vector2(2.7, -2.1), -0.4], ["ant", Vector2(4.8, -2.0), PI - 0.4], ["bombardier", Vector2(1.3, 2.2), 0.35]]:
-		var bug := BugActor.new()
-		bug.ground = terrain.stand_height
-		add_child(bug)
-		bug.setup(setup[0])
-		var at: Vector2 = setup[1]
-		bug.position = Vector3(at.x, terrain.stand_height(at.x, at.y), at.y)
-		bug.yaw = setup[2]
-		bug.yaw_target = setup[2]
-		bug.plant_all()
-		actors.append(bug)
-	var cap := Props.new()
-	add_child(cap)
-	cap.setup("cap")
-	cap.position = Vector3(3.6, terrain.height_at(3.6, 2.0), 2.0)
-	stage.drift = 5.0
-	stage.look_from(Vector3(1.0, 0.85, 0.1), 8.2, 17.0, 6.0, true)
+	var garage := Coat.model("garage")
+	garage.position = LIFT
+	add_child(garage)
+	Coat.dress(garage, "garage", 0)
+	for i in 4: pegs.append((garage.find_child("Peg_%d" % i, true, false) as Node3D).global_position)
+	invite()
+	furnish()
+	light()
+	stage.drift = 7.0
+	stage.look_from(LIFT + Vector3(-1.62, 1.12, 0), 9.6, 9.0, 8.0, true)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var face := MenuFace.new()
-	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	face.menu = self
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(face)
+	weld()
+	tune()
 
-func _process(delta: float) -> void:
-	clock += delta
-	if clock > 3.4:
-		clock = 0.0
-		var one := actors[randi() % 2]
-		var other := actors[1] if one == actors[0] else actors[0]
-		one.strike("ram" if one.kind == "rhino" else "jaws")
-		await get_tree().create_timer(0.24).timeout
+func invite() -> void:
+	var kinds := Defs.BORGS.keys().filter(func(k): return k != last)
+	var kind: String = wish.get("kind", kinds.pick_random())
+	last = kind
+	guest.ground = func(_x, _z): return FLOOR
+	add_child(guest)
+	guest.setup(kind, wish.get("side", randi() % 2))
+	guest.position = LIFT + Vector3(0, FLOOR, 0.05)
+	guest.yaw = randf_range(-0.55, -0.25)
+	guest.yaw_target = guest.yaw
+	guest.plant_all()
+	# One claw and one back module are on, the other two hang on the wall.
+	var claws := Defs.MODULES.keys().filter(func(m): return Defs.MODULES[m].slot == "claw")
+	var backs := Defs.MODULES.keys().filter(func(m): return Defs.MODULES[m].slot == "back")
+	claws.shuffle()
+	backs.shuffle()
+	guest.wear("claw", Gadget.new().setup(claws[0]))
+	guest.wear("back", Gadget.new().setup(backs[0]))
+	for i in 2:
+		var spare := Gadget.new().setup([claws, backs][i][1])
+		add_child(spare)
+		hang(spare, 1 + i)
+		spares.append(spare)
+
+func hang(one: Gadget, peg: int) -> void:
+	one.worn()
+	one.position = place_on(one, peg)
+	one.rotation = Vector3.ZERO
+
+func place_on(one: Gadget, peg: int) -> Vector3:
+	return pegs[peg] + (Vector3(-0.5 if peg == 3 else -0.95, 0.02, 0) if one.is_claw() else Vector3(0.05, -0.10, 0.05))
+
+func furnish() -> void:
+	for entry in [["crate", Vector3(-2.15, 0, -1.35), 0.3, 0.85], ["crate", Vector3(2.35, 0, -1.3), -0.2, 0.75], ["tire", Vector3(-2.0, 0, -0.45), 0.6, 0.62], ["can", Vector3(-1.55, 0, 0.75), 1.0, 0.7]]:
+		var thing := Coat.model(entry[0])
+		add_child(thing)
+		Coat.dress(thing)
+		var at: Vector3 = LIFT + entry[1]
+		thing.position = Vector3(at.x, terrain.stand_height(at.x, at.z), at.z)
+		thing.rotation.y = entry[2]
+		thing.scale = Vector3.ONE * entry[3]
+	for entry in [[torch, "robot_torch", Vector3(-1.45, 0, -1.25)], [grip, "robot_grip", Vector3(1.40, 0, -1.30)]]:
+		add_child(entry[0])
+		entry[0].position = LIFT + entry[2]
+		entry[0].setup(entry[1])
+	torch.rest = LIFT + Vector3(-0.95, 1.85, -0.35)
+	grip.rest = LIFT + Vector3(0.95, 2.05, -0.75)
+	torch.jump(torch.rest)
+	grip.jump(grip.rest)
+
+## Dim water outside, warm lamps inside: machines first, colours second.
+func light() -> void:
+	stage.sun.light_energy = 0.9
+	stage.sun.rotation_degrees = Vector3(-38, -150, 0)
+	stage.environment.ambient_light_energy = 0.34
+	stage.environment.adjustment_contrast = 1.16
+	for x in [-1.5, 0.0, 1.5]:
+		var lamp := SpotLight3D.new()
+		lamp.position = LIFT + Vector3(x, 2.85, -1.62)
+		lamp.light_color = Color("ffcf8e")
+		lamp.light_energy = 5.0
+		lamp.spot_range = 5.5
+		lamp.spot_angle = 52.0
+		add_child(lamp)
+		lamp.look_at(LIFT + Vector3(x * 0.6, 0.2, -0.5))
+	var key := SpotLight3D.new()
+	key.position = LIFT + Vector3(-1.6, 3.6, 3.6)
+	key.light_color = Color("fff0d8")
+	key.light_energy = 6.5
+	key.spot_range = 9.0
+	key.spot_angle = 24.0
+	key.shadow_enabled = true
+	add_child(key)
+	key.look_at(LIFT + Vector3(0, 0.6, 0))
+
+func pause(seconds: float) -> void: await get_tree().create_timer(seconds, false).timeout
+
+## Short welds here and there on the shell.
+func weld() -> void:
+	while true:
+		await pause(randf_range(0.7, 1.6))
 		if not is_inside_tree(): return
-		other.recoil(Vector3(1 if one.kind == "rhino" else -1, 0, 0))
-		fx.hit((one.position + other.position) * 0.5 + Vector3(0, 0.6, 0), 2)
-		fx.dust(other.position, 8)
+		var way := Basis(Vector3.UP, guest.yaw)
+		var spot := guest.position + way * Vector3(randf_range(-0.40, -0.10), 0.0, -0.22) * guest.size + Vector3(0, randf_range(0.70, 0.78) * guest.size, 0)
+		await torch.reach(spot, 0.6).finished
+		if not is_inside_tree(): return
+		for i in randi_range(5, 10):
+			torch.jump(spot + way * Vector3(i * 0.012, 0, 0))
+			fx.sparks(torch.tip(), Vector3(-0.3, 0.8, 0.6).normalized(), 9, 0.10)
+			fx.light(torch.tip(), Color(0.62, 0.84, 1.0), randf_range(5, 11), 2.6, 0.09)
+			await pause(0.07)
+			if not is_inside_tree(): return
+		fx.bubbles(torch.tip(), 6, 0.6)
+		if randf() < 0.5: await torch.reach(torch.rest, 0.7).finished
+		if not is_inside_tree(): return
 
-## Two sides of one enamel plate, words on yours, the rival on the other. Hovering brings him closer.
-class VersusChip extends Chip:
-	const CUT := 0.68      # where the second side starts
-	const LEAN := 34.0
-	func side_shape(rect: Rect2) -> PackedVector2Array:
-		var r := 14.0
-		var x := rect.position.x + rect.size.x * CUT
-		var line := PackedVector2Array([Vector2(x, rect.end.y), Vector2(x + LEAN, rect.position.y)])
-		for i in 9: line.append(Vector2(rect.end.x - r, rect.position.y + r) + Vector2.from_angle(-PI * 0.5 + i * PI / 16) * r)
-		for i in 9: line.append(Vector2(rect.end.x - r, rect.end.y - r) + Vector2.from_angle(i * PI / 16) * r)
-		return line
-	func _draw() -> void:
-		var rect := Rect2(Vector2(0, 3.0 if button_pressed else 0.0), size)
-		var warm: Color = Ui.GOLD.lerp(Color.WHITE, glow * 0.16)
-		var cool: Color = Ui.SKY.lerp(Color.WHITE, glow * 0.16)
-		if not button_pressed: Ui.fill(self, Rect2(rect.position + Vector2(0, 6), rect.size), Color(0.05, 0.03, 0.01, 0.55), 14)
-		Ui.fill(self, rect, warm, 14)
-		var shape := side_shape(rect)
-		draw_colored_polygon(shape, cool)
-		var outline := shape.duplicate()
-		outline.append(shape[0])
-		draw_polyline(outline, cool, 1.0, true)
-		draw_line(shape[0], shape[1], Ui.INK, 5.0, true)
-		# Yellow belongs to the words alone; the rival waits on the other side.
-		var face := Portraits.of("bombardier", 1)
-		if face != null:
-			var middle := rect.position + Vector2(rect.size.x * 0.858 - glow * 6.0, rect.size.y * 0.42)
-			draw_texture_rect(face, Rect2(middle - Vector2.ONE * 69, Vector2.ONE * 138), false)
-		Ui.text(self, rect.position + Vector2(26, 62), caption, 54, Ui.INK, "head")
-		Ui.text(self, rect.position + Vector2(27, 94), sub, 23, Ui.INK, "body")
+## The other arm keeps trying what suits the guest: old module off, new one on.
+func tune() -> void:
+	var turn := randi() % 2
+	while true:
+		await pause(3.2)
+		if not is_inside_tree(): return
+		var slot: String = ["claw", "back"][turn]
+		var peg := 1 + turn
+		var empty := 3           # the old module waits there until its place is free
+		var old: Gadget = guest.gadgets[slot]
+		var fresh := spares[turn]
+		await grip.reach(guest.gadget_point(slot) + Vector3(0, 0.12, 0), 0.8).finished
+		if not is_inside_tree(): return
+		guest.drop(slot, self)
+		grip.hold(old)
+		Sfx.play("pop", 0.05, -16.0)
+		guest.recoil(Vector3(0, 0, 1))
+		fx.sparks(guest.mount_point(slot), Vector3.UP, 14, 0.15)
+		await grip.reach(LIFT + Vector3(0.7, 2.1, -0.6), 0.45).finished
+		if not is_inside_tree(): return
+		await grip.reach(pegs[empty] + Vector3(0, 0.15, 0.1), 0.8).finished
+		if not is_inside_tree(): return
+		grip.let_go(self)
+		hang(old, empty)
+		await grip.reach(pegs[peg] + Vector3(0, 0.15, 0.1), 0.6).finished
+		if not is_inside_tree(): return
+		grip.hold(fresh)
+		await grip.reach(LIFT + Vector3(0.7, 2.1, -0.6), 0.6).finished
+		if not is_inside_tree(): return
+		await grip.reach(guest.gadget_point(slot) + Vector3(0, 0.12, 0), 0.6).finished
+		if not is_inside_tree(): return
+		grip.let_go(self)
+		guest.wear(slot, fresh)
+		fresh.flash(Color(1.0, 0.95, 0.7), 1.0)
+		Sfx.play("snap", 0.04, -13.0)
+		fx.sparks(guest.gadget_point(slot), Vector3.UP, 30, 0.2)
+		stage.shake(0.12)
+		create_tween().tween_property(old, "position", place_on(old, peg), 0.5).set_trans(Tween.TRANS_CUBIC)
+		spares[turn] = old
+		await grip.reach(grip.rest, 0.8).finished
+		if not is_inside_tree(): return
+		# And the guest tries it at once.
+		guest.strike(fresh.kind) if slot == "claw" else guest.cheer()
+		turn = 1 - turn
 
 class MenuFace extends Control:
 	var menu: MenuScreen
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
-		var y := [44.0]          # from the middle of the window down
+		var y := [66.0]          # from the middle of the window down
 		var add := func(label: String, sub: String, primary: bool, action: Callable):
-			# The main button is exactly as wide as BANG above it.
-			var chip: Chip = VersusChip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(roundf(Ui.wide("BANG", 260, "title")) - 18.0, 116)) if primary else Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(300, 50), "link")
+			var chip := Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(460, 122) if primary else Vector2(300, 56), "solid" if primary else "link")
 			chip.sub = sub
-			if primary:
-				y[0] += 146.0
-			else: y[0] += 51.0
+			chip.hot = primary
+			if primary: chip.font_size = 54
+			y[0] += 156.0 if primary else 58.0
 			chip.pressed.connect(action)
 			chip.set_meta("drop", chip.position.y)
 			add_child(chip)
-		add.call("Zápas pro dva", "u jednoho počítače", true, func(): menu.duel.emit())
-		add.call("Proti počítači", "", false, func(): menu.rival.emit())
-		add.call("Online zápas", "", false, func(): menu.online.emit())
-		if menu.saved != null:
-			add.call("Pokračovat ve výpravě", "", false, func(): menu.resume.emit())
-		add.call("Nová výprava", "", false, func(): menu.start.emit())
-		add.call("Nastavení a nápověda", "", false, func(): menu.settings.emit())
-		add.call("Ukončit", "", false, func(): get_tree().quit())
+		add.call(Words.MENU.play, Words.MENU.play_sub, true, func(): menu.play.emit())
+		add.call(Words.MENU.help, "", false, func(): menu.settings.emit())
+		add.call(Words.MENU.quit, "", false, func(): get_tree().quit())
 		arrange()
 		resized.connect(arrange)
 	func arrange() -> void:
 		for chip in get_children(): chip.position.y = roundf(size.y * 0.5) + chip.get_meta("drop")
 		queue_redraw()
 	func _draw() -> void:
-		Ui.shade(self, Vector2(120, size.y * 0.5), Vector2(980, size.y * 0.95), 0.86)
-		var base := roundf(size.y * 0.5) - 72.0
-		Ui.text(self, Vector2(Ui.EDGE - 10, base - 190), "CLAWSH", 260, Ui.PAPER, "title")
-		Ui.text(self, Vector2(Ui.EDGE - 4, base - 40), "OF THE SEABORGS", 116, Ui.GOLD, "title")
-		Ui.text(self, Vector2(Ui.EDGE, base + 58), "Taktická řež na dně moře. Strč, urvi, nacvakni.", 26, Ui.PAPER)
+		Ui.shade(self, Vector2(120, size.y * 0.5), Vector2(980, size.y * 0.95), 0.9)
+		var base := roundf(size.y * 0.5) - 62.0
+		Ui.text(self, Vector2(Ui.EDGE - 10, base - 160), Words.TITLE[0], 260, Ui.PAPER, "title")
+		Ui.text(self, Vector2(Ui.EDGE - 4, base - 40), Words.TITLE[1], 111, Ui.GOLD, "title")
+		Ui.text(self, Vector2(Ui.EDGE, base + 40), Words.MOTTO, 28, Ui.PAPER)
+		# Who is being worked on, and what they have on right now.
+		var x := size.x - Ui.EDGE
+		var y := size.y - 70.0
+		Ui.shade(self, Vector2(x - 60, y - 10), Vector2(420, 190), 0.8)
+		Ui.text(self, Vector2(x - 500, y - 40), Words.MENU.lift, 24, Ui.PAPER, "body", HORIZONTAL_ALIGNMENT_RIGHT, 500)
+		Ui.text(self, Vector2(x - 500, y + 10), Words.NAMES[menu.guest.kind], 52, Ui.GOLD if menu.guest.side == 0 else Ui.SKY, "head", HORIZONTAL_ALIGNMENT_RIGHT, 500)

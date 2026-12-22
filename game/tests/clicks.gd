@@ -1,142 +1,136 @@
 extends SceneTree
-## Plays the start of a run with real mouse and keyboard events only.
-## Godot --path . -s res://game/tests/clicks.gd   (DIR=/out saves screenshots)
-var app
+## Plays with a real mouse: every click goes through the window as from a person.
+## DIR=/out also saves pictures of a module being torn off at normal speed.
+var view: BattleView
 var bad := 0
-var keep := ""
 var out := OS.get_environment("DIR")
 func _initialize() -> void:
-	OS.set_environment("SEABORGS_TEST", "1")   # before anything touches user://
+	OS.set_environment("SEABORGS_TEST", "1")
 	call_deferred("run")
 func expect(ok: bool, what: String) -> void:
 	print("ok    " if ok else "FAIL  ", what)
 	if not ok: bad += 1
-func rest(sec: float) -> void: await create_timer(sec, true, false, true).timeout
+func frames(n := 3) -> void:
+	for i in n: await process_frame
+func calm() -> void:
+	var late := Time.get_ticks_msec() + 15000
+	while view.busy and Time.get_ticks_msec() < late: await process_frame
+	await frames()
+func mouse(at: Vector2, press := false) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at; move.global_position = at
+	root.push_input(move, true)
+	await frames(2)
+	if not press: return
+	for down in [true, false]:
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT; tap.pressed = down; tap.position = at; tap.global_position = at
+		root.push_input(tap, true)
+		await process_frame
+func on(cell: Vector2i, off := Vector2.ZERO) -> Vector2:
+	return view.stage.camera.unproject_position(view.ground(cell) + Vector3(off.x, 0, off.y))
 func shot(label: String) -> void:
 	if out == "": return
 	RenderingServer.force_draw(false)
-	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [out, label], 0.88)
-func click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
-	var hand := DisplayServer.mouse_get_position()
-	var real := root.get_final_transform() * at
-	var move := InputEventMouseMotion.new()
-	move.position = real; move.global_position = real
-	# One go, so that a hand on the real mouse cannot get in between.
-	root.push_input(move)
-	for down in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = button; event.pressed = down
-		event.position = real; event.global_position = real
-		root.push_input(event)
-	await process_frame
-	await process_frame
-	if DisplayServer.mouse_get_position() != hand: print("note  the real mouse moved during a click")
-func key(code: Key) -> void:
-	for down in [true, false]:
-		var event := InputEventKey.new()
-		event.physical_keycode = code; event.keycode = code; event.pressed = down
-		root.push_input(event)
-		await process_frame
-func chip(caption: String) -> Chip:
-	for node in root.find_children("*", "", true, false):
-		if node is Chip and node.is_visible_in_tree() and (node.caption == caption or node.sub == caption): return node
-	return null
-func press(caption: String) -> void:
-	var c := chip(caption)
-	expect(c != null, "button '%s' exists" % caption)
-	if c != null: await click(c.get_global_rect().get_center())
-func arrive(type) -> bool:
-	var late := Time.get_ticks_msec() + 8000   # real time: a covered window runs far more frames
-	var began := Time.get_ticks_msec()
-	var frames := 0
-	var longest := 0
-	var last := began
-	while Time.get_ticks_msec() < late:
-		if is_instance_valid(app.scene) and is_instance_of(app.scene, type) and app.curtain.color.a <= 0.0: return true
-		await process_frame
-		frames += 1
-		longest = maxi(longest, Time.get_ticks_msec() - last); last = Time.get_ticks_msec()
-	print("note  waited %d ms, %d frames, longest %d ms, curtain %.2f, swapping %s, scene %s, focused %s" % [last - began, frames, longest, app.curtain.color.a, app.swapping, app.scene, DisplayServer.window_is_focused()])
-	return false
-func settle(view: BattleView) -> void:
-	var late := Time.get_ticks_msec() + 15000
-	while Time.get_ticks_msec() < late:
-		if not view.busy or view.over: return
-		await process_frame
-func point(view: BattleView, cell: Vector2i) -> Vector2: return view.hud.project(view.ground(cell))
+	root.get_texture().get_image().save_jpg("%s/c_%s.jpg" % [out, label], 0.9)
+func put(unit: Borg, cell: Vector2i) -> void: unit.pos = cell
+
 func run() -> void:
-	keep = FileAccess.get_file_as_string(Run.SAVE) if FileAccess.file_exists(Run.SAVE) else ""
-	app = load("res://game/main.tscn").instantiate()
-	# The person at this computer keeps their mouse; the test brings its own.
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
-	root.add_child(app)
-	expect(await arrive(MenuScreen), "menu opens")
-	app.settings.coached = true
-	app.settings.tempo = 1.0
-	await press("Nová výprava")
-	expect(await arrive(TeamScreen), "team screen opens")
-	await rest(0.1)
-	var team = app.scene
-	await click(team.cards["stag"].get_center()); await click(team.cards["scout"].get_center())
-	expect("scout" in team.picked and "stag" not in team.picked, "cards can be swapped by clicking")
-	await press("Vyrazit")
-	expect(await arrive(MapScreen), "map opens")
-	await rest(0.1)
-	await click(app.scene.spots[0])
-	expect(await arrive(BattleView), "battle opens")
-	await rest(1.6)
-	var view: BattleView = app.battle_view
-	var start: Vector2i = view.selected.pos
-	var ap := view.battle.ap
-	var goal := start
-	# The map is random and may have no two-point cell in the clear, or hide it behind a hill:
-	# take the visible one nearest to that.
-	var best := 99
-	for cell in view.routes:
-		var off := absi(view.routes[cell].cost - 2)
-		if cell != start and off < best and Rect2(320, 220, 1200, 600).has_point(point(view, cell)) and view.cell_under(point(view, cell)) == cell: goal = cell; best = off
-	expect(goal != start, "some gold cell is in plain sight")
-	var aimed := point(view, goal)
-	var glide := InputEventMouseMotion.new()
-	glide.position = root.get_final_transform() * aimed; glide.global_position = glide.position
-	root.push_input(glide)
-	expect(view.preview != null, "hovering a gold cell shows a preview")
-	# Sap or a burrow on the way may end the walk elsewhere; the preview must say so.
-	var promised: Vector2i = view.preview.unit_by_id(view.selected.id).pos if view.preview != null else goal
-	var note := "goal %s %s, under the mouse %s, path %s" % [goal, view.battle.cells[goal].t, view.cell_under(aimed), view.routes[goal].path.map(func(c): return view.battle.cells[c].t)]
-	await click(aimed); await rest(0.2); await settle(view)
-	expect(view.selected.pos == promised and view.battle.ap < ap, "the walk ends where the preview promised (%s; ended %s)" % [note, view.selected.pos])
-	await key(KEY_Z); await rest(0.2)
-	expect(view.battle.ap == ap and view.selected.pos == start, "Z takes the move back")
-	await key(KEY_3); await rest(0.1)
-	expect(view.skill == "brace", "key 3 picks the third skill")
-	await click(point(view, view.selected.pos)); await rest(0.3); await settle(view)
-	expect(view.selected.braced, "clicking confirms the skill")
-	await key(KEY_TAB)
-	await key(KEY_2); var picked := view.skill
-	await click(Vector2(900, 500), MOUSE_BUTTON_RIGHT)
-	expect(view.skill == "", "right click cancels (%s)" % picked)
-	await key(KEY_ESCAPE); await rest(0.1)
-	expect(app.overlay != null, "Esc opens the pause menu"); await shot("pause_battle")
-	await key(KEY_ESCAPE); await rest(0.1)
-	expect(app.overlay == null and not view.paused, "Esc closes it again")
-	await press("Konec tahu"); await rest(0.3); await settle(view)
-	expect(view.battle.turn == 2, "end turn plays the enemy phase"); await shot("turn2")
-	view.battle.outcome = "win"
-	view.finished.emit(view.battle)
-	expect(await arrive(WorkshopScreen), "reward opens after a win"); await rest(0.2); await shot("reward")
-	var shop = app.scene
-	var before: int = app.run.heroes.reduce(func(sum, h): return sum + h.parts.size(), 0)
-	await click(shop.part_rects[shop.offers[0]].get_center()); await rest(0.6); await shot("reward_taken")
-	expect(app.run.heroes.reduce(func(sum, h): return sum + h.parts.size(), 0) == before + 1, "clicking a part equips it")
-	await press("Na mapu")
-	expect(await arrive(MapScreen), "back on the map"); await rest(0.2)
-	expect(app.run.options().size() == 2, "the route branches"); await shot("map1")
-	await press("Menu")
-	expect(await arrive(MenuScreen), "menu again"); await rest(0.2); await shot("menu_saved")
-	await press("Pokračovat ve výpravě")
-	expect(await arrive(MapScreen) and app.run.current == 0, "the saved run continues")
-	if keep != "": FileAccess.open(Run.SAVE, FileAccess.WRITE).store_string(keep)
-	else: Run.forget()
-	print("CLICKS PASS" if bad == 0 else "CLICKS FAILED %d" % bad)
+	root.add_child(Sfx.new())
+	var portraits := Portraits.new()
+	root.add_child(portraits)
+	await portraits.build()
+	# An empty floor, so that every shove has a known end.
+	var battle := LevelGen.match_for_two(7, 1, 0)
+	for cell in battle.cells: battle.cells[cell] = {"t": "sand", "flow": -1}
+	battle.cells[Vector2i(1, -2)].t = "abyss"
+	battle.crate = {}
+	var mine := battle.team(0)
+	var theirs := battle.team(1)
+	for unit in battle.units:
+		if unit.is_charger(): continue
+		unit.pos = {0: {"crab": Vector2i(-2, 1), "shrimp": Vector2i(-3, 3), "lobster": Vector2i(-1, 3)}, 1: {"crab": Vector2i(3, -3), "shrimp": Vector2i(1, -1), "lobster": Vector2i(1, 0)}}[unit.team][unit.kind]
+	var spare: int = battle.loose.values()[0]
+	battle.loose = {Vector2i(-1, 2): spare}
+	view = BattleView.new()
+	root.add_child(view)
+	view.setup(battle, 5)
+	# Frames may be long when other programs use the graphics card: wait for the camera, not for a count.
+	var last := Transform3D()
+	var still := 0
+	while still < 20:
+		await process_frame
+		still = still + 1 if view.stage.camera.global_transform.is_equal_approx(last) else 0
+		last = view.stage.camera.global_transform
+		if Time.get_ticks_msec() > 40000: break
+	var crab: Borg = mine.filter(func(u): return u.kind == "crab")[0]
+	var lobster: Borg = mine.filter(func(u): return u.kind == "lobster")[0]
+	var prey: Borg = theirs.filter(func(u): return u.kind == "shrimp")[0]
+	var other: Borg = theirs.filter(func(u): return u.kind == "lobster")[0]
+	await mouse(on(crab.pos), true)
+	expect(view.selected.id == crab.id, "a click on the animal selects it")
+	await mouse(on(Vector2i(0, 0)))
+	expect(view.plan.get("t") == "move" and view.preview != null, "hovering a lit cell plans a walk")
+	await mouse(on(Vector2i(0, 0)), true)
+	await calm()
+	expect(view.battle.by_id(crab.id).pos == Vector2i(0, 0), "a click walks there")
+	await mouse(view.hud.undo_chip.position + Vector2(40, 40), true)
+	await calm()
+	expect(view.battle.by_id(crab.id).pos == Vector2i(-2, 1) and view.difference() == "", "the button takes the step back")
+	await mouse(on(Vector2i(0, 0)), true)
+	await calm()
+	# The crab picks the side by the place of the mouse on its victim.
+	var seen := {}
+	for turn in 2:
+		var way := Hex.to_world(Hex.DIRS[view.battle.shove_dir(view.selected, prey.pos, turn)]) * 0.4
+		await mouse(on(prey.pos, way))
+		seen[view.plan.get("turn", -1)] = view.preview.checksum() if view.preview != null else 0
+		await shot("aim%d" % turn)
+	expect(seen.size() == 2 and seen.values()[0] != seen.values()[1], "the two sides give two previews")
+	var promised: int = view.preview.checksum()
+	var at := root.get_viewport().get_mouse_position()
+	var way := Hex.to_world(Hex.DIRS[view.battle.shove_dir(view.selected, prey.pos, 1)]) * 0.4
+	await mouse(on(prey.pos, way), true)
+	if not view.busy: await mouse(on(prey.pos, way), true)
+	await calm()
+	expect(view.battle.checksum() == promised and view.difference() == "", "the shove ends as the preview promised")
+	expect(view.battle.by_id(crab.id).acted, "and the crab is done for this turn")
+	# The lobster tears off what the other lobster wears.
+	var ours := view.battle.by_id(lobster.id)
+	await mouse(on(ours.pos), true)
+	expect(view.selected.id == lobster.id, "the lobster is selected")
+	await mouse(on(Vector2i(-1, 2)), true)
+	await calm()
+	expect(view.battle.swappable(view.selected) != 0, "standing on a module with a full claw offers a swap")
+	var worn: int = view.selected.claw
+	await frames(4)
+	await shot("swap")
+	await mouse(view.hud.swap_spot.get_center(), true)
+	await calm()
+	expect(view.battle.by_id(lobster.id).claw == spare and view.battle.loose.get(Vector2i(-1, 2)) == worn and view.difference() == "", "a click on the bubble swaps them")
+	await mouse(view.hud.undo_chip.position + Vector2(40, 40), true)
+	await calm()
+	var spot := Vector2i.ZERO
+	for cell in view.battle.reachable(view.selected):
+		if Hex.distance(cell, other.pos) == 1: spot = cell
+	await mouse(on(spot), true)
+	await calm()
+	await mouse(on(view.battle.by_id(other.id).pos))
+	expect(not view.facts.get("tears", []).is_empty(), "the preview shows which module flies off")
+	await shot("tear0")
+	await mouse(on(view.battle.by_id(other.id).pos), true)
+	var start := Time.get_ticks_msec()
+	for k in 7:
+		while Time.get_ticks_msec() - start < 350 + k * 260: await process_frame
+		await shot("tear%d" % (k + 1))
+	await calm()
+	expect(view.battle.tears[0] == 1 and view.difference() == "", "the module is torn off and lies where the rules say")
+	await mouse(view.hud.end_chip.position + Vector2(100, 40))
+	expect(view.facts.get("end_turn", false), "hovering the end button shows what the end of the turn brings")
+	await mouse(view.hud.end_chip.position + Vector2(100, 40), true)
+	await calm()
+	expect(view.battle.side == 1, "the other side plays")
+	expect(view.drift == 0, "the picture never differed from the rules")
+	print("CLICKS ", "PASS" if bad == 0 else "FAILED %d" % bad)
 	quit(bad)

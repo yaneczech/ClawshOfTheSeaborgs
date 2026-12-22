@@ -1,73 +1,79 @@
-# Technický popis základu
+# Technický popis
 
-Kód vychází z Bug Bangu (kopie z 22. 12. 2026). **Zatím se hraje s brouky**, popis níže tedy platí pro ně a bude se přepisovat spolu s hrou. Online zápas tu běží na jiném portu, aby se obě hry nespojily mezi sebou.
+## Korýši, moduly a pole
+Všechna čísla jsou v `core/defs.gd`.
 
-## Režimy
-- **Zápas pro dva** u jednoho počítače: žlutí proti modrým, každý si vybere tři z osmi brouků a střídají se. Vyhrává, kdo vyřadí celou trojici, nebo obě kukly soupeře; po 12 kolech rozhodnou zbylé životy. Deska je středově souměrná a první tah má jen 5 AB. Soupeřovu kuklu zraní Odhoz (1), Stisk (2), Výpad, střelba, Buldozer i náraz; zvednout ani posunout nejde.
-- **Online zápas:** stejná hra na dvou počítačích, přímé spojení na UDP portu 47360. Obě strany musí mít stejnou verzi hry. V jedné síti stačí zadat adresu. Přes internet musí mít zakladatel port přesměrovaný; server pro párování hráčů zatím není.
-- **Proti počítači:** stejný zápas, modré vede počítač na úrovni Učeň, Závodník nebo Mistr. Zná jen to, co vidíš i ty.
-- **Výprava** pro jednoho hráče, úrovně Klidná, Ostrá, Divoká a Královská. První dvě jsou otevřené, další se otevře výhrou na té předchozí.
-
-## O co jde
-Tři brouci brání kukly na hexovém bojišti. Nepřátelé dopředu ukazují, co udělají; ty je strkáš, házíš a přemisťuješ tak, aby zasáhli sebe navzájem.
-
-- **8 akčních bodů** na tah má celá trojice dohromady. Každý brouk jednou zaútočí nebo se zapře.
-- **Terén je zbraň:** voda topí, hřebík přidá 2 poškození, nora vyplivne druhým koncem, míza lepí a hoří, pýchavka vybuchne, víčko klouže a ve vodě udělá most.
-- **Třesk:** zásahy, nárazy a výbuchy nabíjejí zvláštní útok zdarma.
-- **Výprava:** 6 sloupců mapy, větvení, 24 dílů do dílny, 6 prostředí (drsnější přicházejí později), 7 druhů nepřátel, finále s kudlankou (3 krunýře, za tah praskne nejvýš jeden).
-
-## Prostředí
-| Prostředí | Čím se liší |
-|---|---|
-| Zahradní cestička (`yard`) | Od všeho trochu. |
-| Okraj jezírka (`pond`) | Hodně vody. |
-| Starý pařez (`stump`) | Míza, mech a vyšší kopce. |
-| Pískoviště (`sand`) | Duny, skoro žádná voda, víc víček a hřebíků. |
-| Zamrzlá kaluž (`frost`) | Led: odstrčený po něm klouže až na konec. Kdo jde sám, neklouže. |
-| Dohořelé ohniště (`embers`) | Uhlíky pálí každé kolo, uhasí je Vlna. |
-
-## Obtížnost
-Všechna čísla jsou v `core/defs.gd`: `LEVELS` (výprava), `RIVALS` (počítač v zápase) a `BIOME_COLUMNS` (co kdy přijde). Nepřátele ve výpravě vede `enemy_ai.gd`, od úrovně Divoká se domlouvají na cílech a hlídají si, kde stojí. Soupeře v zápase vede `rival.gd`.
-
-## Brouci
-| Brouk | Role | Útoky | Třesk |
+| Korýš | Životy | Útok | Začíná s |
 |---|---|---|---|
-| Nosorožík | Beranidlo | Odhoz, Přes hřbet | Buldozer |
-| Roháč | Jeřáb | Jeřáb, Stisk | Větrný mlýn |
-| Prskavec | Dostřel | Výstřik, Tlaková kapka | Velký třesk |
-| Svižník | Rychlost | Výpad, Záměna | Šmouha |
-| Vruboun | Koule a mosty | Koule, Zátaras | Lavina |
-| Potápník | Pán vody (plave) | Harpuna, Vlna | Vír |
-| Slunéčko | Podpora (létá) | Ošetření, Hořká krev | Hejno |
-| Kovařík | Skokan | Výskok, Katapult | Zemětřas |
+| Krab | 5 | Strk: souseda zraní za 1 a odstrčí o 1 do jedné ze dvou stran | Závaží |
+| Kreveta | 5 | Prásk: prvního v řadě do 3 polí odhodí o 2, sama rána nezraní | Baterie |
+| Humr | 5 | Cvak: souseda zraní za 2 a urve klepeto | Motorová pila |
+| Poustevníček | 5 | Kutálka: dovalí se až o 3 volná pole a odstrčí o 1, do čeho narazí. První rána v kole mu ubere o 1 méně | podle výběru |
+| Strašek | 4 | Raz dva: souseda zraní dvakrát za 1. Koho vyřadí, po tom smí o krok dál a znovu útočit | podle výběru |
 
-Ovládání: myš, `1–4` schopnosti, `Tab` další brouk, mezerník konec tahu, `Z` zpět, `Q/E` a kolečko kamera, `C` vystředit, `F11` celá obrazovka, `Esc` pauza.
+| Modul | Kam | Co dělá |
+|---|---|---|
+| Motorová pila | klepeto | Druhý útok: soused, 3 zranění |
+| Harpuna | klepeto | Druhý útok: do 3 polí zraní za 1 a přitáhne |
+| Magnet | klepeto | Druhý útok: do 3 polí (i mimo řadu) vezme soupeři modul ze zad, ležící modul přitáhne až ze 4 |
+| Bublinomet | klepeto | Druhý útok: do 3 polí v řadě zavře soupeře do bubliny. Kdo do něj strčí, pošle ho až k nárazu. V bublině se nejde zapřít, praskne nárazem nebo na konci tahu vězně |
+| Baterie | záda | Celý tým má o krok víc |
+| Závaží | záda | Nikdo ho neposune o víc než 1 pole, ani v bublině |
+| Raketový zadeček | záda | Přeletí skály, korýše i propast, přistát musí na volném poli |
+| Reaktivní pancíř | záda | Kdo do něj narazí, dostane navíc 2, nositel nic. Pancíř je pak pryč |
+
+Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odnese o 1 pole všechno, co v něm je. Sopouch na konci každého druhého kola odhodí sousedy o 2, celé to kolo předem bublá. Sasanka zastaví každého; kdo do ní byl vhozen, ten ve svém příštím tahu nikam nedojde.
+
+| Dno | Čím je jiné |
+|---|---|
+| Útes | proud a propasti, hraje se na něm i první a druhá hra |
+| Sopouchy | čtyři sopouchy, málo propastí |
+| Sasanky | osm sasanek, proud a propasti |
+| Vrakoviště | hodně zdí z trosek a o dva moduly na zemi víc |
+
+Vyvážení na 760 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 49 až 52 %, moduly 46 až 56 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
+
+## Rozhodnutí, která v konceptu nebyla
+- Úplně první tah má jen 2 kroky, aby začínající neměl výhodu.
+- Kdo je na modul odstrčen nebo odnesen, dostane ho až na začátku svého dalšího tahu.
+- Kdo stojí pod padající bednou, chytí ji. Bedna padá každé druhé kolo, stín je vidět kolo předem a proudu se vyhýbá. V první a druhé hře se losuje z pily, harpuny, baterie a závaží, ve volné hře ze všech osmi.
+- Proud posouvá nejdřív ty vpředu. Zapřené neodnese.
+- Koncept nevypisuje dna. Čtyři jsou navržená kolem polí, která popisuje.
+- V posádce nejsou dva stejní korýši, moduly se opakovat smějí.
+- Za to, co urve sopouch, nemá body nikdo.
+- Cvak, Raz dva a Pila nejdou použít na vlastní. Na vlastní nabíječky nejde útočit ničím.
+
+## Ovládání
+Na myš stačí všechno. Klávesy: `1` `2` útok, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, `Q` `E` a kolečko kamera, `C` vystředit, `F11` celá obrazovka, `Esc` pauza.
+
+## Vzhled
+Opotřebované stroje, ne hračky: tlumené barvy, oprýskaný lak, ocel a mosaz, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
+
+Když hra nestíhá 40 snímků za sekundu, sama sníží rozlišení 3D scény (`app.gd`).
 
 ## Kde co je
 | Složka | Obsah |
 |---|---|
-| `core/` | Pravidla bez grafiky. Čísla k ladění jsou v `defs.gd`, skladba bojů a souměrné desky v `level_gen.gd`, síť v `link.gd`. |
-| `view/`, `shaders/` | Bojiště, animace nohou, efekty, kamera. Přehrávají události z pravidel. |
-| `ui/` | Menu, sestava, mapa, dílna, HUD. |
-| `assets/fonts/` | Sansation (texty) a Saira Condensed (nadpisy a čísla), obě pod licencí SIL OFL. Licence musí zůstat u hry. |
-| `source/` | Generátory: `build_bugs.py` (modely), `build_liveries.gd` (závodní polepy, všichni sponzoři jsou vymyšlení), `build_audio.py` (zvuk a hudba), `process_textures.gd`; původní textury a zadání v `textures/`. |
+| `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, všechny české texty v `words.gd`. |
+| `view/`, `shaders/` | Bojiště, korýši, moduly, efekty a kamera. Přehrávají události z pravidel. |
+| `ui/` | Menu, výběr hry, sestavení posádky, ovládání zápasu, výsledek, pauza. |
+| `source/` | Generátory pro Blender: `build_models.py` (modely), `build_audio.py` (zvuk). |
+| `assets/fonts/` | Sansation a Saira Condensed, licence SIL OFL musí zůstat u hry. |
 | `tests/` | Viz níže. |
 
 ## Testy
+Nastavují `SEABORGS_TEST`, takže nesahají na uložené nastavení hráče. Spouštějí se z kořene projektu.
 ```bash
-GAMES=4 SLOPPY=12 godot --headless --path . -s res://game/tests/rules_test.gd   # pravidla + bot hraje výpravy
-GAMES=12 godot --headless --path . -s res://game/tests/duel_test.gd               # souboje dvou botů, vyváženost, shoda po síti
-godot --headless --path . -s res://game/tests/blast_test.gd                     # koho výbuch rozmetá na kousky
-godot --headless --path . -s res://game/tests/roster_test.gd                    # co slibují schopnosti Vrubouna, Potápníka, Slunéčka a Kovaříka
-GAMES=60 godot --headless --path . -s res://game/tests/balance.gd                # jak často vyhrává tým s kterým broukem
-HARD=2 SLOPPY=6 GAMES=8 godot --headless --path . -s res://game/tests/campaign.gd # jak často bot dohraje výpravu na dané úrovni
-A=2 B=1 GAMES=12 godot --headless --path . -s res://game/tests/rivals.gd         # úrovně počítače proti sobě
-godot --headless --path . -s res://game/tests/levels_test.gd                    # led, uhlíky, úrovně a uložená výprava
-godot --headless --path . -s res://game/tests/raid_test.gd                      # kdo a jak smí zranit kuklu
-ROLE=hotseat godot --path . -s res://game/tests/duel_play.gd                    # celý zápas v aplikaci; ROLE=host a ROLE=guest ve dvou procesech; ROLE=cpu LEVEL=2 proti počítači
-DIR=/tmp godot --path . -s res://game/tests/clicks.gd                           # průchod skutečnými kliknutími
-DIR=/tmp STEPS=menu,map,battle godot --path . -s res://game/tests/tour.gd       # snímky obrazovek
-DIR=/tmp SHOTS=surge,vortex godot --path . -s res://game/tests/film.gd            # průběh útoků po políčkách
-godot --path . -s res://game/tests/covered_start.gd                             # start se skrytým oknem
+GAMES=40 FROM=0 godot --headless --path . -s res://game/tests/rules_test.gd       # pravidla a zápasy dvou botů, náhled = skutečnost
+godot --headless --path . -s res://game/tests/compile.gd                          # načte všechny skripty
+DIR=/tmp GAME=1 SEED=4 PACE=0.2 godot --path . -s res://game/tests/match_play.gd  # celý zápas v aplikaci, od menu po odvetu
+godot --headless --path . -s res://game/tests/crew.gd                             # výběr posádky a dna myší
+GAMES=60 FROM=0 godot --headless --path . -s res://game/tests/balance.gd          # řádky ROW: kdo s čím vyhrává
+DIR=/tmp godot --path . -s res://game/tests/clicks.gd                             # skutečné kliknutí myší: krok, zpět, strk, výměna, urvání
 ```
-`SLOPPY` určuje, jak nedbale bot hraje (0 = nejlépe, 45 = skoro náhodně).
+`GAME` je 0 pro první hru 1 pro druhou a 2 pro volnou; u té vybírá dno `BIOME` (`reef`, `vents`, `garden`, `wreck`). Do `DIR` se ukládají snímky obrazovky.
+
+## Co tu není
+Pohroma Třesk z konceptu, protože nepatří mezi jednotky, moduly ani dna.
+
+Výprava, online zápas a soupeř řízený počítačem z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

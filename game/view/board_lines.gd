@@ -50,11 +50,7 @@ func layer(label: String) -> MeshInstance3D:
 		layers[label] = node
 	return layers[label]
 
-func level(cell: Vector2i, p: Vector2) -> float:
-	var data: Dictionary = terrain.battle.cells[cell]
-	if data.t == "water": return maxf(-0.10, terrain.height_at(p.x, p.y) + 0.03)
-	var flat: float = data.h * BoardTerrain.STEP
-	return clampf(terrain.height_at(p.x, p.y), flat, flat + 0.05) + 0.045
+func level(_cell: Vector2i, p: Vector2) -> float: return clampf(terrain.height_at(p.x, p.y), 0.0, 0.09) + 0.045
 
 ## Outline of a set of cells, `inset` inside their border.
 func outline(label: String, cells: Array, inset: float, width: float, color: Color, strength := 1.0) -> void:

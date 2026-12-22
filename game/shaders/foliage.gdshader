@@ -12,9 +12,9 @@ void vertex() {
 	tone = fract(sin(dot(MODEL_MATRIX[3].xz, vec2(12.9, 78.2))) * 437.5);
 }
 void fragment() {
-	vec3 c = mix(root, tip, smoothstep(0.0, 0.85, UV.y));
+	vec3 c = mix(root, tip, smoothstep(0.0, 0.85, 1.0 - UV2.y));
 	c = mix(c, c.grr * vec3(1.15, 0.9, 0.35), tone * 0.35);
-	float rib = 1.0 - smoothstep(0.0, 0.10, abs(UV.x - 0.5));
+	float rib = 1.0 - smoothstep(0.0, 0.10, abs(UV2.x - 0.5));
 	ALBEDO = c * (0.85 + 0.35 * rib);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.35;

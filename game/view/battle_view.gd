@@ -1,481 +1,521 @@
 class_name BattleView
 extends Node3D
-## Connects the rules to the scene: input, previews and event playback.
+## Connects the rules to the scene: input, previews and playback of events.
 
 signal finished(battle: Battle)
+
+const NOWHERE := Battle.NOWHERE
 
 var battle: Battle
 var stage: Stage
 var terrain := BoardTerrain.new()
 var fx := Fx.new()
-var views := {}
-var shown_hp := {}
-var fires := {}
 var hud: BattleHud
-var selected: BugUnit
-var skill := ""
-var victim := Vector2i(99, 99)
-var hover := Vector2i(99, 99)
+var views := {}              # unit id -> BorgActor or Charger
+var gadgets := {}            # number -> Gadget
+var shown := {}              # unit id -> what the picture shows right now; the rules are ahead during playback
+var selected: Borg
+var armed := ""              # "", "base" or "claw": which attack a click will use
+var aim := {}                # the crab has its victim and now picks the way
+var hover := NOWHERE
+var mouse_at := Vector2.ZERO # the same in metres
+var plan := {}               # what a click would do
 var preview: Battle
-var preview_log: Array[Dictionary] = []
-var incoming := {}
+var facts := {}              # digest of the preview, see digest()
+var reach: Array = []        # whom somebody could hit from where the mouse points
+var routes := {}
 var history: Array[Battle] = []
 var busy := false
 var over := false
 var paused := false
-var routes := {}
 var drag_orbit := false
-var biome := "yard"
-var pace := 1.0
-var tempo := 0.75          # speed of everything that moves during playback
-var actor_id := -1         # who acts right now, so that the light can follow
+var pace := 1.0              # length of the choreography; tests hurry
+var tempo := 0.85            # speed of everything that moves during playback
+var auto := false            # no hit stops, no slow motion, no real mouse
+var voice := true
+var actor_id := -1           # who acts right now, so that the light can follow
 var rings := {}
-var bases := []           # [ring, whose it is]
-var halo: MeshInstance3D      # bright rim under whoever acts
-var echo: MeshInstance3D      # and the wave running out of it
-var auto := false
-var link: Link            # online opponent; null on one computer
-var my_side := BugUnit.PLAYER
-var cpu := -1             # level of the computer that plays the other side, -1 for a person
-var ponder := -1          # its running task
-var idea := []            # and what came out of it
-var pause_until := 0.0
-var dice := RandomNumberGenerator.new()
-var remote: Array[Dictionary] = []
+var halo: MeshInstance3D     # bright rim under whoever acts
+var echo: MeshInstance3D     # and the wave running out of it
+var shade: MeshInstance3D    # shadow of the coming crate
+var glows := {}              # number -> hoop under a module on the floor
+var fist := 0                # which blow of the boxer the next injury belongs to
+var drift := 0               # how often the picture ended up different from the rules; tests want zero
 
-func setup(state: Battle, new_biome: String, scenery_seed: int) -> void:
+func setup(state: Battle, scenery_seed: int) -> void:
 	battle = state
-	biome = new_biome
 	stage = Stage.new()
 	add_child(stage)
-	stage.mood(biome)
+	stage.mood(battle.biome)
 	add_child(terrain)
-	terrain.build(battle, biome, scenery_seed)
+	terrain.build(battle, scenery_seed)
 	add_child(fx)
-	halo = ring(Color.WHITE)
-	halo.mesh = BoardLines.hoop(0.75, 0.085)
-	echo = ring(Color.WHITE)
+	halo = ring(Color.WHITE, 0.80, 0.085)
+	echo = ring(Color.WHITE, 0.72, 0.075)
 	for one in [halo, echo]: add_child(one)
-	for cell in battle.cells:
-		if battle.cells[cell].fire > 0: fires[cell] = fx.fire(ground(cell), true)
-	for unit in battle.units:
-		add_view(unit)
+	for unit in battle.units: add_view(unit)
+	sync()
 	hud = BattleHud.new()
 	hud.view = self
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
-	stage.look_from(stage.home_focus + Vector3(0, 0.6, 0), 10.0, 22.0, -38.0, true)
+	stage.look_from(stage.home_focus + Vector3(0, 0.6, 0), 12.0, 24.0, -38.0, true)
 	go_home()
 	tint_side()
 	refresh()
-	if battle.versus: hud.banner(turn_line(), Ui.SIDES[battle.side], 1.6)
+	hud.banner(Words.BATTLE.turn % Words.SIDES[battle.side], Ui.SIDES[battle.side], 1.6)
 
-## The whole board; while the lessons are open it makes room for them.
 func go_home() -> void:
-	var taught := hud != null and hud.coach >= 0
 	var window := get_viewport().get_visible_rect().size
-	var narrow := clampf((2.1 - window.x / window.y) / 0.5, 0.0, 1.0)
-	stage.look_from(stage.home_focus + (Vector3(1.0 + narrow * 1.3, 0, 0.1) if taught else Vector3.ZERO), 24.0 + narrow * 3.6 if taught else 22.5, 49.0, 0.0)
-
-## May the person at this computer act right now?
-func my_turn() -> bool:
-	return (link == null and cpu < 0) or battle.side == my_side
-
-func turn_line() -> String:
-	if link != null or cpu >= 0: return "Tvůj tah" if my_turn() else ("Hraje počítač" if cpu >= 0 else "Hraje soupeř")
-	return "Hrají %s" % Ui.SIDE_NAMES[battle.side]
+	var narrow := clampf((1.78 - window.x / window.y) / 0.5, 0.0, 1.0)
+	stage.look_from(stage.home_focus, 27.5 + narrow * 6.0, 54.0, 0.0)
 
 func tint_side() -> void:
-	var tone := Vector3(1.0, 0.55, 0.03) if battle.side == BugUnit.PLAYER else Vector3(0.07, 0.42, 1.0)
-	for one in [terrain.material, terrain.water]: one.set_shader_parameter("side_light", tone)
+	terrain.material.set_shader_parameter("side_light", light_of(battle.side))
+
+static func light_of(who: int) -> Vector3: return Vector3(1.0, 0.55, 0.03) if who == 0 else Vector3(0.07, 0.42, 1.0)
 
 func ground(cell: Vector2i) -> Vector3:
 	var at := Hex.to_world(cell)
 	return Vector3(at.x, terrain.stand_height(at.x, at.y), at.y)
 
-func add_view(unit: BugUnit) -> Node3D:
+func add_view(unit: Borg) -> void:
 	var node: Node3D
-	if unit.team == BugUnit.PROP:
-		node = Props.new()
+	if unit.is_charger():
+		node = Charger.new()
+		add_child(node)
+		node.setup(unit.team)
 	else:
-		node = BugActor.new()
+		node = BorgActor.new()
 		node.ground = terrain.stand_height
-		node.water = func(x, z): var c := Hex.from_world(Vector2(x, z)); return battle.cells.has(c) and battle.is_water(c)
-	add_child(node)
-	if node is BugActor: node.setup(unit.kind, 1 if battle.versus and unit.team == BugUnit.ENEMY else 0)
-	else: node.setup(unit.kind)
-	if battle.versus:
-		var flag := unit.owner if unit.owner >= 0 else unit.team
-		if flag < 2:
-			var base := ring(Ui.SIDES[flag])
-			node.add_child(base)
-			base.top_level = true      # the base stays on the ground while its owner flies
-			bases.append([base, node])
-			if unit.team != BugUnit.PROP: rings[unit.id] = base
+		add_child(node)
+		node.setup(unit.kind, unit.team)
+	node.unit_id = unit.id
 	node.position = ground(unit.pos)
-	if node is BugActor:
+	if node is BorgActor:
 		node.face(unit.dir, true)
 		node.plant_all()
-	node.unit_id = unit.id
+		var base := ring(Ui.SIDES[unit.team], 0.72, 0.075)
+		add_child(base)
+		rings[unit.id] = base
 	views[unit.id] = node
-	shown_hp[unit.id] = unit.hp
-	return node
 
-## Coloured base under everything that belongs to a player.
-func ring(color: Color) -> MeshInstance3D:
+func ring(color: Color, radius: float, width: float) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	node.mesh = BoardLines.hoop(0.66, 0.075)
-	node.position.y = 0.05
+	node.mesh = BoardLines.hoop(radius, width)
 	node.material_override = BoardLines.paint(color, 0.95)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
 
-# --- selection and previews --------------------------------------------------
+func node_of(id: int) -> Node3D:
+	var node = views.get(id)
+	return node if node != null and is_instance_valid(node) else null
 
-func select(unit: BugUnit) -> void:
-	if unit == null or not unit.alive or unit.team != battle.side or not my_turn():
-		return
-	if selected != unit and selected != null:
+func gadget(number: int) -> Gadget:
+	if not gadgets.has(number) or not is_instance_valid(gadgets[number]):
+		var one := Gadget.new()
+		add_child(one)
+		gadgets[number] = one.setup(battle.kind_of(number), number)
+	return gadgets[number]
+
+# --- the picture always follows the rules --------------------------------------------
+
+## Compares what is on screen with the rules; "" when they agree.
+func difference() -> String:
+	for unit in battle.units:
+		var node := node_of(unit.id)
+		if unit.alive != (node != null and views.has(unit.id)): return "%s %d alive %s" % [unit.kind, unit.id, unit.alive]
+		if not unit.alive: continue
+		if node.position.distance_to(ground(unit.pos)) > 0.25: return "%s %d stands elsewhere" % [unit.kind, unit.id]
+		if shown[unit.id].hp != unit.hp: return "%s %d shows %d lives, has %d" % [unit.kind, unit.id, shown[unit.id].hp, unit.hp]
+		if node is BorgActor:
+			if (node.soap != null) != unit.bubbled: return "%s %d bubble %s" % [unit.kind, unit.id, unit.bubbled]
+			if node.bracing != unit.braced: return "%s %d braced %s" % [unit.kind, unit.id, unit.braced]
+			for slot in ["claw", "back"]:
+				var worn: Gadget = node.gadgets.get(slot)
+				if (worn.number if worn != null else 0) != unit.get(slot): return "%s %d wears something else on its %s" % [unit.kind, unit.id, slot]
+	for cell in battle.loose:
+		var one: Gadget = gadgets.get(battle.loose[cell])
+		if one == null or not one.resting or Vector2(one.position.x, one.position.z).distance_to(Hex.to_world(cell)) > 0.4: return "module %d lies elsewhere" % battle.loose[cell]
+	return ""
+
+## Puts everything where the rules say. After a playback it should change nothing.
+func sync() -> void:
+	var homes := {}
+	shown = {}
+	for unit in battle.units:
+		shown[unit.id] = {"hp": unit.hp, "claw": unit.claw, "back": unit.back, "braced": unit.braced, "alive": unit.alive, "stuck": unit.stuck}
+		var node := node_of(unit.id)
+		if not unit.alive or node == null: continue
+		node.position = ground(unit.pos)
+		if node is Charger:
+			node.show_life(unit.hp)
+			continue
+		node.bracing = unit.braced
+		node.enclose(unit.bubbled)
+		for slot in ["claw", "back"]:
+			var number: int = unit.get(slot)
+			if number == 0: continue
+			homes[number] = true
+			if node.gadgets.get(slot) != gadget(number):
+				release(gadget(number))
+				node.wear(slot, gadget(number))
+	for cell in battle.loose:
+		homes[battle.loose[cell]] = true
+		lay_down(gadget(battle.loose[cell]), cell)
+	for number in gadgets.keys():
+		if homes.has(number): continue
+		if is_instance_valid(gadgets[number]):
+			release(gadgets[number])
+			gadgets[number].queue_free()
+		gadgets.erase(number)
+	mark_loose()
+	cast_shade()
+
+## Nobody wears it any more.
+func release(one: Gadget) -> void:
+	for id in views:
+		var node := node_of(id)
+		if node is BorgActor:
+			for slot in node.gadgets.keys():
+				if node.gadgets[slot] == one: node.gadgets.erase(slot)
+	if one.get_parent() != self: one.reparent(self, true)
+
+func lay_down(one: Gadget, cell: Vector2i) -> void:
+	release(one)
+	one.rest()
+	one.rotation = Vector3(0, 0.5 + one.number * 0.7 if not one.is_claw() else -0.35, 0)
+	one.position = ground(cell)
+
+func mark_loose() -> void:
+	for number in glows: glows[number].queue_free()
+	glows = {}
+	for cell in battle.loose:
+		var hoop := ring(Color("fff0c0"), 0.62, 0.045)
+		hoop.position = ground(cell) + Vector3(0, 0.05, 0)
+		add_child(hoop)
+		glows[battle.loose[cell]] = hoop
+
+func cast_shade() -> void:
+	if shade != null: shade.queue_free()
+	shade = null
+	if battle.crate.is_empty(): return
+	shade = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.7, 1.7)
+	quad.orientation = PlaneMesh.FACE_Y
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.0, 0.02, 0.03, 0.85)
+	m.albedo_texture = Fx.soft()
+	quad.material = m
+	shade.mesh = quad
+	shade.position = ground(battle.crate.at) + Vector3(0, 0.07, 0)
+	add_child(shade)
+	var hoop := ring(Color("ffd890"), 0.74, 0.05)
+	shade.add_child(hoop)
+
+# --- selection and previews ------------------------------------------------------------
+
+func select(unit: Borg) -> void:
+	if busy or over or unit == null or not unit.alive or unit.team != battle.side or unit.is_charger(): return
+	if selected != unit:
 		Sfx.play("select", 0.04, -6.0)
 		greet(unit)
 	selected = unit
-	skill = ""
-	victim = Vector2i(99, 99)
+	armed = ""
+	aim = {}
 	refresh()
 
 ## A little hop: "it is my turn".
-func greet(unit: BugUnit) -> void:
+func greet(unit: Borg) -> void:
 	var node := node_of(unit.id)
-	if node is BugActor and not busy: node.toss(node.position, 0.28, 0.22, 0.0)
+	if node is BorgActor and not busy and not node.airborne: node.toss(node.position, 0.24, 0.2, 0.0)
 
-## Keeps the light under whoever is acting, also while they move.
-func light_active() -> void:
+func arm(weapon: String) -> void:
+	if busy or over or selected == null: return
+	aim = {}
+	if armed == weapon: armed = ""
+	elif battle.can_attack(selected, weapon):
+		armed = weapon
+		if battle.targets(selected, weapon).is_empty(): Sfx.play("deny", 0.0, -8.0)
+	else: Sfx.play("deny", 0.0, -6.0)
+	refresh()
+
+func cancel() -> bool:
+	if aim.is_empty() and armed == "": return false
+	if not aim.is_empty(): aim = {}
+	else: armed = ""
+	refresh()
+	return true
+
+## The attack a click on a cell would use. Friends are hit only on purpose, with the button pressed first.
+func weapon_for(cell: Vector2i, state := battle, unit := selected) -> String:
+	var other := state.at(cell)
+	if unit == null: return ""
+	if other == null:
+		# The magnet also takes what nobody wears; a click on something within reach still means walking there.
+		if armed == "base" or state != battle or not battle.loose.has(cell) or (armed == "" and routes.has(cell)): return ""
+		return "claw" if cell in battle.targets(unit, "claw") else ""
+	for weapon in ([armed] if armed != "" else ["claw", "base"]):
+		if cell in state.targets(unit, weapon) and (other.team != unit.team or armed != ""): return weapon
+	return ""
+
+func targets_now(state := battle, unit := selected) -> Array:
+	if unit == null: return []
+	var result := []
+	for weapon in ["claw", "base"]:
+		for cell in state.targets(unit, weapon):
+			if cell not in result and weapon_for(cell, state, unit) != "": result.append(cell)
+	return result
+
+## The victim goes to that side of itself where the mouse is.
+func turn_towards(cell: Vector2i, weapon: String) -> int:
+	if battle.sides(selected, weapon, cell).size() < 2: return 0
+	var from := mouse_at - Hex.to_world(cell)
+	var side_of := func(turn: int) -> float: return from.dot(Hex.to_world(Hex.DIRS[battle.shove_dir(selected, cell, turn)]))
+	return 1 if side_of.call(1) > side_of.call(0) else 0
+
+func plan_at(cell: Vector2i) -> Dictionary:
+	if busy or over or selected == null: return {}
+	if not aim.is_empty():
+		return {"t": "attack", "id": selected.id, "weapon": aim.weapon, "at": aim.at, "turn": turn_towards(aim.at, aim.weapon)}
+	if not battle.cells.has(cell): return {}
+	var weapon := weapon_for(cell)
+	if weapon != "": return {"t": "attack", "id": selected.id, "weapon": weapon, "at": cell, "turn": turn_towards(cell, weapon)}
+	if routes.has(cell): return {"t": "move", "id": selected.id, "to": cell}
+	return {}
+
+func refresh() -> void:
+	routes = {}
+	if selected != null: selected = battle.by_id(selected.id)
+	if selected == null or not selected.alive or selected.team != battle.side:
+		var team := battle.team(battle.side)
+		selected = team[0] if not team.is_empty() else null
+	if selected != null and not busy and not over: routes = battle.reachable(selected)
+	look_at_cell(hover)
+
+func look_at_cell(cell: Vector2i) -> void:
+	hover = cell
+	plan = plan_at(cell)
+	preview = null
+	facts = {}
+	reach = []
+	if not plan.is_empty():
+		var trial := battle.clone()
+		if carry_out(trial, plan):
+			preview = trial
+			facts = digest(trial.take_log())
+			if plan.t == "move": reach = targets_now(trial, trial.by_id(selected.id))
+	paint()
+
+## What the end of the turn would bring; shown while the mouse is on its button.
+func look_at_end() -> void:
+	if busy or over: return
+	var trial := battle.clone()
+	trial.end_turn()
+	preview = trial
+	facts = digest(trial.take_log())
+	facts.end_turn = true
+
+## The same call for a preview and for the real thing.
+static func carry_out(state: Battle, command: Dictionary) -> bool:
+	if command.t == "end":
+		if state.winner >= 0: return false
+		state.end_turn()
+		return true
+	var unit := state.by_id(command.id)
+	match command.t:
+		"move": return state.do_move(unit, command.to)
+		"swap": return state.do_swap(unit)
+		"attack": return state.do_attack(unit, command.weapon, command.at, command.turn)
+	return false
+
+## Everything worth drawing from a list of events.
+static func digest(events: Array[Dictionary]) -> Dictionary:
+	var result := {"loss": {}, "slides": [], "tears": [], "gone": {}, "held": [], "snaps": [], "drops": [], "brace": [], "pulls": [], "bubble": [], "stuck": [], "again": []}
+	for event in events:
+		match event.type:
+			"hurt": result.loss[event.id] = result.loss.get(event.id, 0) + event.amount
+			"slide": result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
+			"tear": result.tears.append(event)
+			"held": result.held.append(event.id)
+			"bubble", "stuck", "again": result[event.type].append(event.id)
+			"burst": result.tears.append({"id": event.id, "module": event.module, "from": event.at, "to": NOWHERE, "lost": true, "slot": "back"})
+			"attract":
+				if event.worn:
+					result.pulls.append(event)
+					result.snaps.append({"id": event.id, "module": event.module, "at": event.to})
+				else: result.tears.append(event)
+			"snap": result.snaps.append(event)
+			"brace": result.brace.append_array(event.ids)
+			"fall": result.gone[event.id] = "fall"
+			"out":
+				result.gone[event.id] = "out"
+				for one in event.dropped: result.tears.append({"id": event.id, "module": one.module, "from": event.at, "to": one.to, "lost": one.lost, "slot": one.slot})
+			"current":
+				for move in event.moves:
+					if move.has("id"): result.slides.append({"id": move.id, "from": move.from, "to": move.to})
+					else: result.drops.append(move)
+	return result
+
+func paint() -> void:
+	terrain.clear_overlay()
+	if not busy and not over and selected != null:
+		terrain.mark(routes.keys(), 0)
+		terrain.mark(targets_now(), 1)
+		if plan.get("t") == "move": terrain.mark(routes[plan.to], 3, true)
+		if not plan.is_empty(): terrain.mark([hover], 1, true)
+	terrain.push_overlay()
+	if busy or over or selected == null: return
+	var lines := terrain.lines
+	lines.outline("move", routes.keys(), 0.10, 0.07, Ui.SIDES[battle.side])
+	lines.outline("aim", targets_now(), 0.08, 0.10, Ui.RED)
+	lines.outline("reach", reach, 0.12, 0.06, Color("ff9a80"), 0.9)
+	lines.outline("hover", [aim.at if not aim.is_empty() else hover] if not plan.is_empty() else [], 0.20, 0.085, Color(1.0, 0.98, 0.92))
+
+func click(cell: Vector2i) -> void:
+	if busy or over or selected == null: return
+	look_at_cell(cell)
+	if not aim.is_empty():
+		# Anywhere around the victim confirms what the arrow shows; farther away means "never mind".
+		if mouse_at.distance_to(Hex.to_world(aim.at)) < 2.7: issue(plan)
+		else: cancel()
+		return
+	if plan.is_empty():
+		var other := battle.at(cell) if battle.cells.has(cell) else null
+		if other == null: cancel()
+		elif other == selected and battle.swappable(selected) != 0: swap()
+		elif other.team == battle.side and not other.is_charger(): select(other)
+		elif other.team != battle.side:
+			Sfx.play("deny", 0.0, -6.0)
+			hud.popup(ground(cell) + Vector3(0, 1.1, 0), Words.BATTLE.done if selected.acted else Words.BATTLE.far, Ui.PAPER, 32)
+		return
+	if plan.t == "attack" and battle.sides(selected, plan.weapon, plan.at).size() > 1:
+		aim = {"weapon": plan.weapon, "at": plan.at}
+		Sfx.play("select", 0.0, -5.0, 1.2)
+		look_at_cell(cell)
+		return
+	issue(plan)
+
+func swap() -> void:
+	if selected != null and battle.swappable(selected) != 0: issue({"t": "swap", "id": selected.id})
+
+## Everything a player does goes through here as plain data.
+func issue(command: Dictionary) -> bool:
+	if busy or over: return false
+	if command.t == "undo":
+		if history.is_empty(): return false
+		step_back()
+		return true
+	var before := battle.clone()
+	if not carry_out(battle, command): return false
+	if command.has("id"): selected = battle.by_id(command.id)
+	if command.t in ["move", "swap"]: history.append(before)
+	else: history.clear()
+	if command.t == "end":
+		armed = ""
+		Sfx.play("turn", 0.0, -3.0)
+	if command.t == "attack": armed = ""
+	aim = {}
+	run_log()
+	return true
+
+func undo() -> void: issue({"t": "undo"})
+func end_turn() -> void: issue({"t": "end"})
+
+func step_back() -> void:
+	battle = history.pop_back()
+	terrain.battle = battle
+	armed = ""
+	aim = {}
+	Sfx.play("undo", 0.0, -4.0)
+	var before := {}
+	for id in views:
+		if node_of(id) != null: before[id] = node_of(id).position
+	sync()
+	for id in before:
+		var node := node_of(id)
+		if node is BorgActor and node.position.distance_to(before[id]) > 0.05:
+			node.face(battle.by_id(id).dir)
+			node.plant_all()
+			fx.bubbles(node.position + Vector3(0, 0.3, 0), 8, 0.7)
+	refresh()
+
+func _process(_delta: float) -> void:
 	var id := actor_id if busy else (selected.id if selected != null else -1)
 	var node := node_of(id)
-	var unit := battle.unit_by_id(id) if id >= 0 else null
-	var on := node != null and unit != null and not over
-	var tone := Vector3(1.0, 0.55, 0.03)
-	if on and unit.team == BugUnit.ENEMY: tone = Vector3(0.07, 0.42, 1.0) if battle.versus else Vector3(1.0, 0.10, 0.03)
-	var spot := Vector4(node.position.x, node.position.z, 1.0, 0) if on else Vector4.ZERO
-	for one in [terrain.material, terrain.water]:
-		one.set_shader_parameter("active_spot", spot)
-		one.set_shader_parameter("active_light", tone)
+	var on: bool = node is BorgActor and not over and not node.dead
+	var tone := light_of(battle.by_id(id).team) if on else Vector3.ONE
+	terrain.material.set_shader_parameter("active_spot", Vector4(node.position.x, node.position.z, 1.0, 0) if on else Vector4.ZERO)
+	terrain.material.set_shader_parameter("active_light", tone)
 	halo.visible = on
 	echo.visible = on
 	if on:
 		var bright := Color(tone.x, tone.y, tone.z).lerp(Color(1.0, 0.95, 0.85), 0.75)
 		var beat := fmod(Time.get_ticks_msec() * 0.0008, 1.0)
-		for one in [halo, echo]:
-			one.position = Vector3(node.position.x, maxf(terrain.stand_height(node.position.x, node.position.z), -0.12) + 0.055, node.position.z)
+		for one in [halo, echo]: one.position = Vector3(node.position.x, maxf(terrain.stand_height(node.position.x, node.position.z), -0.12) + 0.055, node.position.z)
 		halo.material_override.set_shader_parameter("tint", Vector3(bright.r, bright.g, bright.b))
 		echo.material_override.set_shader_parameter("tint", tone)
 		echo.material_override.set_shader_parameter("strength", (1.0 - beat) * 0.8)
 		echo.scale = Vector3.ONE * (1.14 + beat * 0.45)
-	bases = bases.filter(func(pair): return is_instance_valid(pair[0]) and is_instance_valid(pair[1]))
-	for pair in bases:
-		var at: Vector3 = pair[1].position
-		pair[0].position = Vector3(at.x, maxf(terrain.stand_height(at.x, at.z), -0.12) + 0.05, at.z)
-	for key in rings:
-		if is_instance_valid(rings[key]): rings[key].visible = key != id
-
-func choose_skill(id: String) -> void:
-	if busy or selected == null:
-		return
-	if skill == id or id == "":
-		cancel()
-		return
-	if not battle.can_use(selected, id):
-		Sfx.play("deny", 0.0, -6.0)
-		return
-	skill = id
-	victim = Vector2i(99, 99)
-	refresh()
-	if Defs.SKILLS[id].target == "self":
-		show_preview(selected.pos)
-
-func cancel() -> void:
-	if victim != Vector2i(99, 99):
-		victim = Vector2i(99, 99)
-	else:
-		skill = ""
-	refresh()
-
-func valid_cells() -> Array:
-	if skill == "" or selected == null:
-		return routes.keys()
-	if skill == "grab" and victim != Vector2i(99, 99):
-		return battle.grab_drops(selected, victim)
-	if Defs.SKILLS[skill].target == "self":
-		return [selected.pos]
-	return battle.targets(selected, skill)
-
-func refresh() -> void:
-	preview = null
-	preview_log = []
-	routes = {}
-	if not my_turn():
-		selected = null
-		skill = ""
-	elif selected == null or not selected.alive or selected.team != battle.side:
-		var team := battle.team(battle.side)
-		selected = team[0] if not team.is_empty() else null
-	if selected != null and not busy:
-		routes = battle.reachable(selected, battle.move_budget(selected))
-	measure_danger(battle)
-	paint()
-	if hover != Vector2i(99, 99) and not busy:
-		show_preview(hover)
-
-func measure_danger(state: Battle) -> void:
-	incoming = {}
-	var trial := state.clone()
-	for unit in trial.units.duplicate():
-		if unit.alive and unit.team == BugUnit.ENEMY and not unit.intent.is_empty():
-			trial.strike(unit)
-	for unit in trial.units:
-		var now := state.unit_by_id(unit.id)
-		if now != null and now.alive and now.hp > unit.hp:
-			incoming[unit.id] = now.hp - unit.hp
-
-func paint() -> void:
-	terrain.clear_overlay()
-	if not busy:
-		var state := preview if preview != null else battle
-		for foe in state.team(BugUnit.ENEMY):
-			terrain.mark(state.intent_cells(foe), 2)
-		if skill == "":
-			terrain.mark(routes.keys(), 0)
-			if routes.has(hover):
-				terrain.mark(routes[hover].path, 3, true)
-		else:
-			terrain.mark(valid_cells(), 1)
-		if preview != null and skill != "":
-			terrain.mark(area_cells(), 3)
-		terrain.mark([hover], 1, true)
-	for spawn in battle.spawns:
-		terrain.mark([spawn.at], 2, true)
-	terrain.push_overlay()
-	if busy: return
-	var lines := terrain.lines
-	var danger := []
-	for foe in (preview if preview != null else battle).team(BugUnit.ENEMY): danger.append_array((preview if preview != null else battle).intent_cells(foe))
-	lines.outline("danger", danger, 0.18, 0.06, Ui.RED)
-	if skill == "": lines.outline("move", routes.keys(), 0.10, 0.07, Ui.SIDES[battle.side])
-	else: lines.outline("aim", valid_cells(), 0.10, 0.07, Color(1.0, 0.95, 0.84))
-	lines.outline("hover", [hover], 0.20, 0.085, Color(1.0, 0.98, 0.92))
-
-func area_cells() -> Array:
-	var result := []
-	for event in preview_log:
-		match event.type:
-			"spray": result.append_array(event.cells)
-			"surge":
-				for turn_by in [-1, 0, 1]: result.append(Hex.neighbor(preview.unit_by_id(event.id).pos, event.dir + turn_by))
-			"leap":
-				for dir in 6: result.append(Hex.neighbor(event.to, dir))
-			"lob", "explode":
-				result.append(event.at)
-				for dir in 6: result.append(Hex.neighbor(event.at, dir))
-	return result
-
-func show_preview(cell: Vector2i) -> void:
-	hover = cell
-	preview = null
-	preview_log = []
-	if busy or selected == null:
-		return
-	var trial := battle.clone()
-	var actor := trial.unit_by_id(selected.id)
-	var ok := false
-	if skill == "":
-		if routes.has(cell):
-			ok = trial.do_move(actor, cell)
-	elif Defs.SKILLS[skill].target == "self":
-		ok = trial.use_skill(actor, skill, selected.pos)
-	elif skill == "grab":
-		if victim != Vector2i(99, 99) and cell in valid_cells():
-			ok = trial.use_skill(actor, skill, victim, cell)
-	elif cell in valid_cells():
-		ok = trial.use_skill(actor, skill, cell)
-	if ok:
-		preview = trial
-		preview_log = trial.take_log()
-		measure_danger(trial)
-	else:
-		measure_danger(battle)
-	paint()
-
-func click(cell: Vector2i) -> void:
-	if busy or over or selected == null:
-		return
-	var unit := battle.at(cell) if battle.cells.has(cell) else null
-	if skill == "":
-		if unit != null and unit.team == battle.side:
-			select(unit)
-		elif routes.has(cell):
-			issue({"t": "move", "id": selected.id, "to": cell})
-		return
-	var valid := valid_cells()
-	if Defs.SKILLS[skill].target == "self":
-		commit(selected.pos)
-	elif cell not in valid:
-		if unit != null and unit.team == battle.side and skill != "swap":
-			select(unit)
-		elif unit != null and battle.refusal(selected, skill, unit) != "":
-			Sfx.play("deny", 0.0, -6.0)
-			hud.popup(ground(cell) + Vector3(0, 1.2, 0), battle.refusal(selected, skill, unit), Ui.PAPER, 30)
-		else:
-			cancel()
-	elif skill == "grab" and victim == Vector2i(99, 99):
-		victim = cell
-		Sfx.play("select", 0.0, -5.0, 1.2)
-		refresh()
-	elif skill == "grab":
-		commit(victim, cell)
-	else:
-		commit(cell)
-
-func commit(target: Vector2i, drop := Vector2i(99, 99)) -> void:
-	issue({"t": "skill", "id": selected.id, "skill": skill, "at": target, "drop": drop})
-
-## Every action, local or remote, goes through here as plain data.
-func issue(command: Dictionary) -> void:
-	if busy or over or not my_turn(): return
-	if not obey(command): return
-	if link != null:
-		command.sum = battle.checksum()
-		link.send(command)
-
-func obey(command: Dictionary) -> bool:
-	match command.get("t"):
-		"move", "skill":
-			if not command.get("id") is int: return false
-			var unit := battle.unit_by_id(command.id)
-			if unit == null or not unit.alive: return false
-			if command.t == "move":
-				if not command.get("to") is Vector2i: return false
-				var before := battle.clone()
-				if not battle.do_move(unit, command.to): return false
-				history.append(before)
-			else:
-				if not (command.get("skill") is String and command.get("at") is Vector2i and command.get("drop") is Vector2i): return false
-				var hero: Dictionary = Defs.HEROES[unit.kind]
-				if command.skill not in hero.skills + ["brace", hero.ult]: return false
-				if not battle.use_skill(unit, command.skill, command.at, command.drop): return false
-				history.clear()
-			skill = ""
-			victim = Vector2i(99, 99)
-			run_log()
-		"undo":
-			if history.is_empty(): return false
-			step_back()
-		"end":
-			skill = ""
-			history.clear()
-			Sfx.play("turn", 0.0, -3.0)
-			battle.end_turn()
-			run_log()
-		_: return false
-	return true
-
-func _process(_delta: float) -> void:
-	light_active()
-	if cpu >= 0: play_rival()
-	if remote.is_empty() or busy or over or link == null: return
-	var command: Dictionary = remote.pop_front()
-	if my_turn() or not obey(command) or command.get("sum") != battle.checksum():
-		link.fail("Hry se rozešly, zápas nejde dohrát.")
-
-## The computer thinks on another core, over a copy; the picture never waits for it.
-func play_rival() -> void:
-	if ponder >= 0:
-		if not WorkerThreadPool.is_task_completed(ponder): return
-		WorkerThreadPool.wait_for_task_completion(ponder)
-		ponder = -1
-		remote.append_array(idea if not idea.is_empty() else [{"t": "end"}])
-	if my_turn() or busy or over or paused: return
-	var now := Time.get_ticks_msec() * 0.001
-	if remote.is_empty():
-		var copy := battle.clone()
-		ponder = WorkerThreadPool.add_task(func(): idea = Rival.think(copy, cpu, dice))
-		pause_until = now + 0.45      # so that the eye can follow
-	elif now >= pause_until:
-		var command: Dictionary = remote.pop_front()
-		if not obey(command):
-			remote.clear()
-			obey({"t": "end"})
-
-func _exit_tree() -> void:
-	if ponder >= 0: WorkerThreadPool.wait_for_task_completion(ponder)
-	ponder = -1
-
-func undo() -> void:
-	if not history.is_empty(): issue({"t": "undo"})
-
-func step_back() -> void:
-	var keep := selected.id if selected != null else -1
-	battle = history.pop_back()
-	terrain.battle = battle
-	selected = battle.unit_by_id(keep)
-	skill = ""
-	Sfx.play("undo", 0.0, -4.0)
-	for unit in battle.units:
-		if not unit.alive or not views.has(unit.id) or not is_instance_valid(views[unit.id]):
+	for key in rings.keys():
+		var owner_node := node_of(key)
+		if owner_node == null or owner_node.dead or owner_node.naked:
+			rings[key].queue_free()
+			rings.erase(key)
 			continue
-		var node: Node3D = views[unit.id]
-		var at := ground(unit.pos)
-		if node.position.distance_to(at) > 0.05:
-			node.position = at
-			if node is BugActor: node.plant_all()
-		shown_hp[unit.id] = unit.hp
-	refresh()
+		rings[key].position = Vector3(owner_node.position.x, terrain.stand_height(owner_node.position.x, owner_node.position.z) + 0.05, owner_node.position.z)
+		rings[key].visible = key != id
+	for unit_id in views:
+		var one := node_of(unit_id)
+		if one is BorgActor:
+			var unit := battle.by_id(unit_id)
+			var tired := unit != null and unit.acted and unit.team == battle.side and not busy
+			one.tired = move_toward(one.tired, 1.0 if tired else 0.0, _delta * 4.0)
+	if shade != null: shade.scale = Vector3.ONE * (1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.004))
 
-func end_turn() -> void:
-	issue({"t": "end"})
+# --- input ---------------------------------------------------------------------------
 
-# --- input -------------------------------------------------------------------
-
-func cell_under(mouse: Vector2) -> Vector2i:
+func spot_under(mouse: Vector2) -> Vector3:
 	var origin := stage.camera.project_ray_origin(mouse)
 	var ray := stage.camera.project_ray_normal(mouse)
 	var t := (origin.y - 2.2) / -ray.y
-	while t < 60.0:
+	while t < 70.0:
 		var p := origin + ray * t
-		if p.y <= terrain.height_at(p.x, p.z) or p.y < -0.13:
-			var cell := Hex.from_world(Vector2(p.x, p.z))
-			return cell if battle.cells.has(cell) else Vector2i(99, 99)
+		if p.y <= terrain.height_at(p.x, p.z) or p.y < 0.0: return p
 		t += 0.05
-	return Vector2i(99, 99)
+	return Vector3(99, 0, 99)
+
+func cell_under(mouse: Vector2) -> Vector2i:
+	var p := spot_under(mouse)
+	mouse_at = Vector2(p.x, p.z)
+	var cell := Hex.from_world(mouse_at)
+	return cell if battle.cells.has(cell) else NOWHERE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if paused or over:
-		return
+	if paused or over or auto: return
 	if event is InputEventMouseMotion:
 		if drag_orbit:
 			stage.orbit_target = clampf(stage.orbit_target - event.relative.x * 0.25, -70, 70)
-			stage.pitch_target = clampf(stage.pitch_target + event.relative.y * 0.15, 28, 72)
+			stage.pitch_target = clampf(stage.pitch_target + event.relative.y * 0.15, 30, 74)
 			return
+		var turn: int = plan.get("turn", 0)
 		var cell := cell_under(event.position)
-		if cell != hover:
-			show_preview(cell)
+		if cell != hover or not aim.is_empty() or facts.has("end_turn") or (plan.get("t") == "attack" and turn != turn_towards(plan.at, plan.weapon)): look_at_cell(cell)
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_MIDDLE:
-			drag_orbit = event.pressed
-		elif event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			hover = cell_under(event.position)
-			click(hover)
-		elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and not busy:
-			if skill != "": cancel()
-			else: undo()
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			stage.distance_target = maxf(9.0, stage.distance_target - 1.3)
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			stage.distance_target = minf(25.0, stage.distance_target + 1.3)
+		if event.button_index == MOUSE_BUTTON_MIDDLE: drag_orbit = event.pressed
+		elif not event.pressed: return
+		elif event.button_index == MOUSE_BUTTON_LEFT: click(cell_under(event.position))
+		elif event.button_index == MOUSE_BUTTON_RIGHT and not busy:
+			if not cancel(): undo()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: stage.distance_target = maxf(9.0, stage.distance_target - 1.3)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: stage.distance_target = minf(32.0, stage.distance_target + 1.3)
 	elif event is InputEventPanGesture:
-		stage.distance_target = clampf(stage.distance_target + event.delta.y * 0.35, 9.0, 25.0)
-	elif event is InputEventKey and event.pressed and not event.echo:
-		key(event)
+		stage.distance_target = clampf(stage.distance_target + event.delta.y * 0.35, 9.0, 32.0)
+	elif event is InputEventKey and event.pressed and not event.echo: key(event)
 
 func key(event: InputEventKey) -> void:
 	match event.physical_keycode:
@@ -484,517 +524,524 @@ func key(event: InputEventKey) -> void:
 		KEY_HOME, KEY_C: go_home()
 		KEY_TAB: cycle()
 		KEY_Z, KEY_BACKSPACE: undo()
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			if skill != "" and Defs.SKILLS[skill].target == "self": commit(selected.pos)
-			else: end_turn()
-		KEY_1, KEY_2, KEY_3, KEY_4:
-			var list := hud.skill_list()
-			var index: int = event.physical_keycode - KEY_1
-			if index < list.size(): choose_skill(list[index])
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: end_turn()
+		KEY_1, KEY_KP_1: arm("base")
+		KEY_2, KEY_KP_2: arm("claw")
 
 func cycle() -> void:
 	var team := battle.team(battle.side)
-	if not busy and selected != null and not team.is_empty():
-		select(team[(team.find(selected) + 1) % team.size()])
+	if not busy and selected != null and not team.is_empty(): select(team[(team.find(selected) + 1) % team.size()])
 
-# --- playback ----------------------------------------------------------------
+# --- playback ------------------------------------------------------------------------
 
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds * pace).timeout
 
-func node_of(id: int) -> Node3D:
-	var node = views.get(id)
-	return node if node != null and is_instance_valid(node) else null
+## Hit stop: a few frozen frames make impacts readable and heavy.
+func freeze(seconds: float) -> void:
+	if auto: return
+	Engine.time_scale = 0.04
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = tempo if busy else 1.0
+
+## Slow motion that runs beside the playback; `seconds` are real.
+func slow(scale_to: float, seconds: float) -> void:
+	if auto: return
+	Engine.time_scale = scale_to
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(func(): Engine.time_scale = tempo if busy else 1.0)
 
 func run_log() -> void:
 	busy = true
 	actor_id = selected.id if selected != null else -1
 	Engine.time_scale = tempo
 	preview = null
-	terrain.fade_overlay(0.35)
+	facts = {}
+	plan = {}
+	terrain.fade_overlay(0.45)
 	paint()
+	fist = 0
 	var events := battle.take_log()
-	for index in events.size():
-		await play(events[index], events[index + 1] if index + 1 < events.size() else {})
-	await wait(0.08)
+	speak(events)
+	for event in events: await play(event)
+	await wait(0.06)
 	Engine.time_scale = 1.0
 	busy = false
 	terrain.fade_overlay(1.0)
-	for unit in battle.units:
-		shown_hp[unit.id] = unit.hp
-	if battle.outcome != "":
+	var wrong := difference()
+	if wrong != "":
+		drift += 1
+		if OS.has_environment("SEABORGS_TEST"): print("DRIFT ", wrong, " after ", events.map(func(e): return e.type))
+	sync()
+	if battle.winner >= 0:
 		await conclude()
 		return
-	if selected != null and selected.alive and selected.acted and battle.reachable(selected, battle.move_budget(selected)).is_empty():
-		for unit in battle.team(battle.side):
-			if not unit.acted:
-				selected = unit
-				greet(unit)
-				break
-	hover = cell_under(get_viewport().get_mouse_position()) if not auto else Vector2i(99, 99)
+	if selected != null and (not selected.alive or selected.acted or selected.team != battle.side):
+		var fresh := battle.team(battle.side).filter(func(u): return not u.acted)
+		if not fresh.is_empty():
+			selected = fresh[0]
+			greet(selected)
+	hover = cell_under(get_viewport().get_mouse_position()) if not auto else NOWHERE
 	refresh()
 
 func conclude() -> void:
 	over = true
 	terrain.fade_overlay(0.0)
-	var champions := battle.team(battle.winner if battle.versus else BugUnit.PLAYER)
-	var won := battle.outcome == "win" or (battle.versus and battle.winner < 2 and not champions.is_empty())
-	if (link != null or cpu >= 0) and battle.winner != my_side: won = false
-	Sfx.play("win" if won else "lose", 0.0, -2.0)
-	if won:
-		for unit in champions:
-			node_of(unit.id).cheer()
-		stage.look_from(node_of(champions[0].id).position + Vector3(0, 0.4, 0), 9.0, 26.0, -24.0)
-	else:
-		stage.look_from(stage.home_focus, 15.0, 60.0, 14.0)
-	await wait(2.1)
+	var champions := battle.team(battle.winner) if battle.winner < 2 else []
+	Sfx.play("win" if not champions.is_empty() else "lose", 0.0, -2.0)
+	await wait(0.5)
+	if not champions.is_empty():
+		for unit in champions: node_of(unit.id).cheer()
+		stage.look_from(node_of(champions[0].id).position + Vector3(0, 0.4, 0), 9.5, 28.0, -20.0)
+	await wait(2.4)
 	finished.emit(battle)
 
-func points_of(cells: Array) -> Array:
-	return cells.map(func(c): return ground(c))
-
-func play(event: Dictionary, following: Dictionary) -> void:
-	var node := node_of(event.get("id", -1))
-	if event.type in ["walk", "skill", "strike", "emerge"]: actor_id = event.id
-	match event.type:
-		"walk":
-			if node != null and event.path.size() > 1:
-				Sfx.play("step", 0.1, -8.0)
-				await node.walk(points_of(event.path), 0.23 * pace).finished
-				Sfx.play("step", 0.1, -10.0)
-				await wait(0.08)
-		"skill": await play_skill(event, node)
-		"spray":
-			var from := node.position + Vector3(0, 0.38, 0)
-			var way := ground(event.cells[-1]) - node.position if not event.cells.is_empty() else Vector3.RIGHT
-			fx.steam(from + way.normalized() * 0.7, node.position + way + Vector3(0, 0.3, 0))
-			Sfx.play("steam")
-			stage.shake(0.35, -way.normalized())
-			await wait(0.16)
-		"lob":
-			var to := ground(event.at)
-			fx.drop(node.position + Vector3(0, 0.6, 0), to + Vector3(0, 0.2, 0), event.big, 0.45 * pace)
-			Sfx.play("lob")
-			await wait(0.45)
-			fx.explosion(to, "fire")
-			Sfx.play("boom", 0.06, 0.0 if event.big else -5.0, 0.8 if event.big else 1.15)
-			stage.shake(0.8 if event.big else 0.4)
-			await wait(0.08)
-		"dash":
-			if node == null: return
-			var points: Array = [node.position] + points_of(event.path)
-			Sfx.play("whoosh", 0.1, -3.0)
-			fx.dust(node.position, 8)
-			if event.get("roll", false):
-				await node.roll(points).finished
-			else:
-				await node.walk(points, 0.075 * pace).finished
-			fx.dust(node.position, 6)
-		"slide":
-			if node == null: return
-			var points := points_of(event.path)
-			fx.dust(node.position, 6)
-			if node is Props: Sfx.play("scrape", 0.08, -4.0)
-			if node is Props and node.kind == "ball": fx.trail(node, Color(0.62, 0.47, 0.32, 0.5), points.size() * 0.1, 0.55)
-			await node.slide(points).finished
-			fx.dust(node.position, 5, 0.6)
-		"toss":
-			if node == null: return
-			Sfx.play("whoosh", 0.05, -2.0, 0.85)
-			var to := ground(event.to)
-			await node.toss(to, 2.1 if event.style == "flip" else 1.0, (0.55 if event.style == "flip" else 0.38) * pace, 1.0 if event.style == "flip" else 0.0).finished
-			fx.dust(to, 14, 1.2)
-			Sfx.play("thud")
-			stage.shake(0.25)
-			if event.back:
-				node.toss(ground(battle_position(event.id, node)), 0.6, 0.22, 0.0)
-		"tunnel":
-			if node == null: return
-			Sfx.play("tunnel")
-			fx.dust(node.position, 12)
-			node.visible = false
-			await wait(0.28)
-			node.position = ground(event.to)
-			node.visible = true
-			if node is BugActor: node.plant_all()
-			fx.dust(node.position, 16, 1.4)
-			await node.toss(ground(event.to), 1.1, 0.3 * pace, 1.0).finished
-		"swap":
-			var other := node_of(event.other)
-			Sfx.play("whoosh", 0.05, -2.0, 1.2)
-			fx.wave(node.position, Color(0.4, 1.0, 0.7, 0.6), 1.0)
-			fx.wave(other.position, Color(0.4, 1.0, 0.7, 0.6), 1.0)
-			other.toss(ground(event.b), 1.2, 0.34 * pace, 1.0)
-			await node.toss(ground(event.a), 0.5, 0.34 * pace, 0.0).finished
-		"ball":
-			var ball := add_view(battle.unit_by_id(event.id))
-			ball.position = ground(event.at)
-			ball.scale = Vector3.ONE * 0.3
-			var maker := node_of(actor_id)
-			if maker is BugActor and maker.kind == "dung":
-				# The avalanche goes three ways: turn and shove each time.
-				maker.face_point(ball.position)
-				maker.strike("ram")
-			fx.clods(ball.position, 7, 4.0)
-			create_tween().tween_property(ball, "scale", Vector3.ONE, 0.18)
-			fx.dust(ball.position, 10)
-			Sfx.play("thud", 0.05, -5.0, 1.2)
-			await wait(0.2)
-		"hook":
-			var prey := battle_node_at(event.at)
-			Sfx.play("whoosh", 0.05, -2.0, 1.3)
-			if prey == null: return
-			fx.tether(node, prey, 0.17 * pace, 0.62 * pace)
-			await wait(0.17)
-			Sfx.play("slash", 0.05, -6.0, 1.3)
-			stage.shake(0.25, (node.position - prey.position).normalized())
-			node.strike("yank")
-			await wait(0.10)
-		"surge":
-			var front := direction(event.dir)
-			fx.surge(node.position + Vector3(0, maxf(0.0, -node.position.y) - 0.05, 0), front, 2.9, 0.75 * pace)
-			Sfx.play("splash", 0.05, 1.0, 0.8)
-			Sfx.play("whoosh", 0.05, -4.0, 0.6)
-			stage.shake(0.5, front)
-			await wait(0.16)
-		"spit":
-			var to := ground(event.at) + Vector3(0, 0.35, 0)
-			var from := node.position + direction(event.dir) * 0.75 + Vector3(0, 0.45, 0)
-			Sfx.play("spit")
-			var time := clampf(from.distance_to(to) * 0.08, 0.2, 0.42)
-			fx.blob(from, to, time * pace)
-			await wait(time)
-			fx.splat(ground(event.at))
-			Sfx.play("spit", 0.05, -4.0, 0.6)
-		"heal":
-			shown_hp[event.id] = event.hp
-			if node != null:
-				hud.popup(node.position + Vector3(0, 1.0, 0), "+%d" % event.amount, Color("9be06a"), 46)
-				fx.cure(node.position)
-				node.flash(Color(0.45, 0.9, 0.3), 0.6)
-				if node is BugActor: node.cheer()
-			Sfx.play("reward", 0.0, -8.0, 1.3)
-			await wait(0.22)
-		"guard":
-			if node != null:
-				hud.popup(node.position + Vector3(0, 1.35, 0), "Štít", Ui.PAPER, 30)
-				fx.bubble(node.position, Color(1.0, 0.86, 0.5))
-			await wait(0.08)
-		"leap":
-			node.strike("coil")
-			await wait(0.2)
-			fx.click(node.position + Vector3(0, 0.25, 0))
-			fx.dust(node.position, 14, 1.2)
-			fx.trail(node, Color(1.0, 0.66, 0.3, 0.55), 0.5 * pace, 0.3, true)
-			Sfx.play("block", 0.0, 1.0, 1.7)
-			var to := ground(event.to)
-			await node.toss(to, 3.0 if event.big else 2.0, (0.62 if event.big else 0.5) * pace, 2.0 if event.big else 1.0).finished
-			fx.quake(to, event.big)
-			fx.dust(to, 26, 2.0)
-			fx.wave(to, Color(1.0, 0.75, 0.4, 0.8), 2.6 if event.big else 1.9)
-			Sfx.play("thud", 0.0, 1.0, 0.7 if event.big else 1.0)
-			if event.big: Sfx.play("boom", 0.0, -3.0, 0.6)
-			stage.shake(1.1 if event.big else 0.45)
-			await wait(0.06)
-		"bump":
-			var dir := direction(event.dir)
-			var at := (node.position if node != null else ground(event.at)) + dir * 0.55 + Vector3(0, 0.35, 0)
-			fx.hit(at, 2)
-			Sfx.play("bump")
-			stage.shake(0.32, dir)
-			if node is BugActor: node.recoil(-dir)
-			var other := node_of(event.other)
-			if other is BugActor: other.recoil(dir)
-			elif other is Props: other.shake = 1.0
-			await wait(0.07)
-		"fall":
-			if node != null:
-				fx.dust(node.position, 16, 1.3)
-				Sfx.play("thud")
-				stage.shake(0.3)
-		"hurt":
-			shown_hp[event.id] = event.hp
-			if node != null:
-				var foe: bool = battle.unit_by_id(event.id).team == battle.foe()
-				node.flash(Color(1, 0.9, 0.7) if foe else Color(1, 0.25, 0.1), 1.0)
-				hud.popup(node.position + Vector3(0, 1.0, 0), "−%d" % event.amount, Ui.PAPER if foe else Ui.RED, 40 + event.amount * 6)
-				fx.hit(node.position + Vector3(0, 0.45, 0), event.amount)
-			Sfx.play("hit", 0.12, -3.0, 1.15 - event.amount * 0.12)
-			await freeze(0.045 + event.amount * 0.015)
-		"die":
-			if node != null:
-				if event.how == "water":
-					fx.splash(Vector3(node.position.x, -0.1, node.position.z))
-					Sfx.play("splash")
-				elif node is BugActor:
-					Sfx.play("crunch")
-				elif event.how == "crumble":
-					fx.crumble(node.position)
-					Sfx.play("crunch", 0.08, -3.0, 0.7)
-				var blown: bool = node is BugActor and event.how == "" and event.get("blast", Battle.NO_BLAST) != Battle.NO_BLAST
-				if blown:
-					fx.shards(node.position + Vector3(0, 0.4, 0), node.coat())
-					node.shatter(ground(event.blast))
-					Sfx.play("bump", 0.1, -2.0, 0.8)
-				else: node.die(event.how)
-				views.erase(event.id)
-				rings.erase(event.id)
-				var unit := battle.unit_by_id(event.id)
-				if unit.kind == "cocoon":
-					Sfx.play("lose", 0.0, -8.0)
-					hud.banner("Kukla zničena", Ui.RED, 1.2)
-					stage.shake(0.6)
-				elif Defs.HEROES.has(unit.kind):
-					# The words wait until the pieces have landed.
-					var words := create_tween()
-					words.tween_interval(0.7 if blown else 0.0)
-					words.tween_callback(func(): hud.banner(("%s na kousky" if blown else "%s vyřazen") % unit.title(), Ui.RED, 1.2))
-					stage.shake(0.9 if blown else 0.6)
-					if blown: await freeze(0.12)
-			await wait(0.09)
-		"explode":
-			fx.explosion(ground(event.at), "spore" if event.power == 1 else "fire")
-			Sfx.play("boom", 0.1, -1.0, 1.0 if event.power == 2 else 1.3)
-			stage.shake(0.55)
-			await freeze(0.06)
-			await wait(0.10)
-		"splash": pass
-		"bridge":
-			if node != null:
-				fx.splash(Vector3(node.position.x, -0.1, node.position.z))
-				Sfx.play("splash", 0.1, -4.0)
-				var tween := create_tween()
-				tween.tween_property(node, "position:y", -0.16, 0.25)
-				hud.popup(node.position + Vector3(0, 0.8, 0), "Most", Ui.PAPER, 38)
-		"stuck":
-			if node != null: hud.popup(node.position + Vector3(0, 0.9, 0), "Přilepen", Ui.GOLD, 28)
-		"fire":
-			if not fires.has(event.at):
-				fires[event.at] = fx.fire(ground(event.at))
-				Sfx.play("ignite", 0.15, -6.0)
-		"douse":
-			if fires.has(event.at):
-				fires[event.at].queue_free()
-				fires.erase(event.at)
-		"stun":
-			if node != null:
-				hud.popup(node.position + Vector3(0, 1.3, 0), "Otřesen", Ui.PAPER, 32)
-				node.tremble = 1.0
-		"shield":
-			if node != null:
-				hud.popup(node.position + Vector3(0, 1.0, 0), "Odraženo", Ui.PAPER, 36)
-				fx.wave(node.position, Color(1, 0.95, 0.8, 0.7), 1.0)
-				Sfx.play("block")
-		"blocked":
-			if node != null:
-				hud.popup(node.position + Vector3(0, 1.0, 0), "Drží", Ui.MUTED, 30)
-				Sfx.play("block")
-		"molt":
-			if node != null:
-				hud.banner("Krunýř praskl", Ui.RED, 1.4)
-				fx.explosion(node.position + Vector3(0, 0.5, 0), "spore")
-				fx.wave(node.position, Color(1, 0.35, 0.15, 0.8), 2.2)
-				stage.shake(0.7)
-				Sfx.play("ult", 0.0, -1.0, 0.8)
-				Sfx.play("crunch", 0.0, 0.0, 0.7)
-				await wait(0.7)
-		"brace":
-			if node != null:
-				node.bracing = true
-				fx.dust(node.position, 12)
-				Sfx.play("block", 0.0, -3.0, 0.8)
-				await wait(0.15)
-		"chain":
-			hud.chain(event.count)
-			Sfx.play("chain", 0.0, -3.0, 1.0 + minf(event.count, 8) * 0.06)
-			if event.count >= 4:
-				stage.shake(0.4)
-			await wait(0.22)
-		"strike": await play_strike(event, node)
-		"emerge":
-			var unit := battle.unit_by_id(event.id)
-			var born := add_view(unit)
-			shown_hp[unit.id] = unit.max_hp
-			var to := ground(event.at)
-			born.position = to
-			born.plant_all()
-			fx.dust(to, 26, 1.5)
-			Sfx.play("emerge")
-			stage.shake(0.25)
-			await born.toss(to, 0.9, 0.34 * pace, 0.0).finished
-		"block_spawn":
-			fx.dust(ground(event.at), 20)
-			hud.popup(ground(event.at) + Vector3(0, 0.9, 0), "Zavaleno", Ui.GOLD, 30)
-			await wait(0.2)
-		"omen":
-			fx.dust(ground(event.at), 8, 0.7)
-			paint()
-		"intent":
-			if node != null:
-				node.face(event.dir)
-				await wait(0.05)
-		"phase":
-			if event.who == "enemy":
-				hud.banner("Nájezd", Ui.RED, 0.75)
-				await wait(0.55)
-			elif event.who == "duel":
-				for unit in battle.team(battle.side):
-					if node_of(unit.id) is BugActor: node_of(unit.id).bracing = false
-				tint_side()
-				hud.banner(turn_line(), Ui.SIDES[battle.side], 1.1)
-				await wait(0.7)
-			else:
-				for unit in battle.team(BugUnit.PLAYER):
-					if node_of(unit.id) is BugActor: node_of(unit.id).bracing = false
-				hud.banner("Tah %d" % battle.turn if battle.boss else "Tah %d z %d" % [battle.turn, battle.last_turn], Ui.GOLD, 0.8)
-				await wait(0.25)
-	if following.get("type", "") == "" and event.type == "walk":
+## One sentence of the ship computer for a whole action, the rarest event wins.
+func speak(events: Array[Dictionary]) -> void:
+	if not voice: return
+	var heard := {}
+	for event in events:
+		match event.type:
+			"out": heard["charger" if battle.by_id(event.id).is_charger() else "out"] = true
+			"tear": heard["lost" if event.lost else event.slot] = true
+			"chain": heard["chain"] = event.count
+			_: heard[event.type] = true
+	for limit in [8, 6, 4]:
+		if heard.get("chain", 0) >= limit:
+			hud.say(Words.CHAINS[limit], true)
+			return
+	for kind in Words.COMPUTER:
+		if not heard.has(kind): continue
+		if kind == "snap" and randf() < 0.5: return
+		hud.say(Words.COMPUTER[kind][randi() % Words.COMPUTER[kind].size()])
 		return
 
-func battle_position(id: int, node: Node3D) -> Vector2i:
-	return Hex.from_world(Vector2(node.position.x, node.position.z)) if battle.unit_by_id(id) == null else battle.unit_by_id(id).pos
+func points_of(cells: Array) -> Array: return cells.map(func(c): return ground(c))
 
 func direction(dir: int) -> Vector3:
 	var v := Hex.to_world(Hex.DIRS[posmod(dir, 6)]).normalized()
 	return Vector3(v.x, 0, v.y)
 
-## Whoever is drawn on a cell right now; the rules may already have moved it on.
-func battle_node_at(cell: Vector2i) -> Node3D:
-	for id in views:
-		var node := node_of(id)
-		if node != null and node.visible and Hex.from_world(Vector2(node.position.x, node.position.z)) == cell: return node
-	return null
-
-func battle_node_at_dir(node: Node3D, dir: int) -> Node3D:
-	return battle_node_at(Hex.neighbor(Hex.from_world(Vector2(node.position.x, node.position.z)), dir))
-
-## Hit stop: a few frozen frames make impacts readable and heavy.
-func freeze(seconds: float) -> void:
-	if auto: return
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(seconds, true, false, true).timeout
-	Engine.time_scale = tempo if busy else 1.0
-
-func play_skill(event: Dictionary, node: BugActor) -> void:
-	node.face(event.dir)
-	if event.ult:
-		hud.banner(Defs.SKILLS[event.skill].name, Ui.GOLD, 0.9)
-		Sfx.play("ult")
-		var before := [stage.focus_target, stage.distance_target, stage.pitch_target, stage.orbit_target]
-		node.elytra_target = 1.0
-		node.shader_value("glow", 1.0)
-		fx.light(node.position + Vector3(0, 1, 0), Color(1, 0.7, 0.3), 7, 5, 0.8)
-		stage.look_from(node.position + Vector3(0, 0.4, 0), 10.5, 34.0, before[3] + 12.0)
-		await wait(0.75)
-		stage.look_from(before[0], before[1], before[2], before[3])
-		await wait(0.12)
-		node.elytra_target = 0.0
-		var fade := create_tween()
-		fade.tween_method(func(v): if is_instance_valid(node): node.shader_value("glow", v), 1.0, 0.0, 0.9)
-	match event.skill:
-		"horn":
-			node.strike("ram")
-			await wait(0.22)
-		"flip":
-			node.strike("flip")
-			await wait(0.24)
-		"harpoon":
-			node.strike("ram")
+func play(event: Dictionary) -> void:
+	var node := node_of(event.get("id", -1))
+	if fist > 0 and event.type in ["hurt", "held"]:
+		if fist == 2:
+			node_of(actor_id).strike("punch")
 			await wait(0.20)
-		"goo":
-			node.strike("ram")
-			await wait(0.18)
-		"roll_ball", "avalanche", "heap":
-			await wait(0.10)
-		"surge":
-			node.strike("sweep")
-			await wait(0.24)
+			land_punch(node_of(actor_id))
+		fist = (fist + 1) % 3
+	match event.type:
+		"walk":
+			actor_id = event.id
+			var steps := points_of(event.path)
+			if event.how == "fly":
+				Sfx.play("rocket", 0.04, -2.0)
+				var jets: Gadget = node.gadgets.get("back")
+				fx.trail(jets if jets != null else node, Color(1.0, 0.55, 0.18, 0.8), 0.3 + steps.size() * 0.13, 0.42, true)
+				fx.dust(node.position, 16, 1.4)
+				fx.light(node.position + Vector3(0, 0.6, 0), Color(1.0, 0.6, 0.25), 7, 4, 0.5)
+				await node.fly(steps, 0.13 * pace).finished
+				fx.dust(node.position, 14, 1.2)
+				Sfx.play("thud", 0.05, -6.0)
+				stage.shake(0.15)
+				return
+			if event.how == "roll":
+				Sfx.play("roll", 0.04, -1.0)
+				fx.wake(node, steps.size() * 0.11)
+				await node.roll(steps, 0.12 * pace).finished
+				return
+			for i in steps.size() - 1: get_tree().create_timer((i + 0.3) * 0.2 * pace).timeout.connect(func(): Sfx.play("step", 0.12, -7.0))
+			await node.walk(steps, 0.2 * pace).finished
 		"snap":
-			node.strike("snap")
-			await wait(0.24)
-			fx.click(node.position + direction(event.dir) * 0.7 + Vector3(0, 0.3, 0))
-			Sfx.play("block", 0.0, 1.0, 1.7)
-			var thrown := battle_node_at_dir(node, event.dir)
-			if thrown != null: fx.trail(thrown, Color(1.0, 0.72, 0.36, 0.5), 0.7 * pace, 0.3, true)
-			stage.shake(0.35, direction(event.dir))
-		"vortex":
-			Sfx.play("splash", 0.0, 0.0, 0.7)
-			var prey := battle.team(battle.foe()).size()
-			# The water lies at the feet of whoever stands lowest; higher cells stay islands.
-			var level := node.position.y
-			for other in battle.team(battle.foe()):
-				var one := node_of(other.id)
-				if one != null and one.position.distance_to(node.position) < 5.4: level = minf(level, one.position.y)
-			fx.whirlpool(Vector3(node.position.x, maxf(level, 0.0), node.position.z), 5.2, (1.5 + prey * 0.25) * pace)
-			node.strike("spin")
-			stage.shake(0.35)
-			await wait(0.5)
-		"balm":
-			node.elytra_target = 1.0
+			await snap_on(node, event.slot, event.module, event.id)
+		"swap":
+			var old: Gadget = node.drop(event.slot, self)
+			shown[event.id][event.slot] = 0
+			if old != null: fly(old, ground(event.at), 0.9, 0.22 * pace, false, event.at)
+			await snap_on(node, event.slot, event.took, event.id)
+			while old != null and not old.resting: await get_tree().process_frame
+			mark_loose()
+		"attack": await play_attack(event, node)
+		"hurt":
+			shown[event.id].hp = event.hp
+			if node == null: return
+			var ours: bool = battle.by_id(event.id).team == battle.side
+			node.flash(Color(1, 0.35, 0.2) if ours else Color(1, 0.9, 0.7), 1.0)
+			if node is Charger: node.show_life(event.hp)
+			else: node.recoil(-direction(battle.by_id(event.id).dir) * 0.6)
+			hud.popup(node.position + Vector3(0, 1.0, 0), "−%d" % event.amount, Ui.RED if ours else Ui.PAPER, 50 + event.amount * 8)
+			fx.hit(node.position + Vector3(0, 0.45, 0), event.amount)
+			fx.bubbles(node.position + Vector3(0, 0.4, 0), 6 + event.amount * 4)
+			Sfx.play("hit", 0.12, -2.0, 1.15 - event.amount * 0.12)
+			stage.shake(0.12 + event.amount * 0.08)
+			await freeze(0.05 + event.amount * 0.015)
+		"held":
+			if node == null: return
+			fx.bubble(node.position, Color(1.0, 0.86, 0.5))
+			hud.popup(node.position + Vector3(0, 1.25, 0), Words.BATTLE.held, Ui.PAPER, 36)
+			Sfx.play("block")
 			await wait(0.12)
-			var patient := battle_node_at_dir(node, event.dir)
-			if patient != null: fx.balm(node.position + Vector3(0, 0.6, 0), patient.position + Vector3(0, 0.5, 0), 0.5 * pace)
-			await wait(0.42)
-			node.elytra_target = 0.0
-		"swarm":
-			Sfx.play("buzz", 0.05, -4.0, 1.4)
-			for ally in battle.team(battle.side):
-				var one := node_of(ally.id)
-				if one != null: fx.swarm(one.position, node.coat(), 2.1 * pace)
-			await wait(0.7)
-		"grab", "crush":
-			node.strike("jaws")
-			await wait(0.24)
-		"spray":
-			node.strike("spray")
+		"tear": await play_tear(event, node)
+		"attract":
+			var prey := node_of(event.victim)
+			var one := gadget(event.module)
+			if prey != null:
+				Sfx.play("tear", 0.03, 0.0)
+				fx.screws(prey.gadget_point("back"), 10)
+				hud.popup(prey.gadget_point("back") + Vector3(0, 0.7, 0), Words.BATTLE.torn, Ui.GOLD, 54)
+				prey.drop("back", self)
+				shown[event.victim].back = 0
+				prey.recoil(node.position - prey.position)
+			fx.wake(one, 0.4)
+			var far := 0.24 + 0.07 * Hex.distance(event.from, event.to)
+			if event.worn: await snap_on(node, event.slot, event.module, event.id, far)
+			else:
+				if glows.has(event.module): glows[event.module].visible = false
+				await fly(one, ground(event.to), 0.9, far * pace, event.lost, event.to)
+			await wait(0.1)
+		"bubble":
+			node.bracing = false
+			shown[event.id].braced = false
+			node.enclose(true)
+			fx.bubbles(node.position + Vector3(0, 0.5, 0), 24, 1.2)
+			await wait(0.35)
+		"pop":
+			node.enclose(false)
+			Sfx.play("pop", 0.05, 2.0)
+			fx.bubbles(node.position + Vector3(0, 0.6, 0), 40, 1.8)
+		"stuck":
+			shown[event.id].stuck = true
+			Sfx.play("stuck", 0.05, 0.0)
+			node.lean = Vector3(0, -0.2, 0)
+			hud.popup(node.position + Vector3(0, 1.2, 0), Words.BATTLE.stuck, Ui.PAPER, 40)
+			await wait(0.25)
+		"burst":
+			var plate: Gadget = node.drop("back", self)
+			shown[event.id].back = 0
+			gadgets.erase(event.module)
+			var spot := node.position + Vector3(0, 0.6, 0)
+			if plate != null: plate.queue_free()
+			Sfx.play("burst", 0.03, 1.0)
+			fx.sparks(spot, direction(event.dir) + Vector3.UP * 0.4, 110, 0.6)
+			fx.screws(spot, 14)
+			fx.wave(node.position, Color(1.0, 0.7, 0.35, 0.9), 1.9)
+			fx.bubbles(spot, 30, 1.8)
+			hud.popup(spot + Vector3(0, 0.7, 0), Words.BATTLE.burst, Ui.GOLD, 48)
+			stage.shake(0.8, -direction(event.dir))
+			await freeze(0.09)
+			await wait(0.15)
+		"again":
+			hud.popup(node.position + Vector3(0, 1.4, 0), Words.BATTLE.again, Ui.GOLD, 48)
+			node.cheer()
+			await wait(0.45)
+		"erupt":
+			Sfx.play("erupt", 0.0, 2.0)
+			for cell in event.cells: terrain.erupt(cell, fx)
+			stage.shake(0.9)
+			await wait(0.35)
+		"slide":
+			var points := points_of(event.path)
+			fx.dust(node.position, 8)
+			fx.wake(node, points.size() * 0.13)
+			Sfx.play("whoosh", 0.08, -4.0, 0.9)
+			await node.slide(points, event.get("pulled", false)).finished
+			fx.dust(node.position, 6, 0.7)
+		"bump":
+			var way := direction(event.dir)
+			var home := node.position
+			var lunge: Tween = node.moving()
+			lunge.tween_property(node, "position", home + way * 0.36, 0.07 * pace)
+			lunge.tween_property(node, "position", home, 0.14 * pace)
+			await wait(0.07)
+			var at := node.position + way * 0.45 + Vector3(0, 0.35, 0)
+			fx.hit(at, 3)
+			fx.dust(at - Vector3(0, 0.3, 0), 10, 1.2)
+			Sfx.play("bump")
+			stage.shake(0.45, way)
+			node.recoil(-way)
+			var other := node_of(event.other)
+			if other != null: other.recoil(way)
+			await freeze(0.08)
+			await wait(0.08)
+		"fall":
+			for number in event.modules: gadgets.erase(number)
+			shown[event.id].alive = false
+			views.erase(event.id)
+			Sfx.play("fall")
+			fx.bubbles(node.position + Vector3(0, 0.2, 0), 30, 1.6, 0.2)
+			hud.popup(node.position + Vector3(0, 1.0, 0), Words.BATTLE.fall, Ui.PAPER, 40)
+			slow(0.45, 0.5)
+			node.sink()
+			await wait(0.55)
+		"out": await play_out(event, node)
+		"chain":
+			if event.count < 3: return
+			hud.chain(event.count)
+			Sfx.play("chain", 0.0, -3.0, 0.9 + minf(event.count, 9) * 0.07)
+			await wait(0.25)
+		"brace":
+			for id in event.ids:
+				node_of(id).bracing = true
+				shown[id].braced = true
+				fx.dust(node_of(id).position, 8)
+			Sfx.play("brace", 0.0, -4.0)
 			await wait(0.22)
-		"lob", "bigbang":
-			node.strike("spray")
-			await wait(0.24)
-		"whirl":
-			var tween := create_tween()
-			tween.tween_property(node, "yaw", node.yaw + TAU * 2.0, 0.42 * pace)
-			node.yaw_target = node.yaw
-			Sfx.play("whoosh", 0.0, 0.0, 0.8)
-			await wait(0.2)
-			fx.wave(node.position, Color(1, 0.8, 0.4, 0.8), 2.4)
-			stage.shake(0.4)
-		"blur":
-			fx.wave(node.position, Color(0.4, 1.0, 0.6, 0.8), 4.0, 0.5)
-			Sfx.play("whoosh", 0.0, 0.0, 1.4)
-			node.strike("ram")
-			await wait(0.2)
+		"current":
+			Sfx.play("current", 0.0, -2.0)
+			for move in event.moves:
+				var one: Node3D = node_of(move.id) if move.has("id") else gadget(move.module)
+				fx.wake(one, 0.6 * pace)
+				if glows.has(move.get("module", 0)): glows[move.module].visible = false
+				var goal := ground(move.to)
+				var ride: Tween = one.moving() if one is BorgActor else create_tween()
+				ride.tween_property(one, "position", goal, 0.6 * pace).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+				if one is BorgActor: one.tremble = 0.4
+			await wait(0.65)
+			for move in event.moves:
+				if move.has("id"): node_of(move.id).tremble = 0.0
+				elif move.lost: sink_module(gadget(move.module))
+		"shadow":
+			cast_shade()
+			Sfx.play("shadow", 0.0, -5.0)
+			await wait(0.25)
+		"crate": await play_crate(event)
+		"turn":
+			for unit in battle.team(event.side):
+				node_of(unit.id).bracing = false
+				shown[unit.id].braced = false
+				shown[unit.id].stuck = unit.stuck
+			tint_side()
+			hud.banner(Words.BATTLE.turn % Words.SIDES[event.side], Ui.SIDES[event.side], 1.1)
+			await wait(0.6)
 
-func play_strike(event: Dictionary, node: BugActor) -> void:
-	if node == null: return
+func play_attack(event: Dictionary, node: BorgActor) -> void:
+	actor_id = event.id
 	node.face(event.dir)
-	await wait(0.32)      # time to see who is about to strike
-	match event.kind:
-		"bite", "slam":
-			node.strike("jaws" if event.kind == "bite" else "ram")
-			await wait(0.22)
-		"sting":
-			node.strike("sting")
-			Sfx.play("buzz", 0.1, -6.0)
+	var prey := node_of(event.victim)
+	var way := direction(event.dir)
+	await wait(0.12)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble"]: node.strike(event.how)
+	match event.how:
+		"shove":
 			await wait(0.27)
-		"scythe":
-			node.strike("scythe")
-			await wait(0.26)
-			Sfx.play("slash")
-			fx.wave(node.position + direction(event.dir) * 0.8, Color(1, 0.4, 0.5, 0.7), 1.8, 0.25)
-			stage.shake(0.4)
-		"shot":
-			if not event.cells.is_empty():
-				var to := ground(event.cells[-1]) + Vector3(0, 0.45, 0)
-				var from := node.position + direction(event.dir) * 0.6 + Vector3(0, 0.4, 0)
-				node.strike("ram")
-				await wait(0.18)
-				Sfx.play("spit")
-				var time := clampf(from.distance_to(to) * 0.045, 0.1, 0.4)
-				fx.dart(from, to, time * pace)
-				await wait(time)
+			Sfx.play("thud")
+			fx.hit(node.position + way * 0.9 + Vector3(0, 0.4, 0), 2)
+			stage.shake(0.3, way)
 		"blast":
-			node.tremble = 1.0
-			node.flash(Color(1, 0.3, 0.1), 1.0)
-			Sfx.play("ignite")
-			await wait(0.28)
+			Sfx.play("cock", 0.0, -4.0)
+			await wait(0.45)
+			var from := node.claw_point()
+			Sfx.play("snapclaw", 0.03, 2.0)
+			fx.jet(from, prey.position + Vector3(0, 0.4, 0), 0.24 * pace)
+			stage.shake(0.55, way)
+			await freeze(0.05)
+			await wait(0.05 * Hex.distance(battle.by_id(event.id).pos, event.at))
+		"punch":
+			await wait(0.20)
+			land_punch(node)
+			fist = 1
+		"roll":
+			node.lean = Vector3(0, -0.16, 0)
+			Sfx.play("cock", 0.05, -6.0)
+			fx.dust(node.position, 12, 1.2)
+			await wait(0.18)
+		"magnet":
+			Sfx.play("magnet", 0.03, 0.0)
+			var tip := node.gadget_point("claw")
+			for i in 3: get_tree().create_timer(i * 0.09 * pace).timeout.connect(func(): fx.wave(tip, Color(1.0, 0.30, 0.22, 0.8), 1.3, 0.3))
+			await wait(0.42)
+		"bubble":
+			await wait(0.16)
+			Sfx.play("bubble", 0.03, 0.0)
+			fx.jet(node.gadget_point("claw"), prey.position + Vector3(0, 0.5, 0), 0.30 * pace)
+			await wait(0.30)
+		"snip":
+			await wait(0.33)
+			Sfx.play("snip")
+			fx.hit(node.position + way * 0.95 + Vector3(0, 0.45, 0), 2)
+		"saw":
+			node.strike("saw")
+			var saw: Gadget = node.gadgets.claw
+			saw.running = 1.0
+			Sfx.play("chainsaw", 0.03, 0.0)
+			await wait(0.30)
+			fx.sparks(prey.position - way * 0.4 + Vector3(0, 0.5, 0), (-way + Vector3.UP).normalized(), 60)
+			fx.shards(prey.position + Vector3(0, 0.45, 0), Ui.SIDES[battle.by_id(event.victim).team])
+			prey.recoil(way)
+			stage.shake(0.6)
+			await wait(0.32)
+			get_tree().create_timer(0.35).timeout.connect(func(): if is_instance_valid(saw): saw.running = 0.0)
+		"harpoon":
+			node.strike("harpoon")
+			await wait(0.17)
+			Sfx.play("harpoon")
+			var gun: Gadget = node.gadgets.claw
+			var flight := (0.08 + 0.05 * Hex.distance(battle.by_id(event.id).pos, event.at)) * pace
+			fx.tether(func(): return gun.global_transform * Vector3(0.85, 0.08, 0) if is_instance_valid(gun) and gun.is_inside_tree() else node.position, prey, gun.spear, flight, 0.65 * pace)
+			await get_tree().create_timer(flight).timeout
+			Sfx.play("snip", 0.05, -4.0, 0.8)
+			stage.shake(0.3, -way)
+			node.strike("yank")
+
+func land_punch(node: BorgActor) -> void:
+	var way := Basis(Vector3.UP, node.yaw_target) * Vector3.RIGHT
+	Sfx.play("punch", 0.06, 1.0)
+	fx.hit(node.position + way * 0.95 + Vector3(0, 0.55, 0), 3)
+	fx.wave(node.position + way * 0.95 + Vector3(0, 0.4, 0), Color(1.0, 0.85, 0.6, 0.7), 0.8, 0.2)
+	stage.shake(0.3, way)
+
+## The moment the whole game is about: it comes off, time stops, and everybody watches where it lands.
+func play_tear(event: Dictionary, node: BorgActor) -> void:
+	var at := node.gadget_point(event.slot)
+	var one: Gadget = node.drop(event.slot, self)
+	shown[event.id][event.slot] = 0
+	if one == null: return
+	Sfx.play("tear", 0.03, 2.0)
+	fx.screws(at, 12)
+	fx.sparks(at, Vector3.UP, 30)
+	fx.bubbles(at, 18, 1.2)
+	one.flash(Color(1.0, 0.95, 0.8), 1.4)
+	hud.popup(at + Vector3(0, 0.7, 0), Words.BATTLE.torn, Ui.GOLD, 54)
+	stage.shake(0.35)
+	if not auto:
+		var close := stage.focus_target.lerp(at, 0.45)
+		stage.look_from(close, stage.distance_target * 0.72, stage.pitch_target - 6.0, stage.orbit_target)
+	await freeze(0.10)
+	slow(0.32, 0.75)
+	var far := 0.55 + 0.05 * Hex.distance(event.from, event.to) if not event.lost else 0.6
+	var goal := ground(event.to) if event.to != NOWHERE else node.position
+	await fly(one, goal, 1.7, far * pace, event.lost, event.to)
+	if not auto: go_home()
+	await wait(0.10)
+
+## An arc through the water, then a clang on the floor or nothing but bubbles.
+func fly(one: Gadget, to: Vector3, height: float, time: float, lost: bool, cell: Vector2i) -> void:
+	var from := one.global_position
+	var turn := one.global_rotation
+	one.scale = Vector3.ONE * Gadget.LYING
+	fx.wake(one, time)
+	var tween := create_tween()
+	tween.tween_method(func(t: float):
+		one.position = from.lerp(to, t) + Vector3(0, sin(t * PI) * height, 0)
+		one.rotation = turn + Vector3(t * TAU * 0.6, t * TAU, t * TAU * 1.2) * (1.0 - t * t * 0.4), 0.0, 1.0, time)
+	await tween.finished
+	if lost:
+		sink_module(one)
+		return
+	lay_down(one, cell)
+	fx.dust(to, 14, 1.1)
+	Sfx.play("clang", 0.08, -1.0, 0.8 if one.kind == "weight" else 1.1)
+	stage.shake(0.25)
+	var hop := create_tween()
+	hop.tween_property(one, "position:y", to.y + 0.22, 0.08 * pace).set_ease(Tween.EASE_OUT)
+	hop.tween_property(one, "position:y", to.y, 0.10 * pace).set_ease(Tween.EASE_IN)
+
+func sink_module(one: Gadget) -> void:
+	gadgets.erase(one.number)
+	Sfx.play("fall", 0.05, -4.0, 1.4)
+	hud.popup(one.position + Vector3(0, 0.6, 0), Words.BATTLE.lost, Ui.PAPER, 36)
+	var tween := create_tween()
+	tween.tween_property(one, "position:y", -5.0, 0.9).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(one, "rotation:x", 4.0, 0.9)
+	tween.tween_callback(one.queue_free)
+
+## Hops from the floor into its socket. The click is the best sound in the game.
+func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24) -> void:
+	var one := gadget(number)
+	release(one)
+	if glows.has(number):
+		glows[number].queue_free()
+		glows.erase(number)
+	var from := one.global_position
+	var turn := one.rotation
+	one.resting = false
+	one.scale = Vector3.ONE * Gadget.WORN
+	var rise := create_tween()
+	rise.tween_method(func(t: float):
+		var goal: Vector3 = node.mount_point(slot)
+		one.global_position = from.lerp(goal, t * t) + Vector3(0, sin(t * PI) * 0.7, 0)
+		one.rotation = turn.lerp(Vector3(0, node.yaw, 0), t), 0.0, 1.0, time * pace)
+	await rise.finished
+	node.wear(slot, one)
+	shown[id][slot] = number
+	Sfx.play("snap", 0.02, 3.0)
+	var at := node.gadget_point(slot)
+	fx.light(at, Color(1.0, 0.9, 0.6), 6, 3, 0.25)
+	fx.wave(at - Vector3(0, 0.1, 0), Color(1.0, 0.9, 0.55, 0.9), 0.9, 0.25)
+	fx.sparks(at, Vector3.UP, 16, 0.2)
+	one.flash(Color(1.0, 0.95, 0.7), 1.2)
+	hud.popup(at + Vector3(0, 0.6, 0), Words.SHORT[one.kind], Ui.GOLD, 44)
+	node.lean = Vector3(0, -0.14, 0)
+	await freeze(0.06)
+	await wait(0.16)
+
+func play_out(event: Dictionary, node: Node3D) -> void:
+	shown[event.id].alive = false
+	views.erase(event.id)
+	if node is Charger:
+		Sfx.play("boom", 0.05, -1.0)
+		Sfx.play("powerdown")
+		fx.sparks(node.position + Vector3(0, 0.8, 0), Vector3.UP, 90, 0.6)
+		fx.screws(node.position + Vector3(0, 0.6, 0), 16)
+		fx.bubbles(node.position + Vector3(0, 0.6, 0), 50, 2.0, 0.22)
+		fx.wave(node.position, Color(0.7, 0.95, 1.0, 0.8), 2.4)
+		hud.banner(Words.BATTLE.broken, Ui.SIDES[battle.by_id(event.id).team], 1.2)
+		stage.shake(0.9)
+		node.die()
+		await freeze(0.10)
+		await wait(0.5)
+		return
+	for one in event.dropped:
+		var piece: Gadget = node.drop(one.slot, self)
+		if piece != null: fly(piece, ground(one.to) if one.to != NOWHERE else node.position, 1.5, 0.55 * pace, one.lost, one.to)
+	Sfx.play("tear", 0.0, -2.0, 0.8)
+	Sfx.play("pop", 0.0, 2.0)
+	fx.screws(node.position + Vector3(0, 0.5, 0), 14)
+	fx.bubbles(node.position + Vector3(0, 0.4, 0), 30, 1.6)
+	fx.shards(node.position + Vector3(0, 0.5, 0), Ui.SIDES[battle.by_id(event.id).team])
+	hud.popup(node.position + Vector3(0, 1.2, 0), Words.BATTLE.out, Ui.PAPER, 46)
+	var shell: MeshInstance3D = node.strip()
+	var from := shell.position
+	var spin := shell.rotation
+	var pop := shell.create_tween()
+	pop.tween_method(func(t: float):
+		shell.position = from + Vector3(0.7 * t, 2.6 * sin(t * PI * 0.62) - 1.2 * t * t, 0.5 * t)
+		shell.rotation = spin + Vector3(t * 7.0, t * 3.0, t * 5.0), 0.0, 1.0, 1.3)
+	pop.tween_method(func(v: float): shell.set_instance_shader_parameter("dissolve", v), 0.0, 1.0, 0.5)
+	pop.tween_callback(shell.queue_free)
+	slow(0.4, 0.55)
+	await wait(0.25)
+	# Home, by the shortest way out.
+	var here := Hex.to_world(event.at)
+	var way := here.normalized() if here.length() > 0.5 else Vector2(1, 0)
+	var steps := [node.position]
+	for i in ceili((10.5 - here.length()) / 0.9):
+		var p := here + way * (i + 1) * 0.9 + way.orthogonal() * sin(i * 1.4) * 0.35
+		steps.append(Vector3(p.x, 0, p.y))
+	Sfx.play("flee", 0.0, -3.0)
+	node.flee(steps)
+	await wait(0.65)
+
+func play_crate(event: Dictionary) -> void:
+	if shade != null: shade.queue_free()
+	shade = null
+	var goal := ground(event.at)
+	var box := Coat.model("crate")
+	Coat.dress(box)
+	add_child(box)
+	fx.wake(box, 0.7 * pace)
+	Sfx.play("whoosh", 0.0, -2.0, 0.6)
+	var tween := create_tween()
+	tween.tween_method(func(t: float):
+		box.position = goal + Vector3(0, 9.0 * (1.0 - t * t), 0)
+		box.rotation = Vector3(0.3, 1.2, 0.2) * (1.0 - t) * 2.0, 0.0, 1.0, 0.7 * pace)
+	await tween.finished
+	box.queue_free()
+	Sfx.play("crate")
+	fx.planks(goal + Vector3(0, 0.4, 0))
+	fx.dust(goal, 22, 1.7)
+	fx.bubbles(goal + Vector3(0, 0.3, 0), 30, 1.6)
+	fx.wave(goal, Color(1.0, 0.9, 0.6, 0.8), 1.6)
+	stage.shake(0.5)
+	lay_down(gadget(event.module), event.at)
+	hud.popup(goal + Vector3(0, 0.9, 0), Words.SHORT[battle.kind_of(event.module)], Ui.GOLD, 42)
+	await wait(0.35)
