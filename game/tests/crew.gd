@@ -52,5 +52,23 @@ func run() -> void:
 			var unit: Borg = battle.team(who)[i]
 			var slot: String = Defs.MODULES[page.crews[who][i].module].slot
 			expect(unit.kind == page.crews[who][i].kind and battle.kind_of(unit.get(slot)) == page.crews[who][i].module, "%s has the chosen %s" % [unit.kind, battle.kind_of(unit.get(slot))])
+	# One animal each, three modules, up to four seats.
+	page.queue_free()
+	page = CrewScreen.new()
+	page.mode = "last"
+	page.drivers = [-1, 1, -2, -2]
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(page)
+	for i in 4: await process_frame
+	expect(page.crews.size() == 4 and page.table()[0].size() == 2, "four places, two taken")
+	expect(page.spots.size() == 2 * (3 + 3 * 3) + 4, "an empty place offers nothing to turn (%d)" % page.spots.size())
+	for turn in 5:
+		await tap(page.seats[2].position + page.seats[2].size * 0.5)
+		expect(page.drivers[2] == [-1, 0, 1, 2, -2][turn], "the third seat: %s" % Words.DRIVERS[page.drivers[2] + 2])
+	for turn in 4: await tap(page.seats[0].position + page.seats[0].size * 0.5)
+	expect(page.drivers[0] == -1, "the first seat never stays empty")
+	var spare: String = page.crews[0][0].spares[1]
+	await tap(page.spots[3 + 2 * 3 + 1][0].get_center())
+	expect(page.crews[0][0].spares[1] != spare, "what is in the pocket can be changed")
 	print("CREW ", "PASS" if bad == 0 else "FAILED %d" % bad)
 	quit(bad)

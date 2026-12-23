@@ -2,7 +2,7 @@ class_name Gadget
 extends Node3D
 ## A module: worn, flying or lying on the sea floor, it is always the same thing.
 
-const WORN := 1.12          # a bit too big for their owners, which is the point
+const WORN := {"claw": 1.10, "back": 0.90}      # a bit too big for their owners, but whose back it is has to stay visible
 const LYING := 0.98          # on the floor and in flight they are a bit bigger, so that they can be told apart
 var kind := ""
 var number := 0
@@ -35,7 +35,7 @@ func rest() -> void:
 
 func worn() -> void:
 	resting = false
-	scale = Vector3.ONE * WORN
+	scale = Vector3.ONE * WORN[Defs.MODULES[kind].slot]
 	model.transform = Transform3D.IDENTITY
 
 func flash(color: Color, strength := 1.0) -> void:

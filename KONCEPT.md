@@ -89,8 +89,8 @@ Korýši to berou smrtelně vážně, jejich technika je z výprodeje. Nikdo neu
 
 - Palubní počítač: „Klepeto odpojeno. Záruka se na to nevztahuje.“ Nejvýš jedna krátká věta za tah, dá se vypnout.
 - Bubliny místo kouře, šroubky a pružiny místo krve.
-- Krunýře jako ošoupaný lak rybářských lodí, moduly jako nářadí z garáže. **Modul se pozná podle siluety.**
-- Tmavší modrozelené dno, světlo dělají moduly a sopouchy. Žlutá a modrá zůstávají barvami týmů.
+- Krunýře z ošoupaných kompozitových plátů nad odhalenou mechanikou, moduly jako limetkové průmyslové nářadí s purpurovým světlem. **Modul se pozná podle siluety.**
+- Tmavší modrozelené dno, světlo dělají moduly a sopouchy. Oranžová a modrá zůstávají barvami týmů.
 
 ---
 
@@ -125,7 +125,9 @@ Program v `sim/sim.cpp` hraje celé zápasy dvou botů, kteří počítají i s 
 # Utáhne to celou hru?
 **Zápas pro dva a proti počítači: podle čísel ano.** Pět korýšů a osm modulů dává přes tisíc výchozích sestav a žádný kus není mimo hru.
 
-**Výprava: zatím nevíme.** Návrh, který by ji mohl nést: **co v boji urveš a udržíš, to ti zůstane.** Nepřátelé jsou pak zároveň obchod, u každého je předem vidět, co nese. Boss je velký krab poskládaný z modulů, kterého postupně rozebíráš.
+**Kampaň: hotová v první verzi, zábava neověřená.** Stojí na pravidle **co v boji urveš a udržíš, to ti zůstane.** Nepřátelé jsou zároveň obchod, u každého je předem vidět, co nese. Vedoucí je velký humr s moduly i v kapsách, kterého postupně rozebíráš. Děj je reklamace jednoho chybějícího šroubku v podmořském úřadu, humor je úřední a nikdo v něm nemrká na publikum.
+
+**Režimy:** souboj, poslední krab pro dva až čtyři, šrotovné a král hromady. Podle čísel jsou férové, který z nich baví, ukáže až hraní.
 
 # Další krok
 Hratelný prototyp s hrubými modely: hry 1 a 2 z tabulky výše, pro dva u jednoho počítače. Pak zahrát s osmiletým hráčem a sledovat:

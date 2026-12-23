@@ -4,11 +4,11 @@ shader_type spatial;
 uniform sampler2D soil_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cliff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cliff_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec3 sand_dark = vec3(0.145, 0.134, 0.094);
-uniform vec3 sand_light = vec3(0.268, 0.236, 0.162);
-uniform vec3 stone_tint = vec3(0.74, 0.86, 0.80);
-uniform vec3 growth = vec3(0.075, 0.120, 0.050);
-uniform vec3 crust = vec3(0.30, 0.10, 0.13);
+uniform vec3 sand_dark = vec3(0.110, 0.100, 0.088);
+uniform vec3 sand_light = vec3(0.215, 0.186, 0.145);
+uniform vec3 stone_tint = vec3(0.88, 0.76, 0.94);
+uniform vec3 growth = vec3(0.030, 0.150, 0.130);
+uniform vec3 crust = vec3(0.36, 0.07, 0.30);
 uniform float ember = 0.0;      // glowing cracks in the stone around the board
 varying vec3 world;
 varying vec3 normal_w;
@@ -64,7 +64,7 @@ void fragment() {
 	float top = smoothstep(0.72, 0.95, n.y) * smoothstep(-0.30, -0.10, world.y);
 	over = mix(vec4(0.0, 0.0, 0.0, 1.0), over, top);
 	ALBEDO = color * over.a;
-	EMISSION = over.rgb + vec3(0.0, 0.020, 0.032) * smoothstep(0.55, 1.0, deep) * (0.6 + 0.4 * sin(TIME * 0.7 + p.x));
+	EMISSION = over.rgb + vec3(0.030, 0.012, 0.075) * smoothstep(0.55, 1.0, deep) * (0.6 + 0.4 * sin(TIME * 0.7 + p.x));
 	if (ember > 0.0) {
 		float vein = abs(noise13(vec3(p * 1.1, world.y * 1.1 + 3.0)) - 0.5) + abs(noise13(vec3(p * 2.7, world.y * 2.0)) - 0.5) * 0.25;
 		EMISSION += vec3(1.0, 0.22, 0.03) * (1.0 - smoothstep(0.008, 0.036, vein)) * bare * (1.0 - splat.a) * ember * (0.7 + 0.3 * sin(TIME * 0.8 + p.x));

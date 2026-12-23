@@ -33,6 +33,16 @@ var pace := 1.0              # length of the choreography; tests hurry
 var tempo := 0.85            # speed of everything that moves during playback
 var auto := false            # no hit stops, no slow motion, no real mouse
 var voice := true
+var comics := true           # drawings and speech bubbles over the board
+var brains := []             # for each team -1 for a person, or the level of the computer, see Brain
+var thinking := false
+var link: Link               # friends on other computers, or null
+var owners := []             # whose computer each team belongs to, 0 is the host
+signal broken                # the computers no longer agree on what is on the board
+var intent := {}             # the attack the computer is about to make; shown for a moment
+var task := -1
+var boiled := 0.0
+var luck := RandomNumberGenerator.new()
 var actor_id := -1           # who acts right now, so that the light can follow
 var rings := {}
 var halo: MeshInstance3D     # bright rim under whoever acts
@@ -40,10 +50,15 @@ var echo: MeshInstance3D     # and the wave running out of it
 var shade: MeshInstance3D    # shadow of the coming crate
 var glows := {}              # number -> hoop under a module on the floor
 var fist := 0                # which blow of the boxer the next injury belongs to
+var echoing := false         # doing what a friend did, not our own
 var drift := 0               # how often the picture ended up different from the rules; tests want zero
 
-func setup(state: Battle, scenery_seed: int) -> void:
+func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, whose := []) -> void:
 	battle = state
+	brains = minds
+	link = friends
+	owners = whose
+	luck.randomize()
 	stage = Stage.new()
 	add_child(stage)
 	stage.mood(battle.biome)
@@ -64,7 +79,12 @@ func setup(state: Battle, scenery_seed: int) -> void:
 	go_home()
 	tint_side()
 	refresh()
-	hud.banner(Words.BATTLE.turn % Words.SIDES[battle.side], Ui.SIDES[battle.side], 1.6)
+	hud.banner(turn_words(battle.side), Ui.SIDES[battle.side], 1.6)
+	busy = away()
+	if away(): get_tree().create_timer(1.6 * pace).timeout.connect(hand_over)
+
+func _exit_tree() -> void:
+	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
 
 func go_home() -> void:
 	var window := get_viewport().get_visible_rect().size
@@ -74,7 +94,7 @@ func go_home() -> void:
 func tint_side() -> void:
 	terrain.material.set_shader_parameter("side_light", light_of(battle.side))
 
-static func light_of(who: int) -> Vector3: return Vector3(1.0, 0.55, 0.03) if who == 0 else Vector3(0.07, 0.42, 1.0)
+static func light_of(who: int) -> Vector3: return [Vector3(1.0, 0.55, 0.03), Vector3(0.07, 0.42, 1.0), Vector3(0.62, 0.20, 1.0), Vector3(0.10, 0.85, 0.32)][who]
 
 func ground(cell: Vector2i) -> Vector3:
 	var at := Hex.to_world(cell)
@@ -89,6 +109,7 @@ func add_view(unit: Borg) -> void:
 	else:
 		node = BorgActor.new()
 		node.ground = terrain.stand_height
+		if unit.boss: node.bulk = 1.35
 		add_child(node)
 		node.setup(unit.kind, unit.team)
 	node.unit_id = unit.id
@@ -96,7 +117,7 @@ func add_view(unit: Borg) -> void:
 	if node is BorgActor:
 		node.face(unit.dir, true)
 		node.plant_all()
-		var base := ring(Ui.SIDES[unit.team], 0.72, 0.075)
+		var base := ring(Ui.SIDES[unit.team], 0.86 if unit.boss else 0.72, 0.075)
 		add_child(base)
 		rings[unit.id] = base
 	views[unit.id] = node
@@ -409,9 +430,11 @@ func issue(command: Dictionary) -> bool:
 	if command.t == "undo":
 		if history.is_empty(): return false
 		step_back()
+		report(command)
 		return true
 	var before := battle.clone()
 	if not carry_out(battle, command): return false
+	report(command)
 	if command.has("id"): selected = battle.by_id(command.id)
 	if command.t in ["move", "swap"]: history.append(before)
 	else: history.clear()
@@ -422,6 +445,92 @@ func issue(command: Dictionary) -> bool:
 	aim = {}
 	run_log()
 	return true
+
+## Is the computer on turn?
+func brained() -> bool: return battle.side < brains.size() and brains[battle.side] >= 0
+
+## Is the one on turn sitting at another computer?
+func remote() -> bool: return link != null and owners[battle.side] != link.me
+
+## Nobody here may click now.
+func away() -> bool: return brained() or remote()
+
+func turn_words(who: int) -> String:
+	if link != null and owners[who] == link.me and brains[who] < 0 and range(owners.size()).count(link.me) <= 1: return Words.NET.yours
+	return Words.BATTLE.turn % Words.SIDES[who]
+
+func hand_over() -> void:
+	if over: return
+	if remote(): listen()
+	elif brained(): ponder()
+
+## What was done here has to happen at the friends' too. The sum tells them whether they ended up with the same board.
+func report(command: Dictionary) -> void:
+	if link != null and not echoing: link.tell({"t": "do", "command": command, "sum": battle.checksum()})
+
+## Waits for what a friend does and does the same here.
+func listen() -> void:
+	busy = true
+	while link != null and remote() and (link.inbox.is_empty() or paused): await get_tree().process_frame
+	if link == null or over: return
+	if not remote():
+		# The friend has left and somebody else plays for them now.
+		busy = away()
+		refresh()
+		hand_over()
+		return
+	var one: Dictionary = link.inbox.pop_front()
+	var command: Dictionary = one.command
+	if (one.from >= 0 and one.from != owners[battle.side]) or not Link.fair_command(command, battle):
+		broken.emit()
+		return
+	if command.has("id"):
+		selected = battle.by_id(command.id)
+		actor_id = command.id
+	if command.t == "attack":
+		intent = command
+		await wait(0.6)
+		intent = {}
+	busy = false
+	echoing = true
+	var done_it := issue(command)
+	echoing = false
+	if not done_it or battle.checksum() != one.sum:
+		over = true
+		busy = true
+		broken.emit()
+		return
+	if command.t == "undo":
+		busy = true
+		listen()
+
+## The computer thinks in a thread; the sea goes on moving meanwhile. Then it does one thing like anybody else.
+func ponder() -> void:
+	if over: return
+	busy = true
+	thinking = true
+	var state := battle.clone()
+	state.rng.seed = luck.randi()      # what falls from above next is a secret for it too
+	var level: int = brains[battle.side]
+	var found := {}
+	var from := Time.get_ticks_msec()
+	task = WorkerThreadPool.add_task(func(): found.command = Brain.decide(state, luck, level))
+	while not WorkerThreadPool.is_task_completed(task): await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	task = -1
+	await wait(maxf(0.02, 0.30 - (Time.get_ticks_msec() - from) * 0.001))
+	while paused: await get_tree().process_frame
+	var command: Dictionary = found.command
+	if command.has("id"):
+		selected = battle.by_id(command.id)
+		actor_id = command.id
+	if command.t == "attack":
+		intent = command
+		await wait(0.6)
+		intent = {}
+	thinking = false
+	busy = false
+	if not issue(command): issue({"t": "end"})
 
 func undo() -> void: issue({"t": "undo"})
 func end_turn() -> void: issue({"t": "end"})
@@ -475,6 +584,11 @@ func _process(_delta: float) -> void:
 			var unit := battle.by_id(unit_id)
 			var tired := unit != null and unit.acted and unit.team == battle.side and not busy
 			one.tired = move_toward(one.tired, 1.0 if tired else 0.0, _delta * 4.0)
+	boiled += _delta
+	if boiled > 0.12 and battle.boil < Defs.RADIUS:
+		boiled = 0.0
+		var hot := battle.cells.keys().filter(battle.boiling)
+		if not hot.is_empty(): fx.bubbles(ground(hot.pick_random()) + Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5)), 7, 1.1, 0.13)
 	if shade != null: shade.scale = Vector3.ONE * (1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.004))
 
 # --- input ---------------------------------------------------------------------------
@@ -537,6 +651,10 @@ func cycle() -> void:
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds * pace).timeout
 
+## Waits for a movement. One that was cut short or never had anywhere to go must not stop the match: it never says `finished`.
+func done(tween: Tween) -> void:
+	while tween.is_valid() and tween.is_running(): await get_tree().process_frame
+
 ## Hit stop: a few frozen frames make impacts readable and heavy.
 func freeze(seconds: float) -> void:
 	if auto: return
@@ -561,8 +679,16 @@ func run_log() -> void:
 	paint()
 	fist = 0
 	var events := battle.take_log()
-	speak(events)
-	for event in events: await play(event)
+	var chat := chatter(events)
+	speak(events, not chat.is_empty())
+	for index in events.size():
+		var talks: bool = chat.get("index", -1) == index and node_of(chat.id) != null
+		# At the start of a turn the big sign goes first.
+		if talks and events[index].type != "turn": hud.speech(node_of(chat.id), chat.line)
+		await play(events[index])
+		if talks and events[index].type == "turn":
+			await wait(0.3)
+			hud.speech(node_of(chat.id), chat.line)
 	await wait(0.06)
 	Engine.time_scale = 1.0
 	busy = false
@@ -581,22 +707,60 @@ func run_log() -> void:
 			selected = fresh[0]
 			greet(selected)
 	hover = cell_under(get_viewport().get_mouse_position()) if not auto else NOWHERE
+	busy = away()
 	refresh()
+	if away(): hand_over()
+	# Whoever lost the last of the crew by their own hand has nothing left to press.
+	elif battle.team(battle.side).is_empty(): end_turn()
 
 func conclude() -> void:
 	over = true
 	terrain.fade_overlay(0.0)
-	var champions := battle.team(battle.winner) if battle.winner < 2 else []
-	Sfx.play("win" if not champions.is_empty() else "lose", 0.0, -2.0)
+	var champions: Array[Borg] = []
+	if battle.winner != Battle.DRAW: champions = battle.team(battle.winner)
+	Sfx.play("win" if not champions.is_empty() and not lonely_loss() else "lose", 0.0, -2.0)
 	await wait(0.5)
 	if not champions.is_empty():
 		for unit in champions: node_of(unit.id).cheer()
 		stage.look_from(node_of(champions[0].id).position + Vector3(0, 0.4, 0), 9.5, 28.0, -20.0)
+		if comics: hud.speech(node_of(champions[0].id), quip("win", champions[0].kind))
 	await wait(2.4)
 	finished.emit(battle)
 
+## The only person at the table has just lost to computers.
+func lonely_loss() -> bool:
+	var people := range(battle.teams).filter(func(who): return (who >= brains.size() or brains[who] < 0) and (link == null or owners[who] == link.me))
+	return people.size() == 1 and battle.winner != people[0]
+
+## Who says what during an action: at most one of them, and not every time. {} or {"index", "id", "line"}
+func chatter(events: Array[Dictionary]) -> Dictionary:
+	if not comics: return {}
+	for wish in Words.CHATTY:
+		for index in events.size():
+			var event: Dictionary = events[index]
+			if event.type != wish[0]: continue
+			var id: int = event.get("id", -1)
+			if wish[0] == "turn":
+				var team := battle.team(event.side)
+				if team.is_empty(): continue
+				id = team.pick_random().id
+			var unit := battle.by_id(id)
+			if unit == null or unit.is_charger() or (wish[0] == "tear" and not unit.alive): continue
+			if randf() > wish[1]: break
+			return {"index": index, "id": id, "line": quip(wish[0], unit.kind)}
+	return {}
+
+static func quip(about: String, kind: String) -> String:
+	var lines: Dictionary = Words.QUIPS[about]
+	return (lines.any + lines.get(kind, []) + lines.get(kind, [])).pick_random()
+
+## A drawing with a word in it; whoever does not want comics gets the plain word.
+func shout(shape: String, at: Vector3, words: Array, plain: String, color: Color, size_value: int) -> void:
+	if comics: hud.comic(shape, at, words.pick_random())
+	elif plain != "": hud.popup(at, plain, color, size_value)
+
 ## One sentence of the ship computer for a whole action, the rarest event wins.
-func speak(events: Array[Dictionary]) -> void:
+func speak(events: Array[Dictionary], shy := false) -> void:
 	if not voice: return
 	var heard := {}
 	for event in events:
@@ -611,6 +775,7 @@ func speak(events: Array[Dictionary]) -> void:
 			return
 	for kind in Words.COMPUTER:
 		if not heard.has(kind): continue
+		if shy and randf() < 0.6: return
 		if kind == "snap" and randf() < 0.5: return
 		hud.say(Words.COMPUTER[kind][randi() % Words.COMPUTER[kind].size()])
 		return
@@ -621,7 +786,11 @@ func direction(dir: int) -> Vector3:
 	var v := Hex.to_world(Hex.DIRS[posmod(dir, 6)]).normalized()
 	return Vector3(v.x, 0, v.y)
 
+## What is on the stage right now; the tests ask when nothing moves for too long.
+var playing := {}
+
 func play(event: Dictionary) -> void:
+	playing = event
 	var node := node_of(event.get("id", -1))
 	if fist > 0 and event.type in ["hurt", "held"]:
 		if fist == 2:
@@ -639,7 +808,7 @@ func play(event: Dictionary) -> void:
 				fx.trail(jets if jets != null else node, Color(1.0, 0.55, 0.18, 0.8), 0.3 + steps.size() * 0.13, 0.42, true)
 				fx.dust(node.position, 16, 1.4)
 				fx.light(node.position + Vector3(0, 0.6, 0), Color(1.0, 0.6, 0.25), 7, 4, 0.5)
-				await node.fly(steps, 0.13 * pace).finished
+				await done(node.fly(steps, 0.13 * pace))
 				fx.dust(node.position, 14, 1.2)
 				Sfx.play("thud", 0.05, -6.0)
 				stage.shake(0.15)
@@ -647,10 +816,10 @@ func play(event: Dictionary) -> void:
 			if event.how == "roll":
 				Sfx.play("roll", 0.04, -1.0)
 				fx.wake(node, steps.size() * 0.11)
-				await node.roll(steps, 0.12 * pace).finished
+				await done(node.roll(steps, 0.12 * pace))
 				return
 			for i in steps.size() - 1: get_tree().create_timer((i + 0.3) * 0.2 * pace).timeout.connect(func(): Sfx.play("step", 0.12, -7.0))
-			await node.walk(steps, 0.2 * pace).finished
+			await done(node.walk(steps, 0.2 * pace))
 		"snap":
 			await snap_on(node, event.slot, event.module, event.id)
 		"swap":
@@ -687,7 +856,7 @@ func play(event: Dictionary) -> void:
 			if prey != null:
 				Sfx.play("tear", 0.03, 0.0)
 				fx.screws(prey.gadget_point("back"), 10)
-				hud.popup(prey.gadget_point("back") + Vector3(0, 0.7, 0), Words.BATTLE.torn, Ui.GOLD, 54)
+				shout("tear", prey.gadget_point("back") + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
 				prey.drop("back", self)
 				shown[event.victim].back = 0
 				prey.recoil(node.position - prey.position)
@@ -725,7 +894,7 @@ func play(event: Dictionary) -> void:
 			fx.screws(spot, 14)
 			fx.wave(node.position, Color(1.0, 0.7, 0.35, 0.9), 1.9)
 			fx.bubbles(spot, 30, 1.8)
-			hud.popup(spot + Vector3(0, 0.7, 0), Words.BATTLE.burst, Ui.GOLD, 48)
+			shout("crash", spot + Vector3(0, 0.9, 0), Words.SHOUTS.burst, Words.BATTLE.burst, Ui.GOLD, 48)
 			stage.shake(0.8, -direction(event.dir))
 			await freeze(0.09)
 			await wait(0.15)
@@ -743,7 +912,7 @@ func play(event: Dictionary) -> void:
 			fx.dust(node.position, 8)
 			fx.wake(node, points.size() * 0.13)
 			Sfx.play("whoosh", 0.08, -4.0, 0.9)
-			await node.slide(points, event.get("pulled", false)).finished
+			await done(node.slide(points, event.get("pulled", false)))
 			fx.dust(node.position, 6, 0.7)
 		"bump":
 			var way := direction(event.dir)
@@ -754,6 +923,7 @@ func play(event: Dictionary) -> void:
 			await wait(0.07)
 			var at := node.position + way * 0.45 + Vector3(0, 0.35, 0)
 			fx.hit(at, 3)
+			shout("crash", at + Vector3(0, 0.9, 0), Words.SHOUTS.bump, "", Ui.PAPER, 40)
 			fx.dust(at - Vector3(0, 0.3, 0), 10, 1.2)
 			Sfx.play("bump")
 			stage.shake(0.45, way)
@@ -768,7 +938,7 @@ func play(event: Dictionary) -> void:
 			views.erase(event.id)
 			Sfx.play("fall")
 			fx.bubbles(node.position + Vector3(0, 0.2, 0), 30, 1.6, 0.2)
-			hud.popup(node.position + Vector3(0, 1.0, 0), Words.BATTLE.fall, Ui.PAPER, 40)
+			shout("splash", node.position + Vector3(0, 1.6, 0), Words.SHOUTS.fall, Words.BATTLE.fall, Ui.PAPER, 40)
 			slow(0.45, 0.5)
 			node.sink()
 			await wait(0.55)
@@ -804,13 +974,47 @@ func play(event: Dictionary) -> void:
 			Sfx.play("shadow", 0.0, -5.0)
 			await wait(0.25)
 		"crate": await play_crate(event)
+		"refit":
+			var one := gadget(event.module)
+			one.global_position = node.position + Vector3(0, 1.5, 0)
+			hud.popup(node.position + Vector3(0, 1.9, 0), Words.BATTLE.pocket, Ui.PAPER, 34)
+			await snap_on(node, event.slot, event.module, event.id, 0.34)
+		"heal":
+			shown[event.id].hp = event.hp
+			hud.popup(node.position + Vector3(0, 1.0, 0), "+1", Ui.GOOD, 46)
+			fx.bubbles(node.position + Vector3(0, 0.5, 0), 10)
+			await wait(0.1)
+		"score":
+			var unit := battle.by_id(actor_id)
+			var at := node_of(actor_id).position if battle.goal == "score" and unit != null and node_of(actor_id) != null else ground(Vector2i.ZERO)
+			hud.popup(at + Vector3(0, 1.9, 0), "+%d" % event.points, Ui.SIDES[event.side], 72)
+			hud.points[event.side] = event.score[event.side]
+			Sfx.play("reward", 0.0, -8.0)
+			await wait(0.18)
+		"exit":
+			hud.banner(Words.BATTLE.exit, Ui.SIDES[0], 1.4)
+			node.cheer()
+			Sfx.play("reward", 0.0, -4.0)
+			await wait(0.9)
+		"boil":
+			Sfx.play("steam", 0.0, -2.0)
+			for cell in battle.cells:
+				if Hex.distance(cell, Vector2i.ZERO) == event.radius + 1: fx.bubbles(ground(cell), 14, 1.6)
+			hud.popup(ground(Vector2i.ZERO) + Vector3(0, 1.6, 0), Words.BATTLE.boil, Ui.RED, 60)
+			stage.shake(0.3)
+			await wait(0.6)
+		"scald":
+			Sfx.play("steam", 0.0, 0.0)
+			for id in event.ids: fx.bubbles(node_of(id).position, 40, 2.0, 0.2)
+			await wait(0.3)
+		"join": await play_join(event)
 		"turn":
 			for unit in battle.team(event.side):
 				node_of(unit.id).bracing = false
 				shown[unit.id].braced = false
 				shown[unit.id].stuck = unit.stuck
 			tint_side()
-			hud.banner(Words.BATTLE.turn % Words.SIDES[event.side], Ui.SIDES[event.side], 1.1)
+			hud.banner(turn_words(event.side), Ui.SIDES[event.side], 1.1)
 			await wait(0.6)
 
 func play_attack(event: Dictionary, node: BorgActor) -> void:
@@ -900,7 +1104,7 @@ func play_tear(event: Dictionary, node: BorgActor) -> void:
 	fx.sparks(at, Vector3.UP, 30)
 	fx.bubbles(at, 18, 1.2)
 	one.flash(Color(1.0, 0.95, 0.8), 1.4)
-	hud.popup(at + Vector3(0, 0.7, 0), Words.BATTLE.torn, Ui.GOLD, 54)
+	shout("tear", at + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
 	stage.shake(0.35)
 	if not auto:
 		var close := stage.focus_target.lerp(at, 0.45)
@@ -923,7 +1127,7 @@ func fly(one: Gadget, to: Vector3, height: float, time: float, lost: bool, cell:
 	tween.tween_method(func(t: float):
 		one.position = from.lerp(to, t) + Vector3(0, sin(t * PI) * height, 0)
 		one.rotation = turn + Vector3(t * TAU * 0.6, t * TAU, t * TAU * 1.2) * (1.0 - t * t * 0.4), 0.0, 1.0, time)
-	await tween.finished
+	await done(tween)
 	if lost:
 		sink_module(one)
 		return
@@ -954,13 +1158,13 @@ func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24) 
 	var from := one.global_position
 	var turn := one.rotation
 	one.resting = false
-	one.scale = Vector3.ONE * Gadget.WORN
+	one.scale = Vector3.ONE * Gadget.WORN[slot]
 	var rise := create_tween()
 	rise.tween_method(func(t: float):
 		var goal: Vector3 = node.mount_point(slot)
 		one.global_position = from.lerp(goal, t * t) + Vector3(0, sin(t * PI) * 0.7, 0)
 		one.rotation = turn.lerp(Vector3(0, node.yaw, 0), t), 0.0, 1.0, time * pace)
-	await rise.finished
+	await done(rise)
 	node.wear(slot, one)
 	shown[id][slot] = number
 	Sfx.play("snap", 0.02, 3.0)
@@ -984,6 +1188,7 @@ func play_out(event: Dictionary, node: Node3D) -> void:
 		fx.screws(node.position + Vector3(0, 0.6, 0), 16)
 		fx.bubbles(node.position + Vector3(0, 0.6, 0), 50, 2.0, 0.22)
 		fx.wave(node.position, Color(0.7, 0.95, 1.0, 0.8), 2.4)
+		shout("crash", node.position + Vector3(0, 1.6, 0), Words.SHOUTS.charger, "", Ui.PAPER, 40)
 		hud.banner(Words.BATTLE.broken, Ui.SIDES[battle.by_id(event.id).team], 1.2)
 		stage.shake(0.9)
 		node.die()
@@ -991,14 +1196,19 @@ func play_out(event: Dictionary, node: Node3D) -> void:
 		await wait(0.5)
 		return
 	for one in event.dropped:
-		var piece: Gadget = node.drop(one.slot, self)
+		var piece: Gadget
+		if one.slot == "belt":
+			# Out of the pocket: nobody has seen it until now.
+			piece = gadget(one.module)
+			piece.global_position = node.position + Vector3(0, 0.6, 0)
+		else: piece = node.drop(one.slot, self)
 		if piece != null: fly(piece, ground(one.to) if one.to != NOWHERE else node.position, 1.5, 0.55 * pace, one.lost, one.to)
 	Sfx.play("tear", 0.0, -2.0, 0.8)
 	Sfx.play("pop", 0.0, 2.0)
 	fx.screws(node.position + Vector3(0, 0.5, 0), 14)
 	fx.bubbles(node.position + Vector3(0, 0.4, 0), 30, 1.6)
 	fx.shards(node.position + Vector3(0, 0.5, 0), Ui.SIDES[battle.by_id(event.id).team])
-	hud.popup(node.position + Vector3(0, 1.2, 0), Words.BATTLE.out, Ui.PAPER, 46)
+	shout("flash", node.position + Vector3(0, 1.3, 0), Words.SHOUTS.out, Words.BATTLE.out, Ui.PAPER, 46)
 	var shell: MeshInstance3D = node.strip()
 	var from := shell.position
 	var spin := shell.rotation
@@ -1018,8 +1228,33 @@ func play_out(event: Dictionary, node: Node3D) -> void:
 		var p := here + way * (i + 1) * 0.9 + way.orthogonal() * sin(i * 1.4) * 0.35
 		steps.append(Vector3(p.x, 0, p.y))
 	Sfx.play("flee", 0.0, -3.0)
+	if comics and randf() < 0.5 and hud.speeches.is_empty(): hud.speech(node, "")
 	node.flee(steps)
 	await wait(0.65)
+
+## Somebody else drops in from above.
+func play_join(event: Dictionary) -> void:
+	var unit := battle.by_id(event.id)
+	add_view(unit)
+	var node: BorgActor = node_of(unit.id)
+	shown[unit.id] = {"hp": unit.hp, "claw": unit.claw, "back": unit.back, "braced": false, "alive": true, "stuck": false}
+	for slot in ["claw", "back"]:
+		if unit.get(slot) != 0: node.wear(slot, gadget(unit.get(slot)))
+	var goal := ground(event.at)
+	node.position = goal + Vector3(0, 7.0, 0)
+	node.airborne = true
+	fx.wake(node, 0.55 * pace)
+	Sfx.play("whoosh", 0.05, -3.0, 0.7)
+	var drop: Tween = node.moving()
+	drop.tween_property(node, "position", goal, 0.55 * pace).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	await done(drop)
+	node.airborne = false
+	node.plant_all()
+	node.lean = Vector3(0, -0.2, 0)
+	fx.dust(goal, 18, 1.5)
+	Sfx.play("thud", 0.05, -2.0)
+	stage.shake(0.3)
+	await wait(0.12)
 
 func play_crate(event: Dictionary) -> void:
 	if shade != null: shade.queue_free()
@@ -1034,7 +1269,7 @@ func play_crate(event: Dictionary) -> void:
 	tween.tween_method(func(t: float):
 		box.position = goal + Vector3(0, 9.0 * (1.0 - t * t), 0)
 		box.rotation = Vector3(0.3, 1.2, 0.2) * (1.0 - t) * 2.0, 0.0, 1.0, 0.7 * pace)
-	await tween.finished
+	await done(tween)
 	box.queue_free()
 	Sfx.play("crate")
 	fx.planks(goal + Vector3(0, 0.4, 0))

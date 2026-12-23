@@ -1,62 +1,91 @@
 class_name PickScreen
 extends SeaPage
-## Which game: the simple one one, the one with everything, or your own. The better choice for now is lit.
+## Which game: above the three that teach it step by step, below the wilder ones. The better choice for now is marked.
 
-signal chosen(game: int)
+signal chosen(card: int)
 signal back
-const GAP := 40.0
+const GAP := 24.0
+const LABEL := 44.0          # the name of a row
+const WORDS := 144.0
 var advised := 0
 var hot := -1
+var alone := true           # false when friends are connected; then nobody has to be chosen here
+var rival := -1              # who the second player is, see Words.DRIVERS
 var leave := Chip.new(Words.PICK.back, Vector2.ZERO, Vector2(120, 64), "link")
+var driver := Chip.new("", Vector2.ZERO, Vector2(340, 56), "dial")
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
+	out = leave
 	leave.pressed.connect(func(): back.emit())
+	driver.font_size = 28
+	driver.stepped.connect(func(way: int): rival = posmod(rival + 1 + way, 4) - 1)
 	add_child(leave)
+	add_child(driver)
 
 func spot(index: int) -> Rect2:
-	var wide := minf(620.0, (size.x - 2 * Ui.EDGE - 2 * GAP) / 3.0)
-	return Rect2(size.x * 0.5 + (index - 1.5) * (wide + GAP) + GAP * 0.5, 250, wide, minf(600.0, size.y - 440))
+	var area := frame()
+	var many := 3 if index < 3 else 4
+	var wide := floorf((area.size.x - (many - 1) * GAP) / many)
+	var tall := minf(400.0, (area.size.y - GAP) * 0.5 - LABEL)
+	return Rect2(area.position + Vector2((index if index < 3 else index - 3) * (wide + GAP), LABEL + (0.0 if index < 3 else tall + GAP + LABEL)), Vector2(wide, tall))
 
 func _process(delta: float) -> void:
 	super(delta)
-	leave.position = Vector2(spot(0).position.x, size.y - 124)
+	foot([leave])
+	driver.visible = alone
+	driver.caption = Words.DRIVERS[rival + 2]
+	driver.position = Vector2(frame().end.x - driver.size.x, 88)
 	hot = -1
-	for i in 3:
+	for i in Defs.CARDS.size():
 		if spot(i).has_point(get_local_mouse_position()): hot = i
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 else CURSOR_ARROW
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		for i in 3:
+		for i in Defs.CARDS.size():
 			if spot(i).has_point(event.position):
 				Sfx.play("click")
 				chosen.emit(i)
+				return
 
 func _draw() -> void:
 	sea()
-	Ui.text(self, Vector2(spot(0).position.x - 4, 180), Words.PICK.title, 120, Ui.PAPER, "title")
-	for i in 3:
+	heading(Words.PICK.title)
+	if alone: Ui.text(self, driver.position + Vector2(-324, 38), Words.PICK.against, 28, Ui.MUTED, "head", HORIZONTAL_ALIGNMENT_RIGHT, 300)
+	for i in [0, 3]: Ui.text(self, spot(i).position - Vector2(0, 14), Words.PICK.learn if i == 0 else Words.PICK.wild, 28, Ui.MUTED, "head")
+	for i in Defs.CARDS.size():
 		var rect := spot(i)
-		if hot == i: rect.position.y -= 8.0
-		page(rect, hot == i)
-		if i == advised:
-			var tip: String = Words.PICK.tip if i == 0 else Words.PICK.tip_next
-			var tag := Rect2(rect.position + Vector2(rect.size.x - Ui.wide(tip, 28, "head") - 76, -22), Vector2(Ui.wide(tip, 28, "head") + 48, 50))
-			Ui.fill(self, tag, Ui.RED, 25)
-			Ui.text(self, tag.position + Vector2(24, 35), tip, 28, Ui.PAPER, "head")
-		var middle := rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.36)
-		match i:
-			0:
-				specimen("lobster", middle - Vector2(118, 0), 122, 0)
-				specimen("crab", middle + Vector2(118, 0), 122, 1)
-			1:
-				for k in 4:
-					var at := middle + Vector2((k % 2 - 0.5) * 168, (k / 2 - 0.5) * 172)
-					Ui.cell(self, at, 80, Color("4d6266"), Color(Ui.PAPER, 0.5), 3.0)
-					var face := Portraits.of(Defs.BASIC[k])
-					if face != null: draw_texture_rect(face, Rect2(at - Vector2.ONE * 60, Vector2.ONE * 120), false)
-			2:
-				for k in 5: specimen(Defs.BORGS.keys()[k], middle + Vector2((k - 1.0) * 154 if k < 3 else (k - 3.5) * 154, -68 if k < 3 else 68), 80, k % 2)
-		Ui.text(self, rect.position + Vector2(44, rect.size.y - 128), Words.GAMES[i][0], 62, Ui.PAPER, "title")
-		Ui.block(self, rect.position + Vector2(46, rect.size.y - 84), Words.GAMES[i][1], rect.size.x - 92, 28, Ui.MUTED)
+		var band := card(rect, hot == i, Words.GAMES[i][0], Words.GAMES[i][1], WORDS)
+		picture(i, band.get_center(), band.size.y - 32.0, band.size.x - 48.0)
+		if i != advised: continue
+		var tip: String = Words.PICK.tip if i == 0 else Words.PICK.tip_next
+		# On the edge of the card, so that it covers no picture.
+		var room := Ui.wide(tip, 24, "head") + 32
+		draw_rect(Rect2(rect.end.x - room, rect.position.y - 40, room, 40), Ui.GOLD)
+		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 6)), Ui.GOLD)
+		Ui.text(self, Vector2(rect.end.x - room + 16, rect.position.y - 11), tip, 24, Ui.INK, "head")
+
+## What each game is about, in a strip `tall` points high and `wide` points wide around the middle.
+func picture(index: int, middle: Vector2, tall: float, wide: float) -> void:
+	var animals := func(kinds: Array, sides: Array):
+		var side := minf(tall, (wide - (kinds.size() - 1) * 8.0) / kinds.size())
+		for k in kinds.size(): specimen(kinds[k], middle + Vector2((k - (kinds.size() - 1) * 0.5) * (side + 8.0), 0), side, sides[k])
+	var parts := func(kinds: Array):
+		var side := minf(tall * 0.8, (wide - (kinds.size() - 1) * 8.0) / kinds.size())
+		for k in kinds.size(): Ui.slot(self, kinds[k], Rect2((middle + Vector2((k - (kinds.size() - 1) * 0.5) * (side + 8.0), 0) - Vector2.ONE * side * 0.5).round(), Vector2.ONE * side))
+	match index:
+		0: animals.call(["lobster", "crab"], [0, 1])
+		1: parts.call(Defs.BASIC)
+		2: animals.call(Defs.BORGS.keys(), [0, 1, 0, 1, 0])
+		3:
+			animals.call(["boxer", "hermit"], [0, 1])
+			Ui.stamp(self, middle, "punch", 44)
+		4: animals.call(["crab", "lobster", "shrimp", "boxer"], [0, 1, 2, 3])
+		5: parts.call(["saw", "rocket", "harpoon"])
+		6:
+			var points := PackedVector2Array()
+			for k in 7: points.append(middle + Vector2.from_angle(PI / 6 + k * PI / 3) * Vector2(tall * 0.72, tall * 0.5))
+			draw_colored_polygon(points.slice(0, 6), Color(Ui.GOLD, 0.16))
+			draw_polyline(points, Ui.GOLD, 4.0, true)
+			specimen("crab", middle, tall * 0.56, 0)

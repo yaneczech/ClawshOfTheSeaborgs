@@ -33,6 +33,27 @@ Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odn
 
 Vyvážení na 760 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 49 až 52 %, moduly 46 až 56 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
 
+## Režimy
+Čísla jsou v `Defs.MODES`, cíle vyhodnocuje `Battle.beaten()` a `settle()`.
+
+| Režim | Hráči | Posádka | Čím se liší |
+|---|---|---|---|
+| Zápas | 2 | 3 | nabíječky, tři vyřazení, 12 kol |
+| Souboj | 2 | 1 | 2 různé útoky za tah, 3 moduly v kapse, o 4 životy víc, bedna každé kolo |
+| Poslední krab | 2 až 4 | 1 | 2 útoky, 2 moduly v kapse, od 3. kola vře voda od kraje (2 zranění) |
+| Šrotovné | 2 | 3 | urvaný modul 1 bod, vyřazení 2 body, do 7 bodů, bedna každé kolo |
+| Král hromady | 2 | 3 | kdo má na konci kola uprostřed víc korýšů, má bod, do 4 bodů |
+
+Férovost změřená na zápasech počítačů: souboj 24 : 24, tři hráči 23 : 22 : 19, čtyři hráči 11 : 12 : 13 : 12.
+
+**Počítač** (`core/brain.gd`) má tři úrovně, 0 až 2. Vyšší porazí o stupeň nižší asi ve dvou třetinách zápasů. Přemýšlí ve vlastním vlákně a útok předem ukáže šipkou.
+
+## Kampaň
+Mise jsou v `core/campaign.gd`, příběh a všechny texty kampaně v `core/story.gd`. Ukládá se do `user://kampan.json`. Navíc proti režimům umí mise cíle „vydrž do kola“, „dojdi na pole“ a „vyřaď vedoucího“, posily a sedm výhod (`Defs.PERKS`). Sklad unese nejvýš 10 modulů. Střední počítač v roli hráče vyhraje podle mise zhruba 40 až 90 % pokusů. Poslední mise je jen pro toho, kdo odmítne vyrovnání.
+
+## Komiks a hlášky
+Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hláškou občas. Vypíná se v pauze i v nastavení (Komiks). Tvary vyrábí `source/build_comics.py` ze složky `ComicBubbles/`: přebarví je do palety hry a vyhodí anglická slova. Ovál bubliny kreslí skript sám, aby byl pravidelný. Hlášky jsou ve `words.gd` (`QUIPS`, `SHOUTS`, `COMPUTER`). Předlohy jsou sada od Graphicooku, před zveřejněním repozitáře ověřit licenci.
+
 ## Rozhodnutí, která v konceptu nebyla
 - Úplně první tah má jen 2 kroky, aby začínající neměl výhodu.
 - Kdo je na modul odstrčen nebo odnesen, dostane ho až na začátku svého dalšího tahu.
@@ -47,33 +68,65 @@ Vyvážení na 760 zápasech dvou botů s náhodnými posádkami: korýši vyhr�
 Na myš stačí všechno. Klávesy: `1` `2` útok, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, `Q` `E` a kolečko kamera, `C` vystředit, `F11` celá obrazovka, `Esc` pauza.
 
 ## Vzhled
-Opotřebované stroje, ne hračky: tlumené barvy, oprýskaný lak, ocel a mosaz, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
+Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod nimi tmavá mechanika a kabely, popisky a čárové kódy, svítící oči a porty, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
+
+### Korýši a moduly
+- Každý druh drží stavbu skutečného zvířete: krab je širší než delší a má jedno obří klepeto, kreveta je vysoká a zlomená v zádech, humr nízký a dlouhý, poustevníček nese stočenou ulitu a strašek drží kyj zdvižený před sebou. **Na bojišti se poznají podle siluety**, detail je až pro zblízka.
+- Barvu týmu nese lak (`Paint`, `Guard`): Vrakaři oranžová, na špičkách korálová; Hlubináři modrá, na špičkách tyrkysová. Světlé pláty (`Bone`) a tmavé vnitřnosti (`Guts`) mají oba týmy stejné.
+- Moduly jsou limetkové s purpurovým světlem, aby nepatřily ani jednomu týmu a byly vidět na zemi i na korýši. Na zádech se kreslí o něco menší (`Gadget.WORN`).
+- Barvy, lesk a opotřebení materiálů jsou v `coat.gd`. Povrch dávají tři textury: `borg_sheet.png` (spáry, škrábance, bradavky krunýře v kanálech R, G, B), `borg_guts.png` a `borg_decals.png` (16 samolepek v mřížce 4 × 4). Předlohy nakreslil Codex, zadání je v `source/textures/prompts.txt`.
+
+### Hra po síti
+`core/link.gd` spojuje počítače přes TCP, hostitel přeposílá. Každý počítač hraje stejná pravidla ze stejného `seed`, takže se posílají jen příkazy z `BattleView.issue()` a k nim `Battle.checksum()`. Když součet nesedí, zápas skončí hláškou. Při změně pravidel nebo zpráv zvyš `Link.PROTOCOL`, jinak se potkají verze, které si nerozumí. Všechno přijaté se před použitím kontroluje (`Link.fair_*`).
+
+### Pravidla UI
+- Všechny celé obrazovky mají stejnou kostru (`Ui.frame()`, `SeaPage.heading()`, `SeaPage.foot()`): nadpis vlevo nahoře, cesty ven vlevo dole, hlavní tlačítko vpravo dole. Enter ho zmáčkne, Esc jde zpět.
+- Neon něco znamená: tyrkysový okraj (`Ui.AQUA`) jde kliknout, plná zářící plocha je vybraná nebo hlavní akce. Text a plocha pod ním nesvítí. Nejmenší text ke čtení má 24 bodů.
+- Přepínač s víc možnostmi je `Chip` typu `dial`, zapnuto a vypnuto je `switch`.
+- Náhled korýše má pro každý druh vlastní úhel a záběr (`Portraits.FACES`), aby se poznal i ve čtverci 88 bodů.
+- Barvy útesu patří okolí, písek na desce zůstává klidný. Kolonie korálů se liší odstínem podle místa (`vary` v `Coat.LOOK`).
+- Šestiúhelník patří jen bojišti. UI je pravoúhlé, na mřížce po 8 bodech, a jediný řez je vpravo dole v úhlu pole (`Ui.CUT`).
+- V zápase jsou dva sloupce široké 320 bodů (`BattleHud.COLUMN`) a mezi nimi volná plocha.
+- Barva ovládání je barva hráče na tahu. Červená znamená zranění, bliká to, co akce spotřebuje nebo ubere.
+- Akční body: krok 1, útok 1 a zbylé kroky útočníka propadnou (`Borg.points()`). Ukazatel vlevo dole je součet týmu, tenká linka na kartě patří jednomu korýši.
+- Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Část sady nakreslil Codex.
+
+Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúzáři jsou fialoví a Řasnáči zelení. Do laku je kreslí `borg.gdshaderinc` (kde a jak velké: `Coat.MARK`), takže se odírají spolu s ním. Stačí vyměnit SVG a změní se všude.
 
 Když hra nestíhá 40 snímků za sekundu, sama sníží rozlišení 3D scény (`app.gd`).
 
 ## Kde co je
 | Složka | Obsah |
 |---|---|
-| `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, všechny české texty v `words.gd`. |
+| `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, počítačový soupeř v `brain.gd`, síť v `link.gd`, kampaň v `campaign.gd`, české texty ve `words.gd` a `story.gd`. |
 | `view/`, `shaders/` | Bojiště, korýši, moduly, efekty a kamera. Přehrávají události z pravidel. |
-| `ui/` | Menu, výběr hry, sestavení posádky, ovládání zápasu, výsledek, pauza. |
-| `source/` | Generátory pro Blender: `build_models.py` (modely), `build_audio.py` (zvuk). |
+| `ui/` | Menu, výběr hry, hra po síti, sestavení posádky, ovládání zápasu, výsledek, pauza, mapa kampaně, příběh a výběr výhod. |
+| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuk), `build_comics.py` (komiksové tvary, bez Blenderu), `build_logo.gd` (logo `assets/logo.svg`, spouští se v Godotu). |
 | `assets/fonts/` | Sansation a Saira Condensed, licence SIL OFL musí zůstat u hry. |
 | `tests/` | Viz níže. |
 
 ## Testy
 Nastavují `SEABORGS_TEST`, takže nesahají na uložené nastavení hráče. Spouštějí se z kořene projektu.
 ```bash
-GAMES=40 FROM=0 godot --headless --path . -s res://game/tests/rules_test.gd       # pravidla a zápasy dvou botů, náhled = skutečnost
+GAMES=40 FROM=0 godot --headless --path . -s res://game/tests/rules_test.gd       # pravidla a zápasy dvou počítačů, náhled = skutečnost
 godot --headless --path . -s res://game/tests/compile.gd                          # načte všechny skripty
 DIR=/tmp GAME=1 SEED=4 PACE=0.2 godot --path . -s res://game/tests/match_play.gd  # celý zápas v aplikaci, od menu po odvetu
 godot --headless --path . -s res://game/tests/crew.gd                             # výběr posádky a dna myší
 GAMES=60 FROM=0 godot --headless --path . -s res://game/tests/balance.gd          # řádky ROW: kdo s čím vyhrává
 DIR=/tmp godot --path . -s res://game/tests/clicks.gd                             # skutečné kliknutí myší: krok, zpět, strk, výměna, urvání
+DIR=/tmp ONLY=crab,saw godot --path . -s res://game/tests/lookbook.gd              # korýši a moduly zblízka, NAKED=1 bez krunýře
+ONLY=rules,duel,last3,last4,score,hill,levels GAMES=12 godot --headless --path . -s res://game/tests/modes_test.gd  # režimy a úrovně počítače
+ONLY=rules,boss GAMES=12 godot --headless --path . -s res://game/tests/campaign_test.gd                 # pravidla kampaně, úspěšnost misí
+PLAY=gate ROAD=0 DIR=/tmp godot --path . -s res://game/tests/campaign_play.gd     # celá kampaň v aplikaci, ROAD=1 druhá cesta a konec
+godot --headless --path . -s res://game/tests/link_test.gd                        # síť bez obrazu: kdo smí dovnitř, co se zahodí (chyby decode_variant jsou schválně)
+game/tests/net_play.sh 4 2 3 /tmp                                                 # tři spuštěné hry spolu: karta, počet kamarádů, po kolika tazích poslední odejde
+MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd     # počítače hrají na skutečné desce, MISSION=boss mise
 ```
-`GAME` je 0 pro první hru 1 pro druhou a 2 pro volnou; u té vybírá dno `BIOME` (`reef`, `vents`, `garden`, `wreck`). Do `DIR` se ukládají snímky obrazovky.
+`watch.gd` s `--headless --fixed-fps 30` odehraje zápas za 3 vteřiny, hodí se na hledání zaseknutí ve velkém. Víc oken přes sebe běží mnohem pomaleji než jedno.
+
+`GAME` je pořadí karty 0 až 6 (první, druhá, volná hra, souboj, poslední krab, šrotovné, král hromady), `DRIVERS` obsazení míst (-2 prázdno, -1 člověk, 0 až 2 počítač); dno vybírá `BIOME` (`reef`, `vents`, `garden`, `wreck`). Do `DIR` se ukládají snímky obrazovky.
 
 ## Co tu není
 Pohroma Třesk z konceptu, protože nepatří mezi jednotky, moduly ani dna.
 
-Výprava, online zápas a soupeř řízený počítačem z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.
+Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

@@ -52,6 +52,25 @@ const GAMES := [
 ]
 const BASIC := ["saw", "harpoon", "battery", "weight"]     # what falls from above until "all" is allowed
 
+## Ways to play. "crew": how many everybody brings, "strikes": attacks per turn, "spares": modules in the pocket.
+## "goal": crew (the last one with a crew wins), score (torn modules and knock-outs count), hill (hold the middle).
+const MODES := {
+	"match": {"seats": 2, "most": 2, "crew": 3, "goal": "crew", "chargers": true},
+	"duel": {"seats": 2, "most": 2, "crew": 1, "goal": "crew", "strikes": 2, "spares": 3, "hp": 4, "crates": 1, "loot": 1},
+	"last": {"seats": 3, "most": 4, "crew": 1, "goal": "crew", "strikes": 2, "spares": 2, "hp": 2, "crates": 1, "boil": 3, "rounds": 14},
+	"score": {"seats": 2, "most": 2, "crew": 3, "goal": "score", "target": 7, "crates": 1, "loot": 1},
+	"hill": {"seats": 2, "most": 2, "crew": 3, "goal": "hill", "target": 4},
+}
+## The cards on the screen with games: the first three are GAMES, then come the other modes.
+const CARDS := ["match", "match", "match", "duel", "last", "score", "hill"]
+const SCORE_TEAR := 1
+const SCORE_OUT := 2
+const HILL := 1              # the hill reaches this far from the middle
+const BOIL_DAMAGE := 2       # for whoever is still in the boiling water when the round ends
+const BOIL_EVERY := 2        # rounds between two steps of the boiling edge
+const TAPE_ROUNDS := [3, 6, 9]      # when the sticky tape mends everybody by one
+const PERKS := ["tank", "coffee", "grip", "crowbar", "spring", "tape", "pocket"]
+
 const MAGNET_LOOSE := 4      # a loose module comes from farther away than one that is worn
 const ARMOR_DAMAGE := 2      # for whoever crashes into it
 const VENT_PUSH := 2

@@ -5,13 +5,23 @@ extends Node
 static var cache := {}
 const FLOORS := {"reef": "reef", "vents": "vent", "garden": "anemone", "wreck": "engine"}      # what stands for each floor
 
-static func total() -> int: return Defs.BORGS.size() * 2 + Defs.MODULES.size() + FLOORS.size()
+## Everybody is seen the way nobody else looks, close enough to be told apart in a small square:
+## turned by, seen from how high, looking at, how far, how high the big claw is and how wide open.
+const FACES := {
+	"crab": [-38.0, 58.0, Vector3(0.17, 0.35, 0.03), 3.75, 0.5, 0.9],              # a broad shell from above
+	"lobster": [-34.0, 64.0, Vector3(0.14, 0.35, 0.08), 3.5, 0.2, 0.9],           # a long body and long scissors
+	"shrimp": [-62.0, 30.0, Vector3(0.10, 0.50, 0.0), 3.2, 0.7, 0.5],             # the hump
+	"hermit": [-56.0, 14.0, Vector3(0.10, 0.55, 0.0), 3.3, 0.7, 0.8],             # a house on its back
+	"boxer": [-66.0, 18.0, Vector3(0.16, 0.58, 0.0), 2.9, 0.7, 0.3],              # big eyes and a fist
+}
+
+static func total() -> int: return Defs.BORGS.size() * Ui.SIDES.size() + Defs.MODULES.size() + FLOORS.size()
 
 static func of(kind: String, side := 0) -> Texture2D: return cache.get("%s%d" % [kind, side if Defs.BORGS.has(kind) else 0])
 
 func build() -> void:
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(640, 640)
+	viewport.size = Vector2i(768, 768)
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_4X
@@ -19,23 +29,28 @@ func build() -> void:
 	add_child(viewport)
 	light_up(viewport)
 	var camera := Camera3D.new()
-	camera.fov = 27
+	camera.fov = 32      # wide enough for the raised claw and the feelers; the crop below tightens it
 	viewport.add_child(camera)
-	var list := Defs.BORGS.keys().map(func(k): return [k, 0]) + Defs.BORGS.keys().map(func(k): return [k, 1]) + Defs.MODULES.keys().map(func(k): return [k, 0]) + FLOORS.keys().map(func(k): return [k, 0])
+	var list := []
+	for who in Ui.SIDES.size(): list += Defs.BORGS.keys().map(func(k): return [k, who])
+	list += Defs.MODULES.keys().map(func(k): return [k, 0]) + FLOORS.keys().map(func(k): return [k, 0])
 	for entry in list:
 		var kind: String = entry[0]
 		var label := "%s%d" % entry
 		if cache.has(label): continue
 		var node: Node3D
 		if Defs.BORGS.has(kind):
-			var way := 1.0 if entry[1] == 0 else -1.0
+			var face: Array = FACES[kind]
 			node = BorgActor.new()
 			viewport.add_child(node)
 			node.setup(kind, entry[1])
-			node.yaw = -0.85 if way > 0 else PI + 0.85    # the second player faces left
+			node.yaw = deg_to_rad(face[0])
 			node.yaw_target = node.yaw
+			node.swing = face[4]
+			node.jaw = face[5]
 			node.plant_all()
-			camera.look_at_from_position(Vector3(0.20 * way, 2.9, 6.0 if kind == "crab" else 6.6), Vector3(0.10 * way, 0.32, 0.12))
+			var tilt := deg_to_rad(face[1])
+			camera.look_at_from_position(face[2] + Vector3(0, sin(tilt), cos(tilt)) * face[3], face[2])
 		elif FLOORS.has(kind):
 			node = Coat.model(FLOORS[kind])
 			viewport.add_child(node)
@@ -55,7 +70,15 @@ func build() -> void:
 		# Not frame_post_draw: a covered window draws nothing and the start would wait for ever.
 		RenderingServer.force_draw(false)
 		var shot := viewport.get_texture().get_image()
-		# Everything fills its frame the same, however large it is.
+		if Defs.BORGS.has(kind):
+			# Whoever sits on the right looks to the left.
+			if entry[1] % 2 == 1: shot.flip_x()
+			shot.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+			shot.generate_mipmaps()
+			cache[label] = ImageTexture.create_from_image(shot)
+			node.queue_free()
+			continue
+		# Everything else fills its frame the same, however large it is.
 		var used := shot.get_used_rect()
 		var side := int(maxi(used.size.x, used.size.y) * 1.06)
 		var square := Image.create(side, side, false, shot.get_format())
@@ -72,12 +95,13 @@ static func light_up(parent: Node) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("7fa4ac")
-	env.ambient_light_energy = 0.45
+	env.ambient_light_color = Color("9a9ae0")
+	env.ambient_light_energy = 0.32
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	world.environment = env
 	parent.add_child(world)
-	for setup in [[Vector3(-46, -38, 0), Color("fff0d8"), 2.3], [Vector3(-20, 130, 0), Color("6fd0e4"), 2.4]]:
+	# A warm lamp in front, two neon tubes behind.
+	for setup in [[Vector3(-46, -38, 0), Color("fff0e0"), 2.3], [Vector3(-18, 128, 0), Color("40e8ff"), 2.2], [Vector3(-12, -140, 0), Color("ff40c0"), 2.0]]:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = setup[0]
 		sun.light_color = setup[1]

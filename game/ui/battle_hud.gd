@@ -1,6 +1,13 @@
 class_name BattleHud
 extends Control
-## Everything drawn over the battlefield. Four buttons, and otherwise as few words as possible.
+## Everything drawn over the battlefield: two columns at the sides, one sign on top, the board free between them.
+const RIM := 32.0
+const COLUMN := 320.0
+const GAP := 8.0
+const CARD := 88.0
+const POCKET := 44.0                # one more line on a card when there are pockets
+const TILE := 120.0
+const BUTTON := 80.0
 
 signal taught
 
@@ -21,33 +28,74 @@ var said_loud := false
 var time := 0.0
 var cards: Array = []               # [Rect2, Borg]
 var swap_spot := Rect2()
+var card_end := 0.0                 # where the cards in the left column end
 var lessons: Array = []
 var coach := -1
 var lesson_turn := 0
 var next_chip: Chip
 var skip_chip: Chip
 var was_on_end := false
+var pockets := false
+var full := {}                      # id -> action points at the start of the turn
+var full_turn := -1
+var comics: Array[Dictionary] = []       # drawings over the board
+var speeches: Array[Dictionary] = []     # what the crews say
+var points: Array = []              # shown score; the rules are ahead during playback
+## Picture, width on the screen, where the word goes, how wide it may be, its colour.
+const DRAWINGS := {
+	"tear": [preload("res://game/assets/comics/tear.svg"), 300.0, Vector2(0.50, 0.43), 0.46, Ui.INK],
+	"crash": [preload("res://game/assets/comics/crash.svg"), 380.0, Vector2(0.52, 0.48), 0.33, Ui.PAPER],
+	"flash": [preload("res://game/assets/comics/flash.svg"), 320.0, Vector2(0.48, 0.58), 0.50, Ui.INK],
+	"splash": [preload("res://game/assets/comics/splash.svg"), 200.0, Vector2(0.50, 0.24), 0.80, Ui.INK],
+}
+const BALLOON := preload("res://game/assets/comics/say.svg")
+const BALLOON_MIDDLE := 140.0 / 342.0 - 0.5      # of the oval without its tail; see build_comics.py
+const CAPITAL := 0.70                            # height of a capital letter
+const SWEARING := preload("res://game/assets/comics/swear.svg")
 
 func _ready() -> void:
+	points = view.battle.score.duplicate()
+	pockets = view.battle.units.any(func(u): return not u.belt.is_empty())
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for index in 2:
-		var chip := Chip.new("", Vector2.ZERO, Vector2(128, 160), "tile")
+		var chip := Chip.new("", Vector2.ZERO, Vector2((COLUMN - GAP) * 0.5, TILE), "tile")
 		chip.key_hint = str(index + 1)
 		chip.pressed.connect(func(): view.arm(["base", "claw"][index]))
 		add_child(chip)
 		tiles.append(chip)
-	undo_chip = Chip.new("", Vector2.ZERO, Vector2(96, 96), "quiet")
+	undo_chip = Chip.new("", Vector2.ZERO, Vector2(BUTTON, BUTTON), "quiet")
 	undo_chip.icon_name = "undo"
 	undo_chip.pressed.connect(func(): view.undo())
 	add_child(undo_chip)
-	end_chip = Chip.new(Words.BATTLE.end, Vector2.ZERO, Vector2(256, 96))
-	end_chip.font_size = 40
+	end_chip = Chip.new(Words.BATTLE.end, Vector2.ZERO, Vector2(COLUMN - GAP - BUTTON, BUTTON))
+	end_chip.font_size = 36
 	end_chip.pressed.connect(func(): view.end_turn())
 	add_child(end_chip)
 
 func popup(at: Vector3, text: String, color: Color, size_value := 40) -> void:
 	pops.append({"at": at, "text": text, "color": color, "size": size_value, "age": 0.0, "side": randf_range(-14, 14)})
+
+## One drawing at a time: the next one sends the last one away.
+func comic(shape: String, at: Vector3, word: String) -> void:
+	for one in comics: one.age = maxf(one.age, one.length - 0.12)
+	comics.append({"shape": shape, "at": at, "word": word, "age": 0.0, "length": 1.05, "tilt": randf_range(-0.10, 0.06)})
+
+## An empty line stands for words that cannot be printed.
+func speech(who: Node3D, line: String) -> void:
+	for one in speeches: one.age = maxf(one.age, one.length - 0.15)
+	var words := Ui.tie(line)
+	# As narrow as it goes without another line, so that the lines are alike and sit well in the oval.
+	var room := ceilf(minf(300.0, Ui.wide(words, 26, "bold"))) + 2.0
+	var area := measure(words, room)
+	while room > 90.0 and measure(words, room - 6.0).y <= area.y and measure(words, room - 6.0).x <= room - 6.0: room -= 6.0
+	area = Vector2(room, area.y)
+	speeches.append({"who": who, "at": who.position, "line": words, "area": area, "age": 0.0, "length": 1.7 + line.length() * 0.035})
+
+## Spaces where a line breaks must not count, they would push the line off the centre.
+const BREAKS := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
+func measure(line: String, room: float) -> Vector2:
+	return Ui.font("bold").get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_CENTER, room, 26, -1, BREAKS)
 
 func banner(text: String, color: Color, length := 1.0) -> void:
 	banner_text = text
@@ -73,30 +121,37 @@ func _process(delta: float) -> void:
 	said_time = maxf(0.0, said_time - real)
 	for pop in pops: pop.age += delta
 	pops = pops.filter(func(p): return p.age < 1.1)
+	for one in comics + speeches: one.age += real
+	comics = comics.filter(func(c): return c.age < c.length)
+	speeches = speeches.filter(func(s): return s.age < s.length)
+	if not view.busy: points = view.battle.score.duplicate()
+	var guest := view.away()
 	var unit := view.selected
 	var ready := unit != null and not view.busy and not view.over
 	for index in 2:
 		var chip := tiles[index]
-		chip.position = Vector2(212 + index * 156, size.y - 200)
-		chip.visible = not view.over and unit != null
+		chip.position = Vector2(RIM + index * (chip.size.x + GAP), size.y - RIM - TILE)
+		chip.tint = Ui.SIDES[view.battle.side]
+		chip.visible = not view.over and unit != null and not guest
 		if not chip.visible: continue
 		var weapon: String = ["base", "claw"][index]
 		var how := view.battle.attack_of(unit, weapon)
-		chip.picture = Portraits.of(how) if index == 1 and how != "" else null
-		chip.icon_name = how if how != "" else "empty"
+		chip.icon_name = how
 		chip.sub = Words.ATTACKS[how][0] if how != "" else Words.NO_CLAW[0]
 		chip.number = str(Defs.ATTACKS[how].damage) if how != "" and Defs.ATTACKS[how].damage > 0 else ""
 		if how == "punch": chip.number = "2×1"
 		# Lit when a click would use it, so that nobody has to choose.
 		chip.active = view.armed == weapon or (view.armed == "" and view.plan.get("weapon", "") == weapon)
 		chip.disabled = not ready or not view.battle.can_attack(unit, weapon)
-	end_chip.position = Vector2(size.x - 36 - end_chip.size.x, size.y - 132)
-	undo_chip.position = Vector2(end_chip.position.x - 112, size.y - 132)
+	end_chip.position = Vector2(size.x - RIM - end_chip.size.x, size.y - RIM - BUTTON)
+	undo_chip.position = Vector2(size.x - RIM - COLUMN, end_chip.position.y)
+	for chip in [end_chip, undo_chip]: chip.tint = Ui.SIDES[view.battle.side]
+	count_points()
 	end_chip.disabled = view.busy
 	# Nothing useful left to do: the button itself says so.
 	end_chip.hot = view.battle.team(view.battle.side).all(func(u): return u.acted)
-	end_chip.visible = not view.over
-	undo_chip.visible = not view.over
+	end_chip.visible = not view.over and not guest
+	undo_chip.visible = end_chip.visible
 	undo_chip.disabled = view.busy or view.history.is_empty()
 	var on_end := end_chip.is_hovered() and not view.busy
 	if on_end and not was_on_end: view.look_at_end()
@@ -112,17 +167,22 @@ func _draw() -> void:
 	if not view.busy and not view.over: draw_floor_signs()
 	draw_units()
 	if not view.busy and not view.over: draw_preview()
+	if not view.intent.is_empty(): draw_intent()
 	draw_pops()
+	draw_comics()
 	draw_computer()
 	if view.over: return
+	draw_banner()
 	draw_status()
 	cards.clear()
-	draw_side(0, 36.0)
-	draw_side(1, size.x - 346.0)
-	draw_bar()
+	var below := [RIM, RIM]
+	for who in view.battle.teams:
+		var x := RIM if who % 2 == 0 else size.x - RIM - COLUMN
+		below[who % 2] = draw_side(who, x, below[who % 2]) + (GAP * 2 if view.battle.teams > 2 else 0.0)
+	card_end = below[0]
+	draw_points()
 	draw_info()
 	draw_coach()
-	draw_banner()
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or view.busy or view.paused or view.over: return
@@ -137,27 +197,22 @@ func _input(event: InputEvent) -> void:
 
 # --- in the world ------------------------------------------------------------
 
-## A module in a small cell.
-func porthole(at: Vector2, r: float, kind: String, edge := Ui.PAPER, fade := 1.0) -> void:
-	draw_colored_polygon(Ui.hexagon(at, r + 7.0), Color(Ui.INK, 0.9 * fade))
-	Ui.cell(self, at, r + 2.0, Color("5d7478", fade), Color(edge, fade), 2.5)
-	var face := Portraits.of(kind)
-	if face != null: draw_texture_rect(face, Rect2(at - Vector2.ONE * r * 0.84, Vector2.ONE * r * 1.68), false, Color(1, 1, 1, fade))
+## A module on a square sign.
+func porthole(at: Vector2, r: float, kind: String, edge := Color(0, 0, 0, 0), fade := 1.0) -> void:
+	var rect := Rect2((at - Vector2.ONE * r).round(), Vector2.ONE * r * 2.0)
+	draw_rect(rect.grow(4), edge if edge.a > 0.0 else Color(Ui.PANEL, 0.92 * fade))
+	Ui.slot(self, kind, rect, fade)
 
 func draw_floor_signs() -> void:
 	var battle := view.battle
 	if not battle.crate.is_empty():
 		var at := project(view.ground(battle.crate.at) + Vector3(0, 0.9, 0)) + Vector2(0, sin(time * 2.4) * 5.0)
-		porthole(at, 30, battle.kind_of(battle.crate.module), Ui.GOLD)
-		var wide := Ui.wide(Words.BATTLE.soon, 24, "bold") + 28.0
-		Ui.fill(self, Rect2(at + Vector2(-wide * 0.5, 38), Vector2(wide, 36)), Ui.INK, 8, 2.0, Ui.GOLD)
-		Ui.text(self, at + Vector2(-wide * 0.5, 64), Words.BATTLE.soon, 24, Ui.PAPER, "bold", HORIZONTAL_ALIGNMENT_CENTER, wide)
+		porthole(at, 30, battle.kind_of(battle.crate.module))
+		Ui.tag(self, at + Vector2(0, 52), Words.BATTLE.soon, 24)
 	if battle.rumbling():
 		for cell in view.terrain.smokers:
 			var at := project(view.ground(cell) + Vector3(0, 1.75, 0))
-			var wide := Ui.wide(Words.BATTLE.vent, 24, "bold") + 28.0
-			Ui.fill(self, Rect2(at - Vector2(wide * 0.5, 18), Vector2(wide, 36)), Ui.INK, 8, 2.0, Color("ff8a2a"))
-			Ui.text(self, at + Vector2(-wide * 0.5, 8), Words.BATTLE.vent, 24, Ui.PAPER, "bold", HORIZONTAL_ALIGNMENT_CENTER, wide)
+			Ui.tag(self, at, Words.BATTLE.vent, 24, Ui.RED)
 	# What somebody stands on would be hidden under them.
 	for cell in battle.loose:
 		var unit := battle.at(cell)
@@ -169,7 +224,8 @@ func draw_floor_signs() -> void:
 		var at := project(view.ground(view.selected.pos) + Vector3(0, 0, 0.95)) + Vector2(0, 22 + sin(time * 4.0) * 3.0)
 		swap_spot = Rect2(at - Vector2(92, 34), Vector2(184, 68))
 		var over_it := swap_spot.has_point(get_local_mouse_position())
-		Ui.fill(self, swap_spot, Ui.GOLD if over_it else Color(Ui.INK, 0.92), 34, 3.0, Ui.GOLD)
+		var tone: Color = Ui.SIDES[battle.side]
+		Ui.plate(self, swap_spot, tone if over_it else Ui.PANEL, tone, false)
 		var ink := Ui.INK if over_it else Ui.PAPER
 		var slot := battle.slot_of(battle.loose[view.selected.pos])
 		for one in [[-56, battle.kind_of(view.selected.get(slot))], [56, battle.kind_of(battle.loose[view.selected.pos])]]:
@@ -224,14 +280,12 @@ func draw_preview() -> void:
 		var from := project(view.ground(tear.from) + Vector3(0, 0.75, 0))
 		var to := project(view.ground(tear.to) + Vector3(0, 0.15, 0)) if tear.to != Battle.NOWHERE else from + Vector2(0, -60)
 		if from.distance_to(to) < 40: to = from + Vector2(70, 10)
-		arc(from, to, Ui.GOLD, 90.0, 4.0, false)
-		porthole(to, 28, battle.kind_of(tear.module), Ui.RED if tear.lost else Ui.GOLD)
+		arc(from, to, Ui.PAPER, 90.0, 4.0, false)
+		porthole(to, 28, battle.kind_of(tear.module), Ui.RED if tear.lost else Ui.PAPER)
 		if tear.lost: Ui.icon(self, "out", to, 24, Ui.RED)
 	for snap in facts.snaps:
 		var at := project(view.ground(snap.at) + Vector3(0, 1.3, 0))
-		porthole(at, 28, battle.kind_of(snap.module), Ui.GOLD)
-		draw_circle(at + Vector2(24, -20), 13, Ui.GOLD, true, -1.0, true)
-		Ui.text(self, at + Vector2(10, -10), "+", 30, Ui.INK, "head", HORIZONTAL_ALIGNMENT_CENTER, 28)
+		porthole(at, 28, battle.kind_of(snap.module), Ui.SIDES[battle.by_id(snap.id).team] if snap.has("id") else Ui.PAPER)
 	var seen := {}
 	for list in [facts.loss.keys(), facts.gone.keys(), facts.held]:
 		for id in list:
@@ -243,27 +297,29 @@ func draw_preview() -> void:
 				var fall: bool = facts.gone[id] == "fall"
 				if fall: at.y -= 34      # the arrow into the abyss stays free
 				var word: String = Words.BATTLE.fall if fall else (Words.BATTLE.out if not unit.is_charger() else "−%d" % facts.loss.get(id, 0))
-				var wide := Ui.wide(word, 30, "head") + 62.0
-				Ui.fill(self, Rect2(at - Vector2(wide * 0.5, 24), Vector2(wide, 46)), Ui.RED, 23, 3.0, Ui.INK)
-				Ui.icon(self, "fall" if fall else "out", at + Vector2(-wide * 0.5 + 27, -1), 12, Ui.PAPER)
-				Ui.text(self, at + Vector2(-wide * 0.5 + 48, 10), word, 30, Ui.PAPER, "head")
+				Ui.tag(self, at, word, 30, Ui.RED, Ui.PAPER, "fall" if fall else "out")
 			elif facts.loss.has(id):
-				Ui.fill(self, Rect2(at - Vector2(34, 24), Vector2(68, 46)), Ui.RED, 23, 3.0, Ui.INK)
-				Ui.text(self, at + Vector2(-34, 12), "−%d" % facts.loss[id], 36, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, 66)
-			else:
-				draw_circle(at, 22, Ui.INK, true, -1.0, true)
-				Ui.icon(self, "brace", at, 13, Ui.PAPER)
-	for entry in [["bubble", "soap", -96], ["stuck", "stuck", -96], ["again", "charger", -48]]:
+				Ui.tag(self, at, "−%d" % facts.loss[id], 34, Ui.RED)
+			else: Ui.stamp(self, at, "brace")
+	for entry in [["bubble", "bubble", -96], ["stuck", "stuck", -96], ["again", "charger", -48]]:
 		for id in facts[entry[0]]:
 			var trial := view.preview.by_id(id)
 			var at := project(view.ground(trial.pos if entry[0] == "stuck" else battle.by_id(id).pos) + Vector3(0, 1.35, 0)) + Vector2(0, entry[2])
-			draw_circle(at, 26, Ui.INK, true, -1.0, true)
-			Ui.icon(self, entry[1], at, 16, Ui.GOLD)
-			if entry[0] == "again": Ui.floating(self, at + Vector2(0, -36), Words.BATTLE.again, 34, Ui.GOLD)
+			if entry[0] == "again": Ui.tag(self, at, Words.BATTLE.again, 28, Ui.PANEL, Ui.PAPER, entry[1])
+			else: Ui.stamp(self, at, entry[1], 44)
 	for id in facts.brace:
 		var at := project(view.ground(battle.by_id(id).pos) + Vector3(0, 1.35, 0)) - Vector2(0, 44)
-		draw_circle(at, 22, Ui.INK, true, -1.0, true)
-		Ui.icon(self, "brace", at, 13, Ui.PAPER)
+		Ui.stamp(self, at, "brace")
+
+## What the computer is just about to do.
+func draw_intent() -> void:
+	var node := view.node_of(view.intent.id)
+	if node == null: return
+	var from := project(node.position + Vector3(0, 0.8, 0))
+	var to := project(view.ground(view.intent.at) + Vector3(0, 0.5, 0))
+	arc(from, to, Ui.RED, 60.0, 6.0)
+	var how := view.battle.attack_of(view.battle.by_id(view.intent.id), view.intent.weapon)
+	Ui.tag(self, from - Vector2(0, 92), Words.ATTACKS[how][0], 30, Ui.RED, Ui.PAPER, how)
 
 func draw_units() -> void:
 	for unit in view.battle.units:
@@ -277,26 +333,19 @@ func draw_units() -> void:
 		var after := hp
 		if view.preview != null and not view.busy: after = maxi(0, view.preview.by_id(unit.id).hp)
 		var color: Color = Ui.SIDES[unit.team]
-		var w := 15.0
-		var total := unit.max_hp * (w + 3.0)
-		var left := at.x - total * 0.5
-		Ui.fill(self, Rect2(left - 5, at.y - 8, total + 7, 17), Color(Ui.INK, 0.88), 8)
-		for i in unit.max_hp:
-			var tint := Color(1, 1, 1, 0.13)
-			if i < after: tint = color
-			elif i < hp: tint = Color(1, 1, 1, 0.45 + 0.55 * sin(time * 12.0))
-			Ui.fill(self, Rect2(left + i * (w + 3.0), at.y - 4, w, 9), tint, 4)
-		if now.braced: 
-			draw_circle(Vector2(left - 18, at.y), 14, Color(Ui.INK, 0.88), true, -1.0, true)
-			Ui.icon(self, "brace", Vector2(left - 18, at.y), 9, Ui.PAPER)
-		if now.stuck:
-			draw_circle(Vector2(left + total + 18, at.y), 14, Color(Ui.INK, 0.88), true, -1.0, true)
-			Ui.icon(self, "stuck", Vector2(left + total + 18, at.y), 9, Ui.GOLD)
-		if unit == view.selected and not view.busy and not view.over and not view.facts.get("loss", {}).has(unit.id):
-			var tip := at + Vector2(0, -30 + sin(time * 4.0) * 5.0)
-			for one in [[24.0, Ui.INK], [17.0, color]]:
-				var r: float = one[0]
-				draw_colored_polygon(PackedVector2Array([tip + Vector2(-r, -r * 0.9), tip + Vector2(r, -r * 0.9), tip + Vector2(0, r * 0.75)]), one[1])
+		var w := 14.0
+		var total := unit.max_hp * (w + 3.0) - 3.0
+		var left := roundf(at.x - total * 0.5)
+		var top := roundf(at.y - 4.0)
+		var chosen := unit == view.selected and not view.busy and not view.over
+		if chosen: draw_rect(Rect2(left - 7, top - 7, total + 14, 22), Ui.PAPER)
+		draw_rect(Rect2(left - 4, top - 4, total + 8, 16), Ui.PANEL)
+		Ui.pips(self, Vector2(left, top), hp, unit.max_hp, color, Color(Ui.PAPER, 0.18), w, 8, 3, hp - after, pulse())
+		if now.braced: Ui.stamp(self, Vector2(left - 18, top + 4), "brace", 28)
+		if now.stuck: Ui.stamp(self, Vector2(left + total + 18, top + 4), "stuck", 28)
+
+## What is about to be used up or lost blinks.
+func pulse() -> Color: return Color(Ui.PAPER, 0.75 + 0.25 * sin(time * 9.0))
 
 func draw_pops() -> void:
 	for pop in pops:
@@ -305,59 +354,158 @@ func draw_pops() -> void:
 		var grow := 1.0 + 0.7 * exp(-t * 14.0)
 		Ui.floating(self, at, pop.text, int(pop.size * grow), Color(pop.color, clampf((1.1 - t) * 3.0, 0, 1)))
 
+func inside(at: Vector2, half: Vector2) -> Vector2:
+	return at.clamp(half + Vector2(RIM + COLUMN * 0.6, RIM + 132), size - half - Vector2(RIM + COLUMN * 0.6, RIM))
+
+func draw_comics() -> void:
+	for one in comics:
+		var look: Array = DRAWINGS[one.shape]
+		var picture: Texture2D = look[0]
+		var area := Vector2(look[1], look[1] * picture.get_height() / picture.get_width())
+		var t: float = one.age
+		var grow := 1.0 - 0.75 * exp(-t * 18.0) * cos(t * 26.0)
+		var fade := clampf((one.length - t) * 7.0, 0.0, 1.0)
+		draw_set_transform(inside(project(one.at) - Vector2(0, area.y * 0.28), area * 0.5), one.tilt, Vector2.ONE * grow)
+		draw_texture_rect(picture, Rect2(-area * 0.5, area), false, Color(1, 1, 1, fade))
+		var fit := Chip.fit(one.word, 84, area.x * look[3], "title")
+		var middle: Vector2 = area * (look[2] - Vector2.ONE * 0.5)
+		Ui.text(self, middle + Vector2(-area.x * 0.5, fit * 0.36), one.word, fit, Color(look[4], fade), "title", HORIZONTAL_ALIGNMENT_CENTER, area.x)
+	for one in speeches:
+		if is_instance_valid(one.who): one.at = one.who.position
+		var t: float = one.age
+		var fade := clampf((one.length - t) * 6.0, 0.0, 1.0)
+		var grow := 1.0 - exp(-t * 16.0) * cos(t * 20.0)
+		var line: String = one.line
+		var words: Vector2 = one.area
+		var area := Vector2(maxf(150.0, words.x * 1.32 + 30.0), maxf(104.0, words.y * 1.9 + 34.0)) if one.line != "" else Vector2(210, 135)
+		# The tail points at whoever speaks.
+		var tip := project(one.at + Vector3(0, 1.45, 0)) - Vector2(0, 14)
+		var corner := inside(tip - Vector2(area.x * 0.06, area.y * 0.5), area * 0.5) - tip
+		draw_set_transform(tip, 0.0, Vector2.ONE * maxf(grow, 0.01))
+		draw_texture_rect(BALLOON if one.line != "" else SWEARING, Rect2(corner - area * 0.5, area), false, Color(1, 1, 1, fade))
+		if one.line == "": continue
+		# The middle of the oval, and in it the middle between the tops of the first capitals and the last baseline.
+		var letters := Ui.font("bold")
+		var tall := letters.get_height(26)
+		var middle := corner + Vector2(0, area.y * BALLOON_MIDDLE)
+		var baseline := middle.y - (roundf(words.y / tall) - 1.0) * tall * 0.5 + 26 * CAPITAL * 0.5
+		draw_multiline_string(letters, Vector2(middle.x - words.x * 0.5, baseline), line, HORIZONTAL_ALIGNMENT_CENTER, words.x, 26, -1, Color(Ui.INK, fade), BREAKS)
+	draw_set_transform(Vector2.ZERO)
+
 # --- frame -------------------------------------------------------------------
 
 func draw_status() -> void:
-	var c := size.x * 0.5
 	var battle := view.battle
-	Ui.shade(self, Vector2(c, 0), Vector2(520, 150), 0.85)
-	Ui.text(self, Vector2(c - 300, 62), Words.BATTLE.round % [battle.round_no, Defs.ROUNDS], 38, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, 600)
-	var w := Defs.ROUNDS * 20.0 - 6.0
-	Ui.pips(self, Vector2(c - w * 0.5, 80), battle.round_no, Defs.ROUNDS, Ui.PAPER, Color(Ui.PAPER, 0.28), 14, 5, 6)
-	for who in 2:
+	var rect := Rect2(roundf(size.x * 0.5) - 224, RIM, 448, 56)
+	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	Ui.text(self, rect.position + Vector2(0, 38), Words.BATTLE.round % [battle.round_no, battle.rounds], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+	Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), battle.round_no, battle.rounds, Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
+	var goal := Words.goal(battle)
+	if goal != "":
+		var room := Ui.wide(goal, 24) + 32.0
+		draw_rect(Rect2(roundf(size.x * 0.5 - room * 0.5), rect.end.y, room, 36), Color(Ui.PANEL, 0.96))
+		Ui.text(self, Vector2(roundf(size.x * 0.5 - room * 0.5) + 16, rect.end.y + 26), goal, 24, Ui.PAPER)
+	for who in battle.teams:
+		var from := 32.0 + who / 2 * 48.0
+		Ui.icon(self, Ui.MARKS[who], rect.position + Vector2(from if who % 2 == 0 else rect.size.x - from, 26), 17, Color(Ui.SIDES[who], 0.25 if battle.beaten(who) else 1.0))
+		if battle.goal in ["score", "hill"]:
+			var mine: int = points[who]
+			Ui.text(self, rect.position + Vector2(64 if who == 0 else rect.size.x - 64 - 80, 41), str(mine), 40, Ui.SIDES[who], "head", HORIZONTAL_ALIGNMENT_LEFT if who == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 80)
+			continue
 		var index := 0
 		for unit in battle.units:
 			if unit.team != who or not unit.is_charger(): continue
-			Ui.icon(self, "charger", Vector2(c + (-1 if who == 0 else 1) * (168 + index * 38), 54), 19, Color(Ui.SIDES[who], 1.0 if view.shown[unit.id].alive else 0.2))
+			var x := 80.0 + index * 34.0
+			Ui.icon(self, "charger", rect.position + Vector2(x if who == 0 else rect.size.x - x, 26), 15, Color(Ui.SIDES[who], 1.0 if view.shown[unit.id].alive else 0.2))
 			index += 1
 
-func draw_side(who: int, x: float) -> void:
+## What everybody could do at the start of the turn; the length of the bars.
+func count_points() -> void:
+	var battle := view.battle
+	var turn := battle.round_no * 4 + battle.side
+	if turn != full_turn:
+		full_turn = turn
+		full.clear()
+	for unit in battle.team(battle.side): full[unit.id] = maxi(full.get(unit.id, 0), unit.points())
+
+## How many points the planned action takes from this one.
+func cost(unit: Borg) -> int:
+	if view.busy or view.over or unit.team != view.battle.side: return 0
+	if view.preview != null and view.preview.side == view.battle.side and not view.facts.has("end_turn"): return maxi(0, unit.points() - view.preview.by_id(unit.id).points())
+	# An attack that is chosen but not aimed yet: it will take everything.
+	if unit == view.selected:
+		for index in 2:
+			if not tiles[index].disabled and (tiles[index].is_hovered() or view.armed == ["base", "claw"][index]): return unit.points()
+	return 0
+
+## Returns where the next thing in the column may start.
+func draw_side(who: int, x: float, y: float) -> float:
 	var tone: Color = Ui.SIDES[who]
 	var playing := view.battle.side == who
-	Ui.shade(self, Vector2(40 if who == 0 else size.x - 40, 150), Vector2(470, 330), 0.85)
-	var y := 36.0
 	for unit in view.battle.units:
-		if unit.team != who or unit.is_charger(): continue
-		var rect := Rect2(x, y, 310, 84)
+		# Whoever is still on the way down has no card yet.
+		if unit.team != who or unit.is_charger() or not view.shown.has(unit.id): continue
+		if not view.shown[unit.id].alive and view.battle.units.size() > 9: continue
+		var rect := Rect2(x, y, COLUMN, CARD + (POCKET if pockets else 0.0))
 		cards.append([rect, unit])
+		y += rect.size.y + GAP
 		var now: Dictionary = view.shown[unit.id]
 		var on := unit == view.selected and not view.busy
-		var fade := 0.30 if not now.alive else (0.62 if unit.acted and playing and not on else (1.0 if playing else 0.8))
-		if on: Ui.fill(self, rect, Color(tone.lerp(Ui.INK, 0.74), 0.92), 14, 2.5, tone)
-		Ui.badge(self, unit.kind, rect.position + Vector2(50, 42), 34, who, fade)
-		Ui.text(self, rect.position + Vector2(100, 40), Words.CARDS.get(unit.kind, Words.NAMES[unit.kind]), Chip.fit(Words.CARDS.get(unit.kind, Words.NAMES[unit.kind]), 30, 118, "head"), Color(tone, fade), "head")
-		if now.alive: Ui.pips(self, rect.position + Vector2(100, 54), now.hp, unit.max_hp, Color(tone, fade), Color(Ui.PAPER, 0.24), 17, 8, 4)
-		else: Ui.text(self, rect.position + Vector2(100, 66), Words.BATTLE.out.to_lower(), 19, Ui.MUTED)
-		if now.alive:
-			var spot := 0
-			for slot in ["claw", "back"]:
-				var at := rect.position + Vector2(236 + spot * 50, 42)
-				if now[slot] != 0: porthole(at, 19, view.battle.kind_of(now[slot]), Ui.PAPER, fade)
-				else: Ui.icon(self, "empty", at, 24, Color(Ui.PAPER, 0.30))
-				spot += 1
-		y += 92
+		var over: bool = playing and now.alive and rect.has_point(get_local_mouse_position())
+		var fade := 0.35 if not now.alive else (0.5 if unit.acted and playing and not on else 1.0)
+		Ui.plate(self, rect, Color(tone.lerp(Ui.PANEL, 0.72), 0.96) if on else (Ui.RAISED if over else Color(Ui.PANEL, 0.96)), Color(0, 0, 0, 0), false)
+		Ui.badge(self, unit.kind, Rect2(rect.position, Vector2(CARD, CARD)), who, fade)
+		if on: draw_rect(Rect2(rect.position, Vector2(6, rect.size.y)), tone)
+		var name: String = Words.BATTLE.boss if unit.boss else Words.NAMES[unit.kind]
+		Ui.text(self, rect.position + Vector2(104, 34), name, 30, Color(tone if playing else Ui.PAPER, fade), "head")
+		if not now.alive:
+			Ui.text(self, rect.position + Vector2(104, 68), Words.BATTLE.out, 24, Ui.QUIET)
+			continue
+		Ui.gauge(self, Rect2(rect.position + Vector2(104, 50), Vector2(112, 10)), now.hp, unit.max_hp, Color(tone, fade), Color(Ui.PAPER, 0.18), 3.0)
+		if playing and full.get(unit.id, 0) > 0:
+			Ui.gauge(self, Rect2(rect.position + Vector2(104, 67), Vector2(112, 5)), unit.points(), full[unit.id], Color(Ui.QUIET, fade), Color(Ui.PAPER, 0.18), 3.0, cost(unit), pulse())
+		var spot := rect.position + Vector2(COLUMN - 8 - 2 * 40 - GAP, 42)
+		for slot in ["claw", "back"]:
+			Ui.slot(self, view.battle.kind_of(now[slot]) if now[slot] != 0 else "", Rect2(spot, Vector2(40, 40)), fade)
+			spot.x += 40 + GAP
+		# What waits in the pocket.
+		if not pockets: continue
+		Ui.text(self, rect.position + Vector2(104, CARD + 23), Words.BATTLE.belt if not unit.belt.is_empty() else Words.BATTLE.no_belt, 24, Color(Ui.QUIET, fade))
+		for index in unit.belt.size():
+			Ui.slot(self, view.battle.kind_of(unit.belt[index]), Rect2(rect.position + Vector2(COLUMN - 8 - 36 - index * 40, CARD - 1), Vector2(36, 36)), fade)
+	return y
 
-## Steps left, right beside the attacks: the two things somebody can do.
-func draw_bar() -> void:
-	var y := size.y
-	Ui.shade(self, Vector2(200, y), Vector2(620, 290), 0.85)
-	Ui.shade(self, Vector2(size.x - 200, y), Vector2(480, 210), 0.6)
-	if view.selected == null: return
-	var steps := view.selected.steps if not view.selected.acted else 0
-	var after := steps
-	if view.plan.get("t") == "move" and view.preview != null: after = view.preview.by_id(view.selected.id).steps
-	Ui.text(self, Vector2(40, y - 88), str(after), 124, Ui.GOLD if after < steps else (Ui.PAPER if steps > 0 else Color(Ui.PAPER, 0.35)), "title", HORIZONTAL_ALIGNMENT_CENTER, 150)
-	Ui.text(self, Vector2(40, y - 45), Words.count(after, Words.BATTLE.steps), 24, Ui.PAPER, "bold", HORIZONTAL_ALIGNMENT_CENTER, 150)
+## All that the crew can still do this turn, and what the planned action takes of it.
+func draw_points() -> void:
+	var battle := view.battle
+	if view.away():
+		var friend := view.remote() and not view.brained()
+		var sign_rect := Rect2(RIM, size.y - RIM - 88, COLUMN, 88)
+		Ui.plate(self, sign_rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+		draw_rect(Rect2(sign_rect.position, Vector2(6, 88)), Ui.SIDES[battle.side])
+		Ui.text(self, sign_rect.position + Vector2(24, 40), Words.NET.plays if friend else Words.BATTLE.thinks, 30, Ui.SIDES[battle.side], "head")
+		Ui.text(self, sign_rect.position + Vector2(24, 70), Words.NET.plays_sub if friend else Words.BATTLE.plans, 24, Color(Ui.QUIET, 0.6 + 0.4 * sin(time * 5.0)))
+		return
+	var rect := Rect2(RIM, size.y - RIM - TILE - GAP - 112, COLUMN, 112)
+	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	var now := 0
+	var most := 0
+	var takes := 0
+	for unit in battle.team(battle.side):
+		now += unit.points()
+		most += full.get(unit.id, 0)
+		takes += cost(unit)
+	var tone: Color = Ui.SIDES[battle.side]
+	var left := str(now - takes)
+	Ui.text(self, rect.position + Vector2(16, 66), left, 68, Ui.PAPER, "name")
+	var x := 16.0 + Ui.wide(left, 68, "name") + 12.0
+	Ui.text(self, rect.position + Vector2(x, 66), Words.count(now - takes, Words.BATTLE.points), 24, Ui.QUIET, "bold")
+	if takes > 0:
+		var note := "−%d" % takes
+		var room := Ui.wide(note, 32, "head") + 20.0
+		draw_rect(Rect2(rect.end.x - 16 - room, rect.position.y + 24, room, 44), Ui.PAPER)
+		Ui.text(self, Vector2(rect.end.x - 16 - room, rect.position.y + 57), note, 32, Ui.INK, "head", HORIZONTAL_ALIGNMENT_CENTER, room)
+	if most > 0: Ui.gauge(self, Rect2(rect.position + Vector2(16, 82), Vector2(COLUMN - 32, 14)), now, most, tone, Color(Ui.PAPER, 0.16), 3.0, takes, pulse())
 
 func draw_info() -> void:
 	var title := ""
@@ -386,6 +534,8 @@ func draw_info() -> void:
 		elif cell.get("vent", false) or cell.get("anemone", false):
 			var what := "vent" if cell.get("vent", false) else "anemone"
 			title = Words.GROUND[what][0]; lines = [Words.GROUND[what][1]]
+		elif view.hover in battle.exits: title = Words.GROUND.exit[0]; lines = [Words.GROUND.exit[1]]
+		elif battle.boiling(view.hover) and not battle.loose.has(view.hover): title = Words.GROUND.boil[0]; lines = [Words.GROUND.boil[1]]; tint = Ui.RED
 		elif battle.crate.get("at", Battle.NOWHERE) == view.hover: title = Words.GROUND.crate[0]; lines = [Words.GROUND.crate[1]]
 		elif battle.loose.has(view.hover):
 			title = Words.NAMES[battle.kind_of(battle.loose[view.hover])]
@@ -393,52 +543,59 @@ func draw_info() -> void:
 			tint = Ui.GOLD
 		elif cell.flow >= 0: title = Words.GROUND.flow[0]; lines = [Words.GROUND.flow[1]]
 		elif cell.t != "sand": title = Words.GROUND[cell.t][0]; lines = [Words.GROUND[cell.t][1]]
+		elif view.hover in battle.hill: title = Words.GROUND.hill[0]; lines = [Words.GROUND.hill[1]]
+		elif battle.next_boil() > 0 and Hex.distance(view.hover, Vector2i.ZERO) > battle.next_boil(): title = Words.GROUND.soon[0]; lines = [Words.GROUND.soon[1]]; tint = Ui.RED
 	if title == "": return
-	# Under the cards, where it covers no cell of the board.
-	var width := 318.0
-	var height := 70.0
-	for line in lines: height += Ui.font().get_multiline_string_size(Ui.tie(line), HORIZONTAL_ALIGNMENT_LEFT, width - 40, 21).y + 8
-	var rect := Rect2(36, 322, width, height)
-	Ui.plate(self, rect, Color(Ui.INK, 0.92), Color(Ui.PAPER, 0.2), 14)
-	Ui.text(self, rect.position + Vector2(20, 46), title, Chip.fit(title, 34, width - 40, "head"), tint, "head")
-	var y := rect.position.y + 80
-	for line in lines: y += Ui.block(self, Vector2(rect.position.x + 20, y), line, width - 40, 21, Ui.PAPER) + 8
+	# Between the cards and the points, in the same column.
+	var height := 64.0
+	for line in lines: height += Ui.font().get_multiline_string_size(Ui.tie(line), HORIZONTAL_ALIGNMENT_LEFT, COLUMN - 32, 24).y + 8
+	var rect := Rect2(RIM, card_end + GAP, COLUMN, height)
+	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	Ui.text(self, rect.position + Vector2(16, 40), title, Chip.fit(title, 30, COLUMN - 32, "head"), tint, "head")
+	var y := rect.position.y + 72
+	for line in lines: y += Ui.block(self, Vector2(RIM + 16, y), line, COLUMN - 32, 24, Ui.PAPER) + 8
 
 func draw_computer() -> void:
 	if said_time <= 0.0: return
 	var t := 4.2 - said_time
 	var alpha := smoothstep(0.0, 0.15, t) * smoothstep(0.0, 0.4, said_time)
 	var line := said.substr(0, int(t * 60.0))      # types itself out
-	var font_size := 46 if said_loud else 30
-	var wide := Ui.wide(said, font_size, "head") + 100.0
-	var rect := Rect2(size.x * 0.5 - wide * 0.5, 108, wide, font_size + 30)
-	Ui.fill(self, rect, Color(Ui.GOLD if said_loud else Ui.INK, 0.94 * alpha), 10, 2.0, Color("58ff8a", 0.0 if said_loud else 0.55 * alpha))
-	draw_circle(rect.position + Vector2(30, rect.size.y * 0.5), 7.0, Color(Ui.INK if said_loud else Color("58ff8a"), alpha * (0.5 + 0.5 * sin(time * 9.0))), true, -1.0, true)
-	Ui.text(self, rect.position + Vector2(56, rect.size.y * 0.5 + font_size * 0.35), line, font_size, Color(Ui.INK if said_loud else Color("b8ffd0"), alpha), "head")
+	var font_size := 44 if said_loud else 26
+	var wide := roundf(Ui.wide(said, font_size, "head") + 64.0)
+	var rect := Rect2(roundf(size.x * 0.5 - wide * 0.5), RIM + 56 + GAP + (36.0 if Words.goal(view.battle) != "" else 0.0), wide, font_size + 22)
+	draw_rect(rect, Color(Ui.PAPER if said_loud else Ui.PANEL, 0.92 * alpha))
+	var ink := Ui.INK if said_loud else Ui.GOOD
+	draw_rect(Rect2(rect.position + Vector2(18, rect.size.y * 0.5 - 6), Vector2(12, 12)), Color(ink, alpha * (0.5 + 0.5 * sin(time * 9.0))))
+	Ui.text(self, rect.position + Vector2(44, rect.size.y * 0.5 + font_size * 0.36), line, font_size, Color(ink, alpha), "head")
 
 func draw_banner() -> void:
 	if banner_time > 0.0:
 		var t := 1.0 - banner_time / banner_length
 		var open := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 1.0, t))
-		var y := size.y * 0.40
-		Ui.shade(self, Vector2(size.x * 0.5, y - 34), Vector2(size.x * 0.52, 190), 0.9 * open)
-		Ui.text(self, Vector2(0, y + (1.0 - smoothstep(0.0, 0.2, t)) * 18.0), banner_text, 130, Color(banner_color, open), "title", HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		var y := roundf(size.y * 0.27)
+		draw_rect(Rect2(0, y - 64 * open, size.x, 128 * open), Color(Ui.PANEL, 0.92 * open))
+		var who: int = Ui.SIDES.find(banner_color)
+		var lead := 0.0 if who < 0 else 124.0
+		var from := roundf((size.x - lead - Ui.wide(banner_text, 92, "title")) * 0.5)
+		if who >= 0: Ui.icon(self, Ui.MARKS[who], Vector2(from + 48, y), 40, Color(banner_color, open))
+		Ui.text(self, Vector2(from + lead, y + 33), banner_text, 92, Color(banner_color, open), "title")
 	if chain_time > 0.0:
 		var t := 1.5 - chain_time
 		var grow := 1.0 + 0.5 * exp(-t * 12.0)
-		Ui.floating(self, Vector2(size.x * 0.5, size.y * 0.27), Words.BATTLE.chain % chain_count, int((60 + mini(chain_count, 9) * 9) * grow), Color(Ui.GOLD, clampf(chain_time * 2.5, 0, 1)), "title")
+		Ui.floating(self, Vector2(size.x * 0.5, size.y * 0.29), Words.BATTLE.chain % chain_count, int((60 + mini(chain_count, 9) * 9) * grow), Color(Ui.GOLD, clampf(chain_time * 2.5, 0, 1)), "title")
 
 # --- lessons -------------------------------------------------------------------
 
 func teach(list: Array) -> void:
 	lessons = list
+	if list.is_empty(): return
 	coach = 0
-	lesson_turn = view.battle.round_no * 2 + view.battle.side
-	next_chip = Chip.new(Words.NEXT, Vector2.ZERO, Vector2(132, 54), "solid")
-	next_chip.font_size = 28
+	lesson_turn = view.battle.round_no * 4 + view.battle.side
+	next_chip = Chip.new(Words.NEXT, Vector2.ZERO, Vector2(128, 48), "quiet")
+	next_chip.font_size = 26
 	next_chip.pressed.connect(advance)
-	skip_chip = Chip.new(Words.SKIP, Vector2.ZERO, Vector2(120, 54), "link")
-	skip_chip.font_size = 20
+	skip_chip = Chip.new(Words.SKIP, Vector2.ZERO, Vector2(120, 48), "link")
+	skip_chip.font_size = 24
 	skip_chip.pressed.connect(func(): coach = lessons.size() - 1; advance())
 	add_child(next_chip)
 	add_child(skip_chip)
@@ -459,29 +616,28 @@ func watch_lesson() -> void:
 	next_chip.visible = here
 	skip_chip.visible = here and coach < lessons.size() - 1
 	next_chip.caption = Words.GOT_IT if coach == lessons.size() - 1 else Words.NEXT
-	next_chip.position = rect.end - Vector2(156, 74)
-	skip_chip.position = Vector2(rect.position.x + 24, rect.end.y - 74)
-	if view.battle.round_no * 2 + view.battle.side != lesson_turn:
+	next_chip.position = rect.end - Vector2(24 + 128, 24 + 48)
+	skip_chip.position = Vector2(rect.position.x + 24, rect.end.y - 24 - 48)
+	if view.battle.round_no * 4 + view.battle.side != lesson_turn:
 		# The other player learns the rest, not the same thing again.
 		if lessons[coach][2] == "turn" or view.battle.round_no > 1:
 			coach = lessons.size() - 1
 			advance()
 			return
-		lesson_turn = view.battle.round_no * 2 + view.battle.side
+		lesson_turn = view.battle.round_no * 4 + view.battle.side
 	if not here: return
 	match lessons[coach][2]:
 		"move": if not view.history.is_empty(): advance()
 		"attack": if view.battle.team(view.battle.side).any(func(u): return u.acted): advance()
 
 func coach_rect() -> Rect2:
-	var width := 420.0
-	var tall := Ui.font().get_multiline_string_size(Ui.tie(lessons[coach][1]), HORIZONTAL_ALIGNMENT_LEFT, width - 48, 26).y
-	return Rect2(size.x - width - 36, size.y - 168 - (190.0 + tall), width, 190.0 + tall)
+	var tall := Ui.font().get_multiline_string_size(Ui.tie(lessons[coach][1]), HORIZONTAL_ALIGNMENT_LEFT, COLUMN - 48, 24).y
+	return Rect2(size.x - RIM - COLUMN, size.y - RIM - BUTTON - GAP - (176.0 + tall), COLUMN, 176.0 + tall)
 
 func draw_coach() -> void:
 	if coach < 0 or view.busy: return
 	var rect := coach_rect()
-	Ui.plate(self, rect, Color(Ui.INK, 0.95), Color(Ui.GOLD, 0.6), 14)
-	Ui.pips(self, rect.position + Vector2(24, 26), coach + 1, lessons.size(), Ui.GOLD, Ui.LINE, 28, 5)
-	Ui.text(self, rect.position + Vector2(24, 78), lessons[coach][0], 42, Ui.PAPER, "head")
-	Ui.block(self, rect.position + Vector2(24, 116), lessons[coach][1], rect.size.x - 48, 26, Ui.PAPER)
+	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	Ui.gauge(self, Rect2(rect.position, Vector2(COLUMN, 6)), coach + 1, lessons.size(), Ui.SIDES[view.battle.side], Color(Ui.PAPER, 0.16), 2.0)
+	Ui.text(self, rect.position + Vector2(24, 56), lessons[coach][0], Chip.fit(lessons[coach][0], 36, COLUMN - 48, "head"), Ui.PAPER, "head")
+	Ui.block(self, rect.position + Vector2(24, 92), lessons[coach][1], COLUMN - 48, 24, Ui.PAPER)

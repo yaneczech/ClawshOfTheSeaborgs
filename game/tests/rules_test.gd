@@ -3,7 +3,6 @@ extends SceneTree
 ## after every action that the preview was right and nothing got lost.
 ## FROM=40 starts at the fortieth match, so that several runs can share the work.
 ## GAMES=40 Godot --headless --path . -s res://game/tests/rules_test.gd
-const Bot := preload("res://game/tests/bot.gd")
 var bad := 0
 var count := 0
 
@@ -548,7 +547,7 @@ func endings() -> void:
 	go(b)
 	b.do_attack(a, "claw", c(4, 0))
 	same(b.winner, -1, "one charger is not enough")
-	a.acted = false; a.steps = 9
+	a.acted = false; a.used.clear(); a.steps = 9
 	b.at(c(4, -4)).hp = 1
 	a.pos = c(3, -3)
 	b.do_attack(a, "claw", c(4, -4))
@@ -604,12 +603,12 @@ func matches() -> void:
 		var b := LevelGen.match_for_two(1000 + number, 2 if full else (1 if number % 4 else 0), (number / 2) % 2, crews, Defs.BIOMES.keys()[(number / 2) % 4] if full else "reef")
 		var acts := 0
 		while b.winner < 0 and acts < 600:
-			var plan := Bot.think(b, rng, 1.5)
+			var plan := Brain.think(b, rng, 1.5)
 			var trial := b.clone()
-			Bot.obey(trial, plan)
+			Brain.obey(trial, plan)
 			var before := b.checksum()
 			expect(before != trial.checksum(), "a preview leaves the real match alone")
-			if not Bot.obey(b, plan): expect(false, "the bot made a legal move"); break
+			if not Brain.obey(b, plan): expect(false, "the bot made a legal move"); break
 			if trial.checksum() != b.checksum() or trial.log != b.log: expect(false, "preview differs from what happened: %s" % plan)
 			if not sane(b): expect(false, "modules or units went astray: %s" % plan)
 			for event in b.take_log():
@@ -620,9 +619,9 @@ func matches() -> void:
 					"fall": sum.falls += 1
 			acts += 1
 		expect(b.winner >= 0, "match %d ends" % number)
-		sum.first += 0.5 if b.winner == 2 else (1.0 if b.winner == b.first else 0.0)
+		sum.first += 0.5 if b.winner == Battle.DRAW else (1.0 if b.winner == b.first else 0.0)
 		sum.rounds += b.round_no
-		sum.draws += int(b.winner == 2)
+		sum.draws += int(b.winner == Battle.DRAW)
 		sum.limit += int(b.round_no == Defs.ROUNDS)
 	print("%d matches of bots: starting side wins %d %%, %.1f rounds, per match %.1f torn, %.1f snapped on, %.1f crates, %.1f falls; %d at the limit, %d draws" % [games,
 		sum.first / games * 100, float(sum.rounds) / games, float(sum.torn) / games, float(sum.snapped) / games, float(sum.crates) / games, float(sum.falls) / games, sum.limit, sum.draws])

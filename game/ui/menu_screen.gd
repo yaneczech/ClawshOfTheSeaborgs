@@ -3,7 +3,9 @@ extends Node3D
 ## A workshop on the sea floor: every time somebody else stands on the lift and gets tuned.
 
 signal play
+signal campaign
 signal settings
+signal net
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
 static var last := ""        # never the same guest twice in a row
@@ -190,17 +192,23 @@ class MenuFace extends Control:
 	var menu: MenuScreen
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
-		var y := [66.0]          # from the middle of the window down
+		var y := [40.0]          # from the middle of the window down
 		var add := func(label: String, sub: String, primary: bool, action: Callable):
-			var chip := Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(460, 122) if primary else Vector2(300, 56), "solid" if primary else "link")
+			var chip := Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(460, 104) if primary else Vector2(300, 56), "solid" if primary else "link")
 			chip.sub = sub
-			chip.hot = primary
-			if primary: chip.font_size = 54
-			y[0] += 156.0 if primary else 58.0
+			chip.hot = primary and get_child_count() == 0
+			if primary: chip.font_size = 48
+			y[0] += 120.0 if primary else 58.0
 			chip.pressed.connect(action)
 			chip.set_meta("drop", chip.position.y)
 			add_child(chip)
+		var sub: String = Words.MENU.campaign_sub
+		if Campaign.exists():
+			var begun := Campaign.restore()
+			if not begun.done.is_empty() and not begun.open().is_empty(): sub = Words.MENU.campaign_on % Story.MISSIONS[begun.open()[0]][0]
+		add.call(Words.MENU.campaign, sub, true, func(): menu.campaign.emit())
 		add.call(Words.MENU.play, Words.MENU.play_sub, true, func(): menu.play.emit())
+		add.call(Words.MENU.net, "", false, func(): menu.net.emit())
 		add.call(Words.MENU.help, "", false, func(): menu.settings.emit())
 		add.call(Words.MENU.quit, "", false, func(): get_tree().quit())
 		arrange()
@@ -211,12 +219,12 @@ class MenuFace extends Control:
 	func _draw() -> void:
 		Ui.shade(self, Vector2(120, size.y * 0.5), Vector2(980, size.y * 0.95), 0.9)
 		var base := roundf(size.y * 0.5) - 62.0
-		Ui.text(self, Vector2(Ui.EDGE - 10, base - 160), Words.TITLE[0], 260, Ui.PAPER, "title")
-		Ui.text(self, Vector2(Ui.EDGE - 4, base - 40), Words.TITLE[1], 111, Ui.GOLD, "title")
+		Ui.logo(self, Vector2(Ui.EDGE - 52, base - 440), 880)
 		Ui.text(self, Vector2(Ui.EDGE, base + 40), Words.MOTTO, 28, Ui.PAPER)
 		# Who is being worked on, and what they have on right now.
 		var x := size.x - Ui.EDGE
 		var y := size.y - 70.0
 		Ui.shade(self, Vector2(x - 60, y - 10), Vector2(420, 190), 0.8)
-		Ui.text(self, Vector2(x - 500, y - 40), Words.MENU.lift, 24, Ui.PAPER, "body", HORIZONTAL_ALIGNMENT_RIGHT, 500)
-		Ui.text(self, Vector2(x - 500, y + 10), Words.NAMES[menu.guest.kind], 52, Ui.GOLD if menu.guest.side == 0 else Ui.SKY, "head", HORIZONTAL_ALIGNMENT_RIGHT, 500)
+		Ui.text(self, Vector2(x - 500, y - 26), Words.MENU.lift, 24, Ui.MUTED, "body", HORIZONTAL_ALIGNMENT_RIGHT, 500)
+		Ui.icon(self, Ui.MARKS[menu.guest.side], Vector2(x - Ui.wide(Words.NAMES[menu.guest.kind], 36, "head") - 30, y - 2), 15, Ui.SIDES[menu.guest.side])
+		Ui.text(self, Vector2(x - 500, y + 10), Words.NAMES[menu.guest.kind], 36, Ui.GOLD if menu.guest.side == 0 else Ui.SKY, "head", HORIZONTAL_ALIGNMENT_RIGHT, 500)

@@ -1,5 +1,6 @@
 extends Node
-## Game flow: menu -> which game -> match -> result -> rematch.
+## Game flow: menu -> which game -> who with what -> match -> result -> rematch; and the campaign beside it:
+## map -> story -> match -> result -> story -> choice -> map.
 
 signal swapped
 var scene: Node
@@ -11,10 +12,14 @@ var swapping := false
 var slow := 1.0 / 60.0         # length of a frame, smoothed
 var settle := 0
 var game := 0                 # index to Defs.GAMES
-var first := 0                # who starts; a rematch turns it round
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "played": 0, "taught": [false, false, false]}
-var crews := []               # of the free game; a rematch keeps them
+var card := 0                 # index to Defs.CARDS, the game that was picked
+var first := 0                # who starts; the next match begins with somebody else
+var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2]}
+var crews := {}               # mode -> crews; a rematch keeps them
+var campaign: Campaign
+var mission := ""             # the one being played, "" outside the campaign
 var biome := "reef"
+var link: Link                # friends on other computers, or null
 static var SETTINGS: String:
 	get: return "user://%snastaveni.json" % ("test_" if OS.has_environment("SEABORGS_TEST") else "")
 
@@ -24,7 +29,7 @@ func _ready() -> void:
 	load_settings()
 	layer.layer = 50
 	add_child(layer)
-	curtain.color = Color("04110f")
+	curtain.color = Ui.INK
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(curtain)
@@ -58,7 +63,10 @@ func load_settings() -> void:
 			for key in settings:
 				# An older or damaged file must not bring in something of another kind.
 				if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
-		while settings.taught.size() < Defs.GAMES.size(): settings.taught.append(false)
+		settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 2))
+		while settings.drivers.size() < 4: settings.drivers.append(-2)
+		for who in 2: settings.drivers[who] = maxi(-1, settings.drivers[who])
+		while settings.taught.size() < Defs.CARDS.size(): settings.taught.append(false)
 	apply_settings()
 
 func apply_settings() -> void:
@@ -67,6 +75,7 @@ func apply_settings() -> void:
 	if battle_view != null:
 		battle_view.tempo = settings.tempo
 		battle_view.voice = settings.voice
+		battle_view.comics = settings.comics
 	var file := FileAccess.open(SETTINGS, FileAccess.WRITE)
 	if file != null: file.store_string(JSON.stringify(settings))
 
@@ -103,48 +112,93 @@ func show_menu() -> void:
 		var menu := MenuScreen.new()
 		add_child(menu)
 		menu.play.connect(show_pick)
+		menu.campaign.connect(open_campaign)
+		menu.net.connect(show_net)
 		menu.settings.connect(show_pause.bind(true))
 		return menu)
 
 func show_pick() -> void:
+	if link != null:
+		link.open = true
+		link.tell({"t": "lobby"})
 	swap_scene(func():
 		var pick := PickScreen.new()
 		pick.advised = 0 if settings.played < 1 else (1 if settings.played < 3 else 2)
-		pick.back.connect(show_menu)
+		pick.rival = settings.drivers[1]
+		pick.alone = link == null
+		pick.back.connect(show_menu if link == null else show_net)
 		pick.chosen.connect(func(which: int):
-			game = which
+			card = which
+			game = mini(which, 2)
 			first = 0
+			if link == null: settings.drivers[1] = pick.rival
+			apply_settings()
 			if Defs.GAMES[game].all: show_crew()
 			else: show_match())
 		return screen(pick))
 
 func show_crew() -> void:
+	var mode: String = Defs.CARDS[card]
 	swap_scene(func():
 		var crew := CrewScreen.new()
-		crew.crews = crews
+		crew.mode = mode
+		crew.crews = crews.get(mode, [])
+		crew.drivers = settings.drivers.duplicate()
+		# Alone against one is a duel; the third seat invites somebody.
+		if mode == "last" and crew.drivers[2] < -1 and crew.crews.is_empty(): crew.drivers[2] = 1
 		crew.biome = biome
+		if link != null:
+			crew.owners = seat_friends(crew.drivers, Defs.MODES[mode].most)
+			crew.changed.connect(lay_table)
+			lay_table.call_deferred()
 		crew.back.connect(show_pick)
 		crew.fight.connect(func():
-			crews = crew.crews
+			crews[mode] = crew.crews
+			if link == null:
+				for who in crew.drivers.size(): settings.drivers[who] = crew.drivers[who]
+				apply_settings()
+			else: seats = [crew.drivers.duplicate(), crew.owners.duplicate()]
 			biome = crew.biome
 			show_match())
 		return screen(crew))
 
+## The match that was picked: how it is set up and who plays it.
+func plan_match() -> Array:
+	var setup := {"seed": randi_range(1, 999999), "game": game, "mode": Defs.CARDS[card], "first": first}
+	if not Defs.GAMES[game].all: return [setup, settings.drivers.slice(0, 2)]
+	var who := range(crews[setup.mode].size()).filter(func(w): return settings.drivers[w] > -2)
+	if link != null: who = range(seats[0].size()).filter(func(w): return seats[0][w] > -2)
+	setup.crews = who.map(func(w): return crews[setup.mode][w])
+	setup.biome = biome
+	setup.first = first % who.size()
+	return [setup, who.map(func(w): return settings.drivers[w])]
+
 func show_match() -> void:
+	mission = ""
+	randomize()
+	var plan := plan_match()
+	if link != null:
+		start_together(plan[0])
+		return
 	Sfx.tune("music_battle", -13.0)
 	swap_scene(func():
-		var view := BattleView.new()
-		add_child(view)
-		battle_view = view
-		view.tempo = settings.tempo
-		view.voice = settings.voice
-		randomize()
-		view.setup(LevelGen.match_for_two(randi_range(1, 999999), game, first, crews if Defs.GAMES[game].all else [], biome if Defs.GAMES[game].all else "reef"), randi_range(1, 999999))
-		if not settings.taught[game]:
-			view.hud.teach(Words.LESSONS[game])
-			view.hud.taught.connect(func(): settings.taught[game] = true; apply_settings())
+		var view := open_board(plan[0], plan[1])
+		# Lessons are for people; the computer has read the rules.
+		if not settings.taught[card] and not view.brained():
+			view.hud.teach(Words.LESSONS[card])
+			view.hud.taught.connect(func(): settings.taught[card] = true; apply_settings())
 		view.finished.connect(show_result)
 		return view)
+
+func open_board(setup: Dictionary, drivers: Array, scenery := randi_range(1, 999999), owners := []) -> BattleView:
+	var view := BattleView.new()
+	add_child(view)
+	battle_view = view
+	view.tempo = settings.tempo
+	view.voice = settings.voice
+	view.comics = settings.comics
+	view.setup(LevelGen.make(setup), scenery, drivers, link if not owners.is_empty() else null, owners)
+	return view
 
 func show_result(battle: Battle) -> void:
 	settings.played = int(settings.played) + 1
@@ -153,10 +207,277 @@ func show_result(battle: Battle) -> void:
 	swap_scene(func():
 		var result := DuelScreen.new()
 		result.battle = battle
-		result.done.connect(show_menu)
+		result.waits = link != null and not link.hosting
+		result.done.connect(show_menu if link == null else (show_pick if link.hosting else leave_friends))
 		result.again.connect(func():
-			first = 1 - first
+			first = (first + 1) % battle.teams
 			show_match())
+		return screen(result))
+
+# --- friends on other computers --------------------------------------------------------------
+
+var seats := []               # [drivers, owners] of the table the host has just closed
+var troubles := ""
+
+func leave_friends() -> void:
+	if link != null: link.queue_free()
+	link = null
+	show_menu()
+
+func show_net() -> void:
+	Sfx.tune("music_menu")
+	if link != null:
+		link.open = true
+		link.inbox.clear()
+		link.tell({"t": "lobby"})
+	if is_instance_valid(scene) and scene is NetScreen and not swapping:
+		scene.link = link
+		scene.trouble = troubles
+		troubles = ""
+		return
+	swap_scene(func():
+		var page := NetScreen.new()
+		page.link = link
+		page.trouble = troubles
+		troubles = ""
+		page.host.connect(func():
+			connect_link()
+			if link.host(): page.link = link
+			else:
+				drop_link()
+				page.trouble = "port")
+		page.join.connect(func(address: String):
+			connect_link()
+			if link.join(address): page.link = link
+			else:
+				drop_link()
+				page.trouble = "address_bad")
+		page.ready_to_pick.connect(show_pick)
+		page.back.connect(func():
+			if link == null: show_menu()
+			else:
+				# One step back: out of this game, but still looking for another.
+				drop_link()
+				page.link = null)
+		return screen(page))
+
+func connect_link() -> void:
+	drop_link()
+	link = Link.new()
+	add_child(link)
+	link.news.connect(hear)
+	link.left.connect(friend_left)
+	link.joined.connect(func():
+		# A newcomer comes to the table where the others already are.
+		if link != null and link.hosting and is_instance_valid(scene) and scene is CrewScreen: reseat())
+	link.ended.connect(cut_off)
+
+func drop_link() -> void:
+	if link != null: link.queue_free()
+	link = null
+
+## The connection is gone, or the computers do not agree any more.
+func cut_off(why: String) -> void:
+	if battle_view != null: battle_view.link = null
+	drop_link()
+	if overlay != null: close_pause()
+	troubles = why
+	show_net()
+
+## Friends sit right after the host; the host may fill whatever is left. Says who owns which seat.
+func seat_friends(drivers: Array, most: int) -> Array:
+	var owners := []
+	var ids := link.guests().map(func(g): return g.id)
+	ids.sort()
+	while drivers.size() < most: drivers.append(-2)
+	drivers.resize(most)
+	for who in most:
+		var friend: bool = who > 0 and who <= ids.size()
+		owners.append(ids[who - 1] if friend else 0)
+		if who == 0 or friend: drivers[who] = -1
+		elif drivers[who] == -1: drivers[who] = 1 if who < 2 else -2      # nobody shares a computer here
+	return owners
+
+func reseat() -> void:
+	scene.owners = seat_friends(scene.drivers, scene.crews.size())
+	lay_table()
+
+## Shows the friends what the table looks like; a guest only says what its own crew is.
+func lay_table() -> void:
+	if link == null or not is_instance_valid(scene) or not scene is CrewScreen: return
+	var page: CrewScreen = scene
+	if link.hosting: link.tell({"t": "table", "card": card, "biome": page.biome, "crews": page.crews, "drivers": page.drivers, "owners": page.owners})
+	elif page.owners.has(link.me): link.tell({"t": "crew", "crew": page.crews[page.owners.find(link.me)]})
+
+func hear(from: int, message: Dictionary) -> void:
+	if link == null: return
+	if link.hosting:
+		if message.t != "crew" or not is_instance_valid(scene) or not scene is CrewScreen: return
+		var who: int = scene.owners.find(from)
+		if who < 0 or not Link.fair_crew(message.get("crew"), scene.mode): return
+		scene.crews[who] = message.crew
+		lay_table()
+		return
+	match message.t:
+		"lobby": if not is_instance_valid(scene) or not scene is NetScreen: show_net()
+		"table": if Link.fair_table(message): see_table(message)
+		"start": if Link.fair_start(message): play_together(message)
+
+func see_table(message: Dictionary) -> void:
+	var fill := func(page: CrewScreen):
+		page.crews = message.crews
+		page.drivers = message.drivers
+		page.owners = message.owners
+		page.biome = message.biome
+	card = message.card
+	while swapping:
+		await get_tree().process_frame
+		if link == null: return
+	if is_instance_valid(scene) and scene is CrewScreen and scene.mode == Defs.CARDS[card]:
+		fill.call(scene)
+		return
+	Sfx.tune("music_menu")
+	swap_scene(func():
+		var page := CrewScreen.new()
+		page.mode = Defs.CARDS[message.card]
+		page.me = link.me if link != null else 1
+		fill.call(page)
+		page.back.connect(leave_friends)
+		page.changed.connect(lay_table)
+		return screen(page))
+
+func start_together(setup: Dictionary) -> void:
+	var drivers := [-1, -1]
+	var owners := [0, 0]
+	if Defs.GAMES[game].all:
+		var who := range(seats[0].size()).filter(func(w): return seats[0][w] > -2)
+		drivers = who.map(func(w): return seats[0][w])
+		owners = who.map(func(w): return seats[1][w])
+		# Whoever left since then is played by the computer.
+		for k in owners.size():
+			if owners[k] > 0 and link.guests().all(func(g): return g.id != owners[k]):
+				owners[k] = 0
+				drivers[k] = 1
+	else: owners = seat_friends(drivers, 2)
+	var message := {"t": "start", "card": card, "setup": setup, "scenery": randi_range(1, 999999), "drivers": drivers, "owners": owners}
+	link.open = false
+	link.tell(message)
+	play_together(message)
+
+func play_together(message: Dictionary) -> void:
+	mission = ""
+	card = message.card
+	game = mini(card, 2)
+	if battle_view != null: battle_view.link = null
+	link.inbox.clear()
+	if overlay != null: close_pause()
+	Sfx.tune("music_battle", -13.0)
+	swap_scene(func():
+		var view := open_board(message.setup, message.drivers, message.scenery, message.owners)
+		view.finished.connect(show_result)
+		view.broken.connect(func():
+			if link != null and link.hosting: link.tell({"t": "no", "why": "fault"})
+			cut_off("fault"))
+		return view)
+
+func friend_left(who: int) -> void:
+	if is_instance_valid(scene) and scene is CrewScreen: reseat.call_deferred()
+	if battle_view == null: return
+	# First comes everything they still managed to do; the others have it already.
+	while link != null and battle_view != null and link.inbox.any(func(one): return one.from == who): await get_tree().process_frame
+	if link == null or battle_view == null: return
+	for team in battle_view.owners.size():
+		if battle_view.owners[team] != who: continue
+		battle_view.owners[team] = 0
+		battle_view.brains[team] = 1
+		battle_view.hud.banner(Words.NET.gone, Ui.SIDES[team], 1.8)
+
+# --- the campaign ------------------------------------------------------------------------
+
+func open_campaign() -> void:
+	campaign = Campaign.restore()
+	tell("prologue", Story.PROLOGUE, show_campaign)
+
+## A conversation, and what comes after it. Whatever was told once is not told again.
+func tell(label: String, lines: Array, then: Callable) -> void:
+	if label in campaign.heard:
+		then.call()
+		return
+	campaign.heard.append(label)
+	campaign.save()
+	swap_scene(func():
+		var story := StoryScreen.new()
+		story.lines = lines
+		story.done.connect(then)
+		return screen(story))
+
+func show_campaign() -> void:
+	Sfx.tune("music_menu")
+	if not campaign.offer.is_empty(): ask_perk()
+	elif campaign.crossroads: ask_ending()
+	else:
+		swap_scene(func():
+			var map := CampaignScreen.new()
+			map.campaign = campaign
+			map.back.connect(show_menu)
+			map.again.connect(func():
+				var level := campaign.level
+				campaign = Campaign.new()
+				campaign.level = level
+				campaign.save()
+				tell("prologue", Story.PROLOGUE, show_campaign))
+			map.go.connect(func(id: String): tell(id, Story.TALES[id][0], show_mission.bind(id)))
+			return screen(map))
+
+func ask_perk() -> void:
+	swap_scene(func():
+		var ask := ChoiceScreen.new()
+		ask.title = Story.UI.perk
+		for perk in campaign.offer: ask.options.append({"title": Story.PERKS[perk][0], "about": Story.PERKS[perk][1], "icon": Story.PERK_ICONS[perk]})
+		ask.chosen.connect(func(index: int):
+			campaign.choose(campaign.offer[index])
+			campaign.save()
+			show_campaign())
+		return screen(ask))
+
+func ask_ending() -> void:
+	swap_scene(func():
+		var ask := ChoiceScreen.new()
+		ask.title = Story.UI.last
+		for one in Story.CROSSROADS: ask.options.append({"title": one[0], "about": one[1], "who": one[2]})
+		ask.chosen.connect(func(index: int):
+			campaign.decide(index == 0)
+			campaign.save()
+			if index == 0: tell("peace", Story.ENDINGS.peace, show_campaign)
+			else: show_campaign())
+		return screen(ask))
+
+func show_mission(id: String) -> void:
+	mission = id
+	randomize()
+	var setup := campaign.setup(id, randi_range(1, 999999))
+	Sfx.tune("music_boss" if id in ["boss", "self", "lawyer"] else "music_battle", -13.0)
+	swap_scene(func():
+		var view := open_board(setup, [-1, campaign.level])
+		view.finished.connect(close_mission)
+		return view)
+
+func close_mission(battle: Battle) -> void:
+	var id := mission
+	# A draw is no answer to a claim.
+	if battle.winner == 0: campaign.win(id, battle)
+	else: campaign.lose(id)
+	campaign.save()
+	Sfx.tune("music_menu")
+	swap_scene(func():
+		var result := DuelScreen.new()
+		result.battle = battle
+		result.mission = true
+		result.done.connect(show_campaign)
+		result.again.connect(func():
+			if battle.winner != 0: show_mission(id)
+			elif campaign.ended == "screw": tell(id + "+", Story.TALES[id][1] + Story.ENDINGS.screw, show_campaign)
+			else: tell(id + "+", Story.TALES[id][1], show_campaign))
 		return screen(result))
 
 func show_pause(menu := false) -> void:
@@ -172,7 +493,7 @@ func show_pause(menu := false) -> void:
 	layer.move_child(pause, 0)
 	overlay = pause
 	pause.closed.connect(close_pause)
-	pause.leave.connect(func(): close_pause(); show_menu())
+	pause.leave.connect(func(): close_pause(); show_campaign() if mission != "" else (show_menu() if link == null else leave_friends()))
 
 func close_pause() -> void:
 	overlay.queue_free()
@@ -186,6 +507,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.physical_keycode == KEY_F11:
 		var window := get_window()
 		window.mode = Window.MODE_WINDOWED if window.mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN
+	elif overlay == null and not swapping and is_instance_valid(scene) and scene is SeaPage and scene.press(event.physical_keycode): pass
 	elif event.physical_keycode == KEY_ESCAPE:
 		if overlay != null: close_pause()
 		elif battle_view != null and not battle_view.over:
@@ -195,7 +517,6 @@ class Splash extends Control:
 	func _process(_delta: float) -> void: queue_redraw()
 	func _draw() -> void:
 		var y := size.y * 0.5
-		Ui.text(self, Vector2(Ui.EDGE - 6, y), Words.TITLE[0], 170, Ui.PAPER, "title")
-		Ui.text(self, Vector2(Ui.EDGE, y + 74), Words.TITLE[1], 72, Ui.GOLD, "title")
+		Ui.logo(self, Vector2(Ui.EDGE - 39, y - 250), 660)
 		Ui.rule(self, Vector2(Ui.EDGE, y + 120), 420, Color(Ui.PAPER, 0.18), 4)
 		Ui.rule(self, Vector2(Ui.EDGE, y + 120), 420.0 * minf(1.0, (Portraits.cache.size() + 1) / (Portraits.total() + 1.0)), Ui.GOLD, 4)

@@ -1,7 +1,6 @@
 extends SceneTree
 ## Plays whole matches through the real app, from the menu to the result and into a rematch.
-## GAME=0|1|2 BIOME=vents SEED=n DIR=/out PACE=0.3 Godot --path . -s res://game/tests/match_play.gd
-const Bot := preload("res://game/tests/bot.gd")
+## GAME=0 to 6 (index to Defs.CARDS) DRIVERS=-1,1,1,1 BIOME=vents SEED=n DIR=/out PACE=0.3 Godot --path . -s res://game/tests/match_play.gd
 var app
 var out := OS.get_environment("DIR")
 var game := int(OS.get_environment("GAME"))
@@ -28,14 +27,16 @@ func run() -> void:
 	# The person at this computer keeps their mouse; the test brings its own.
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	root.add_child(app)
-	app.settings.taught = [0, 1, 2].map(func(_i): return OS.get_environment("COACH") == "")
+	app.settings.taught = Defs.CARDS.map(func(_i): return OS.get_environment("COACH") == "")
 	app.settings.tempo = 1.0
+	app.settings.drivers = [-1, -1, -2, -2]
+	if OS.has_environment("DRIVERS"): app.settings.drivers = Array(OS.get_environment("DRIVERS").split(",")).map(func(d): return int(d))
 	expect(await arrive(MenuScreen), "menu"); await rest(0.5); await shot("1menu")
 	app.show_pause(true); await rest(0.2); await shot("2help"); app.close_pause()
 	app.scene.play.emit()
 	expect(await arrive(PickScreen), "choice of the game"); await rest(0.2); await shot("3pick")
 	app.scene.chosen.emit(game)
-	if game == 2:
+	if game >= 2:
 		expect(await arrive(CrewScreen), "crews and floors")
 		if OS.has_environment("BIOME"): app.scene.biome = OS.get_environment("BIOME")
 		await rest(0.3); await shot("3crew")
@@ -54,7 +55,7 @@ func run() -> void:
 	while is_instance_valid(view) and not view.over and Time.get_ticks_msec() < late:
 		await process_frame
 		if not is_instance_valid(view) or view.busy or view.over: continue
-		var c: Dictionary = Bot.think(view.battle, rng, 1.0)
+		var c: Dictionary = Brain.think(view.battle, rng, 1.0)
 		if c.has("id"): view.select(view.battle.by_id(c.id))
 		if c.t == "attack" and pictures < 5:
 			pictures += 1

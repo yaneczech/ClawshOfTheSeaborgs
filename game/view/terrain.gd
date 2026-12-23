@@ -25,20 +25,20 @@ var calm := false                 # a scene without a board: no grid, no landmar
 ## What every floor looks like: ground colours, what stands for a rock, what grows close and far away.
 const LOOKS := {
 	"reef": {"rock": ["reef"], "ground": {},
-		"near": ["stone_a", "stone_b", "coral_a", "coral_b", "coral_brain", "sponge", "seagrass", "pebble", "pebble", "starfish", "scallop"],
-		"far": [["stone_a", 0.07, 1.3], ["stone_b", 0.07, 1.3], ["stone_c", 0.06, 1.3], ["coral_a", 0.11, 1.05], ["coral_b", 0.11, 1.05], ["coral_brain", 0.10, 1.1], ["sponge", 0.10, 1.0], ["kelp", 0.12, 0.95], ["seagrass", 0.18, 1.05]],
+		"near": ["stone_a", "coral_a", "coral_b", "coral_brain", "sponge", "polyps", "ruffle", "seagrass", "pebble", "pebble", "starfish", "scallop"],
+		"far": [["stone_a", 0.05, 1.3], ["stone_b", 0.05, 1.3], ["stone_c", 0.05, 1.3], ["polyps", 0.14, 1.15], ["fan", 0.09, 1.0], ["ruffle", 0.10, 1.1], ["coral_a", 0.09, 1.05], ["coral_b", 0.09, 1.05], ["coral_brain", 0.05, 1.1], ["sponge", 0.07, 1.0], ["kelp", 0.10, 0.95], ["seagrass", 0.12, 1.05]],
 		"props": [["anchor", Vector2(-9.7, -5.6), 1.25], ["tire", Vector2(9.4, -4.6), 1.0], ["can", Vector2(8.9, 3.4), 0.9], ["can", Vector2(-8.6, 5.0), 0.8]]},
-	"vents": {"rock": ["basalt"], "ground": {"sand_dark": Vector3(0.050, 0.050, 0.056), "sand_light": Vector3(0.150, 0.140, 0.138), "stone_tint": Vector3(0.30, 0.30, 0.34), "growth": Vector3(0.085, 0.075, 0.045), "crust": Vector3(0.10, 0.075, 0.07), "ember": 0.75},
+	"vents": {"rock": ["basalt"], "ground": {"sand_dark": Vector3(0.046, 0.042, 0.054), "sand_light": Vector3(0.128, 0.112, 0.118), "stone_tint": Vector3(0.32, 0.28, 0.46), "growth": Vector3(0.085, 0.075, 0.045), "crust": Vector3(0.10, 0.075, 0.07), "ember": 0.75},
 		"near": ["basalt", "basalt", "pebble", "pebble", "sponge"],
-		"far": [["basalt", 0.16, 1.1], ["basalt_b", 0.20, 1.1], ["sponge", 0.05, 0.9], ["vent", 0.03, 1.2]],
+		"far": [["basalt", 0.16, 1.1], ["basalt_b", 0.20, 1.1], ["sponge", 0.05, 0.9], ["polyps", 0.05, 0.9], ["fan", 0.06, 1.0], ["vent", 0.03, 1.2]],
 		"props": [["vent", Vector2(-8.8, -4.6), 1.7], ["vent", Vector2(9.0, -5.2), 1.9], ["anchor", Vector2(9.7, 2.6), 1.0], ["can", Vector2(-8.6, 4.6), 0.8]]},
-	"garden": {"rock": ["reef"], "ground": {"sand_dark": Vector3(0.125, 0.105, 0.092), "sand_light": Vector3(0.250, 0.205, 0.170), "stone_tint": Vector3(0.62, 0.60, 0.72), "growth": Vector3(0.11, 0.07, 0.11), "crust": Vector3(0.24, 0.09, 0.15)},
-		"near": ["coral_a", "coral_b", "coral_brain", "sponge", "sponge", "seagrass", "seagrass", "starfish", "scallop", "pebble"],
-		"far": [["anemone", 0.07, 1.2], ["coral_a", 0.15, 1.15], ["coral_b", 0.15, 1.15], ["coral_brain", 0.12, 1.2], ["sponge", 0.14, 1.1], ["seagrass", 0.18, 1.2], ["stone_b", 0.04, 1.2]],
+	"garden": {"rock": ["reef"], "ground": {"sand_dark": Vector3(0.108, 0.086, 0.088), "sand_light": Vector3(0.212, 0.166, 0.152), "stone_tint": Vector3(0.70, 0.56, 1.02), "growth": Vector3(0.05, 0.12, 0.16), "crust": Vector3(0.38, 0.06, 0.26)},
+		"near": ["coral_a", "coral_b", "polyps", "polyps", "ruffle", "sponge", "seagrass", "seagrass", "starfish", "scallop", "pebble"],
+		"far": [["anemone", 0.05, 1.2], ["polyps", 0.20, 1.2], ["fan", 0.12, 1.1], ["ruffle", 0.14, 1.2], ["coral_a", 0.11, 1.15], ["coral_b", 0.11, 1.15], ["coral_brain", 0.05, 1.2], ["sponge", 0.07, 1.1], ["seagrass", 0.12, 1.2], ["stone_b", 0.03, 1.2]],
 		"props": [["anemone", Vector2(-8.9, -4.6), 2.0], ["anemone", Vector2(9.0, -4.8), 1.8], ["tire", Vector2(9.0, 3.2), 0.9], ["can", Vector2(-8.6, 4.8), 0.8]]},
-	"wreck": {"rock": ["engine", "drums"], "ground": {"sand_dark": Vector3(0.105, 0.100, 0.075), "sand_light": Vector3(0.225, 0.195, 0.135), "stone_tint": Vector3(0.66, 0.66, 0.56), "growth": Vector3(0.14, 0.065, 0.025)},
+	"wreck": {"rock": ["engine", "drums"], "ground": {"sand_dark": Vector3(0.092, 0.102, 0.108), "sand_light": Vector3(0.205, 0.200, 0.172), "stone_tint": Vector3(0.56, 0.74, 0.76), "growth": Vector3(0.14, 0.065, 0.025)},
 		"near": ["pebble", "pebble", "stone_a", "seagrass", "can", "tire", "scallop", "sponge"],
-		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["tire", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["coral_a", 0.05, 0.9]],
+		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["tire", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["polyps", 0.07, 1.0], ["ruffle", 0.05, 1.0], ["fan", 0.05, 1.0]],
 		"props": [["ribs", Vector2(-9.4, -4.4), 1.35], ["ribs", Vector2(-2.6, -8.6), 1.5], ["ribs", Vector2(9.2, -5.4), 1.4], ["anchor", Vector2(9.2, 3.0), 1.2], ["ribs", Vector2(-10.6, 2.0), 1.1]]},
 }
 const FLAT := ["pebble", "starfish", "scallop", "seagrass", "can"]
@@ -326,6 +326,12 @@ func push_overlay() -> void:
 	mark(hot, 2, false, 0.55)
 	lines.outline("blown", hot, 0.05, 0.07, Color("ff8a2a"), 0.85)
 	if not calm: lines.outline("abyss", battle.cells.keys().filter(func(c): return battle.cells[c].t == "abyss"), 0.02, 0.07, Color("ff7a3c"), 0.75)
+	if not calm:
+		var ring := battle.next_boil()
+		lines.outline("soon", battle.cells.keys().filter(func(c): return ring > 0 and Hex.distance(c, Vector2i.ZERO) == ring + 1), 0.06, 0.06, Color("ff8a2a"), 0.7)
+		lines.outline("boil", battle.cells.keys().filter(battle.boiling), 0.03, 0.10, Color("ff3d1f"), 1.0)
+		lines.outline("hill", battle.hill, 0.03, 0.11, Color("ffe08a"), 0.9)
+		lines.outline("exit", battle.exits, 0.06, 0.11, Color("7dffb0"), 1.0)
 	map_texture.update(map_image)
 	mark_texture.update(mark_image)
 

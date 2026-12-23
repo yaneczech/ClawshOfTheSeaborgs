@@ -1,33 +1,43 @@
 class_name Chip
 extends Button
 ## Every button in the game. `look`: solid (main action), quiet (outline-free
-## secondary), link (text only) or tile (picture with a caption underneath).
+## secondary), link (text only), tile (picture with a caption underneath),
+## dial (one of several, turned by its arrows) or switch (on and off).
+
+signal stepped(way: int)     # a dial was turned; anywhere but on the left arrow means forward
 
 var look := "solid"
-var caption := ""
+var caption := "":
+	set(value):
+		caption = value
+		# A link is as wide as its words, also when they change later.
+		if look == "link": size.x = Ui.wide(value, font_size, "bold") + 8.0
 var sub := ""
 var icon_name := ""
-var picture: Texture2D       # a tile may show the real thing instead of an icon
 var number := ""             # damage, in the corner of a tile
 var key_hint := ""
 var font_size := 30
 var active := false
-var hot := false            # turns a solid button yellow: this is the thing to do now
+var hot := false            # lights a solid button: this is the thing to do now
+var tint := Ui.GOLD        # the accent; in a match the colour of whoever plays
 var glow := 0.0
+var way := 1
 
 func _init(label := "", at := Vector2.ZERO, dimensions := Vector2(200, 64), new_look := "solid") -> void:
-	caption = label
 	position = at
 	size = dimensions
-	custom_minimum_size = dimensions
-	if new_look == "link": size.x = Ui.wide(label, font_size, "bold") + 8.0
+	custom_minimum_size = Vector2(0, dimensions.y) if new_look == "link" else dimensions
 	look = new_look
+	caption = label
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	for state in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	mouse_entered.connect(func(): if not disabled: Sfx.play("hover", 0.0, -10.0))
-	pressed.connect(func(): Sfx.play("click", 0.05, -4.0))
+	pressed.connect(func(): Sfx.play("click", 0.05, -4.0); stepped.emit(way))
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouse: way = -1 if look == "dial" and event.position.x < size.y else 1
 
 func _process(delta: float) -> void:
 	glow = move_toward(glow, 1.0 if is_hovered() and not disabled else 0.0, delta * 8.0)
@@ -39,16 +49,32 @@ func _draw() -> void:
 	if look == "tile":
 		draw_tile(rect)
 		return
+	if look == "dial":
+		Ui.plate(self, rect, Ui.RAISED, edge(), false, 2.0)
+		for side in [-1, 1]:
+			var on: bool = glow > 0.0 and way == side
+			Ui.arrow(self, Vector2(size.y * 0.5 if side < 0 else size.x - size.y * 0.5, rect.get_center().y), 11.0, side, Ui.AQUA.lerp(Ui.PAPER, glow if on else 0.0))
+		Ui.text(self, rect.position + Vector2(size.y, size.y * 0.5 + font_size * 0.35), caption, fit(caption, font_size, size.x - size.y * 2, "head"), fore, "head", HORIZONTAL_ALIGNMENT_CENTER, size.x - size.y * 2)
+		return
+	if look == "switch":
+		var box := Rect2(rect.position + Vector2(0, size.y * 0.5 - 14), Vector2(56, 28))
+		if active: Ui.shine(self, box, tint, 0.35, 12)
+		draw_rect(box, tint if active else Ui.RAISED)
+		if not active: draw_rect(box.grow(-1), edge(), false, 2.0)
+		draw_rect(Rect2(box.position + Vector2(32 if active else 4, 4), Vector2(20, 20)), Ui.INK if active else Ui.QUIET)
+		Ui.text(self, rect.position + Vector2(76, size.y * 0.5 + font_size * 0.35), caption, font_size, (Ui.PAPER if active else Ui.QUIET).lerp(Ui.GOLD, glow))
+		return
 	var ink := fore
 	match look:
 		"solid":
-			var base := Ui.GOLD if hot else Color("33474e")
 			ink = Ui.INK if hot or glow >= 0.5 else fore
-			if disabled: ink = Color(fore, 0.35)
-			Ui.plate(self, rect, Color(base.lerp(Ui.GOLD.lightened(0.25) if hot else Ui.GOLD, glow), 0.4 if disabled else 1.0), Color(fore, 0.15 if disabled else 0.5))
+			if disabled: ink = Color(fore, 0.55)
+			elif hot: Ui.shine(self, rect, tint, 0.38 + 0.22 * glow, 26)
+			Ui.plate(self, rect, Color(Ui.PANEL, 0.92) if disabled else (tint.lerp(tint.lightened(0.3), glow) if hot else Ui.RAISED.lerp(tint, glow)), Color(0, 0, 0, 0) if hot or disabled else edge(), true, 2.0)
 		"quiet":
-			Ui.plate(self, rect, Color(Ui.INK.lerp(Color("2f444b"), glow), 0.86), Color(Ui.PAPER, 0.12 if disabled else 0.28))
-			if disabled: ink = Color(fore, 0.3)
+			Ui.plate(self, rect, Color(Ui.PANEL, 0.92) if disabled else Ui.RAISED.lerp(tint, glow), Color(0, 0, 0, 0) if disabled else edge(), false, 2.0)
+			if glow >= 0.5: ink = Ui.INK
+			if disabled: ink = Color(fore, 0.75 if icon_name == "" else 0.3)
 		"link":
 			ink = Color(fore, 0.3 if disabled else 1.0)
 			ink = ink.lerp(Ui.GOLD, glow)
@@ -57,29 +83,27 @@ func _draw() -> void:
 		Ui.icon(self, icon_name, rect.get_center(), size.y * 0.24, Color(ink, 0.3 if disabled else 1.0))
 		return
 	var align := HORIZONTAL_ALIGNMENT_LEFT if look == "link" else HORIZONTAL_ALIGNMENT_CENTER
-	Ui.text(self, rect.position + Vector2(0, size.y * (0.5 if sub == "" else 0.36) + font_size * 0.35), caption, font_size, ink, voice(), align, size.x)
+	Ui.text(self, rect.position + Vector2(0, size.y * (0.5 if sub == "" else 0.38) + font_size * 0.35), caption, font_size, ink, voice(), align, size.x)
 	if sub != "":
-		Ui.text(self, rect.position + Vector2(0, size.y * 0.5 + font_size * 0.86), sub, 19, Color(ink, 0.7), "body", align, -1.0 if look == "link" else size.x)
+		Ui.text(self, rect.position + Vector2(0, size.y * 0.5 + font_size * 0.36 + 24), sub, 24, Color(ink, 0.8), "body", align, -1.0 if look == "link" else size.x)
 
 func draw_tile(rect: Rect2) -> void:
-	var side := rect.size.x
-	var plate := Rect2(rect.position, Vector2(side, side))
-	var ink := Color(Ui.PAPER, 0.34) if disabled else Ui.PAPER
-	var base := Color(Ui.INK, 0.62 if disabled else 0.88)
-	if active:
-		base = Ui.GOLD
-		ink = Ui.INK
-	elif glow > 0.0: base = Color(Ui.INK.lerp(Color("2f444b"), glow), 0.94)
-	Ui.plate(self, plate, base, Color(ink, 0.28), 14)
-	if picture != null and not active: Ui.cell(self, plate.get_center(), side * 0.45, Color("5d7478", 0.25 if disabled else 1.0), Color(0, 0, 0, 0))
-	if picture != null: draw_texture_rect(picture, plate.grow(-side * 0.13), false, Color(1, 1, 1, 0.35 if disabled else 1.0))
-	else: Ui.icon(self, icon_name, plate.get_center(), side * 0.27, ink)
+	var fade := 0.34 if disabled else 1.0
+	var ink := Ui.INK if active else Color(Ui.PAPER, fade)
+	if active: Ui.shine(self, rect, tint, 0.45, 18)
+	Ui.plate(self, rect, tint if active else (Color(Ui.PANEL, 0.92) if disabled else Ui.RAISED.lerp(Ui.RAISED.lightened(0.16), glow)), Color(0, 0, 0, 0) if active or disabled else edge(), false, 2.0)
+	var middle := Vector2(rect.size.x * 0.5, rect.position.y + rect.size.y * 0.40)
+	if icon_name != "": Ui.icon(self, icon_name, middle, 27, ink)
+	else: draw_rect(Rect2(middle - Vector2.ONE * 24, Vector2.ONE * 48), Color(Ui.PAPER, 0.16), false, 2.0)
+	if key_hint != "": Ui.text(self, rect.position + Vector2(12, 28), key_hint, 20, Color(ink, ink.a * 0.7), "bold")
 	if number != "":
-		draw_colored_polygon(Ui.hexagon(plate.position + Vector2(side - 24, side - 24), 20), Ui.RED if not disabled else Color(Ui.RED, 0.35))
-		Ui.text(self, plate.position + Vector2(side - 41, side - 14), number, 28 if number.length() < 2 else 20, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, 34)
-	if key_hint != "": Ui.text(self, plate.position + Vector2(14, 30), key_hint, 18, Color(ink, ink.a * 0.6), "bold")
-	var room := side + 24
-	Ui.text(self, plate.position + Vector2(-12, side + 27), sub, fit(sub, 21, room), Color(Ui.PAPER, 0.5 if disabled else 1.0), "bold", HORIZONTAL_ALIGNMENT_CENTER, room)
+		var room := maxf(32.0, Ui.wide(number, 26, "head") + 14.0)
+		draw_rect(Rect2(rect.position + Vector2(rect.size.x - room, 0), Vector2(room, 34)), Color(Ui.RED, fade))
+		Ui.text(self, rect.position + Vector2(rect.size.x - room, 27), number, 26, Color(Ui.PAPER, fade), "head", HORIZONTAL_ALIGNMENT_CENTER, room)
+	Ui.text(self, rect.position + Vector2(0, rect.size.y - 14), sub, fit(sub, 26, rect.size.x - 16, "head"), ink, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+
+## Whatever can be clicked has a lit edge, and more of it under the mouse.
+func edge() -> Color: return Color(Ui.AQUA, 0.42 + 0.58 * glow)
 
 func voice() -> String: return "bold" if look == "link" else "head"
 

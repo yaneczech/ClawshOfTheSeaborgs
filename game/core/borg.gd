@@ -17,6 +17,10 @@ var acted := false
 var braced := false
 var stuck := false           # shoved into an anemone: no steps this turn
 var bubbled := false         # flies until it hits something and cannot brace
+var used: Array[String] = []  # weapons already used this turn
+var strikes := 1             # how many it may use
+var belt: Array[int] = []    # spare modules; they fill an empty slot at the start of the turn
+var boss := false            # nobody moves it, and the match is about it
 var guard := false           # the hermit already used up its tin for this round
 
 func clone() -> Borg:
@@ -24,6 +28,10 @@ func clone() -> Borg:
 	b.id = id; b.kind = kind; b.team = team; b.pos = pos; b.hp = hp; b.max_hp = max_hp; b.dir = dir
 	b.alive = alive; b.claw = claw; b.back = back; b.steps = steps; b.acted = acted; b.braced = braced
 	b.stuck = stuck; b.bubbled = bubbled; b.guard = guard
+	b.used = used.duplicate(); b.strikes = strikes; b.belt = belt.duplicate(); b.boss = boss
 	return b
+
+## Action points: every step is one, the attack is one. An attack gives up the steps that are left.
+func points() -> int: return 0 if not alive or acted or is_charger() else steps + maxi(1, strikes - used.size())
 
 func is_charger() -> bool: return kind == "charger"

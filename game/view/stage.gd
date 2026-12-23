@@ -2,7 +2,7 @@ class_name Stage
 extends Node3D
 ## Light, water and the camera rig shared by the battle and menu scenes.
 
-const DEEP := Color("05202a")
+const DEEP := Color("06284a")
 
 var camera := Camera3D.new()
 var attributes := CameraAttributesPractical.new()
@@ -25,10 +25,10 @@ var motes := GPUParticles3D.new()
 var fill := DirectionalLight3D.new()
 ## Water and light of every floor: sun, fill, the colour everything drowns in.
 const MOODS := {
-	"reef": [Color("e6f0e4"), 2.35, Color("3fb4d0"), 0.8, DEEP],
-	"vents": [Color("ffe3cc"), 2.75, Color("ff6a30"), 0.75, Color("150c10")],
-	"garden": [Color("fff0e6"), 2.45, Color("a878e0"), 0.85, Color("15163a")],
-	"wreck": [Color("e4eccc"), 2.45, Color("58b088"), 0.75, Color("0c211c")],
+	"reef": [Color("eaf2ff"), 2.35, Color("38b0e0"), 0.85, DEEP],
+	"vents": [Color("ffe6dc"), 2.75, Color("ff5a50"), 0.8, Color("220a2c")],
+	"garden": [Color("fff0fa"), 2.45, Color("a068f0"), 0.85, Color("1c0f4a")],
+	"wreck": [Color("ecffe8"), 2.45, Color("30c8a8"), 0.85, Color("06282f")],
 }
 
 func mood(biome: String) -> void:
@@ -43,10 +43,10 @@ func mood(biome: String) -> void:
 func _ready() -> void:
 	var sky := Sky.new()
 	var paint := ProceduralSkyMaterial.new()
-	paint.sky_top_color = Color("86b4bc")
-	paint.sky_horizon_color = Color("1f4a54")
-	paint.ground_bottom_color = Color("0a1a1c")
-	paint.ground_horizon_color = Color("1d4a50")
+	paint.sky_top_color = Color("8ea0ff")
+	paint.sky_horizon_color = Color("3a2f88")
+	paint.ground_bottom_color = Color("150c30")
+	paint.ground_horizon_color = Color("33287c")
 	sky.sky_material = paint
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = DEEP
@@ -61,7 +61,7 @@ func _ready() -> void:
 	environment.ssao_intensity = 2.4
 	environment.ssao_power = 1.6
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.55
+	environment.glow_intensity = 0.70
 	environment.glow_bloom = 0.0
 	environment.glow_hdr_threshold = 1.05
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
@@ -74,7 +74,7 @@ func _ready() -> void:
 	environment.fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.12
-	environment.adjustment_saturation = 0.90
+	environment.adjustment_saturation = 1.10
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -137,7 +137,7 @@ func add_rays() -> void:
 	m.shader.code = """shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 varying float seed; void vertex() { seed = MODEL_MATRIX[3].x; }
 void fragment() { float side = sin(UV.x * 3.14159); float breath = 0.55 + 0.45 * sin(TIME * 0.35 + seed * 2.3) * sin(TIME * 0.21 + seed);
-float comb = 0.6 + 0.4 * sin(UV.x * 17.0 + seed * 5.0 + TIME * 0.25); ALBEDO = vec3(0.42, 0.85, 0.80); ALPHA = side * side * comb * breath * smoothstep(1.0, 0.25, UV.y) * smoothstep(0.0, 0.12, UV.y) * 0.13; }"""
+float comb = 0.6 + 0.4 * sin(UV.x * 17.0 + seed * 5.0 + TIME * 0.25); ALBEDO = vec3(0.40, 0.62, 1.0); ALPHA = side * side * comb * breath * smoothstep(1.0, 0.25, UV.y) * smoothstep(0.0, 0.12, UV.y) * 0.13; }"""
 	for i in 9:
 		var ray := MeshInstance3D.new()
 		var quad := QuadMesh.new()

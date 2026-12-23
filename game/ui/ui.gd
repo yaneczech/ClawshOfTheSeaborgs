@@ -1,18 +1,31 @@
 class_name Ui
-## The visual language: gunmetal with cut corners, stencilled capitals, hexagons.
-## Amber and blue are the players, red is what hurts. Everything else is dark steel.
+## The visual language: dark violet glass, right angles, stencilled capitals, light only where it says something.
+## An aqua edge means "this can be clicked", a filled bright surface means "this one" or "do this now".
+## Text and what lies under it never glow.
+## Hexagons belong to the board alone. Panels have one cut, always at the lower right, at the angle of a cell.
+## Amber, blue, violet and green are the players, red is what hurts. Everything sits on a grid of 8.
 
-const INK := Color("0a1215")
-const PAPER := Color("dfe7e2")
-const SHELL := Color("1b282d")      # quiet fill on a panel
-const LINE := Color("3c4d52")       # hairline on a panel
-const QUIET := Color("93a7a8")      # secondary text on a panel
-const MUTED := Color("a9c0bd")      # secondary text on ink
-const GOLD := Color("f2a316")
-const RED := Color("ff3d1f")
-const SKY := Color("4aa3ea")        # the second player of a duel
-const SIDES := [GOLD, SKY]
+const INK := Color("080714")
+const PAPER := Color("f1f3ff")
+const SHELL := Color("1e1d45")      # quiet fill on a panel
+const LINE := Color("4b4a94")       # hairline on a panel
+const QUIET := Color("a6acdc")      # secondary text on a panel
+const MUTED := Color("bcc4ec")      # secondary text on ink
+const GOLD := Color("ffb01f")
+const RED := Color("ff3038")
+const SKY := Color("3fb4ff")        # the second player of a duel
+const SIDES := [GOLD, SKY, Color("cf7cff"), Color("45f08f")]      # violet and green join in when more than two play
+const MARKS := ["wreckers", "abyss", "jelly", "kelp"]      # the sign of each faction, also sprayed on its shells
+const AQUA := Color("2ff2dc")       # the edge of whatever can be clicked
+const HOT := Color("ff3fb0")        # neon that means nothing, only behind titles
+const GOOD := Color("9dffbd")       # done, healed, and the voice of the ship
 const EDGE := 128.0                 # outer margin of every full screen
+const TOP := 184.0                  # where the content of a full screen starts, under its title
+const FOOT := 160.0                 # the last row: ways out on the left, the main button on the right
+const MAIN := Vector2(400, 96)
+const PANEL := Color("0f0e27")      # every surface
+const RAISED := Color("28265c")     # a surface that can be clicked
+const CUT := Vector2(28, 16)        # the angle of a cell
 
 static var fonts := {}
 static var loose: RegEx
@@ -68,72 +81,111 @@ static func floating(c: CanvasItem, at: Vector2, value: String, size: int, color
 		c.draw_string_outline(font(kind), p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4 + i * 4, Color(INK, color.a * 0.22))
 	c.draw_string(font(kind), p, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
-## A piece of sheet metal. Small cuts go to two opposite corners, large ones to all four.
-static func sheet(rect: Rect2, cut: float) -> PackedVector2Array:
-	var all := cut > 16.0
-	var k := minf(cut * (0.62 if all else 1.2), minf(rect.size.x, rect.size.y) * (0.36 if all else 0.5))
+## A panel: a rectangle, or one with the lower right corner cut off.
+static func sheet(rect: Rect2, notch := true) -> PackedVector2Array:
 	var a := rect.position
 	var b := rect.end
-	var points := PackedVector2Array([a + Vector2(k, 0)])
-	points.append_array([Vector2(b.x - k, a.y), Vector2(b.x, a.y + k)] if all else [Vector2(b.x, a.y)])
-	points.append_array([Vector2(b.x, b.y - k), Vector2(b.x - k, b.y)])
-	points.append_array([Vector2(a.x + k, b.y), Vector2(a.x, b.y - k)] if all else [Vector2(a.x, b.y)])
-	points.append(Vector2(a.x, a.y + k))
-	return points
+	if not notch: return PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
+	return PackedVector2Array([a, Vector2(b.x, a.y), Vector2(b.x, b.y - CUT.y), Vector2(b.x - CUT.x, b.y), Vector2(a.x, b.y)])
 
-static func trace(c: CanvasItem, points: PackedVector2Array, color: Color, thick: float) -> void:
-	var line := points.duplicate()
-	line.append(points[0])
-	line.append(points[1])
-	c.draw_polyline(line, color, thick, true)
+static func plate(c: CanvasItem, rect: Rect2, color := Color(PANEL, 0.92), edge := Color(0, 0, 0, 0), notch := true, thick := 3.0) -> void:
+	if notch:
+		c.draw_colored_polygon(sheet(rect), color)
+		# Smooths the slanted side, the only one that needs it.
+		c.draw_line(rect.end - Vector2(0, CUT.y), rect.end - Vector2(CUT.x, 0), color, 1.0, true)
+	else: c.draw_rect(rect, color)
+	if edge.a <= 0.0: return
+	var line := sheet(rect.grow(-thick * 0.5), notch)
+	line.append(line[0])
+	line.append(line[1])
+	c.draw_polyline(line, edge, thick, notch)
 
-static func fill(c: CanvasItem, rect: Rect2, color: Color, radius := 14.0, border := 0.0, edge := INK) -> void:
-	var points := sheet(rect, radius)
-	c.draw_colored_polygon(points, color)
-	if border > 0.0: trace(c, points, edge, border)
-	elif color.a > 0.99: trace(c, points, color, 1.0)
+static var aura := StyleBoxFlat.new()
 
-## Panel: lit from above, a hard edge, one bright corner.
-static func plate(c: CanvasItem, rect: Rect2, color: Color, line: Color, radius := 12.0) -> void:
-	c.draw_colored_polygon(sheet(Rect2(rect.position + Vector2(0, 5), rect.size), radius), Color(0, 0, 0, 0.35 * color.a))
-	var points := sheet(rect, radius)
-	var tones := PackedColorArray()
-	for p in points:
-		var t := (p.y - rect.position.y) / rect.size.y
-		tones.append(Color(color.lightened(0.10).lerp(color.darkened(0.18), t), color.a))
-	c.draw_polygon(points, tones)
-	trace(c, points, line, 1.5)
-	var k := points[0].x - rect.position.x
-	c.draw_polyline(PackedVector2Array([rect.position + Vector2(0, k + 14), rect.position + Vector2(0, k), rect.position + Vector2(k, 0), rect.position + Vector2(k + 14, 0)]), Color(line, minf(1.0, line.a * 2.6)), 3.0, true)
+## Light falling out from behind a surface. Draw it first.
+static func shine(c: CanvasItem, rect: Rect2, color: Color, strength := 0.5, reach := 22) -> void:
+	if strength <= 0.01: return
+	aura.bg_color = Color(color, 0)
+	aura.shadow_color = Color(color, strength)
+	aura.shadow_size = reach
+	aura.draw(c.get_canvas_item(), rect.grow(-4))
 
-static func hexagon(at: Vector2, r: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 6: points.append(at + Vector2.from_angle(PI / 6 + i * PI / 3) * r)
-	return points
+const LOGO := preload("res://game/assets/logo.svg")
 
-## A cell of the board as a frame for whoever stands on it.
-static func cell(c: CanvasItem, at: Vector2, r: float, inside: Color, edge: Color, thick := 3.0) -> void:
-	var points := hexagon(at, r)
-	var tones := PackedColorArray()
-	for p in points: tones.append(Color(inside.lightened(0.16).lerp(inside.darkened(0.35), (p.y - at.y) / r * 0.5 + 0.5), inside.a))
-	c.draw_polygon(points, tones)
-	trace(c, points, edge, thick)
+## The name of the game as a drawing (source/build_logo.gd); at is its upper left corner.
+static func logo(c: CanvasItem, at: Vector2, wide: float) -> void:
+	c.draw_texture_rect(LOGO, Rect2(at, Vector2(wide, wide * LOGO.get_height() / LOGO.get_width())), false)
 
-static func badge(c: CanvasItem, kind: String, at: Vector2, r: float, side := 0, fade := 1.0) -> void:
-	cell(c, at, r, Color(SIDES[side].darkened(0.62), fade), Color(SIDES[side], fade), maxf(2.5, r * 0.05))
+## Big letters as a neon sign: the light is around them, the letters themselves stay clean.
+static func neon(c: CanvasItem, at: Vector2, value: String, size: int, color := PAPER, light := HOT) -> void:
+	value = set_as(value, "title")
+	for i in 12:       # many faint rings, so that no edge shows between them
+		c.draw_string_outline(font("title"), at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(size * lerpf(0.40, 0.03, i / 11.0)), Color(light, lerpf(0.008, 0.045, i / 11.0) * color.a))
+	c.draw_string(font("title"), at + Vector2(size * 0.035, size * 0.02), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(light, 0.75 * color.a))
+	c.draw_string(font("title"), at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+## A sign over the battlefield; returns where it ended up.
+static func tag(c: CanvasItem, middle: Vector2, value: String, size := 24, back := PANEL, ink := PAPER, mark := "") -> Rect2:
+	var room := wide(value, size, "head")
+	var tall := size + 14.0
+	var lead := tall if mark != "" else 12.0
+	var rect := Rect2((middle - Vector2(room + lead + 12.0, tall) * 0.5).round(), Vector2(room + lead + 12.0, tall).round())
+	c.draw_rect(rect, back)
+	if mark != "": icon(c, mark, rect.position + Vector2(tall * 0.5, tall * 0.5), size * 0.36, ink)
+	text(c, rect.position + Vector2(lead, tall * 0.5 + size * 0.36), value, size, ink, "head")
+	return rect
+
+## A single mark on a square.
+static func stamp(c: CanvasItem, middle: Vector2, mark: String, side := 40.0, ink := PAPER, back := PANEL) -> void:
+	c.draw_rect(Rect2((middle - Vector2.ONE * side * 0.5).round(), Vector2.ONE * side), back)
+	icon(c, mark, middle.round(), side * 0.32, ink)
+
+## The one frame of all full screens: between the title and the last row.
+static func frame(size: Vector2) -> Rect2:
+	var room := minf(1760.0, size.x - 2 * EDGE)
+	return Rect2(roundf((size.x - room) * 0.5), TOP, room, size.y - TOP - FOOT - 32.0)
+
+## A key of the keyboard; returns its width.
+static func key(c: CanvasItem, at: Vector2, label: String, size := 24) -> float:
+	var room := maxf(36.0, wide(label, size, "head") + 20.0)
+	c.draw_rect(Rect2(at, Vector2(room, 36)), RAISED)
+	c.draw_rect(Rect2(at + Vector2(0, 33), Vector2(room, 3)), LINE)
+	text(c, at + Vector2(0, 26), label, size, PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, room)
+	return room
+
+## Whoever it is, in a square of the player's colour.
+static func badge(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0) -> void:
+	c.draw_rect(rect, Color(SIDES[side].lerp(INK, 0.80), fade))
+	c.draw_texture_rect(glare(), rect, false, Color(SIDES[side].lerp(HOT, 0.25), 0.42 * fade))
 	var face := Portraits.of(kind, side)
-	if face != null: c.draw_texture_rect(face, Rect2(at - Vector2.ONE * r * 0.98, Vector2.ONE * r * 1.96), false, Color(1, 1, 1, fade))
+	if face != null: c.draw_texture_rect(face, rect, false, Color(1, 1, 1, fade))
+
+## A module, or the empty place for one.
+static func slot(c: CanvasItem, kind: String, rect: Rect2, fade := 1.0) -> void:
+	if kind == "":
+		c.draw_rect(rect.grow(-1), Color(PAPER, 0.16 * fade), false, 2.0)
+		return
+	c.draw_rect(rect, Color(Color("4a4a8c"), fade))
+	var face := Portraits.of(kind)
+	if face != null: c.draw_texture_rect(face, rect.grow(-rect.size.x * 0.06), false, Color(1, 1, 1, fade))
 
 static func rule(c: CanvasItem, from: Vector2, length: float, color := LINE, thick := 2.0) -> void:
 	c.draw_rect(Rect2(from, Vector2(length, thick)), color)
 
-## Health and progress: a row of short bars.
-static func pips(c: CanvasItem, at: Vector2, value: int, total: int, on: Color, off: Color, w := 16.0, h := 5.0, gap := 4.0) -> void:
+## Health and progress: a row of short bars. `lost` of the lit ones are about to go.
+static func pips(c: CanvasItem, at: Vector2, value: int, total: int, on: Color, off: Color, w := 16.0, h := 5.0, gap := 4.0, lost := 0, flash := PAPER) -> void:
 	for i in total:
-		fill(c, Rect2(at + Vector2(i * (w + gap), 0), Vector2(w, h)), on if i < value else off, h * 0.5)
+		c.draw_rect(Rect2(at + Vector2(i * (w + gap), 0), Vector2(w, h)), off if i >= value else (flash if i >= value - lost else on))
 
-## A soft dark pool behind text that sits directly on the scene.
-static func shade(c: CanvasItem, center: Vector2, reach: Vector2, strength := 0.7) -> void:
+## The same, stretched over a given width with every joint on a whole point.
+static func gauge(c: CanvasItem, rect: Rect2, value: int, total: int, on: Color, off: Color, gap := 4.0, lost := 0, flash := PAPER) -> void:
+	for i in total:
+		var from := roundf(i * (rect.size.x + gap) / total)
+		var to := roundf((i + 1) * (rect.size.x + gap) / total) - gap
+		c.draw_rect(Rect2(rect.position + Vector2(from, 0), Vector2(to - from, rect.size.y)), off if i >= value else (flash if i >= value - lost else on))
+
+## A round light with a soft edge.
+static func glare() -> GradientTexture2D:
 	if haze == null:
 		var ramp := Gradient.new()
 		ramp.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
@@ -145,90 +197,21 @@ static func shade(c: CanvasItem, center: Vector2, reach: Vector2, strength := 0.
 		haze.fill_to = Vector2(1.0, 0.5)
 		haze.width = 256
 		haze.height = 256
-	c.draw_texture_rect(haze, Rect2(center - reach, reach * 2.0), false, Color(0.005, 0.02, 0.028, strength))
+	return haze
 
-# --- icons: one stroke width, round ends, no decoration ----------------------
+## A soft dark pool behind text that sits directly on the scene.
+static func shade(c: CanvasItem, center: Vector2, reach: Vector2, strength := 0.7) -> void:
+	c.draw_texture_rect(glare(), Rect2(center - reach, reach * 2.0), false, Color(0.012, 0.008, 0.035, strength))
 
-static func stroke(c: CanvasItem, at: Vector2, r: float, points: Array, color: Color) -> void:
-	var w := maxf(r * 0.17, 1.6)
-	var line := PackedVector2Array()
-	for p in points: line.append(at + p * r)
-	c.draw_polyline(line, color, w, true)
-	c.draw_circle(line[0], w * 0.5, color, true, -1.0, true)
-	c.draw_circle(line[-1], w * 0.5, color, true, -1.0, true)
+# --- icons: solid white shapes in assets/icons, tinted here -------------------
 
-static func curve(c: CanvasItem, at: Vector2, r: float, middle: Vector2, radius: float, from: float, to: float, color: Color) -> void:
-	var points := []
-	for i in 25: points.append(middle + Vector2.from_angle(lerpf(from, to, i / 24.0)) * radius)
-	stroke(c, at, r, points, color)
-
-static func head(c: CanvasItem, at: Vector2, r: float, tip: Vector2, angle: float, color: Color, reach := 0.36) -> void:
-	stroke(c, at, r, [tip + Vector2.from_angle(angle + 2.42) * reach, tip, tip + Vector2.from_angle(angle - 2.42) * reach], color)
-
-## A bent arrow. The head follows the chord of the last stretch of the bend it covers;
-## along the tangent at the very end it looks twisted off the line.
-static func bend(c: CanvasItem, at: Vector2, r: float, middle: Vector2, radius: float, from: float, to: float, color: Color, reach := 0.36) -> void:
-	curve(c, at, r, middle, radius, from, to, color)
-	var way := signf(to - from)
-	head(c, at, r, middle + Vector2.from_angle(to) * radius, to + way * (PI * 0.5 - reach / radius * 0.5), color, reach)
-
-static func dot(c: CanvasItem, at: Vector2, r: float, middle: Vector2, radius: float, color: Color) -> void:
-	c.draw_circle(at + middle * r, radius * r, color, true, -1.0, true)
+static var icons := {}
 
 static func icon(c: CanvasItem, kind: String, at: Vector2, r: float, color: Color) -> void:
-	# Strokes overlap at the joints, so a faint icon is mixed, never see-through.
-	if color.a < 1.0:
-		var under := INK if color.get_luminance() > 0.4 else PAPER
-		color = Color(under.lerp(Color(color, 1.0), color.a), 1.0)
-	match kind:
-		"shove":      # a sideways push
-			dot(c, at, r, Vector2(-0.52, 0.34), 0.26, color)
-			stroke(c, at, r, [Vector2(-0.14, 0.12), Vector2(0.78, -0.42)], color)
-			head(c, at, r, Vector2(0.82, -0.44), -0.53, color, 0.42)
-			stroke(c, at, r, [Vector2(-0.06, 0.66), Vector2(0.62, 0.66)], color)
-		"blast":      # pressure rings
-			dot(c, at, r, Vector2(-0.72, 0), 0.20, color)
-			for radius in [0.52, 0.96, 1.42]: curve(c, at, r, Vector2(-0.72, 0), radius, -0.62, 0.62, color)
-		"snip":       # an open claw
-			curve(c, at, r, Vector2(0.02, 0.10), 0.72, PI * 0.42, PI * 1.72, color)
-			curve(c, at, r, Vector2(0.20, 0.14), 0.40, PI * 0.42, PI * 1.60, color)
-			stroke(c, at, r, [Vector2(0.44, -0.50), Vector2(0.88, -0.20), Vector2(0.34, -0.24)], color)
-			stroke(c, at, r, [Vector2(0.20, 0.80), Vector2(0.88, 0.32), Vector2(0.26, 0.52)], color)
-		"swap":
-			stroke(c, at, r, [Vector2(-0.8, -0.32), Vector2(0.8, -0.32)], color)
-			head(c, at, r, Vector2(0.82, -0.32), 0, color, 0.34)
-			stroke(c, at, r, [Vector2(-0.8, 0.32), Vector2(0.8, 0.32)], color)
-			head(c, at, r, Vector2(-0.82, 0.32), PI, color, 0.34)
-		"roll":       # a drum on its way
-			curve(c, at, r, Vector2(0.18, 0), 0.62, 0.0, TAU, color)
-			curve(c, at, r, Vector2(0.18, 0), 0.30, -2.4, 0.9, color)
-			for y in [-0.42, 0.0, 0.42]: stroke(c, at, r, [Vector2(-0.95, y), Vector2(-0.62 if y != 0.0 else -0.70, y)], color)
-		"punch":      # one, two
-			for x in [-0.34, 0.42]:
-				dot(c, at, r, Vector2(x, 0), 0.24, color)
-				for a in [-0.9, 0.0, 0.9]: stroke(c, at, r, [Vector2(x, 0) + Vector2.from_angle(a - 0.0) * 0.40, Vector2(x, 0) + Vector2.from_angle(a) * 0.58], color)
-		"soap":
-			curve(c, at, r, Vector2.ZERO, 0.80, 0.0, TAU, color)
-			curve(c, at, r, Vector2.ZERO, 0.46, PI * 1.05, PI * 1.45, color)
-		"stuck":      # an anchor
-			stroke(c, at, r, [Vector2(0, -0.45), Vector2(0, 0.80)], color)
-			curve(c, at, r, Vector2(0, -0.66), 0.20, 0.0, TAU, color)
-			curve(c, at, r, Vector2(0, 0.08), 0.72, 0.15, PI - 0.15, color)
-			stroke(c, at, r, [Vector2(-0.36, -0.18), Vector2(0.36, -0.18)], color)
-		"brace":
-			stroke(c, at, r, [Vector2(0, -0.84), Vector2(0.66, -0.56), Vector2(0.62, 0.1), Vector2(0.36, 0.56), Vector2(0, 0.84), Vector2(-0.36, 0.56), Vector2(-0.62, 0.1), Vector2(-0.66, -0.56), Vector2(0, -0.84)], color)
-		"undo": bend(c, at, r, Vector2(0.06, 0.1), 0.62, PI * 0.62, -PI * 0.86, color, 0.42)
-		"charger":
-			var bolt := PackedVector2Array()
-			for p in [Vector2(0.18, -0.95), Vector2(-0.58, 0.16), Vector2(-0.08, 0.16), Vector2(-0.22, 0.95), Vector2(0.58, -0.20), Vector2(0.08, -0.20)]: bolt.append(at + p * r)
-			c.draw_colored_polygon(bolt, color)
-			bolt.append(bolt[0])
-			c.draw_polyline(bolt, color, 1.5, true)
-		"out":
-			stroke(c, at, r, [Vector2(-0.6, -0.6), Vector2(0.6, 0.6)], color)
-			stroke(c, at, r, [Vector2(0.6, -0.6), Vector2(-0.6, 0.6)], color)
-		"fall":
-			stroke(c, at, r, [Vector2(0, -0.86), Vector2(0, 0.62)], color)
-			head(c, at, r, Vector2(0, 0.70), PI * 0.5, color, 0.5)
-		"empty":
-			for i in 8: curve(c, at, r, Vector2.ZERO, 0.78, i * PI / 4, i * PI / 4 + 0.42, color)
+	if not icons.has(kind): icons[kind] = load("res://game/assets/icons/%s.svg" % kind)
+	var half := roundf(r * 1.25)
+	c.draw_texture_rect(icons[kind], Rect2(at - Vector2.ONE * half, Vector2.ONE * half * 2.0), false, color)
+
+## A small arrow for turning over.
+static func arrow(c: CanvasItem, at: Vector2, r: float, way: int, color: Color) -> void:
+	c.draw_colored_polygon(PackedVector2Array([at + Vector2(way * r, 0), at + Vector2(-way * r * 0.6, -r), at + Vector2(-way * r * 0.6, r)]), color)

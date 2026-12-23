@@ -5,6 +5,7 @@ extends RefCounted
 ## so a preview can never differ from what then happens.
 
 const NOWHERE := Vector2i(99, 99)
+const DRAW := 9
 
 var cells := {}              # Vector2i -> {"t": "sand" | "rock" | "abyss", "flow": -1 or a direction, "vent"?, "anemone"?}
 var biome := "reef"
@@ -16,13 +17,27 @@ var side := 0
 var first := 0
 var round_no := 1
 var game := 1                # index to Defs.GAMES
-var winner := -1             # 0, 1, or 2 for a draw
+var winner := -1             # a team, or DRAW
 var crate := {}              # {"at", "module"}: what is on its way down; its shadow is already visible
 var rng := RandomNumberGenerator.new()
 var torn := {}               # who already lost a module during this action
 var chain := 0               # how many things went wrong for somebody in this action
 var best_chain := 0
 var tears := [0, 0]          # modules torn off by each side
+var teams := 2
+var mode := "match"
+var goal := "crew"           # see Defs.MODES; missions add survive, reach and boss
+var target := 0              # points that win
+var score := [0, 0]
+var rounds := Defs.ROUNDS
+var hill: Array[Vector2i] = []
+var exits: Array[Vector2i] = []      # where the first team wants to get
+var boil := 99               # cells farther from the middle than this are boiling
+var boil_from := 0           # round after which the water starts to boil, 0 for never
+var crate_every := Defs.CRATE_EVERY
+var perks := [[], []]        # small advantages of each team, see Defs.PERKS
+var waves := []              # {"round", "team", "at", "units"}: who else turns up
+var merit := true            # false while the sea itself does the damage
 
 func clone() -> Battle:
 	var b := Battle.new()
@@ -32,6 +47,9 @@ func clone() -> Battle:
 	b.modules = modules.duplicate(); b.loose = loose.duplicate(); b.crate = crate.duplicate()
 	b.side = side; b.first = first; b.round_no = round_no; b.game = game; b.winner = winner
 	b.best_chain = best_chain; b.tears = tears.duplicate()
+	b.teams = teams; b.mode = mode; b.goal = goal; b.target = target; b.score = score.duplicate(); b.rounds = rounds
+	b.hill = hill; b.exits = exits; b.boil = boil; b.boil_from = boil_from; b.crate_every = crate_every
+	b.perks = perks; b.waves = waves
 	b.rng.seed = rng.seed; b.rng.state = rng.state
 	return b
 
@@ -74,6 +92,18 @@ func wears(unit: Borg, kind: String) -> bool:
 func ground(cell: Vector2i) -> String: return cells[cell].t if cells.has(cell) else "rock"
 
 func has(cell: Vector2i, what: String) -> bool: return cells.has(cell) and cells[cell].get(what, false)
+
+func perk(who: int, what: String) -> bool: return what in perks[who]
+
+func boiling(cell: Vector2i) -> bool: return Hex.distance(cell, Vector2i.ZERO) > boil
+
+## Everybody of the other teams who can walk.
+func foes(who: int) -> Array[Borg]: return units.filter(func(u): return u.alive and u.team != who and not u.is_charger())
+
+func boss_of(who: int) -> Borg:
+	for unit in units:
+		if unit.boss and unit.team == who: return unit
+	return null
 
 func rumbling() -> bool: return round_no % Defs.VENT_EVERY == 0
 
@@ -129,7 +159,7 @@ func attack_of(unit: Borg, weapon: String) -> String:
 	return Defs.BORGS[unit.kind].attack if weapon == "base" else kind_of(unit.claw)
 
 func can_attack(unit: Borg, weapon: String) -> bool:
-	return unit.alive and unit.team == side and winner < 0 and not unit.acted and attack_of(unit, weapon) != ""
+	return unit.alive and unit.team == side and winner < 0 and not unit.acted and weapon not in unit.used and attack_of(unit, weapon) != ""
 
 ## First unit in a straight line; rocks and the rim of the board stop it, the abyss does not.
 func ray(from: Vector2i, dir: int, reach: int) -> Borg:
@@ -196,7 +226,14 @@ func do_move(unit: Borg, to: Vector2i) -> bool:
 	begin()
 	unit.steps -= paths[to].size()
 	travel(unit, paths[to], "fly" if wears(unit, "rocket") else "walk")
+	arrive(unit)
 	return true
+
+## The first team wants somebody to stand on the marked cells.
+func arrive(unit: Borg) -> void:
+	if winner >= 0 or not unit.alive or unit.team != 0 or unit.pos not in exits: return
+	winner = 0
+	emit("exit", {"id": unit.id, "at": unit.pos})
 
 ## Along a path of cells, picking up whatever fits. `how`: walk, fly or roll.
 func travel(unit: Borg, path: Array, how: String) -> void:
@@ -230,17 +267,21 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	var data: Dictionary = Defs.ATTACKS[how]
 	var victim := at(target)
 	var dir := Hex.toward(unit.pos, target) if how == "magnet" else Hex.line_dir(unit.pos, target)
-	var foes := team(1 - side).size()
+	var before := foes(side).size()
 	unit.dir = dir
-	unit.acted = true
-	unit.steps = 0
+	unit.used.append(weapon)
+	# Whoever may attack twice keeps its steps until the last blow.
+	if unit.used.size() >= unit.strikes:
+		unit.acted = true
+		unit.steps = 0
+	var far: int = data.push + (1 if data.push > 0 and perk(side, "spring") else 0)
 	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir})
 	match how:
 		"shove":
 			var way := shove_dir(unit, target, turn)
 			hit(victim, data.damage, way)
-			push(victim, way, data.push)
-		"blast": push(victim, dir, data.push)
+			push(victim, way, far)
+		"blast": push(victim, dir, far)
 		"snip", "saw": hit(victim, data.damage, dir)
 		"punch":
 			for blow in 2: hit(victim, data.damage, dir)
@@ -251,7 +292,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 				way.append(cell)
 				cell = Hex.neighbor(cell, dir)
 			if not way.is_empty(): travel(unit, way, "roll")
-			push(victim, dir, data.push)
+			push(victim, dir, far)
 		"magnet": attract(unit, victim, target)
 		"bubble":
 			victim.bubbled = true
@@ -261,10 +302,12 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			hit(victim, data.damage, dir + 3)
 			pull(victim, dir + 3, Hex.distance(unit.pos, victim.pos) - 1)
 	# The boxer never stops at one.
-	if unit.kind == "boxer" and unit.alive and winner < 0 and team(1 - side).size() < foes:
+	if unit.kind == "boxer" and unit.alive and winner < 0 and foes(side).size() < before:
 		unit.acted = false
+		unit.used.clear()
 		unit.steps = 0 if unit.stuck else 1
 		emit("again", {"id": unit.id})
+	arrive(unit)
 	close()
 	return true
 
@@ -276,6 +319,7 @@ func attract(unit: Borg, victim: Borg, from: Vector2i) -> void:
 		torn[victim.id] = true
 		tears[side] += 1
 		chain += 1
+		earn(Defs.SCORE_TEAR)
 	else: loose.erase(from)
 	var slot := slot_of(module)
 	var worn: bool = unit.get(slot) == 0
@@ -303,7 +347,7 @@ func hit(unit: Borg, damage: int, dir: int, crash := false) -> void:
 		unit.guard = true
 		damage -= 1
 	var slot := "back" if crash else "claw"
-	if not unit.is_charger() and not torn.has(unit.id) and unit.get(slot) != 0 and (crash or force >= 2):
+	if not unit.is_charger() and not torn.has(unit.id) and unit.get(slot) != 0 and (crash or force >= (1 if merit and unit.team != side and perk(side, "crowbar") else 2)):
 		tear_off(unit, slot, dir)
 		damage = mini(damage, 1)
 	if damage <= 0:
@@ -319,7 +363,9 @@ func tear_off(unit: Borg, slot: String, dir: int) -> void:
 	unit.set(slot, 0)
 	torn[unit.id] = true
 	chain += 1
-	if unit.team != side: tears[side] += 1
+	if unit.team != side and merit:
+		tears[side] += 1
+		earn(Defs.SCORE_TEAR)
 	var to := landing(unit.pos, dir)
 	emit("tear", {"id": unit.id, "module": module, "slot": slot, "from": unit.pos, "to": to, "lost": lands_in_abyss(to)})
 	lay(module, to)
@@ -360,6 +406,10 @@ func push(unit: Borg, dir: int, distance: int) -> void:
 	if unit.braced:
 		emit("held", {"id": unit.id})
 		return
+	if unit.boss:
+		pop(unit)
+		emit("held", {"id": unit.id})
+		return
 	if unit.bubbled: distance = 99
 	if wears(unit, "weight"): distance = mini(distance, 1)
 	var path: Array[Vector2i] = [unit.pos]
@@ -398,6 +448,7 @@ func pop(unit: Borg) -> void:
 func stick(unit: Borg) -> void:
 	if not unit.alive or not has(unit.pos, "anemone"): return
 	pop(unit)
+	if perk(unit.team, "grip"): return
 	unit.stuck = true
 	unit.steps = 0
 	chain += 1
@@ -406,7 +457,7 @@ func stick(unit: Borg) -> void:
 ## The harpoon only drags: whatever is in the way stops it without a crash.
 func pull(unit: Borg, dir: int, distance: int) -> void:
 	if not unit.alive or unit.is_charger() or distance <= 0: return
-	if unit.braced:
+	if unit.braced or unit.boss:
 		emit("held", {"id": unit.id})
 		return
 	if wears(unit, "weight"): distance = mini(distance, 1)
@@ -428,6 +479,8 @@ func swallow(unit: Borg) -> void:
 	emit("fall", {"id": unit.id, "at": unit.pos, "modules": [unit.claw, unit.back].filter(func(m): return m != 0)})
 	unit.claw = 0
 	unit.back = 0
+	unit.belt.clear()
+	if unit.team != side and merit: earn(Defs.SCORE_OUT)
 	judge()
 
 func knock_out(unit: Borg, dir: int) -> void:
@@ -441,15 +494,46 @@ func knock_out(unit: Borg, dir: int) -> void:
 		var to := landing(unit.pos, dir)
 		lay(module, to)
 		dropped.append({"module": module, "slot": slot, "to": to, "lost": lands_in_abyss(to)})
+	for module in unit.belt:
+		var to := landing(unit.pos, dir)
+		lay(module, to)
+		dropped.append({"module": module, "slot": "belt", "to": to, "lost": lands_in_abyss(to)})
+	unit.belt.clear()
 	emit("out", {"id": unit.id, "at": unit.pos, "dropped": dropped})
+	if unit.team != side and merit: earn(Defs.SCORE_OUT)
 	judge()
 
 func judge() -> void:
 	if winner >= 0: return
-	var beaten := [0, 1].map(func(who): return team(who).is_empty() or chargers(who).is_empty())
-	if beaten[0] and beaten[1]: winner = 2
-	elif beaten[0]: winner = 1
-	elif beaten[1]: winner = 0
+	var left := range(teams).filter(func(who): return not beaten(who))
+	if left.is_empty(): winner = DRAW
+	elif left.size() == 1: winner = left[0]
+
+func beaten(who: int) -> bool:
+	var boss := boss_of(who)
+	if boss != null and not boss.alive: return true
+	# Whoever still expects company is not beaten yet.
+	if team(who).is_empty(): return not waves.any(func(w): return w.team == who and w.round > round_no)
+	return units.any(func(u): return u.team == who and u.is_charger()) and chargers(who).is_empty()
+
+## Points for whoever plays, where points count.
+func earn(points: int, who := side, by := "score") -> void:
+	if goal != by or winner >= 0: return
+	score[who] += points
+	emit("score", {"side": who, "points": points, "score": score.duplicate()})
+	if score[who] >= target: winner = who
+
+## The rounds are over: whoever has more, first in points, then in lives.
+func settle() -> void:
+	match goal:
+		"survive":
+			winner = 0
+			return
+		"reach", "boss":
+			winner = 1
+			return
+	var worth := range(teams).map(func(who): return score[who] * 1000 + strength(who) if not beaten(who) else -1)
+	winner = worth.find(worth.max()) if worth.count(worth.max()) == 1 else DRAW
 
 # --- turns -----------------------------------------------------------------------
 
@@ -461,42 +545,120 @@ func start() -> void:
 func start_turn() -> void:
 	var team_now := team(side)
 	var steps := Defs.FIRST_STEPS if round_no == 1 and side == first else Defs.STEPS
+	if round_no == 1 and perk(side, "coffee"): steps += 1
 	for unit in team_now:
 		if wears(unit, "battery"): steps += 1
 	for unit in team_now:
 		unit.acted = false
+		unit.used.clear()
 		unit.braced = false
 		unit.guard = false
 		unit.steps = 0 if unit.stuck else steps
 	emit("turn", {"side": side, "round": round_no})
+	if perk(side, "tape") and round_no in Defs.TAPE_ROUNDS:
+		for unit in team_now:
+			if unit.hp >= unit.max_hp: continue
+			unit.hp += 1
+			emit("heal", {"id": unit.id, "hp": unit.hp})
+	for unit in team_now: refit(unit)
 	# Whoever was shoved onto a module gets it now.
 	for unit in team_now:
 		if loose.has(unit.pos) and unit.get(slot_of(loose[unit.pos])) == 0: snap_on(unit)
+
+## Out of the pocket into an empty slot.
+func refit(unit: Borg) -> void:
+	for slot in ["claw", "back"]:
+		if unit.get(slot) != 0: continue
+		for module in unit.belt:
+			if slot_of(module) != slot: continue
+			unit.belt.erase(module)
+			unit.set(slot, module)
+			emit("refit", {"id": unit.id, "module": module, "slot": slot, "at": unit.pos})
+			break
+
+## Who plays after this one; teams without a crew are left out.
+func next_side() -> int:
+	for step in range(1, teams + 1):
+		var who := (side + step) % teams
+		if not team(who).is_empty(): return who
+	return side
 
 func end_turn() -> void:
 	if winner >= 0: return
 	begin()
 	if rule("brace"):
-		var dug_in := team(side).filter(func(u): return not u.acted and not u.bubbled)
+		var dug_in := team(side).filter(func(u): return u.used.is_empty() and not u.acted and not u.bubbled)
 		for unit in dug_in: unit.braced = true
 		if not dug_in.is_empty(): emit("brace", {"ids": dug_in.map(func(u): return u.id)})
 	for unit in team(side):
 		unit.stuck = false
 		pop(unit)
-	if side != first:
+	var next := next_side()
+	if posmod(next - first, teams) <= posmod(side - first, teams):
+		merit = false
 		flow()
 		if winner < 0 and rumbling(): erupt()
+		if winner < 0: scald()
+		merit = true
+		if winner < 0 and goal == "hill": count_hill()
 		if winner >= 0: return
 		round_no += 1
-		if round_no > Defs.ROUNDS:
-			round_no = Defs.ROUNDS
-			var gap := strength(0) - strength(1)
-			winner = 2 if gap == 0 else (0 if gap > 0 else 1)
+		if round_no > rounds:
+			round_no = rounds
+			settle()
 			return
+		heat_up()
+		for wave in waves:
+			if wave.round == round_no: reinforce(wave)
 		if not crate.is_empty(): land_crate()
 		foretell()
-	side = 1 - side
+		# The sea may have taken whoever was next.
+		next = first if not team(first).is_empty() else next
+		if team(next).is_empty(): next = next_side()
+	side = next
 	start_turn()
+
+## Boiling water hurts everybody who stayed in it.
+func scald() -> void:
+	if boil >= Defs.RADIUS: return
+	var hot := units.filter(func(u): return u.alive and not u.is_charger() and boiling(u.pos))
+	if hot.is_empty(): return
+	emit("scald", {"ids": hot.map(func(u): return u.id)})
+	for unit in hot:
+		if winner >= 0: return
+		var damage := mini(unit.hp, Defs.BOIL_DAMAGE)
+		unit.hp -= damage
+		emit("hurt", {"id": unit.id, "amount": damage, "hp": unit.hp})
+		if unit.hp == 0: knock_out(unit, Hex.toward(unit.pos, Vector2i.ZERO) if unit.pos != Vector2i.ZERO else 0)
+
+## The edge comes closer; there is a whole round to leave.
+func heat_up() -> void:
+	if boil_from == 0 or round_no < boil_from or (round_no - boil_from) % Defs.BOIL_EVERY != 0: return
+	var now := maxi(1, mini(boil, Defs.RADIUS) - 1)
+	if now == boil: return
+	boil = now
+	emit("boil", {"radius": boil})
+
+## The radius left dry after the next step of the edge, when that comes with the next round; 0 when it does not.
+func next_boil() -> int:
+	var next := round_no + 1
+	if boil_from == 0 or next < boil_from or next > rounds or (next - boil_from) % Defs.BOIL_EVERY != 0: return 0
+	var now := maxi(1, mini(boil, Defs.RADIUS) - 1)
+	return now if now != boil else 0
+
+## Whoever has more of its crew on the hill at the end of the round gets the point.
+func count_hill() -> void:
+	var there := range(teams).map(func(who): return team(who).filter(func(u): return u.pos in hill).size())
+	var most: int = there.max()
+	if most > 0 and there.count(most) == 1: earn(1, there.find(most), "hill")
+
+func reinforce(wave: Dictionary) -> void:
+	for one in wave.units:
+		var cell: Vector2i = nearest_free(wave.at)
+		if cell == NOWHERE: return
+		var unit := add_unit(one.kind, wave.team, cell, one.get("module", ""))
+		dress(unit, one)
+		emit("join", {"id": unit.id, "at": cell})
 
 ## The current carries everything in it by one cell; only those who braced hold on.
 func flow() -> void:
@@ -514,7 +676,7 @@ func flow() -> void:
 		var to := Hex.neighbor(from, cells[from].flow)
 		if ground(to) == "rock": continue
 		var unit := at(from)
-		if unit != null and not unit.is_charger() and not unit.braced and at(to) == null and not moves.any(func(m): return m.get("id", -1) == unit.id):
+		if unit != null and not unit.is_charger() and not unit.braced and not unit.boss and not perk(unit.team, "grip") and at(to) == null and not moves.any(func(m): return m.get("id", -1) == unit.id):
 			unit.pos = to
 			moves.append({"id": unit.id, "from": from, "to": to})
 			if ground(to) == "abyss": drowned.append(unit)
@@ -532,28 +694,28 @@ func flow() -> void:
 func erupt() -> void:
 	var vents: Array = cells.keys().filter(func(c): return has(c, "vent"))
 	if vents.is_empty(): return
-	var before := tears.duplicate()
 	emit("erupt", {"cells": vents})
 	var thrown := {}
 	for cell in vents:
 		for dir in 6:
 			var unit := at(Hex.neighbor(cell, dir))
-			if unit == null or unit.is_charger() or thrown.has(unit.id): continue
+			if unit == null or unit.is_charger() or thrown.has(unit.id) or perk(unit.team, "grip"): continue
 			thrown[unit.id] = true
 			push(unit, dir, Defs.VENT_PUSH)
-	tears = before
 
 ## Chooses where the next crate lands, one round ahead and about equally far from both teams.
 func foretell() -> void:
 	crate = {}
-	if not rule("crates") or (round_no + 1) % Defs.CRATE_EVERY != 0 or round_no >= Defs.ROUNDS: return
+	if not rule("crates") or (round_no + 1) % crate_every != 0 or round_no >= rounds: return
 	var best := {}
 	for cell in cells:
-		if not free_floor(cell) or cells[cell].flow >= 0: continue
-		var far := [99, 99]
-		for who in 2:
-			for unit in team(who): far[who] = mini(far[who], Hex.distance(cell, unit.pos))
-		var gap := maxi(1, absi(far[0] - far[1]))
+		if not free_floor(cell) or cells[cell].flow >= 0 or Hex.distance(cell, Vector2i.ZERO) >= boil: continue
+		var far := []
+		for who in teams:
+			var crew := team(who)
+			if not crew.is_empty(): far.append(crew.map(func(u): return Hex.distance(cell, u.pos)).min())
+		if far.is_empty(): return
+		var gap := maxi(1, far.max() - far.min())
 		if not best.has(gap): best[gap] = []
 		best[gap].append(cell)
 	if best.is_empty(): return
@@ -584,7 +746,7 @@ func add_unit(kind: String, who: int, cell: Vector2i, module := "") -> Borg:
 	unit.kind = kind
 	unit.team = who
 	unit.pos = cell
-	unit.dir = 5 if who == 0 else 2
+	unit.dir = (5 if who == 0 else 2) if teams == 2 else Hex.toward(cell, Vector2i.ZERO)
 	unit.max_hp = Defs.CHARGER_HP if kind == "charger" else Defs.BORGS[kind].hp
 	unit.hp = unit.max_hp
 	if module != "":
@@ -593,8 +755,22 @@ func add_unit(kind: String, who: int, cell: Vector2i, module := "") -> Borg:
 	units.append(unit)
 	return unit
 
+## What a crew list says beyond kind and module.
+func dress(unit: Borg, one: Dictionary) -> void:
+	unit.boss = one.get("boss", false)
+	unit.strikes = one.get("strikes", unit.strikes)
+	if one.has("hp"): unit.max_hp = one.hp
+	unit.max_hp += int(perk(unit.team, "tank"))
+	unit.hp = unit.max_hp
+	for kind in one.get("spares", []):
+		if kind == "": continue
+		var number := add_module(kind)
+		var slot := slot_of(number)
+		if unit.get(slot) == 0: unit.set(slot, number)
+		else: unit.belt.append(number)
+
 ## Fingerprint of everything the rules depend on.
 func checksum() -> int:
-	var state := [side, round_no, winner, loose.keys(), loose.values(), crate]
-	for unit in units: state.append([unit.id, unit.pos, unit.hp, unit.alive, unit.claw, unit.back, unit.steps, unit.acted, unit.braced, unit.stuck, unit.bubbled, unit.guard])
+	var state := [side, round_no, winner, loose.keys(), loose.values(), crate, score, boil]
+	for unit in units: state.append([unit.id, unit.pos, unit.hp, unit.alive, unit.claw, unit.back, unit.steps, unit.acted, unit.braced, unit.stuck, unit.bubbled, unit.guard, unit.used, unit.belt])
 	return hash(state)

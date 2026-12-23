@@ -15,6 +15,7 @@ func setup(new_side: int) -> void:
 	model = Coat.model("charger")
 	add_child(model)
 	meshes = Coat.dress(model, "charger", side)
+	Coat.spray(model.find_child("Body", true, false), "Paint", Coat.marked("Paint", "charger", side, 3, Coat.MARK.charger[1], Coat.MARK.charger[2]))
 	show_life(3)
 
 func show_life(hp: int) -> void:

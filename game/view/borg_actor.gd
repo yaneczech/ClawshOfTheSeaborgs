@@ -29,6 +29,7 @@ var rest_pose := {}
 var legs: Array[Leg] = []
 var lengths := Vector3.ONE
 var size := 1.0
+var bulk := 1.0              # a boss is bigger than its kin
 var meshes: Array[MeshInstance3D] = []
 var mounts := {}                  # "claw" and "back" -> where a module sits
 var gadgets := {}                 # what sits there
@@ -66,7 +67,7 @@ var soap: MeshInstance3D
 func setup(new_kind: String, new_side := 0) -> void:
 	kind = new_kind
 	side = new_side
-	size = SCALE[kind]
+	size = SCALE[kind] * bulk
 	rig = Coat.model(kind)
 	rig.scale = Vector3.ONE * size
 	add_child(rig)
@@ -76,6 +77,11 @@ func setup(new_kind: String, new_side := 0) -> void:
 		rest_pose[String(mesh.name)] = mesh.transform
 		mesh.set_instance_shader_parameter("pivot", to_rig(mesh).origin)
 	body = parts["Body"]
+	var mark: Array = Coat.MARK[kind]
+	Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2]))
+	if kind != "boxer":
+		var lid := lid_middle()
+		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 1, Vector4(lid.x, lid.z, lid.y, 0.0)))
 	parts["Shorts"].visible = false
 	var angle := Vector2(deg_to_rad(CLAW[kind].x), deg_to_rad(CLAW[kind].y))
 	thumb_axis = Vector3(sin(angle.y) * sin(angle.x), cos(angle.y), sin(angle.y) * cos(angle.x))
@@ -99,6 +105,16 @@ func setup(new_kind: String, new_side := 0) -> void:
 		mount.position = to_rig(holder).affine_inverse() * (rig.find_child(entry[1], true, false) as Node3D).position
 		mounts[entry[0]] = mount
 	last_position = position
+
+## Middle of the painted plate on the big claw (x, z) and in y how wide the sign on it may be.
+## The thumb sits on its hinge at the front corner of the palm, see claw() in source/crew.py.
+func lid_middle() -> Vector3:
+	var wrist := to_rig(parts["ClawL"]).origin
+	var hinge := to_rig(parts["ThumbL"]).origin - wrist
+	var ahead := Vector3(cos(deg_to_rad(CLAW[kind].x)), 0, -sin(deg_to_rad(CLAW[kind].x)))
+	var long := hinge.dot(ahead)
+	var at := wrist + ahead * long * 0.76
+	return Vector3(at.x, minf((hinge - ahead * long).length() * 2.6, long * 0.52), at.z)
 
 func to_rig(node: Node3D) -> Transform3D:
 	var frame := Transform3D.IDENTITY
@@ -208,8 +224,8 @@ func pose_details(delta: float) -> void:
 	var guard := brace_amount * 0.5
 	twist("ArmL", Basis.from_euler(Vector3(0, -cover * 0.9 - guard * 0.7 + swing * 0.20, sin(time * 1.4) * 0.03 + swing * 0.55 + guard * 0.3 - cover * 0.2)))
 	twist("ClawL", Basis.from_euler(Vector3(0, -cover * 0.8 - guard * 0.5 + sin(time * 1.1) * 0.03, swing * 0.35 + sin(time * 1.7) * 0.02)))
-	# The boxer has a piston there instead of a thumb.
-	if kind == "boxer": parts["ThumbL"].transform = rest_pose["ThumbL"] * Transform3D(Basis.IDENTITY, Vector3(1.0, 0.02, 0.10) * (-jaw * 0.30 - idle * 0.05))
+	# The boxer holds its forearm folded up in a guard; a punch throws the club forward and down.
+	if kind == "boxer": twist("ThumbL", Basis(Vector3.BACK, jaw * (0.45 if jaw > 0.0 else 1.45) + sin(time * 2.3) * 0.05 + idle * 0.12))
 	else: twist("ThumbL", Basis(thumb_axis, -(0.10 + jaw * 0.62 + idle * 0.5)))
 	twist("ArmR", Basis.from_euler(Vector3(0, cover * 1.1 + guard * 0.7 + sin(time * 0.9) * 0.02, sin(time * 1.2 + 1.0) * 0.025 + thrust * 0.45 + guard * 0.2)))
 	for i in 5:
@@ -509,7 +525,7 @@ func strip() -> MeshInstance3D:
 		if String(label).begins_with("Tail") or label == "Fan":
 			var mesh: MeshInstance3D = parts[label]
 			for index in mesh.mesh.get_surface_count():
-				if mesh.mesh.surface_get_material(index).resource_name == "Paint": mesh.set_surface_override_material(index, Coat.surface("Flesh", kind, side))
+				if mesh.mesh.surface_get_material(index).resource_name in ["Paint", "Guard", "Bone"]: mesh.set_surface_override_material(index, Coat.surface("Flesh", kind, side))
 	return copy
 
 func flee(points: Array) -> Tween:
