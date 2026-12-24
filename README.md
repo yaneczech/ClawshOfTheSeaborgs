@@ -6,6 +6,10 @@
 
 ![Humr s motorovou pilou urve krabovi kladivo](docs/urvi.webp)
 
+**▶ Teaser, 40 sekund se zvukem.** Klikni na obrázek:
+
+[![Přehrát teaser](docs/teaser.jpg)](https://github.com/yaneczech/ClawshOfTheSeaborgs/blob/main/docs/teaser.mp4)
+
 - **Pět korýšů, dvanáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
 - **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
