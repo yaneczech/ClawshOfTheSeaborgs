@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clawsh of the Seaborgs</title>
+<meta name="description" content="Taktická hexová řež kyborgických korýšů na dně moře. Zdarma pro Mac a Windows.">
+<meta property="og:title" content="Clawsh of the Seaborgs">
+<meta property="og:description" content="Urvi soupeři klepeto, nacvakni si ho a pusť se s ním do něj. Zdarma pro Mac a Windows.">
+<meta property="og:image" content="https://yaneczech.github.io/ClawshOfTheSeaborgs/titul.jpg">
+<meta property="og:url" content="https://yaneczech.github.io/ClawshOfTheSeaborgs/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080714">
+<link rel="icon" href="web/ikona.png">
+<style>
+@font-face { font-family: Saira; src: url(web/SairaCondensed-Black.ttf); font-weight: 900; font-display: swap }
+@font-face { font-family: Sansation; src: url(web/Sansation-Regular.ttf); font-weight: 400; font-display: swap }
+@font-face { font-family: Sansation; src: url(web/Sansation-Bold.ttf); font-weight: 700; font-display: swap }
+:root { color-scheme: dark; --ink: #080714; --panel: #17143a; --paper: #f1f3ff; --soft: #b9bbdf; --gold: #ffb01f; --aqua: #2ff2dc }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--ink); color: var(--paper); font: 18px/1.55 Sansation, system-ui, sans-serif }
+main, footer { width: min(1080px, 100% - 40px); margin-inline: auto }
+header { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding: 40px 0 32px }
+header img { width: 100%; height: auto; display: block }
+h1 { font: 900 clamp(34px, 4.6vw, 54px)/1.04 Saira, sans-serif; text-transform: uppercase; margin: 0 0 12px; text-wrap: balance }
+h2 { font: 900 34px/1.1 Saira, sans-serif; text-transform: uppercase; margin: 64px 0 16px }
+p { margin: 0 0 12px; max-width: 62ch }
+.soft { color: var(--soft) }
+.film { position: relative }
+video { display: block; width: 100%; aspect-ratio: 16/9; background: #000 }
+.film button { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; display: grid; place-items: center }
+.film button span { width: clamp(68px, 10vw, 104px); aspect-ratio: 1; border-radius: 50%; background: rgb(8 7 20 / .85); border: 4px solid var(--aqua); display: grid; place-items: center }
+.film button:hover span { background: var(--aqua) } .film button:hover path { fill: var(--ink) }
+.get { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 12px }
+.get a { background: var(--gold); color: var(--ink); text-decoration: none; padding: 14px 40px 14px 22px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 15px) 100%, 0 100%) }
+.get a:hover { background: var(--paper) }
+.get b { display: block; font: 900 27px/1.1 Saira, sans-serif; text-transform: uppercase }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px }
+figure { margin: 0 } figure img { width: 100%; height: auto; display: block }
+figcaption { margin-top: 10px; color: var(--soft) } figcaption b { color: var(--paper) }
+a { color: var(--aqua) } :focus-visible { outline: 3px solid var(--aqua); outline-offset: 4px }
+footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid #34306a; color: var(--soft); font-size: 16px }
+@media (max-width: 720px) { header, .shots { grid-template-columns: 1fr } header { gap: 20px; padding-top: 24px } .get a { flex: 1 1 100% } }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<img src="web/logo.svg" alt="Clawsh of the Seaborgs" width="2100" height="1035">
+	<div>
+		<h1>Urvi soupeři klepeto a pusť se s ním do něj</h1>
+		<p class="soft">Taktická hexová řež kyborgických korýšů na dně moře. U jednoho počítače i po síti, proti kamarádům i proti počítači.</p>
+	</div>
+</header>
+
+<div class="film">
+	<video id="film" src="teaser.mp4" poster="web/plakat.jpg" preload="metadata" playsinline controls></video>
+	<button id="play" type="button" aria-label="Přehrát teaser" hidden><span><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 5v34l28-17z" fill="#f1f3ff"/></svg></span></button>
+</div>
+
+<h2 id="stahnout">Stáhni si ji zdarma</h2>
+<div class="get">
+	<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.1/Clawsh-0.1-mac.zip"><b>Pro Mac</b>Apple i Intel, 133 MB</a>
+	<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.1/Clawsh-0.1-windows.zip"><b>Pro Windows</b>64 bitů, 112 MB</a>
+</div>
+<p><strong>Mac:</strong> rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu.</p>
+<p><strong>Windows:</strong> rozbal celý zip a spusť hru. Není tam podepsaná, takže na modrém okně dej „Další informace“ a „Přesto spustit“. Na skutečných Windows jsme ji zatím nezkoušeli, dej vědět, jak to dopadlo.</p>
+
+<h2>Co tě čeká</h2>
+<div class="shots">
+	<figure><img src="ovladani.jpg" alt="Zápas: šipka ukazuje, kam útok soupeře odhodí" width="1280" height="720" loading="lazy"><figcaption><b>Každý tah vidíš předem.</b> Zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.</figcaption></figure>
+	<figure><img src="tresk.jpg" alt="Kreveta odhazuje všechny kolem sebe" width="1280" height="720" loading="lazy"><figcaption><b>Třesk.</b> Kdo dost ztratí, naštve se a předvede svou největší ránu.</figcaption></figure>
+	<figure><img src="dna.jpg" alt="Útes, sopouchy, sasanky a vrakoviště" width="1280" height="720" loading="lazy"><figcaption><b>Čtyři dna, pět korýšů, dvanáct modulů.</b> Co má soupeř na sobě, můžeš mít za chvíli ty.</figcaption></figure>
+	<figure><img src="sef.jpg" alt="Obří humr s motorovou pilou" width="1280" height="720" loading="lazy"><figcaption><b>Kampaň Reklamace.</b> Lodi chyběl šroubek. Jedenáct misí, rozvětvená cesta a dva konce.</figcaption></figure>
+</div>
+</main>
+<footer>© 2026 Jan Janeček. Hru smíš zdarma hrát, natáčet a sdílet v nezměněných balíčcích, <a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/blob/main/LICENSE.md">celá licence</a>. <a href="https://github.com/yaneczech/ClawshOfTheSeaborgs">Pravidla a zdrojové soubory na GitHubu</a>.</footer>
+<script>
+const film = document.getElementById("film"), play = document.getElementById("play");
+play.hidden = false; film.controls = false;
+play.onclick = () => { play.hidden = true; film.controls = true; film.play(); film.focus(); };
+film.onended = () => { film.load(); film.controls = false; play.hidden = false; };
+</script>
+</body>
+</html>

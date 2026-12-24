@@ -161,7 +161,7 @@ Vyrobí `dist/Clawsh-<verze>-mac.zip` a `-windows.zip` i s návodem (`source/rel
 ```bash
 PYTHON=<python s numpy a Pillow> game/source/teaser/build.sh
 ```
-Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` (jen na Macu). Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky v `docs/` jsou ze stejných záběrů.
+Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` (jen na Macu). Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky v `docs/` jsou ze stejných záběrů. Složka `docs/` je zároveň [stránka hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/) na GitHub Pages; při novém vydání uprav v `docs/index.html` odkazy ke stažení a velikosti.
 
 ## Co tu není
 Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.
