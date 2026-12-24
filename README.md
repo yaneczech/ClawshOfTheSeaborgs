@@ -17,7 +17,7 @@
 | ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
 
 ## Jak si zahrát
-Ve vydání 0.1 jsou dva balíčky. Instalovat se nic nemusí.
+Ve [vydání 0.1](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.1) jsou dva balíčky a teaser. Instalovat se nic nemusí.
 
 | Počítač | Soubor | První spuštění |
 |---|---|---|
@@ -66,7 +66,8 @@ Otevři projekt v Godotu 4.8 a dej F5, nebo ze složky projektu na Macu:
 - [KONCEPT.md](KONCEPT.md): čím se hra liší a kam má růst
 - [game/README.md](game/README.md): pravidla do detailu, kód a testy
 
-## Licence použitých věcí
+## Licence
+Všechna práva vyhrazena. Hru smíš zdarma hrát, natáčet a sdílet v nezměněných balíčcích, celé znění je v [LICENSE.md](LICENSE.md). Vlastní licence mají:
 - Godot Engine: MIT, plné znění včetně částí třetích stran je v každém balíčku v `LICENCE.txt`.
 - Písma Sansation a Saira Condensed: SIL OFL.
 - Komiksové tvary vycházejí ze sady od Graphicooku s licencí pro komerční užití. Původní soubory sady v repozitáři nejsou.
