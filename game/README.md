@@ -76,7 +76,7 @@ Férovost změřená na zápasech počítačů: souboj 24 : 24, tři hráči 23 
 Mise jsou v `core/campaign.gd`, příběh a všechny texty kampaně v `core/story.gd`. Ukládá se do `user://kampan.json`. Navíc proti režimům umí mise cíle „vydrž do kola“, „dojdi na pole“ a „vyřaď vedoucího“, posily a sedm výhod (`Defs.PERKS`). Sklad unese nejvýš 10 modulů. Střední počítač v roli hráče vyhraje podle mise zhruba 40 až 90 % pokusů. Poslední mise je jen pro toho, kdo odmítne vyrovnání.
 
 ## Komiks a hlášky
-Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hláškou občas. Vypíná se v pauze i v nastavení (Komiks). Tvary vyrábí `source/build_comics.py` ze složky `ComicBubbles/`: přebarví je do palety hry a vyhodí anglická slova. Ovál bubliny kreslí skript sám, aby byl pravidelný. Hlášky jsou ve `words.gd` (`QUIPS`, `SHOUTS`, `COMPUTER`). Předlohy jsou sada od Graphicooku, před zveřejněním repozitáře ověřit licenci.
+Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hláškou občas. Vypíná se v pauze i v nastavení (Komiks). Tvary vyrábí `source/build_comics.py` ze složky `ComicBubbles/`: přebarví je do palety hry a vyhodí anglická slova. Ovál bubliny kreslí skript sám, aby byl pravidelný. Hlášky jsou ve `words.gd` (`QUIPS`, `SHOUTS`, `COMPUTER`). Předlohy jsou sada od Graphicooku s licencí pro komerční užití; samotná sada do repozitáře nepatří.
 
 ## Rozhodnutí, která v konceptu nebyla
 - Úplně první tah má jen 2 kroky, aby začínající neměl výhodu.
@@ -156,6 +156,12 @@ MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd   
 game/source/build_release.sh
 ```
 Vyrobí `dist/Clawsh-<verze>-mac.zip` a `-windows.zip` i s návodem (`source/release_readme.txt`) a licencemi. Potřebuje exportní šablony stejné verze Godotu. Číslo verze je v `project.godot` a v `export_presets.cfg`. Nastavení exportu vynechává testy, generátory a zbytky z Bug Bangu; co přibude do `exclude_filter`, to ve hře chybí bez varování. Obsah balíčku jde vyzkoušet testem: `godot --main-pack <pck nebo exe> -s $PWD/game/tests/match_play.gd` spuštěným z jiné složky a se `SEABORGS_TEST=1`. Bez dalšího je hra podepsaná jen ad hoc a Mac i Windows napoprvé varují. `NOTARY=clawsh game/source/build_release.sh` hru pro Mac navíc podepíše certifikátem Developer ID a nechá ji ověřit u Applu; `clawsh` je profil uložený příkazem `xcrun notarytool store-credentials`. Ikonu kreslí `source/build_app_icon.gd`.
+
+## Teaser
+```bash
+PYTHON=<python s numpy a Pillow> game/source/teaser/build.sh
+```
+Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` (jen na Macu). Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky v `docs/` jsou ze stejných záběrů.
 
 ## Co tu není
 Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

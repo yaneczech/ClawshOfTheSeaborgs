@@ -1,14 +1,30 @@
 # Clawsh of the Seaborgs
 
-Taktická hexová řež kyborgických korýšů na dně moře. Urvi soupeři klepeto, nacvakni si ho a pusť se s ním do něj. Sesterská hra Bug Bangu.
+![Logo hry a humr v dílně na dně moře](docs/titul.jpg)
 
-**Stav:** hratelná hra s kompletním sortimentem: pět korýšů, dvanáct modulů, čtyři dna, pět herních režimů a kampaň. Hraje se u jednoho počítače nebo po síti: proti kamarádům, proti počítači, nebo obojí najednou.
+**Taktická hexová řež kyborgických korýšů na dně moře.** Urvi soupeři klepeto, nacvakni si ho a pusť se s ním do něj.
 
-## Spuštění
-```bash
-/Applications/Godot.app/Contents/MacOS/Godot --path /Users/admin/Documents/GitHub/ClawshOfTheSeaborgs
-```
-Nebo otevři projekt v Godotu 4.8 a dej F5. První start chvíli trvá, připravuje se grafika.
+![Humr s motorovou pilou urve krabovi kladivo](docs/urvi.webp)
+
+- **Pět korýšů, dvanáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
+- **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
+- **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
+- **U jednoho počítače i po síti,** proti kamarádům, proti počítači, nebo obojí najednou.
+
+| | |
+|---|---|
+| ![Zápas s ukazatelem, co útok udělá](docs/ovladani.jpg) | ![Tsunami, největší rána krevety](docs/tresk.jpg) |
+| ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
+
+## Jak si zahrát
+Ve vydání 0.1 jsou dva balíčky. Instalovat se nic nemusí.
+
+| Počítač | Soubor | První spuštění |
+|---|---|---|
+| Mac (Apple i Intel) | `Clawsh-0.1-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
+| Windows (64 bitů) | `Clawsh-0.1-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
+
+První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 
 ## Jak se hraje
 - Proti sobě stojí dvě frakce: oranžoví **Vrakaři** a modří **Hlubináři**. Svůj znak nosí nastříkaný na krunýři i na klepetu. Liší se jen vzhledem, ne pravidly.
@@ -19,6 +35,10 @@ Nebo otevři projekt v Godotu 4.8 a dej F5. První start chvíli trvá, připrav
 - **Třesk:** za každý ztracený život a urvaný modul má tým dílek vzteku, za pád do propasti dva. Se sedmi (v souboji a Posledním krabovi se čtyřmi) smí jeden korýš předvést svou největší ránu. Je od volné hry dál, ve všech režimech i v kampani.
 - Vyhrává, kdo vyřadí tři korýše, nebo zničí obě nabíječky. Po 12 kolech rozhodnou zbylé životy.
 - **První hra** učí chodit, praštit, urvat a nacvaknout. **Druhá hra** přidá bedny a zapření: kdo neútočil, toho nikdo neposune a rána ho bolí o 1 méně. **Volná hra** otevře všechno: každý si sestaví posádku, dá jí moduly a společně vyberete dno. „Zamíchat“ vylosuje všechno znovu.
+
+Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí a kam. Krok jde vrátit, dokud nezaútočíš.
+
+![Čtyři dna: útes, sopouchy, sasanky a vrakoviště](docs/dna.jpg)
 
 ### Další režimy
 - **Souboj:** jeden na jednoho, dva různé útoky za tah, tři náhradní moduly v kapse.
@@ -36,8 +56,19 @@ Když kamarád uprostřed zápasu odejde, dohraje za něj počítač. Když odej
 ### Kampaň Reklamace
 Lodi chyběl v krabici jeden šroubek. Parta ho jde reklamovat do podmořského úřadu o devíti podlažích. Čeká na ni jedenáct misí na rozvětvené cestě (jeden průchod jich má devět), výhody na výběr a dva konce. **Moduly, které na konci mise máš, ti zůstanou.** Postup se ukládá sám.
 
-Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí a kam. Krok jde vrátit, dokud nezaútočíš.
+## Ze zdrojových souborů
+Otevři projekt v Godotu 4.8 a dej F5, nebo ze složky projektu na Macu:
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --path .
+```
 
 ## Dál
 - [KONCEPT.md](KONCEPT.md): čím se hra liší a kam má růst
 - [game/README.md](game/README.md): pravidla do detailu, kód a testy
+
+## Licence použitých věcí
+- Godot Engine: MIT, plné znění včetně částí třetích stran je v každém balíčku v `LICENCE.txt`.
+- Písma Sansation a Saira Condensed: SIL OFL.
+- Komiksové tvary vycházejí ze sady od Graphicooku s licencí pro komerční užití. Původní soubory sady v repozitáři nejsou.
+
+Sesterská hra Bug Bangu.
