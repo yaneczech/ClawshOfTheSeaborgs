@@ -11,11 +11,11 @@ const CRATE_EVERY := 2       # a crate lands at the start of every second round
 const TEAM := ["crab", "shrimp", "lobster"]
 
 const BORGS := {
-	"crab": {"hp": 5, "attack": "shove", "module": "weight"},
-	"shrimp": {"hp": 5, "attack": "blast", "module": "battery"},
-	"lobster": {"hp": 5, "attack": "snip", "module": "saw"},
-	"hermit": {"hp": 5, "attack": "roll", "module": "armor"},
-	"boxer": {"hp": 4, "attack": "punch", "module": "rocket"},
+	"crab": {"hp": 5, "attack": "shove", "bang": "plow", "module": "weight"},
+	"shrimp": {"hp": 5, "attack": "blast", "bang": "boom", "module": "battery"},
+	"lobster": {"hp": 5, "attack": "snip", "bang": "whirl", "module": "saw"},
+	"hermit": {"hp": 5, "attack": "roll", "bang": "trade", "module": "armor"},
+	"boxer": {"hp": 4, "attack": "punch", "bang": "uppercut", "module": "rocket"},
 }
 
 ## `range` counts cells in a straight line. `friends`: may also be used on your own.
@@ -34,7 +34,17 @@ const ATTACKS := {
 	"punch": {"range": 1, "damage": 1, "push": 0, "friends": false, "chargers": true},
 	"magnet": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
 	"bubble": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
+	# The bangs, one for each animal. Nobody braces against them; see Battle.fury.
+	"plow": {"range": 1, "damage": 2, "push": 4, "friends": false, "chargers": false},
+	"boom": {"range": 2, "damage": 1, "push": 2, "friends": false, "chargers": false},
+	"whirl": {"range": 1, "damage": 3, "push": 1, "friends": false, "chargers": true},
+	"trade": {"range": 99, "damage": 0, "push": 0, "friends": true, "chargers": false},
+	"uppercut": {"range": 1, "damage": 4, "push": 3, "friends": false, "chargers": true},
 }
+const ROUND := ["boom", "whirl"]     # these hit everybody within reach at once
+const FURY := 7              # what a crew has to lose before it may bang: lives and torn modules
+const FURY_LOST := 2         # for somebody who fell into the abyss
+const WEAPONS := ["base", "claw", "bang"]
 
 ## A claw module is a second attack, a back module works all the time.
 const MODULES := {
@@ -61,9 +71,9 @@ const CLUTTER := 5           # with this many modules on the floor no crate brin
 
 ## The first game teaches walking, hitting, tearing off and snapping on; the second adds the rest.
 const GAMES := [
-	{"crates": false, "brace": false, "all": false},
-	{"crates": true, "brace": true, "all": false},
-	{"crates": true, "brace": true, "all": true},
+	{"crates": false, "brace": false, "all": false, "bang": false},
+	{"crates": true, "brace": true, "all": false, "bang": false},
+	{"crates": true, "brace": true, "all": true, "bang": true},
 ]
 const BASIC := ["saw", "harpoon", "hammer", "torch", "battery", "weight"]     # what falls from above until "all" is allowed, and the kit
 
@@ -71,8 +81,8 @@ const BASIC := ["saw", "harpoon", "hammer", "torch", "battery", "weight"]     # 
 ## "goal": crew (the last one with a crew wins), score (torn modules and knock-outs count), hill (hold the middle).
 const MODES := {
 	"match": {"seats": 2, "most": 2, "crew": 3, "goal": "crew", "chargers": true},
-	"duel": {"seats": 2, "most": 2, "crew": 1, "goal": "crew", "strikes": 2, "spares": 3, "hp": 4, "crates": 1, "loot": 1},
-	"last": {"seats": 3, "most": 4, "crew": 1, "goal": "crew", "strikes": 2, "spares": 2, "hp": 2, "crates": 1, "boil": 3, "rounds": 14},
+	"duel": {"seats": 2, "most": 2, "crew": 1, "goal": "crew", "strikes": 2, "spares": 3, "hp": 4, "fury": 4, "crates": 1, "loot": 1},
+	"last": {"seats": 3, "most": 4, "crew": 1, "goal": "crew", "strikes": 2, "spares": 2, "hp": 2, "fury": 4, "crates": 1, "boil": 3, "rounds": 14},
 	"score": {"seats": 2, "most": 2, "crew": 3, "goal": "score", "target": 7, "crates": 1, "loot": 1},
 	"hill": {"seats": 2, "most": 2, "crew": 3, "goal": "hill", "target": 4},
 }

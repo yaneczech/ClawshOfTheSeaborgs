@@ -36,8 +36,11 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 				base.do_move(base.by_id(unit.id), cell)
 				ideas.append({"do": {"t": "move", "id": unit.id, "to": cell}, "worth": value(base, me) + rng.randf() * sloppy, "then": {}})
 			var actor := base.by_id(unit.id)
-			for weapon in ["base", "claw"]:
-				for at in base.targets(actor, weapon):
+			for weapon in Defs.WEAPONS:
+				var aims := base.targets(actor, weapon)
+				# It does not matter which of them a round blow is aimed at.
+				if base.attack_of(actor, weapon) in Defs.ROUND: aims = aims.slice(0, 1)
+				for at in aims:
 					if lazy > 0.0 and rng.randf() < lazy: continue
 					for turn in base.sides(actor, weapon, at):
 						var trial := base.clone()
@@ -112,6 +115,8 @@ static func value(b: Battle, me: int) -> float:
 						for cell in b.exits: way = mini(way, Hex.distance(unit.pos, cell))
 						worth -= way * 1.8
 		total += worth if unit.team == me else -worth * others
+	if b.fury_full > 0:
+		for who in b.teams: total += b.fury[who] * 3.0 / b.fury_full * (1.0 if who == me else -others)
 	if b.goal in ["score", "hill"]:
 		for who in b.teams: total += b.score[who] * (9.0 if b.goal == "score" else 14.0) * (1.0 if who == me else -others)
 	return total

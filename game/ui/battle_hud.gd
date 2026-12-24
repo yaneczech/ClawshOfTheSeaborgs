@@ -8,11 +8,13 @@ const CARD := 88.0
 const POCKET := 44.0                # one more line on a card when there are pockets
 const TILE := 120.0
 const BUTTON := 80.0
+const METER := 64.0
 
 signal taught
 
 var view: BattleView
 var tiles: Array[Chip] = []         # base attack, claw module
+var bang_chip: Chip
 var end_chip: Chip
 var undo_chip: Chip
 var pops: Array[Dictionary] = []
@@ -41,6 +43,8 @@ var full_turn := -1
 var comics: Array[Dictionary] = []       # drawings over the board
 var speeches: Array[Dictionary] = []     # what the crews say
 var points: Array = []              # shown score; the rules are ahead during playback
+var rage: Array = []                # and the shown fury
+var rage_time := 0.0                # somebody has just had enough
 ## Picture, width on the screen, where the word goes, how wide it may be, its colour.
 const DRAWINGS := {
 	"tear": [preload("res://game/assets/comics/tear.svg"), 300.0, Vector2(0.50, 0.43), 0.46, Ui.INK],
@@ -55,6 +59,7 @@ const SWEARING := preload("res://game/assets/comics/swear.svg")
 
 func _ready() -> void:
 	points = view.battle.score.duplicate()
+	rage = view.battle.fury.duplicate()
 	pockets = view.battle.units.any(func(u): return not u.belt.is_empty())
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -64,6 +69,10 @@ func _ready() -> void:
 		chip.pressed.connect(func(): view.arm(["base", "claw"][index]))
 		add_child(chip)
 		tiles.append(chip)
+	bang_chip = Chip.new("", Vector2.ZERO, Vector2(COLUMN, METER), "meter")
+	bang_chip.key_hint = "3"
+	bang_chip.pressed.connect(func(): view.arm("bang"))
+	add_child(bang_chip)
 	undo_chip = Chip.new("", Vector2.ZERO, Vector2(BUTTON, BUTTON), "quiet")
 	undo_chip.icon_name = "undo"
 	undo_chip.pressed.connect(func(): view.undo())
@@ -124,7 +133,10 @@ func _process(delta: float) -> void:
 	for one in comics + speeches: one.age += real
 	comics = comics.filter(func(c): return c.age < c.length)
 	speeches = speeches.filter(func(s): return s.age < s.length)
-	if not view.busy: points = view.battle.score.duplicate()
+	rage_time = maxf(0.0, rage_time - delta)
+	if not view.busy:
+		points = view.battle.score.duplicate()
+		rage = view.battle.fury.duplicate()
 	var guest := view.away()
 	var unit := view.selected
 	var ready := unit != null and not view.busy and not view.over
@@ -145,6 +157,19 @@ func _process(delta: float) -> void:
 		# Lit when a click would use it, so that nobody has to choose.
 		chip.active = view.armed == weapon or (view.armed == "" and view.plan.get("weapon", "") == weapon)
 		chip.disabled = not ready or not view.battle.can_attack(unit, weapon)
+	bang_chip.position = Vector2(RIM, size.y - RIM - TILE - GAP - METER)
+	bang_chip.visible = tiles[0].visible and view.battle.fury_full > 0
+	if bang_chip.visible:
+		var how := view.battle.attack_of(unit, "bang")
+		bang_chip.tint = Ui.SIDES[view.battle.side]
+		bang_chip.icon_name = how
+		bang_chip.caption = Words.ATTACKS[how][0]
+		bang_chip.filled = rage[view.battle.side]
+		bang_chip.parts = view.battle.fury_full
+		bang_chip.sub = Words.BANG.ready if bang_chip.filled >= bang_chip.parts else "%d / %d" % [bang_chip.filled, bang_chip.parts]
+		bang_chip.active = view.armed == "bang"
+		bang_chip.disabled = not ready or not view.battle.can_attack(unit, "bang")
+		bang_chip.hot = not bang_chip.disabled
 	end_chip.position = Vector2(size.x - RIM - end_chip.size.x, size.y - RIM - BUTTON)
 	undo_chip.position = Vector2(size.x - RIM - COLUMN, end_chip.position.y)
 	for chip in [end_chip, undo_chip]: chip.tint = Ui.SIDES[view.battle.side]
@@ -276,6 +301,8 @@ func draw_preview() -> void:
 			arc(project(view.ground(slide.from) + Vector3(0, 0.35, 0)), project(view.ground(slide.to) + Vector3(0, 0.15, 0)), Ui.PAPER)
 	for drop in facts.drops:
 		arc(project(view.ground(drop.from)), project(view.ground(drop.to)), Ui.PAPER, 26.0, 4.0)
+	for deal in facts.trades:
+		for way in [[deal.from, deal.to, 90.0], [deal.to, deal.from, 40.0]]: arc(project(view.ground(way[0]) + Vector3(0, 0.7, 0)), project(view.ground(way[1]) + Vector3(0, 0.7, 0)), Ui.GOLD, way[2])
 	for pull in facts.pulls:
 		arc(project(view.ground(pull.from) + Vector3(0, 0.7, 0)), project(view.ground(pull.to) + Vector3(0, 0.9, 0)), Ui.GOLD, 80.0, 5.0)
 	for tear in facts.tears:
@@ -436,6 +463,8 @@ func cost(unit: Borg) -> int:
 	if view.preview != null and view.preview.side == view.battle.side and not view.facts.has("end_turn"): return maxi(0, unit.points() - view.preview.by_id(unit.id).points())
 	# An attack that is chosen but not aimed yet: it will take everything.
 	if unit == view.selected:
+		# Changing places costs nothing.
+		if bang_chip.visible and not bang_chip.disabled and (bang_chip.is_hovered() or view.armed == "bang"): return 0 if view.battle.attack_of(unit, "bang") == "trade" else unit.points()
 		for index in 2:
 			if not tiles[index].disabled and (tiles[index].is_hovered() or view.armed == ["base", "claw"][index]): return unit.points()
 	return 0
@@ -475,7 +504,14 @@ func draw_side(who: int, x: float, y: float) -> float:
 		Ui.text(self, rect.position + Vector2(104, CARD + 23), Words.BATTLE.belt if not unit.belt.is_empty() else Words.BATTLE.no_belt, 24, Color(Ui.QUIET, fade))
 		for index in unit.belt.size():
 			Ui.slot(self, view.battle.kind_of(unit.belt[index]), Rect2(rect.position + Vector2(COLUMN - 8 - 36 - index * 40, CARD - 1), Vector2(36, 36)), fade)
-	return y
+	# How angry they are; whoever plays has it on the button.
+	if view.battle.fury_full == 0 or (playing and bang_chip.visible): return y
+	var strip := Rect2(x, y, COLUMN, 36)
+	var full_up: bool = rage[who] >= view.battle.fury_full
+	Ui.plate(self, strip, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	Ui.icon(self, "bang", strip.position + Vector2(24, 18), 13, pulse() if full_up else Color(tone, 0.8))
+	Ui.gauge(self, Rect2(strip.position + Vector2(48, 13), Vector2(COLUMN - 64, 10)), rage[who], view.battle.fury_full, pulse() if full_up and rage_time > 0.0 else tone, Color(Ui.PAPER, 0.18), 4.0)
+	return strip.end.y + GAP
 
 ## All that the crew can still do this turn, and what the planned action takes of it.
 func draw_points() -> void:
@@ -488,7 +524,7 @@ func draw_points() -> void:
 		Ui.text(self, sign_rect.position + Vector2(24, 40), Words.NET.plays if friend else Words.BATTLE.thinks, 30, Ui.SIDES[battle.side], "head")
 		Ui.text(self, sign_rect.position + Vector2(24, 70), Words.NET.plays_sub if friend else Words.BATTLE.plans, 24, Color(Ui.QUIET, 0.6 + 0.4 * sin(time * 5.0)))
 		return
-	var rect := Rect2(RIM, size.y - RIM - TILE - GAP - 112, COLUMN, 112)
+	var rect := Rect2(RIM, size.y - RIM - TILE - GAP - 112 - (METER + GAP if battle.fury_full > 0 else 0.0), COLUMN, 112)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
 	var now := 0
 	var most := 0
@@ -519,6 +555,9 @@ func draw_info() -> void:
 			var how := battle.attack_of(view.selected, ["base", "claw"][index])
 			title = Words.ATTACKS[how][0] if how != "" else Words.NO_CLAW[0]
 			lines = [Words.ATTACKS[how][1] if how != "" else Words.NO_CLAW[1]]
+	if bang_chip.visible and bang_chip.is_hovered() and view.selected != null:
+		title = "%s: %s" % [Words.BANG.name, bang_chip.caption]
+		lines = [Words.ATTACKS[bang_chip.icon_name][1], Words.BANG.about]
 	if title == "" and battle.cells.has(view.hover) and not view.busy:
 		var unit := battle.at(view.hover)
 		var cell: Dictionary = battle.cells[view.hover]
@@ -528,7 +567,8 @@ func draw_info() -> void:
 			if unit.is_charger(): lines = [Words.CHARGER]
 			else:
 				lines = ["%s: %s" % Words.ATTACKS[Defs.BORGS[unit.kind].attack]]
-				if Words.TRAITS.has(unit.kind): lines.append(Words.TRAITS[unit.kind])
+				if battle.furious(unit.team): lines.append("%s: %s" % [Words.BANG.name, Words.ATTACKS[Defs.BORGS[unit.kind].bang][1]])
+				elif Words.TRAITS.has(unit.kind): lines.append(Words.TRAITS[unit.kind])
 				for number in [unit.claw, unit.back]:
 					if number != 0: lines.append("%s: %s" % [Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]])
 				if unit.bubbled: lines.append(Words.STATES.bubbled)

@@ -26,6 +26,16 @@ Všechna čísla jsou v `core/defs.gd`.
 | Raketový zadeček | záda | Přeletí skály, korýše i propast, přistát musí na volném poli |
 | Reaktivní pancíř | záda | Pohltí první přímou ránu; kdo ji dal ze sousedního pole, dostane 1 zpátky. Kdo do něj narazí, dostane navíc 2, nositel nic. Po prvním použití je pryč |
 
+**Třesk** (`Battle.fury`, zbraň `bang`) se plní tím, co tým ztratí: život nebo urvaný modul 1, pád do propasti 2. Plný je při 7 (`Defs.FURY`), v souboji a Posledním krabovi při 4. Smí ho použít jeden korýš místo útoku, ukazatel se tím vyprázdní a zapření proti němu neplatí. V první a druhé hře není.
+
+| Korýš | Třesk | Co udělá |
+|---|---|---|
+| Krab | Buldozer | Souseda zraní za 2, hrne ho až o 4 pole a běží za ním; cestou sbírá moduly |
+| Kreveta | Tsunami | Všechny soupeře do 2 polí zraní za 1 a odhodí o 2, vzdálenější dřív |
+| Humr | Mlýnek | Všechny soupeře kolem i nabíječky zraní za 3, korýše odhodí o 1 |
+| Poustevníček | Stěhování | Vymění si místo a moduly s kýmkoliv kromě vedoucího a nabíječky, pak smí dál chodit a útočit |
+| Strašek | Zvedák | Souseda zraní za 4 a odhodí o 3 |
+
 | Zásoba | Co udělá hned po šlápnutí |
 |---|---|
 | KPZ | vrátí až 2 životy; kdo je zdravý, nechá ji ležet |
@@ -44,6 +54,8 @@ Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odn
 | Vrakoviště | hodně zdí z trosek a o dva moduly na zemi víc |
 
 Vyvážení na 303 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 46 až 55 %, nové zbraně 48 až 54 %, ostatní moduly většinou 45 až 59 %. Reaktivní pancíř byl nejslabší (37 %), proto teď pohlcuje i přímou ránu: v cíleném měření na 233 zápasech má 52 %, předtím 45 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
+
+Třesk na 1000 zápasech: 1,7 použití za zápas, korýši vyhrávají 46 až 53 % (nejméně humr, nejvíc kreveta). Kdo po třech kolech vede na životy, vyhraje 69 %, bez Třesku 71 %. **Na obraty tedy skoro nemá vliv**, přidává hlavně velké okamžiky. Úspěšnost misí se na 60 pokusech nezměnila (měřené Fronta na čísla, Podatelna a Záruční podmínky).
 
 ## Režimy
 Čísla jsou v `Defs.MODES`, cíle vyhodnocuje `Battle.beaten()` a `settle()`.
@@ -77,7 +89,7 @@ Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hl�
 - Cvak, Raz dva a Pila nejdou použít na vlastní. Na vlastní nabíječky nejde útočit ničím.
 
 ## Ovládání
-Na myš stačí všechno. Klávesy: `1` `2` útok, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` celá obrazovka, `Esc` pauza.
+Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` celá obrazovka, `Esc` pauza.
 
 ## Vzhled
 Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod nimi tmavá mechanika a kabely, popisky a čárové kódy, svítící oči a porty, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
@@ -140,6 +152,4 @@ MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd   
 `GAME` je pořadí karty 0 až 6 (první, druhá, volná hra, souboj, poslední krab, šrotovné, král hromady), `DRIVERS` obsazení míst (-2 prázdno, -1 člověk, 0 až 2 počítač); dno vybírá `BIOME` (`reef`, `vents`, `garden`, `wreck`). Do `DIR` se ukládají snímky obrazovky.
 
 ## Co tu není
-Pohroma Třesk z konceptu, protože nepatří mezi jednotky, moduly ani dna.
-
 Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

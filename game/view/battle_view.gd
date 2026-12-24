@@ -15,7 +15,7 @@ var views := {}              # unit id -> BorgActor or Charger
 var gadgets := {}            # number -> Gadget
 var shown := {}              # unit id -> what the picture shows right now; the rules are ahead during playback
 var selected: Borg
-var armed := ""              # "", "base" or "claw": which attack a click will use
+var armed := ""              # "", "base", "claw" or "bang": which attack a click will use
 var aim := {}                # the crab has its victim and now picks the way
 var hover := NOWHERE
 var mouse_at := Vector2.ZERO # the same in metres
@@ -290,7 +290,7 @@ func weapon_for(cell: Vector2i, state := battle, unit := selected) -> String:
 func targets_now(state := battle, unit := selected) -> Array:
 	if unit == null: return []
 	var result := []
-	for weapon in ["claw", "base"]:
+	for weapon in ([armed] if armed != "" else ["claw", "base"]):
 		for cell in state.targets(unit, weapon):
 			if cell not in result and weapon_for(cell, state, unit) != "": result.append(cell)
 	return result
@@ -307,6 +307,10 @@ func plan_at(cell: Vector2i) -> Dictionary:
 	if not aim.is_empty():
 		return {"t": "attack", "id": selected.id, "weapon": aim.weapon, "at": aim.at, "turn": turn_towards(aim.at, aim.weapon)}
 	if not battle.cells.has(cell): return {}
+	# A round blow may also be set off by clicking on whoever deals it.
+	if armed == "bang" and cell == selected.pos and battle.attack_of(selected, "bang") in Defs.ROUND:
+		var around := battle.targets(selected, "bang")
+		if not around.is_empty(): cell = around[0]
 	var weapon := weapon_for(cell)
 	if weapon != "": return {"t": "attack", "id": selected.id, "weapon": weapon, "at": cell, "turn": turn_towards(cell, weapon)}
 	if routes.has(cell): return {"t": "move", "id": selected.id, "to": cell}
@@ -359,13 +363,15 @@ static func carry_out(state: Battle, command: Dictionary) -> bool:
 
 ## Everything worth drawing from a list of events.
 static func digest(events: Array[Dictionary]) -> Dictionary:
-	var result := {"loss": {}, "slides": [], "tears": [], "gone": {}, "held": [], "snaps": [], "drops": [], "brace": [], "pulls": [], "bubble": [], "stuck": [], "again": []}
+	var result := {"loss": {}, "slides": [], "tears": [], "gone": {}, "held": [], "snaps": [], "drops": [], "brace": [], "pulls": [], "bubble": [], "stuck": [], "again": [], "trades": []}
 	for event in events:
 		match event.type:
 			"hurt": result.loss[event.id] = result.loss.get(event.id, 0) + event.amount
 			"slide": result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"tear": result.tears.append(event)
 			"held": result.held.append(event.id)
+			"walk": if event.how == "plow": result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
+			"trade": result.trades.append(event)
 			"bubble", "stuck", "again": result[event.type].append(event.id)
 			"burst": result.tears.append({"id": event.id, "module": event.module, "from": event.at, "to": NOWHERE, "lost": true, "slot": "back"})
 			"attract":
@@ -670,6 +676,7 @@ func key(event: InputEventKey) -> void:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: end_turn()
 		KEY_1, KEY_KP_1: arm("base")
 		KEY_2, KEY_KP_2: arm("claw")
+		KEY_3, KEY_KP_3: arm("bang")
 
 func cycle() -> void:
 	var team := battle.team(battle.side)
@@ -797,6 +804,7 @@ func speak(events: Array[Dictionary], shy := false) -> void:
 			"out": heard["charger" if battle.by_id(event.id).is_charger() else "out"] = true
 			"tear": heard["lost" if event.lost else event.slot] = true
 			"chain": heard["chain"] = event.count
+			"fury": if event.full: heard["furious"] = true
 			_: heard[event.type] = true
 	for limit in [8, 6, 4]:
 		if heard.get("chain", 0) >= limit:
@@ -847,6 +855,12 @@ func play(event: Dictionary) -> void:
 				fx.wake(node, steps.size() * 0.11)
 				await done(node.roll(steps, 0.12 * pace))
 				return
+			if event.how == "plow":
+				Sfx.play("scrape", 0.04, 0.0)
+				fx.wake(node, steps.size() * 0.10)
+				fx.dust(node.position, 18, 1.6)
+				await done(node.walk(steps, 0.09 * pace))
+				return
 			for i in steps.size() - 1: get_tree().create_timer((i + 0.3) * 0.2 * pace).timeout.connect(func(): Sfx.play("step", 0.12, -7.0))
 			await done(node.walk(steps, 0.2 * pace))
 		"use": await play_use(event, node)
@@ -860,6 +874,13 @@ func play(event: Dictionary) -> void:
 			while old != null and not old.resting: await get_tree().process_frame
 			mark_loose()
 		"attack": await play_attack(event, node)
+		"bang": await play_bang(event, node)
+		"trade": await play_trade(event, node)
+		"fury":
+			hud.rage[event.side] = event.now
+			if event.full:
+				hud.rage_time = 0.9
+				Sfx.play("ignite", 0.0, -4.0, 0.8)
 		"hurt":
 			shown[event.id].hp = event.hp
 			if node == null: return
@@ -1052,8 +1073,13 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 	node.face(event.dir)
 	var prey := node_of(event.victim)
 	var way := direction(event.dir)
+	if event.weapon == "bang":
+		for id in [event.victim] + event.also:
+			if battle.by_id(id).team == battle.side: continue
+			shown[id].braced = false
+			if node_of(id) is BorgActor: node_of(id).bracing = false
 	await wait(0.12)
-	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "torch", "eel", "mortar"]: node.strike(event.how)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut"]: node.strike(event.how)
 	match event.how:
 		"shove":
 			await wait(0.27)
@@ -1069,6 +1095,50 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			stage.shake(0.55, way)
 			await freeze(0.05)
 			await wait(0.05 * Hex.distance(battle.by_id(event.id).pos, event.at))
+		"plow":
+			await wait(0.30)
+			Sfx.play("thud", 0.03, 2.0, 0.8)
+			fx.hit(node.position + way * 0.9 + Vector3(0, 0.4, 0), 4)
+			fx.dust(node.position + way * 0.6, 24, 1.8)
+			stage.shake(0.7, way)
+			await freeze(0.06)
+		"boom":
+			Sfx.play("cock", 0.0, -2.0, 0.7)
+			await wait(0.48)
+			Sfx.play("boom", 0.03, 2.0, 0.9)
+			Sfx.play("snapclaw", 0.03, 2.0, 0.7)
+			var middle := node.position + Vector3(0, 0.15, 0)
+			fx.light(middle + Vector3(0, 0.8, 0), Color(0.6, 0.95, 1.0), 12, 7, 0.5)
+			for i in 3: get_tree().create_timer(i * 0.08 * pace).timeout.connect(func(): fx.wave(middle, Color(0.65, 0.95, 1.0, 0.9), 4.4 - i * 0.7, 0.45))
+			fx.bubbles(middle, 60, 2.6, 0.2)
+			fx.dust(middle, 30, 2.4)
+			stage.shake(1.0)
+			await freeze(0.07)
+			await wait(0.08)
+		"whirl":
+			Sfx.play("whoosh", 0.03, 2.0, 1.2)
+			await wait(0.22)
+			Sfx.play("slash", 0.03, 2.0)
+			fx.wave(node.position + Vector3(0, 0.45, 0), Color(1.0, 0.8, 0.45, 0.9), 2.3, 0.35)
+			for id in [event.victim] + event.also:
+				var next := node_of(id)
+				var out := (next.position - node.position).normalized()
+				fx.sparks(next.position - out * 0.4 + Vector3(0, 0.5, 0), (out + Vector3.UP).normalized(), 40)
+				fx.hit(next.position + Vector3(0, 0.45, 0), 3)
+				if next is BorgActor: next.recoil(out)
+			stage.shake(0.8)
+			await freeze(0.06)
+			await wait(0.12)
+		"uppercut":
+			await wait(0.32)
+			Sfx.play("punch", 0.03, 3.0, 0.7)
+			Sfx.play("boom", 0.03, -4.0, 1.4)
+			var chin := prey.position - way * 0.25 + Vector3(0, 0.7, 0)
+			fx.hit(chin, 6)
+			fx.wave(prey.position + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.5, 0.9), 2.0, 0.3)
+			fx.sparks(chin, (way + Vector3.UP).normalized(), 50)
+			stage.shake(1.0, way)
+			await freeze(0.12)
 		"punch":
 			await wait(0.20)
 			land_punch(node)
@@ -1161,6 +1231,54 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			Sfx.play("snip", 0.05, -4.0, 0.8)
 			stage.shake(0.3, -way)
 			node.strike("yank")
+
+## Everybody has to see who lost their temper.
+func play_bang(event: Dictionary, node: BorgActor) -> void:
+	actor_id = event.id
+	hud.rage[event.side] = 0
+	var glow := light_of(event.side)
+	var tone := Color(glow.x, glow.y, glow.z).lightened(0.35)
+	var before := stage.view()
+	if not auto: stage.look_from(stage.focus_target.lerp(node.position, 0.4), stage.distance_target * 0.75, stage.pitch_target - 6.0, stage.orbit_target)
+	Sfx.play("ult", 0.0, 0.0)
+	node.flash(tone, 1.6)
+	fx.light(node.position + Vector3(0, 1.0, 0), tone, 10, 5, 0.6)
+	fx.bubbles(node.position + Vector3(0, 0.3, 0), 40, 2.0)
+	for i in 2: get_tree().create_timer(i * 0.14 * pace).timeout.connect(func(): fx.wave(node.position + Vector3(0, 0.1, 0), Color(tone, 0.9), 1.9, 0.35))
+	node.create_tween().tween_property(node, "tremble", 0.0, 0.65 * pace).from(1.4)
+	var cry: String = Words.ATTACKS[event.how][0] + "!"
+	shout("crash", node.position + Vector3(0, 1.6, 0), [cry], cry, Ui.GOLD, 64)
+	stage.shake(0.4)
+	await wait(0.65)
+	if not auto: stage.look_from(before[0], before[1], before[2], before[3])
+
+## Over each other's heads, and everything they wear stays where it was.
+func play_trade(event: Dictionary, node: BorgActor) -> void:
+	var other: BorgActor = node_of(event.other)
+	Sfx.play("whoosh", 0.03, 1.0, 0.9)
+	for one in [node, other]:
+		fx.wake(one, 0.55 * pace)
+		fx.dust(one.position, 14, 1.3)
+	var there := ground(event.to)
+	other.toss(ground(event.from), 1.0, 0.5 * pace, -1.0)
+	await done(node.toss(there, 2.2, 0.55 * pace, 1.0))
+	for one in [node, other]: for slot in ["claw", "back"]: one.drop(slot, self)
+	for pair in [[node, event.id, event.mine], [other, event.other, event.theirs]]:
+		for index in 2:
+			var slot: String = ["claw", "back"][index]
+			var number: int = pair[2][index]
+			shown[pair[1]][slot] = number
+			if number == 0: continue
+			release(gadget(number))
+			pair[0].wear(slot, gadget(number))
+			gadget(number).flash(Color(1.0, 0.95, 0.7), 1.2)
+			fx.sparks(pair[0].gadget_point(slot), Vector3.UP, 16, 0.2)
+		pair[0].plant_all()
+		fx.dust(pair[0].position, 14, 1.2)
+	Sfx.play("snap", 0.02, 3.0)
+	Sfx.play("thud", 0.05, -3.0)
+	stage.shake(0.4)
+	await wait(0.25)
 
 func land_punch(node: BorgActor) -> void:
 	var way := Basis(Vector3.UP, node.yaw_target) * Vector3.RIGHT

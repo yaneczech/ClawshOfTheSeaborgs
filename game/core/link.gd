@@ -12,7 +12,7 @@ signal ended(why: String)          # guest: the connection is over; a key of Wor
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 4                # raise whenever the rules or the messages change
+const PROTOCOL := 5                # raise whenever the rules or the messages change
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
@@ -299,5 +299,5 @@ static func fair_command(c: Dictionary, battle: Battle) -> bool:
 	if unit == null or not unit.alive or unit.team != battle.side or unit.is_charger(): return false
 	match c.t:
 		"move": return c.get("to") is Vector2i and battle.cells.has(c.to)
-		"attack": return c.get("weapon") in ["base", "claw"] and c.get("at") is Vector2i and battle.cells.has(c.at) and whole(c.get("turn"), -6, 6)
+		"attack": return c.get("weapon") in Defs.WEAPONS and c.get("at") is Vector2i and battle.cells.has(c.at) and whole(c.get("turn"), -6, 6)
 	return true

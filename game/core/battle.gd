@@ -37,6 +37,8 @@ var boil_from := 0           # round after which the water starts to boil, 0 for
 var crate_every := Defs.CRATE_EVERY
 var perks := [[], []]        # small advantages of each team, see Defs.PERKS
 var waves := []              # {"round", "team", "at", "units"}: who else turns up
+var fury := [0, 0]           # what each team has lost since its last bang
+var fury_full := 0           # with this much of it somebody may bang; 0 for never
 var merit := true            # false while the sea itself does the damage
 
 func clone() -> Battle:
@@ -50,6 +52,7 @@ func clone() -> Battle:
 	b.teams = teams; b.mode = mode; b.goal = goal; b.target = target; b.score = score.duplicate(); b.rounds = rounds
 	b.hill = hill; b.exits = exits; b.boil = boil; b.boil_from = boil_from; b.crate_every = crate_every
 	b.perks = perks; b.waves = waves
+	b.fury = fury.duplicate(); b.fury_full = fury_full
 	b.rng.seed = rng.seed; b.rng.state = rng.state
 	return b
 
@@ -102,6 +105,8 @@ func wears(unit: Borg, kind: String) -> bool:
 func ground(cell: Vector2i) -> String: return cells[cell].t if cells.has(cell) else "rock"
 
 func has(cell: Vector2i, what: String) -> bool: return cells.has(cell) and cells[cell].get(what, false)
+
+func furious(who: int) -> bool: return fury_full > 0 and fury[who] >= fury_full
 
 func perk(who: int, what: String) -> bool: return what in perks[who]
 
@@ -163,13 +168,14 @@ func loot(unit: Borg, way: Array) -> int:
 			count += 1
 	return count
 
-## "base" is what the animal was born with, "claw" what is mounted on it.
+## "base" is what the animal was born with, "claw" what is mounted on it, "bang" what a furious crew may do once.
 func attack_of(unit: Borg, weapon: String) -> String:
 	if unit.is_charger(): return ""
+	if weapon == "bang": return Defs.BORGS[unit.kind].bang if fury_full > 0 else ""
 	return Defs.BORGS[unit.kind].attack if weapon == "base" else kind_of(unit.claw)
 
 func can_attack(unit: Borg, weapon: String) -> bool:
-	return unit.alive and unit.team == side and winner < 0 and not unit.acted and weapon not in unit.used and attack_of(unit, weapon) != ""
+	return unit.alive and unit.team == side and winner < 0 and not unit.acted and weapon not in unit.used and attack_of(unit, weapon) != "" and (weapon != "bang" or furious(side))
 
 ## First unit in a straight line; rocks and the rim of the board stop it, the abyss does not.
 func ray(from: Vector2i, dir: int, reach: int) -> Borg:
@@ -190,6 +196,12 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 	if how == "mortar":
 		for other in units:
 			if other.alive and other.team != side and Hex.distance(unit.pos, other.pos) == data.range: result.append(other.pos)
+		return result
+	if how in Defs.ROUND or how == "trade":
+		for other in units:
+			if not other.alive or other == unit or Hex.distance(unit.pos, other.pos) > data.range: continue
+			if (other.team == side and not data.friends) or (other.is_charger() and not data.chargers): continue
+			if how != "trade" or not other.boss: result.append(other.pos)
 		return result
 	for dir in 6:
 		var other := ray(unit.pos, dir, data.range)
@@ -214,6 +226,12 @@ func pulls(unit: Borg) -> Array[Vector2i]:
 ## It does not ask whose side they are on; only the own chargers are earthed.
 func splash(unit: Borg, how: String, target: Vector2i, dir: int) -> Array[Borg]:
 	var result: Array[Borg] = []
+	if how in Defs.ROUND:
+		# Those farther away go first and make room for the others.
+		for reach in range(Defs.ATTACKS[how].range, 0, -1):
+			for other in units:
+				if other.alive and other.pos != target and Hex.distance(unit.pos, other.pos) == reach and other.pos in targets(unit, "bang"): result.append(other)
+		return result
 	var cells_hit: Array[Vector2i] = []
 	if how == "torch" and Hex.distance(unit.pos, target) == 1: cells_hit = [Hex.neighbor(target, dir)]
 	elif how == "eel":
@@ -293,16 +311,22 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	var how := attack_of(unit, weapon)
 	var data: Dictionary = Defs.ATTACKS[how]
 	var victim := at(target)
-	var dir := Hex.toward(unit.pos, target) if how in ["magnet", "mortar"] else Hex.line_dir(unit.pos, target)
+	var dir := Hex.toward(unit.pos, target) if how in ["magnet", "mortar", "trade"] + Defs.ROUND else Hex.line_dir(unit.pos, target)
 	var before := foes(side).size()
+	var also := splash(unit, how, target, dir)
 	unit.dir = dir
-	unit.used.append(weapon)
+	if weapon == "bang":
+		fury[side] = 0
+		for other in [victim] + also:
+			if other.team != side: other.braced = false
+	# Changing places is not a blow: whoever did it may still walk and hit.
+	if how != "trade": unit.used.append(weapon)
 	# Whoever may attack twice keeps its steps until the last blow.
 	if unit.used.size() >= unit.strikes:
 		unit.acted = true
 		unit.steps = 0
 	var far: int = data.push + (1 if data.push > 0 and perk(side, "spring") else 0)
-	var also := splash(unit, how, target, dir)
+	if weapon == "bang": emit("bang", {"id": unit.id, "how": how, "side": side})
 	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir, "also": also.map(func(u): return u.id)})
 	match how:
 		"shove":
@@ -310,6 +334,19 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			strike(unit, victim, data.damage, way)
 			push(victim, way, far)
 		"blast": push(victim, dir, far)
+		"plow": plow(unit, victim, dir, far)
+		"boom", "whirl":
+			var crowd: Array[Borg] = also.duplicate()
+			var close_by := also.filter(func(u): return Hex.distance(unit.pos, u.pos) < Hex.distance(unit.pos, target)).size()
+			crowd.insert(crowd.size() - close_by, victim)
+			for other in crowd:
+				var way := Hex.toward(unit.pos, other.pos)
+				strike(unit, other, data.damage, way)
+				push(other, way, far)
+		"uppercut":
+			strike(unit, victim, data.damage, dir)
+			push(victim, dir, far)
+		"trade": trade(unit, victim)
 		"snip", "saw", "mortar": strike(unit, victim, data.damage, dir)
 		"hammer":
 			strike(unit, victim, data.damage, dir)
@@ -345,12 +382,43 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	close()
 	return true
 
+## The crab runs after whoever it shoves, as far as that one went, and takes what lies on the way.
+func plow(unit: Borg, victim: Borg, dir: int, far: int) -> void:
+	var from := victim.pos
+	strike(unit, victim, Defs.ATTACKS.plow.damage, dir)
+	push(victim, dir, far)
+	var way: Array[Vector2i] = []
+	var cell := from
+	while cell != victim.pos and walkable(cell):
+		way.append(cell)
+		if has(cell, "anemone"): break
+		cell = Hex.neighbor(cell, dir)
+	if unit.alive and not way.is_empty(): travel(unit, way, "plow")
+
+## Two of them change places and everything they wear.
+func trade(unit: Borg, other: Borg) -> void:
+	var here := unit.pos
+	unit.pos = other.pos
+	other.pos = here
+	for slot in ["claw", "back"]:
+		var mine: int = unit.get(slot)
+		unit.set(slot, other.get(slot))
+		other.set(slot, mine)
+	emit("trade", {"id": unit.id, "other": other.id, "from": here, "to": unit.pos, "mine": [unit.claw, unit.back], "theirs": [other.claw, other.back]})
+
+## Whatever a crew loses makes it angrier.
+func enrage(who: int, amount: int) -> void:
+	if fury_full == 0 or fury[who] >= fury_full: return
+	fury[who] = mini(fury_full, fury[who] + amount)
+	emit("fury", {"side": who, "now": fury[who], "full": furious(who)})
+
 ## Straight into a free slot, otherwise to the floor beside whoever pulls.
 func attract(unit: Borg, victim: Borg, from: Vector2i) -> void:
 	var module: int = victim.back if victim != null else loose[from]
 	if victim != null:
 		victim.back = 0
 		torn[victim.id] = true
+		enrage(victim.team, 1)
 		tears[side] += 1
 		chain += 1
 		earn(Defs.SCORE_TEAR)
@@ -400,6 +468,7 @@ func hit(unit: Borg, damage: int, dir: int, crash := false) -> void:
 	unit.hp = maxi(0, unit.hp - damage)
 	chain += 1
 	emit("hurt", {"id": unit.id, "amount": damage, "hp": unit.hp})
+	enrage(unit.team, damage)
 	if unit.hp == 0: knock_out(unit, dir)
 
 func tear_off(unit: Borg, slot: String, dir: int) -> void:
@@ -413,6 +482,7 @@ func tear_off(unit: Borg, slot: String, dir: int) -> void:
 	var to := landing(unit.pos, dir)
 	emit("tear", {"id": unit.id, "module": module, "slot": slot, "from": unit.pos, "to": to, "lost": lands_in_abyss(to)})
 	lay(module, to)
+	enrage(unit.team, 1)
 
 ## One cell behind whoever was hit. If there is no room, clockwise around, then the nearest free cell.
 func landing(from: Vector2i, dir: int) -> Vector2i:
@@ -543,6 +613,7 @@ func swallow(unit: Borg) -> void:
 	unit.claw = 0
 	unit.back = 0
 	unit.belt.clear()
+	enrage(unit.team, Defs.FURY_LOST)
 	if unit.team != side and merit: earn(Defs.SCORE_OUT)
 	judge()
 
@@ -692,6 +763,7 @@ func scald() -> void:
 		var damage := mini(unit.hp, Defs.BOIL_DAMAGE)
 		unit.hp -= damage
 		emit("hurt", {"id": unit.id, "amount": damage, "hp": unit.hp})
+		enrage(unit.team, damage)
 		if unit.hp == 0: knock_out(unit, Hex.toward(unit.pos, Vector2i.ZERO) if unit.pos != Vector2i.ZERO else 0)
 
 ## The edge comes closer; there is a whole round to leave.
@@ -849,6 +921,6 @@ func dress(unit: Borg, one: Dictionary) -> void:
 
 ## Fingerprint of everything the rules depend on.
 func checksum() -> int:
-	var state := [side, round_no, winner, loose.keys(), loose.values(), crate, score, boil]
+	var state := [side, round_no, winner, loose.keys(), loose.values(), crate, score, boil, fury]
 	for unit in units: state.append([unit.id, unit.pos, unit.hp, unit.alive, unit.claw, unit.back, unit.steps, unit.acted, unit.braced, unit.stuck, unit.bubbled, unit.guard, unit.used, unit.belt])
 	return hash(state)

@@ -16,6 +16,7 @@ Nebo otevři projekt v Godotu 4.8 a dej F5. První start chvíli trvá, připrav
 - **Rána za 2 a víc bere klepeto, náraz bere záda.** Urvaný modul ránu ztlumí, ubere jen 1 život, a dopadne na zem.
 - Na modul na zemi stačí šlápnout. Kdo má plno, klikne na svého korýše a vymění ho.
 - Z beden padají i bílé zásoby, které pomůžou hned po šlápnutí: **KPZ** vrátí až 2 životy, **energeťák** přidá 2 kroky a **lepidlo** korýše zapře.
+- **Třesk:** za každý ztracený život a urvaný modul má tým dílek vzteku, za pád do propasti dva. Se sedmi (v souboji a Posledním krabovi se čtyřmi) smí jeden korýš předvést svou největší ránu. Je od volné hry dál, ve všech režimech i v kampani.
 - Vyhrává, kdo vyřadí tři korýše, nebo zničí obě nabíječky. Po 12 kolech rozhodnou zbylé životy.
 - **První hra** učí chodit, praštit, urvat a nacvaknout. **Druhá hra** přidá bedny a zapření: kdo neútočil, toho nikdo neposune a rána ho bolí o 1 méně. **Volná hra** otevře všechno: každý si sestaví posádku, dá jí moduly a společně vyberete dno. „Zamíchat“ vylosuje všechno znovu.
 

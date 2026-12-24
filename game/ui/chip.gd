@@ -2,7 +2,8 @@ class_name Chip
 extends Button
 ## Every button in the game. `look`: solid (main action), quiet (outline-free
 ## secondary), link (text only), tile (picture with a caption underneath),
-## dial (one of several, turned by its arrows) or switch (on and off).
+## dial (one of several, turned by its arrows), switch (on and off) or meter
+## (a tile lying down that fills up and only then can be used).
 
 signal stepped(way: int)     # a dial was turned; anywhere but on the left arrow means forward
 
@@ -22,6 +23,8 @@ var hot := false            # lights a solid button: this is the thing to do now
 var tint := Ui.GOLD        # the accent; in a match the colour of whoever plays
 var glow := 0.0
 var way := 1
+var filled := 0
+var parts := 1
 
 func _init(label := "", at := Vector2.ZERO, dimensions := Vector2(200, 64), new_look := "solid") -> void:
 	position = at
@@ -48,6 +51,9 @@ func _draw() -> void:
 	var rect := Rect2(Vector2(0, 2.0 if button_pressed else 0.0), size)
 	if look == "tile":
 		draw_tile(rect)
+		return
+	if look == "meter":
+		draw_meter(rect)
 		return
 	if look == "dial":
 		Ui.plate(self, rect, Ui.RAISED, edge(), false, 2.0)
@@ -101,6 +107,18 @@ func draw_tile(rect: Rect2) -> void:
 		draw_rect(Rect2(rect.position + Vector2(rect.size.x - room, 0), Vector2(room, 34)), Color(Ui.RED, fade))
 		Ui.text(self, rect.position + Vector2(rect.size.x - room, 27), number, 26, Color(Ui.PAPER, fade), "head", HORIZONTAL_ALIGNMENT_CENTER, room)
 	Ui.text(self, rect.position + Vector2(0, rect.size.y - 14), sub, fit(sub, 26, rect.size.x - 16, "head"), ink, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+
+func draw_meter(rect: Rect2) -> void:
+	var full := filled >= parts
+	var lit := active or (full and hot)
+	if lit: Ui.shine(self, rect, tint, 0.55 if active else 0.25 + 0.15 * sin(Time.get_ticks_msec() * 0.006), 22)
+	Ui.plate(self, rect, tint if active else (Color(Ui.PANEL, 0.96) if disabled else Ui.RAISED.lerp(Ui.RAISED.lightened(0.16), glow)), Color(0, 0, 0, 0) if active or disabled else edge(), false, 2.0)
+	var ink := Ui.INK if active else Color(Ui.PAPER, 1.0 if full else 0.6)
+	if key_hint != "": Ui.text(self, rect.position + Vector2(12, 28), key_hint, 20, Color(ink, ink.a * 0.7), "bold")
+	if icon_name != "": Ui.icon(self, icon_name, rect.position + Vector2(52, rect.size.y * 0.5), 20, ink)
+	Ui.text(self, rect.position + Vector2(88, 33), caption, fit(caption, 28, rect.size.x - 104 - 104, "head"), ink, "head")
+	Ui.text(self, rect.position + Vector2(rect.size.x - 116, 32), sub, fit(sub, 24, 100.0), ink, "bold", HORIZONTAL_ALIGNMENT_RIGHT, 100)
+	Ui.gauge(self, Rect2(rect.position + Vector2(88, 44), Vector2(rect.size.x - 104, 10)), filled, parts, Ui.INK if active else tint, Color(Ui.INK if active else Ui.PAPER, 0.2), 4.0)
 
 ## Whatever can be clicked has a lit edge, and more of it under the mouse.
 func edge() -> Color: return Color(Ui.AQUA, 0.42 + 0.58 * glow)

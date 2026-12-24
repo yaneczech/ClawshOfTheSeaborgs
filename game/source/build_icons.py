@@ -71,8 +71,27 @@ def fall():
     return [[[(39, 8), (57, 8), (57, 36), (71, 36), (48, 64), (25, 36), (39, 36)]], [side], [mirror(side)]]
 def swap(): return [[[(10, 20), (60, 20), (60, 8), (88, 29), (60, 50), (60, 38), (10, 38)]], [[(86, 76), (36, 76), (36, 88), (8, 67), (36, 46), (36, 58), (86, 58)]]]
 def undo(): return [[[(8, 36), (36, 9), (36, 26), (74, 26), (88, 40), (88, 73), (75, 86), (40, 86), (40, 69), (66, 69), (70, 65), (70, 49), (65, 44), (36, 44), (36, 63)]]]
+# The bangs. Each one is its everyday attack grown out of proportion.
+def star(x, y, far, near, n): return [(round(x + math.sin(k * math.pi / n) * (near if k % 2 else far), 1), round(y - math.cos(k * math.pi / n) * (near if k % 2 else far), 1)) for k in range(2 * n)]
+def bang(): return [[star(48, 48, 44, 27, 9), [(42, 26), (54, 26), (51, 53), (45, 53)], box(43, 58, 53, 68)]]
+def plow():
+    chevron = lambda x: [(x, 22), (x + 12, 22), (x + 26, 48), (x + 12, 74), (x, 74), (x + 14, 48)]
+    return [[[(8, 12), (22, 12), (30, 26), (32, 48), (30, 70), (22, 84), (8, 84), (18, 70), (20, 48), (18, 26)]], [chevron(36)], [chevron(62)]]
+def boom():
+    ray = [(43, 24), (39, 6), (57, 6), (53, 24)]
+    return [[disc(48, 48, 15)]] + [[spin(ray, k * math.tau / 8)] for k in range(8)]
+def whirl():
+    blade = [(44, 34), (46, 18), (58, 7), (76, 9), (88, 22), (74, 20), (64, 25), (58, 36)]
+    return [[disc(48, 48, 10)]] + [[spin(blade, k * math.tau / 3)] for k in range(3)]
+def trade():
+    # Two shells and the ways between them.
+    hook = [(44, 14), (68, 14), (78, 24), (78, 38), (88, 38), (72, 56), (56, 38), (66, 38), (66, 28), (62, 26), (44, 26)]
+    return [[disc(24, 24, 17), disc(24, 24, 6)], [disc(72, 74, 17), disc(72, 74, 6)], [hook], [[(96 - x, 98 - y) for x, y in hook]]]
+def uppercut():
+    fist = [(28, 54), (34, 48), (62, 48), (68, 54), (68, 66), (52, 66), (52, 72), (68, 72), (68, 78), (62, 84), (34, 84), (28, 78)]
+    return [[[(48, 6), (74, 32), (60, 32), (60, 42), (36, 42), (36, 32), (22, 32)]], [fist], [box(10, 88, 86, 94)]]
 
-ICONS = [wreckers, shove, blast, snip, roll, punch, saw, harpoon, hammer, torch, eel, mortar, magnet, bubble, brace, stuck, charger, out, fall, swap, undo]
+ICONS = [bang, plow, boom, whirl, trade, uppercut, wreckers, shove, blast, snip, roll, punch, saw, harpoon, hammer, torch, eel, mortar, magnet, bubble, brace, stuck, charger, out, fall, swap, undo]
 for draw in ICONS:
     paths = "\n".join(f'  <path fill="#ffffff" fill-rule="evenodd" d="{"".join(poly(*outline) for outline in shape)}"/>' for shape in draw())
     (OUT / f"{draw.__name__}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">\n{paths}\n</svg>\n')

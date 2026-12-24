@@ -31,7 +31,13 @@ const ATTACKS := {
 	"torch": ["Hořák", "Plamen přes 2 pole: prvního zraní za 2, toho za ním za 1. I tvého!"],
 	"eel": ["Výboj", "Do 2 polí zraní za 1 a přeskočí na všechny vedle cíle. I na tvoje!"],
 	"mortar": ["Mina", "Přesně na 3 pole, i přes skály a mimo řadu, zraní za 2."],
+	"plow": ["Buldozer", "Souseda zraní za 2 a hrne ho před sebou až o 4 pole."],
+	"boom": ["Tsunami", "Všechny soupeře do 2 polí zraní za 1 a odhodí o 2."],
+	"whirl": ["Mlýnek", "Všechny soupeře kolem sebe zraní za 3 a odhodí o 1."],
+	"trade": ["Stěhování", "S kýmkoliv si vymění místo i moduly. Pak smí ještě chodit a útočit."],
+	"uppercut": ["Zvedák", "Souseda zraní za 4 a odhodí o 3."],
 }
+const BANG := {"name": "Třesk", "about": "Plní se tím, co tvůj tým ztratí. Plný smí použít jeden korýš a nikdo se proti němu nezapře.", "ready": "Nabito!"}
 const MODULES := {
 	"saw": "Druhý útok: 3 zranění sousedovi.",
 	"harpoon": "Druhý útok: do 3 polí přitáhne.",
@@ -84,7 +90,7 @@ const NETS := {"home": "domácí síť", "hamachi": "Hamachi", "zerotier": "Zero
 const GAMES := [
 	["První hra", "Dojdi, prašť, urvi, nacvakni."],
 	["Druhá hra", "Navíc bedny. Kdo neútočil, zapře se."],
-	["Volná hra", "Pět korýšů, dvanáct modulů, čtyři dna."],
+	["Volná hra", "Pět korýšů, dvanáct modulů, čtyři dna a Třesk."],
 	["Souboj", "Jeden na jednoho. Dva útoky za tah a plné kapsy."],
 	["Poslední krab", "Dva až čtyři hráči, každý za sebe. A voda se vaří."],
 	["Šrotovné", "Body za všechno, co urveš. Bedny padají každé kolo."],
@@ -115,9 +121,10 @@ const HELP := [
 	["Urvání", "Rána za 2 a víc bere klepeto, náraz do skály nebo korýše bere záda. Urvaný modul ránu ztlumí: ubere jen 1 život."],
 	["Moduly", "Šlápni na modul a je tvůj. Máš plno? Klikni na svého korýše a vyměň ho. Bílé zásoby pomůžou hned."],
 	["Zapření", "Kdo v tahu neútočil, zapře se: nikdo ho neposune a rána ho bolí o 1 méně. Platí od druhé hry."],
+	["Třesk", "Každá ztráta tvůj tým rozzlobí. Plný ukazatel vystřelí jeden korýš a zapření proti němu nepomůže. Od volné hry."],
 	["Výhra", "Vyřaď tři korýše, nebo znič obě nabíječky. Po dvanácti kolech rozhodnou zbylé životy. Jiné hry mají svůj cíl napsaný nahoře."],
 ]
-const KEYS := [["1  2", "útok"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["F11", "celá obrazovka"]]
+const KEYS := [["1  2  3", "dva útoky a Třesk"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["F11", "celá obrazovka"]]
 
 ## [title, one sentence, what the player does to move on]
 const LESSONS := [
@@ -134,6 +141,7 @@ const LESSONS := [
 	],
 	[
 		["Kdo co umí", "Najeď myší na korýše nebo na pole a přečti si to.", "read"],
+		["Třesk", "Každá ztráta tvůj tým rozzlobí. Až se ukazatel naplní, má jeden korýš svou největší ránu.", "read"],
 		["Tvoje posádka", "Každý umí něco jiného. Zkus je spojit do řetězu!", "attack"],
 	],
 	[
@@ -186,6 +194,7 @@ const QUIPS := {
 
 ## The ship computer: at most one short sentence per action, the rarest thing first.
 const COMPUTER := {
+	"bang": ["Doporučená dávka vzteku překročena.", "Toto použití není popsáno v návodu.", "Pojistný ventil otevřen. Všechny."],
 	"charger": ["Nabíječka odpojena. Faktura přijde poštou.", "Výpadek proudu. Zkuste to vypnout a zapnout.", "Pojistky v pořádku. Nabíječka ne."],
 	"fall": ["Člen posádky opustil mapu.", "Propast hlásí nový přírůstek."],
 	"out": ["Krunýř odložen. Prosím, nedívejte se.", "Posádka utíká bez kalhot.", "Pracovní poměr ukončen dohodou.", "Děkujeme za spolupráci. Krunýř vraťte na recepci."],
@@ -204,6 +213,7 @@ const COMPUTER := {
 	"scald": ["Někdo se právě vaří. Doporučuji koření."],
 	"join": ["Dorazila posila. Neohlášená, jako vždy.", "Další zákazník ve frontě."],
 	"refit": ["Náhradní díl vyndán z kapsy. Chytré."],
+	"furious": ["Posádka je naštvaná. Třesk nabitý.", "Tlak v kotli: dost."],
 	"hurt": ["Zásah."],
 }
 const CHAINS := {4: "Dvojitý servis!", 6: "Generálka zdarma!", 8: "VÝPRODEJ NÁHRADNÍCH DÍLŮ!"}

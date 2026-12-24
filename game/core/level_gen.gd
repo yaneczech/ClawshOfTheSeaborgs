@@ -32,9 +32,11 @@ static func make(setup: Dictionary) -> Battle:
 	b.score = []
 	b.tears = []
 	b.perks = []
+	b.fury = []
 	for who in b.teams:
 		b.score.append(0)
 		b.tears.append(0)
+		b.fury.append(0)
 		b.perks.append(setup.get("perks", {}).get(who, []))
 	var starts := []
 	for who in b.teams: starts.append(places(b.teams, who, crews[who].size()))
@@ -53,6 +55,7 @@ static func make(setup: Dictionary) -> Battle:
 		if connected(b.cells, starts[0][0]): break
 	b.rng.seed = setup.seed
 	b.game = setup.get("game", 2)
+	b.fury_full = mode.get("fury", Defs.FURY) if b.rule("bang") else 0
 	b.biome = biome
 	b.first = setup.get("first", 0)
 	var powered = mode.get("chargers", false)

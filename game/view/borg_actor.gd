@@ -426,6 +426,43 @@ func strike(style: String) -> Tween:
 			tween.parallel().tween_property(self, "curl", -0.2, 0.05)
 			tween.parallel().tween_property(self, "swing", 0.75, 0.06)
 			tween.tween_interval(0.10)
+		"plow":      # digs in, then goes through
+			tween.tween_property(self, "lunge", -0.40, 0.24).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "swing", 0.9, 0.20)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.10, 0.34), 0.02)
+			tween.tween_property(self, "lunge", 0.50, 0.07).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "swing", -0.40, 0.07)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.04, -0.28), 0.02)
+			tween.tween_interval(0.12)
+		"boom":      # the same as a blast, straight into the floor
+			tween.tween_property(self, "jaw", 1.8, 0.34).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+			tween.parallel().tween_property(self, "swing", 0.6, 0.30)
+			tween.parallel().tween_property(self, "tremble", 1.0, 0.30)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.22, 0.24), 0.02)
+			tween.tween_interval(0.10)
+			tween.tween_property(self, "jaw", -0.20, 0.03)
+			tween.parallel().tween_property(self, "tremble", 0.0, 0.10)
+			tween.parallel().tween_property(self, "swing", -0.5, 0.04)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.14, -0.14), 0.02)
+			tween.tween_interval(0.16)
+		"whirl":     # twice around with both claws out
+			var from := yaw_target
+			tween.tween_property(self, "swing", 0.7, 0.10)
+			tween.parallel().tween_property(self, "jaw", 1.2, 0.10)
+			tween.tween_method(func(t: float):
+				yaw_target = from + t * TAU * 2.0
+				yaw = yaw_target, 0.0, 1.0, 0.46)
+			tween.tween_callback(func():
+				yaw_target = from
+				yaw = from)
+		"uppercut":  # down low, then all of it upwards
+			tween.tween_property(self, "jaw", 0.9, 0.24).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "lunge", -0.24, 0.24)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.16, -0.30), 0.02)
+			tween.tween_property(self, "jaw", -1.4, 0.05)
+			tween.parallel().tween_property(self, "lunge", 0.34, 0.05)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.26, 0.42), 0.02)
+			tween.tween_interval(0.20)
 		"snip":
 			tween.tween_property(self, "jaw", 1.2, 0.20)
 			tween.parallel().tween_property(self, "lunge", -0.20, 0.20).set_ease(Tween.EASE_OUT)

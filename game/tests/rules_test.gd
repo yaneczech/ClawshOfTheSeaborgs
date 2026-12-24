@@ -37,7 +37,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
 	attacks(); batteries(); endings(); boards()
-	hermits(); boxers(); magnets(); bubbles(); rockets(); armours(); vents(); anemones(); biomes()
+	hermits(); boxers(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
 	print("RULES PASS" if bad == 0 else "RULES FAILED")
@@ -593,6 +593,77 @@ func armours() -> void:
 	go(b)
 	b.do_attack(a, "base", tank.pos)
 	expect(tank.hp == 4 and tank.back == 0 and a.hp == 3 and a.back != 0, "the second punch goes through; what comes back does not set off the other armour")
+
+## A board where the first team is furious already; `kind` stands in the middle.
+func angry(kind: String, module := "") -> Array:
+	var b := board()
+	b.game = 2; b.fury_full = 4
+	var a := b.add_unit(kind, 0, c(0, 0), module)
+	go(b)
+	b.fury = [4, 0]
+	return [b, a]
+
+func bangs() -> void:
+	var b := board()
+	b.fury_full = 4
+	var a := b.add_unit("lobster", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	go(b)
+	expect(not b.can_attack(a, "bang"), "nobody bangs before the crew has had enough")
+	b.do_attack(a, "base", foe.pos)
+	same(b.fury, [0, 2], "a lost life and a torn module make a crew angrier")
+	b.swallow(foe)
+	same(b.fury, [0, 4], "somebody in the abyss counts for two, and full is full")
+	expect(b.log.any(func(e): return e.type == "fury" and e.full), "and it is told")
+	b = board(); a = b.add_unit("lobster", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0)); go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(b.fury == [0, 0] and b.targets(foe, "bang").is_empty(), "the first games know nothing about it")
+	# The crab runs along.
+	var set := angry("crab"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); foe.braced = true
+	b.lay(b.add_module("saw"), c(2, 0))
+	b.at(c(4, 0)).pos = c(4, -1)
+	expect(b.do_attack(a, "bang", foe.pos), "the plow starts")
+	expect(foe.pos == c(4, 0) and foe.hp == 2, "bracing does not help against the plow, and the rim hurts: %s %d" % [foe.pos, foe.hp])
+	expect(a.pos == c(3, 0) and a.claw != 0, "the crab follows and takes what lies there")
+	expect(b.fury[0] == 0 and a.acted, "the anger is gone and the turn too")
+	set = angry("crab"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); b.cells[c(3, 0)].t = "abyss"
+	b.do_attack(a, "bang", foe.pos)
+	expect(not foe.alive and a.alive and a.pos == c(2, 0), "it stops before the abyss")
+	# The shrimp throws everybody around.
+	set = angry("shrimp"); b = set[0]; a = set[1]
+	var near := b.add_unit("lobster", 1, c(-1, 0))
+	foe = b.add_unit("lobster", 1, c(-2, 0))
+	var friend := b.add_unit("lobster", 0, c(0, 1))
+	same(b.targets(a, "bang").size(), 2, "the wave sees only opponents")
+	b.do_attack(a, "bang", near.pos)
+	expect(foe.pos == c(-3, 0) and near.pos == c(-2, 0) and friend.pos == c(0, 1), "those farther away make room: %s %s" % [foe.pos, near.pos])
+	# The lobster.
+	set = angry("lobster"); b = set[0]; a = set[1]
+	near = b.add_unit("lobster", 1, c(1, 0), "saw"); foe = b.add_unit("lobster", 1, c(-1, 0)); friend = b.add_unit("lobster", 0, c(0, 1))
+	b.do_attack(a, "bang", near.pos)
+	expect(near.hp == 4 and near.claw == 0 and foe.hp == 2 and friend.hp == 5, "the whirl hits every opponent beside")
+	expect(near.pos == c(2, 0) and foe.pos == c(-2, 0), "and shoves them away")
+	# The hermit.
+	set = angry("hermit", "weight"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(3, -2), "saw")
+	b.do_attack(a, "bang", foe.pos)
+	expect(a.pos == c(3, -2) and foe.pos == c(0, 0), "the hermit changes places")
+	expect(b.kind_of(a.claw) == "saw" and b.kind_of(a.back) == "" and b.kind_of(foe.back) == "weight" and foe.claw == 0, "and everything they wear")
+	expect(not a.acted and a.steps == 3 and b.can_attack(a, "base") and not b.can_attack(a, "bang"), "and may go on, once")
+	set = angry("hermit"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(2, 0)); foe.boss = true
+	expect(foe.pos not in b.targets(a, "bang") and b.team(0)[0].pos in b.targets(a, "bang"), "not with a boss, but with a friend")
+	# The boxer.
+	set = angry("boxer"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(-1, 0)); foe.hp = 9
+	b.do_attack(a, "bang", foe.pos)
+	expect(foe.hp == 4 and foe.pos == c(-3, 0), "the uppercut takes four, and the crash one more")
+	set = angry("boxer"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0), "armor")
+	b.do_attack(a, "bang", foe.pos)
+	expect(foe.hp >= 4 and foe.back == 0 and a.hp == 3, "the armour swallows even that")
 
 func vents() -> void:
 	var b := board()
