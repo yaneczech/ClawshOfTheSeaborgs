@@ -29,6 +29,8 @@ var busy := false
 var over := false
 var paused := false
 var drag_orbit := false
+var held_at := Vector2(-1, -1)      # where the right button went down
+var panning := false
 var pace := 1.0              # length of the choreography; tests hurry
 var tempo := 0.85            # speed of everything that moves during playback
 var auto := false            # no hit stops, no slow motion, no real mouse
@@ -89,7 +91,8 @@ func _exit_tree() -> void:
 func go_home() -> void:
 	var window := get_viewport().get_visible_rect().size
 	var narrow := clampf((1.78 - window.x / window.y) / 0.5, 0.0, 1.0)
-	stage.look_from(stage.home_focus, 27.5 + narrow * 6.0, 54.0, 0.0)
+	stage.wide = 27.5 + narrow * 6.0
+	stage.look_from(stage.home_focus, stage.wide, 54.0, 0.0)
 
 func tint_side() -> void:
 	terrain.material.set_shader_parameter("side_light", light_of(battle.side))
@@ -213,7 +216,7 @@ func mark_loose() -> void:
 	for number in glows: glows[number].queue_free()
 	glows = {}
 	for cell in battle.loose:
-		var hoop := ring(Color("fff0c0"), 0.62, 0.045)
+		var hoop := ring(Color("ff8ad0") if battle.is_supply(battle.loose[cell]) else Color("fff0c0"), 0.62, 0.045)
 		hoop.position = ground(cell) + Vector3(0, 0.05, 0)
 		add_child(hoop)
 		glows[battle.loose[cell]] = hoop
@@ -370,7 +373,7 @@ static func digest(events: Array[Dictionary]) -> Dictionary:
 					result.pulls.append(event)
 					result.snaps.append({"id": event.id, "module": event.module, "at": event.to})
 				else: result.tears.append(event)
-			"snap": result.snaps.append(event)
+			"snap", "use": result.snaps.append(event)
 			"brace": result.brace.append_array(event.ids)
 			"fall": result.gone[event.id] = "fall"
 			"out":
@@ -554,6 +557,7 @@ func step_back() -> void:
 	refresh()
 
 func _process(_delta: float) -> void:
+	steer(_delta)
 	var id := actor_id if busy else (selected.id if selected != null else -1)
 	var node := node_of(id)
 	var on: bool = node is BorgActor and not over and not node.dead
@@ -612,6 +616,13 @@ func cell_under(mouse: Vector2) -> Vector2i:
 func _unhandled_input(event: InputEvent) -> void:
 	if paused or over or auto: return
 	if event is InputEventMouseMotion:
+		if held_at.x >= 0.0 and (panning or event.position.distance_to(held_at) > 8.0):
+			if not event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+				let_go()
+				return
+			stage.drag(event.position - event.relative if panning else held_at, event.position)
+			panning = true
+			return
 		if drag_orbit:
 			stage.orbit_target = clampf(stage.orbit_target - event.relative.x * 0.25, -70, 70)
 			stage.pitch_target = clampf(stage.pitch_target + event.relative.y * 0.15, 30, 74)
@@ -621,15 +632,33 @@ func _unhandled_input(event: InputEvent) -> void:
 		if cell != hover or not aim.is_empty() or facts.has("end_turn") or (plan.get("t") == "attack" and turn != turn_towards(plan.at, plan.weapon)): look_at_cell(cell)
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_MIDDLE: drag_orbit = event.pressed
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			# Held and moved it drags the board, a mere click takes back.
+			if event.pressed: held_at = event.position
+			elif held_at.x >= 0.0:
+				if not panning and not busy and not cancel(): undo()
+				let_go()
 		elif not event.pressed: return
 		elif event.button_index == MOUSE_BUTTON_LEFT: click(cell_under(event.position))
-		elif event.button_index == MOUSE_BUTTON_RIGHT and not busy:
-			if not cancel(): undo()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: stage.distance_target = maxf(9.0, stage.distance_target - 1.3)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: stage.distance_target = minf(32.0, stage.distance_target + 1.3)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: stage.zoom(event.position, 0.89)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: stage.zoom(event.position, 1.0 / 0.89)
+	elif event is InputEventMagnifyGesture: stage.zoom(event.position, 1.0 / maxf(0.2, event.factor))
 	elif event is InputEventPanGesture:
-		stage.distance_target = clampf(stage.distance_target + event.delta.y * 0.35, 9.0, 32.0)
+		if event.shift_pressed: stage.drag(event.position, event.position - event.delta * 14.0)
+		else: stage.zoom(event.position, exp(event.delta.y * 0.016))
 	elif event is InputEventKey and event.pressed and not event.echo: key(event)
+
+func let_go() -> void:
+	held_at = Vector2(-1, -1)
+	panning = false
+
+## W A S D and the arrows move the camera for as long as they are held.
+func steer(delta: float) -> void:
+	if paused or over or auto: return
+	var way := Vector2.ZERO
+	for one in [[KEY_A, KEY_LEFT, Vector2.LEFT], [KEY_D, KEY_RIGHT, Vector2.RIGHT], [KEY_W, KEY_UP, Vector2.UP], [KEY_S, KEY_DOWN, Vector2.DOWN]]:
+		if Input.is_physical_key_pressed(one[0]) or Input.is_physical_key_pressed(one[1]): way += one[2]
+	if way != Vector2.ZERO and not (Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_CTRL)): stage.glide(way.normalized(), delta)
 
 func key(event: InputEventKey) -> void:
 	match event.physical_keycode:
@@ -820,6 +849,7 @@ func play(event: Dictionary) -> void:
 				return
 			for i in steps.size() - 1: get_tree().create_timer((i + 0.3) * 0.2 * pace).timeout.connect(func(): Sfx.play("step", 0.12, -7.0))
 			await done(node.walk(steps, 0.2 * pace))
+		"use": await play_use(event, node)
 		"snap":
 			await snap_on(node, event.slot, event.module, event.id)
 		"swap":
@@ -1023,7 +1053,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 	var prey := node_of(event.victim)
 	var way := direction(event.dir)
 	await wait(0.12)
-	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble"]: node.strike(event.how)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "torch", "eel", "mortar"]: node.strike(event.how)
 	match event.how:
 		"shove":
 			await wait(0.27)
@@ -1058,6 +1088,52 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			Sfx.play("bubble", 0.03, 0.0)
 			fx.jet(node.gadget_point("claw"), prey.position + Vector3(0, 0.5, 0), 0.30 * pace)
 			await wait(0.30)
+		"hammer":
+			await wait(0.36)
+			Sfx.play("thud", 0.03, 2.0, 0.8)
+			Sfx.play("clang", 0.05, -4.0, 0.7)
+			fx.hit(prey.position - way * 0.3 + Vector3(0, 0.5, 0), 4)
+			fx.wave(prey.position, Color(1.0, 0.85, 0.5, 0.8), 1.6, 0.3)
+			fx.dust(prey.position, 14, 1.4)
+			stage.shake(0.6, way)
+			await freeze(0.05)
+		"torch":
+			await wait(0.18)
+			var tip := node.gadget_point("claw")
+			Sfx.play("ignite", 0.03, 1.0)
+			Sfx.play("steam", 0.05, -5.0)
+			fx.flame(tip, node.position + way * (Hex.SQRT3 * 2.2) + Vector3(0, 0.95, 0), 0.7 * pace)
+			stage.shake(0.25, way)
+			await wait(0.30)
+			for id in [event.victim] + event.also: node_of(id).recoil(way)
+		"eel":
+			await wait(0.24)
+			Sfx.play("buzz", 0.03, 3.0, 1.3)
+			var heart := prey.position + Vector3(0, 0.5, 0)
+			fx.bolt(node.gadget_point("claw"), heart, 0.35 * pace)
+			await wait(0.10)
+			Sfx.play("snapclaw", 0.05, -8.0, 1.5)
+			prey.recoil(way)
+			for id in event.also:
+				var next := node_of(id)
+				fx.bolt(heart, next.position + Vector3(0, 0.5, 0), 0.30 * pace)
+				if next is BorgActor: next.recoil((next.position - prey.position).normalized())
+			stage.shake(0.3)
+			await wait(0.22)
+		"mortar":
+			await wait(0.22)
+			Sfx.play("lob", 0.03, 2.0)
+			var mouth := node.gadget_point("claw")
+			fx.hit(mouth, 1)
+			fx.bubbles(mouth, 12)
+			fx.shell(mouth, prey.position + Vector3(0, 0.3, 0), 0.55 * pace)
+			await wait(0.55)
+			Sfx.play("boom", 0.04, -3.0, 1.2)
+			fx.hit(prey.position + Vector3(0, 0.4, 0), 5)
+			fx.wave(prey.position, Color(1.0, 0.6, 0.3, 0.85), 1.7, 0.35)
+			fx.dust(prey.position, 16, 1.6)
+			stage.shake(0.6)
+			await freeze(0.05)
 		"snip":
 			await wait(0.33)
 			Sfx.play("snip")
@@ -1106,6 +1182,7 @@ func play_tear(event: Dictionary, node: BorgActor) -> void:
 	one.flash(Color(1.0, 0.95, 0.8), 1.4)
 	shout("tear", at + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
 	stage.shake(0.35)
+	var before := stage.view()
 	if not auto:
 		var close := stage.focus_target.lerp(at, 0.45)
 		stage.look_from(close, stage.distance_target * 0.72, stage.pitch_target - 6.0, stage.orbit_target)
@@ -1114,7 +1191,7 @@ func play_tear(event: Dictionary, node: BorgActor) -> void:
 	var far := 0.55 + 0.05 * Hex.distance(event.from, event.to) if not event.lost else 0.6
 	var goal := ground(event.to) if event.to != NOWHERE else node.position
 	await fly(one, goal, 1.7, far * pace, event.lost, event.to)
-	if not auto: go_home()
+	if not auto: stage.look_from(before[0], before[1], before[2], before[3])
 	await wait(0.10)
 
 ## An arc through the water, then a clang on the floor or nothing but bubbles.
@@ -1177,6 +1254,38 @@ func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24) 
 	node.lean = Vector3(0, -0.14, 0)
 	await freeze(0.06)
 	await wait(0.16)
+
+## A supply disappears inside whoever stepped on it.
+func play_use(event: Dictionary, node: BorgActor) -> void:
+	var one := gadget(event.module)
+	if glows.has(event.module):
+		glows[event.module].queue_free()
+		glows.erase(event.module)
+	gadgets.erase(event.module)
+	var from := one.position
+	var size := one.scale
+	var gulp := create_tween()
+	gulp.tween_method(func(t: float):
+		one.position = from.lerp(node.position + Vector3(0, 0.7, 0), t) + Vector3(0, sin(t * PI) * 0.6, 0)
+		one.rotation.y += 0.12
+		one.scale = size * (1.0 - t * t * 0.85), 0.0, 1.0, 0.28 * pace)
+	await done(gulp)
+	one.queue_free()
+	var at := node.position + Vector3(0, 0.6, 0)
+	match event.kind:
+		"kit":
+			shown[event.id].hp = event.hp
+			hud.popup(at + Vector3(0, 0.6, 0), "+%d" % event.amount, Ui.GOOD, 56)
+		"brew": hud.popup(at + Vector3(0, 0.6, 0), Words.count(event.amount, Words.BATTLE.brew) % event.amount, Ui.GOLD, 40)
+		"glue":
+			shown[event.id].braced = true
+			node.bracing = true
+			hud.popup(at + Vector3(0, 0.6, 0), Words.BATTLE.glue, Ui.PAPER, 40)
+	Sfx.play("reward", 0.03, -7.0)
+	fx.light(at, Color(1.0, 0.5, 0.8), 6, 3, 0.3)
+	fx.wave(node.position + Vector3(0, 0.1, 0), Color(1.0, 0.55, 0.85, 0.9), 1.0, 0.3)
+	fx.bubbles(at, 16)
+	await wait(0.18)
 
 func play_out(event: Dictionary, node: Node3D) -> void:
 	shown[event.id].alive = false

@@ -339,6 +339,53 @@ func jet(from: Vector3, to: Vector3, time: float) -> void:
 			m.albedo_color.a = 0.75 * sin(t * PI), 0.01, 1.0, time)
 		tween.tween_callback(hoop.queue_free)
 
+## A tongue of fire along a line, with steam above it because this is still the sea.
+func flame(from: Vector3, to: Vector3, time: float) -> void:
+	var way := to - from
+	for tone in [[Color(0.95, 0.22, 0.04, 0.95), 0.95, 1.5, 9.0, false], [Color(1.0, 0.62, 0.12, 1.0), 0.66, 1.2, 5.0, false], [Color(1.0, 0.85, 0.45, 0.95), 0.36, 1.0, 3.0, true]]:
+		burst(from, {"amount": 70, "life": 0.45, "explosive": 0.15, "dir": way.normalized(), "spread": tone[3], "speed": way.length() * 3.0, "gravity": Vector3(0, 1.2, 0), "damp": 1.5,
+			"size": tone[1], "grow": tone[2], "add": tone[4], "puff": true, "color": tone[0], "end": Color(0.75, 0.08, 0.10, 0.25), "radius": 0.06})
+	bubbles(from.lerp(to, 0.6), 24, 1.3)
+	light(from.lerp(to, 0.5), Color(1.0, 0.5, 0.2), 8, 5, time)
+
+## Lightning from one place to another; it changes its mind a few times before it goes out.
+func bolt(from: Vector3, to: Vector3, time: float) -> void:
+	var piece := BoxMesh.new()
+	piece.size = Vector3(0.085, 1.0, 0.085)
+	var m := flat(Color(0.30, 0.80, 1.0), 6.0)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var parts: Array[MeshInstance3D] = []
+	for i in 7: parts.append(solid(piece, m))
+	var pose := func(_t: float):
+		var last := from
+		for i in parts.size():
+			var next := from.lerp(to, float(i + 1) / parts.size())
+			if i < parts.size() - 1: next += Vector3(randf_range(-0.16, 0.16), randf_range(-0.16, 0.16), randf_range(-0.16, 0.16))
+			var leg := next - last
+			var y := leg if leg.length() > 0.001 else Vector3.UP * 0.001
+			var x := y.normalized().cross(Vector3(0.3, 0.9, 0.2)).normalized()
+			parts[i].transform = Transform3D(Basis(x, y, x.cross(y.normalized())), last + leg * 0.5)
+			last = next
+	pose.call(0.0)
+	var tween := create_tween()
+	for i in 5:
+		tween.tween_interval(time / 5.0)
+		tween.tween_callback(pose.bind(0.0))
+	tween.tween_callback(func(): for part in parts: part.queue_free())
+	light(to, Color(0.5, 0.85, 1.0), 7, 4, time)
+	burst(to, {"amount": 22, "life": 0.35, "speed": 4.5, "spread": 180.0, "gravity": Vector3.ZERO, "size": 0.10, "add": true, "color": Color(0.7, 0.95, 1.0), "damp": 5.0})
+
+## A shell in a high arc; whoever called this waits until it lands.
+func shell(from: Vector3, to: Vector3, time: float) -> void:
+	var one := solid(bead(0.13), flat(Color("c8f02a"), 0.6))
+	one.position = from
+	wake(one, time)
+	var tween := create_tween()
+	tween.tween_method(func(t: float): one.position = from.lerp(to, t) + Vector3(0, sin(t * PI) * 2.6, 0), 0.0, 1.0, time)
+	tween.tween_callback(func(): one.visible = false)
+	tween.tween_interval(1.4)      # its bubbles are still rising
+	tween.tween_callback(one.queue_free)
+
 ## A crate that gives up.
 func planks(at: Vector3) -> void:
 	var board := BoxMesh.new()

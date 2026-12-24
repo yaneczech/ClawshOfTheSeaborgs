@@ -22,7 +22,7 @@ func run() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 27
 	view.add_child(camera)
-	for kind in Defs.BORGS.keys() + Defs.MODULES.keys():
+	for kind in Defs.BORGS.keys() + Defs.MODULES.keys() + Defs.SUPPLIES:
 		if not only.is_empty() and kind not in only: continue
 		var unit: bool = Defs.BORGS.has(kind)
 		var node: Node3D

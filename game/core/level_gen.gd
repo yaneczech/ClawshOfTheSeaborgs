@@ -70,13 +70,16 @@ static func make(setup: Dictionary) -> Battle:
 	var spots: Array = b.cells.keys().filter(func(c): return b.free_floor(c) and b.cells[c].flow < 0 and absi(c.x) <= near and Hex.distance(c, Vector2i.ZERO) >= 2 and c not in b.exits)
 	var spot: Vector2i = spots[rng.randi_range(0, spots.size() - 1)]
 	var found: String = "harpoon"
-	if b.rule("all"): found = ["saw", "harpoon", "magnet", "bubble"][rng.randi_range(0, 3)]
+	# The first game explains the harpoon only; later any claw may lie there.
+	var claws := Defs.MODULES.keys().filter(func(k): return Defs.slot(k) == "claw" and (b.rule("all") or k in Defs.BASIC))
+	if b.rule("crates"): found = claws[rng.randi_range(0, claws.size() - 1)]
 	for cell in orbit(spot, b.teams): b.lay(b.add_module(found), cell)
+	var fresh := Defs.MODULES.keys().filter(func(k): return k != found)
 	for i in Defs.BIOMES[biome].loot + mode.get("loot", 0):
 		spots = b.cells.keys().filter(func(c): return b.free_floor(c) and b.cells[c].flow < 0 and absi(c.x) <= 1 + near and c != Vector2i.ZERO and c not in b.exits)
 		if spots.is_empty(): break
 		spot = spots[rng.randi_range(0, spots.size() - 1)]
-		found = Defs.MODULES.keys()[rng.randi_range(0, Defs.MODULES.size() - 1)] if b.rule("all") else "battery"
+		found = fresh.pop_at(rng.randi_range(0, fresh.size() - 1)) if b.rule("all") else "battery"
 		for cell in orbit(spot, b.teams): b.lay(b.add_module(found), cell)
 	b.waves = setup.get("waves", [])
 	b.start()

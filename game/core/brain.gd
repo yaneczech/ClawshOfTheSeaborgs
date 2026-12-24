@@ -2,7 +2,7 @@ class_name Brain
 ## The computer plays by the same rules as a person and sees nothing more. Pure data, so it may think in a thread.
 ## Levels: 0 leaves chances lying about, 1 takes the best thing at hand, 2 also asks what the others will do about it.
 
-const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 1.8}
+const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "kit": 6.0, "brew": 0.8, "glue": 1.0}
 const SLOPPY := [5.0, 0.6, 0.0]
 const LAZY := 0.30           # how often the easy one does not see a chance at all
 const REPLIES := 4           # how many of its best ideas the clever one thinks through
@@ -101,7 +101,7 @@ static func value(b: Battle, me: int) -> float:
 			var stream: int = b.cells[unit.pos].flow
 			if stream >= 0 and b.ground(Hex.neighbor(unit.pos, stream)) == "abyss" and not b.perk(unit.team, "grip"): worth -= 12.0
 			for cell in b.loose:
-				if unit.get(b.slot_of(b.loose[cell])) == 0: worth += WORTH[b.kind_of(b.loose[cell])] * maxi(0, 5 - Hex.distance(cell, unit.pos)) * 0.06
+				if b.fits(unit, b.loose[cell]): worth += WORTH[b.kind_of(b.loose[cell])] * maxi(0, 5 - Hex.distance(cell, unit.pos)) * 0.06
 			var out := Hex.distance(unit.pos, Vector2i.ZERO) - b.boil
 			if out > 0: worth -= 5.0 + out * 2.0
 			match b.goal:

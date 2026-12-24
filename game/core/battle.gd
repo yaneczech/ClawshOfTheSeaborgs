@@ -84,7 +84,17 @@ func chargers(who: int) -> Array[Borg]:
 
 func kind_of(module: int) -> String: return modules.get(module, "")
 
-func slot_of(module: int) -> String: return Defs.MODULES[modules[module]].slot
+func slot_of(module: int) -> String: return Defs.slot(modules[module])
+
+func is_supply(module: int) -> bool: return kind_of(module) in Defs.SUPPLIES
+
+## Whether this one would take it on stepping there: a module needs a free slot, a supply somebody it helps.
+func fits(unit: Borg, module: int) -> bool:
+	match kind_of(module):
+		"kit": return unit.hp < unit.max_hp
+		"brew": return unit.team == side and not unit.acted and not unit.stuck
+		"glue": return rule("brace") and not unit.braced and not unit.bubbled
+	return unit.get(slot_of(module)) == 0
 
 func wears(unit: Borg, kind: String) -> bool:
 	return kind_of(unit.claw) == kind or kind_of(unit.back) == kind
@@ -145,10 +155,10 @@ func reachable(unit: Borg) -> Dictionary:
 	return paths
 
 func loot(unit: Borg, way: Array) -> int:
-	var free := {"claw": unit.claw == 0, "back": unit.back == 0}
+	var free := {"claw": unit.claw == 0, "back": unit.back == 0, "use": true}
 	var count := 0
 	for cell in way:
-		if loose.has(cell) and free[slot_of(loose[cell])] and at(cell) == null:
+		if loose.has(cell) and free[slot_of(loose[cell])] and fits(unit, loose[cell]) and at(cell) == null:
 			free[slot_of(loose[cell])] = false
 			count += 1
 	return count
@@ -177,6 +187,10 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 	var how := attack_of(unit, weapon)
 	var data: Dictionary = Defs.ATTACKS[how]
 	if how == "magnet": return pulls(unit)
+	if how == "mortar":
+		for other in units:
+			if other.alive and other.team != side and Hex.distance(unit.pos, other.pos) == data.range: result.append(other.pos)
+		return result
 	for dir in 6:
 		var other := ray(unit.pos, dir, data.range)
 		if other == null: continue
@@ -193,7 +207,20 @@ func pulls(unit: Borg) -> Array[Vector2i]:
 	for other in units:
 		if other.alive and other.team != side and other.back != 0 and Hex.distance(unit.pos, other.pos) <= Defs.ATTACKS.magnet.range: result.append(other.pos)
 	for cell in loose:
-		if at(cell) == null and Hex.distance(unit.pos, cell) <= Defs.MAGNET_LOOSE: result.append(cell)
+		if at(cell) == null and not is_supply(loose[cell]) and Hex.distance(unit.pos, cell) <= Defs.MAGNET_LOOSE: result.append(cell)
+	return result
+
+## Who else gets some of it: whoever stands behind the first one in the flame, or beside whom the lightning struck.
+## It does not ask whose side they are on; only the own chargers are earthed.
+func splash(unit: Borg, how: String, target: Vector2i, dir: int) -> Array[Borg]:
+	var result: Array[Borg] = []
+	var cells_hit: Array[Vector2i] = []
+	if how == "torch" and Hex.distance(unit.pos, target) == 1: cells_hit = [Hex.neighbor(target, dir)]
+	elif how == "eel":
+		for d in 6: cells_hit.append(Hex.neighbor(target, d))
+	for cell in cells_hit:
+		var other := at(cell)
+		if other != null and other != unit and not (other.is_charger() and other.team == side): result.append(other)
 	return result
 
 ## The hermit needs a clear floor all the way to whoever it wants to hit.
@@ -215,7 +242,7 @@ func shove_dir(unit: Borg, target: Vector2i, turn: int) -> int:
 
 ## Module that could be exchanged for one already worn, right where the unit stands.
 func swappable(unit: Borg) -> int:
-	if not unit.alive or unit.team != side or winner >= 0 or not loose.has(unit.pos): return 0
+	if not unit.alive or unit.team != side or winner >= 0 or not loose.has(unit.pos) or is_supply(loose[unit.pos]): return 0
 	return loose[unit.pos] if unit.get(slot_of(loose[unit.pos])) != 0 else 0
 
 # --- what a player does ----------------------------------------------------------
@@ -243,9 +270,9 @@ func travel(unit: Borg, path: Array, how: String) -> void:
 		unit.dir = Hex.toward(unit.pos, cell)
 		unit.pos = cell
 		walked.append(cell)
-		if open and loose.has(cell) and unit.get(slot_of(loose[cell])) == 0:
+		if open and loose.has(cell) and fits(unit, loose[cell]):
 			emit("walk", {"id": unit.id, "path": walked, "how": how})
-			snap_on(unit)
+			pick_up(unit)
 			walked = [cell]
 	if walked.size() > 1: emit("walk", {"id": unit.id, "path": walked, "how": how})
 
@@ -266,7 +293,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	var how := attack_of(unit, weapon)
 	var data: Dictionary = Defs.ATTACKS[how]
 	var victim := at(target)
-	var dir := Hex.toward(unit.pos, target) if how == "magnet" else Hex.line_dir(unit.pos, target)
+	var dir := Hex.toward(unit.pos, target) if how in ["magnet", "mortar"] else Hex.line_dir(unit.pos, target)
 	var before := foes(side).size()
 	unit.dir = dir
 	unit.used.append(weapon)
@@ -275,16 +302,23 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 		unit.acted = true
 		unit.steps = 0
 	var far: int = data.push + (1 if data.push > 0 and perk(side, "spring") else 0)
-	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir})
+	var also := splash(unit, how, target, dir)
+	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir, "also": also.map(func(u): return u.id)})
 	match how:
 		"shove":
 			var way := shove_dir(unit, target, turn)
-			hit(victim, data.damage, way)
+			strike(unit, victim, data.damage, way)
 			push(victim, way, far)
 		"blast": push(victim, dir, far)
-		"snip", "saw": hit(victim, data.damage, dir)
+		"snip", "saw", "mortar": strike(unit, victim, data.damage, dir)
+		"hammer":
+			strike(unit, victim, data.damage, dir)
+			push(victim, dir, far)
+		"torch", "eel":
+			strike(unit, victim, data.damage, dir)
+			for other in also: strike(unit, other, 1, dir if how == "torch" else Hex.toward(target, other.pos))
 		"punch":
-			for blow in 2: hit(victim, data.damage, dir)
+			for blow in 2: strike(unit, victim, data.damage, dir)
 		"roll":
 			var way: Array[Vector2i] = []
 			var cell := Hex.neighbor(unit.pos, dir)
@@ -299,7 +333,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			victim.braced = false
 			emit("bubble", {"id": victim.id})
 		"harpoon":
-			hit(victim, data.damage, dir + 3)
+			strike(unit, victim, data.damage, dir + 3)
 			pull(victim, dir + 3, Hex.distance(unit.pos, victim.pos) - 1)
 	# The boxer never stops at one.
 	if unit.kind == "boxer" and unit.alive and winner < 0 and foes(side).size() < before:
@@ -337,6 +371,16 @@ func close() -> void:
 	if chain > 0: emit("chain", {"count": chain})
 
 # --- hits, tearing off, shoving ----------------------------------------------------
+
+## A blow in an attack. Reactive armour swallows the first one whole, and whoever dealt it from beside gets some back.
+func strike(by: Borg, unit: Borg, damage: int, dir: int) -> void:
+	if not unit.alive or not wears(unit, "armor"):
+		hit(unit, damage, dir)
+		return
+	var plate := unit.back
+	unit.back = 0
+	emit("burst", {"id": unit.id, "at": unit.pos, "module": plate, "dir": dir + 3})
+	if Hex.distance(by.pos, unit.pos) == 1: hit(by, Defs.ARMOR_RETURN, Hex.toward(unit.pos, by.pos))
 
 ## A blow takes the claw, a crash takes the back. A torn module softens the blow to one life.
 func hit(unit: Borg, damage: int, dir: int, crash := false) -> void:
@@ -392,6 +436,25 @@ func lands_in_abyss(cell: Vector2i) -> bool: return cell == NOWHERE or ground(ce
 
 func lay(module: int, cell: Vector2i) -> void:
 	if not lands_in_abyss(cell): loose[cell] = module
+
+## Whatever lies under somebody: onto the shell, or used up at once.
+func pick_up(unit: Borg) -> void:
+	var module: int = loose[unit.pos]
+	if not is_supply(module):
+		snap_on(unit)
+		return
+	loose.erase(unit.pos)
+	var kind := kind_of(module)
+	var amount := 0
+	match kind:
+		"kit":
+			amount = mini(Defs.KIT_HEAL, unit.max_hp - unit.hp)
+			unit.hp += amount
+		"brew":
+			amount = Defs.BREW_STEPS
+			unit.steps += amount
+		"glue": unit.braced = true
+	emit("use", {"id": unit.id, "module": module, "kind": kind, "amount": amount, "hp": unit.hp, "at": unit.pos})
 
 func snap_on(unit: Borg) -> void:
 	var module: int = loose[unit.pos]
@@ -563,7 +626,7 @@ func start_turn() -> void:
 	for unit in team_now: refit(unit)
 	# Whoever was shoved onto a module gets it now.
 	for unit in team_now:
-		if loose.has(unit.pos) and unit.get(slot_of(loose[unit.pos])) == 0: snap_on(unit)
+		if loose.has(unit.pos) and fits(unit, loose[unit.pos]): pick_up(unit)
 
 ## Out of the pocket into an empty slot.
 func refit(unit: Borg) -> void:
@@ -720,9 +783,24 @@ func foretell() -> void:
 		best[gap].append(cell)
 	if best.is_empty(): return
 	var spots: Array = best[best.keys().min()]
-	var kinds: Array = Defs.MODULES.keys() if rule("all") else Defs.BASIC
-	crate = {"at": spots[rng.randi_range(0, spots.size() - 1)], "module": add_module(kinds[rng.randi_range(0, kinds.size() - 1)])}
+	crate = {"at": spots[rng.randi_range(0, spots.size() - 1)], "module": add_module(next_drop())}
 	emit("shadow", crate.duplicate())
+
+## What the crate brings: always something there is least of, and no more iron onto a floor full of it.
+func next_drop() -> String:
+	var there := {}
+	var lying := 0
+	for module in loose.values():
+		there[kind_of(module)] = there.get(kind_of(module), 0) + 1
+		if not is_supply(module): lying += 1
+	for unit in units:
+		if not unit.alive: continue
+		for module in [unit.claw, unit.back] + Array(unit.belt): there[kind_of(module)] = there.get(kind_of(module), 0) + 1
+	var kinds: Array = Defs.MODULES.keys() if rule("all") else Defs.BASIC
+	if rng.randf() < Defs.SUPPLY_SHARE or lying >= Defs.CLUTTER: kinds = ["kit", "kit", "brew", "glue"] if rule("all") else ["kit"]
+	var least: int = kinds.map(func(k): return there.get(k, 0)).min()
+	kinds = kinds.filter(func(k): return there.get(k, 0) == least)
+	return kinds[rng.randi_range(0, kinds.size() - 1)]
 
 ## Whoever stands under it catches it.
 func land_crate() -> void:
@@ -731,7 +809,7 @@ func land_crate() -> void:
 	var unit := at(to)
 	emit("crate", {"at": to, "module": crate.module, "id": unit.id if unit != null else -1})
 	lay(crate.module, to)
-	if unit != null and not unit.is_charger() and unit.get(slot_of(crate.module)) == 0: snap_on(unit)
+	if unit != null and not unit.is_charger() and not is_supply(crate.module) and fits(unit, crate.module): snap_on(unit)
 	crate = {}
 
 # --- building ----------------------------------------------------------------------

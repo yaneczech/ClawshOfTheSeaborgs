@@ -18,6 +18,7 @@ var pitch_target := 52.0
 var distance := 25.0
 var distance_target := 25.0
 var trauma := 0.0
+var wide := 27.5             # from here the whole board is seen
 var kick := Vector3.ZERO
 var time := 0.0
 var drift := 0.0
@@ -161,6 +162,45 @@ func look_from(at: Vector3, new_distance: float, new_pitch: float, new_orbit: fl
 	if instant:
 		focus = at; distance = new_distance; pitch = new_pitch; orbit = new_orbit
 		place()
+
+# --- what the player does with the camera ----------------------------------------------
+
+const CLOSE := 8.0           # no nearer than this
+
+## The sea floor under the mouse as it will be once the camera has settled.
+func under(mouse: Vector2) -> Vector3:
+	var yaw := deg_to_rad(orbit_target)
+	var tilt := deg_to_rad(pitch_target)
+	var back := Vector3(sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt))
+	var way := Basis.looking_at(-back) * (camera.global_basis.inverse() * camera.project_ray_normal(mouse))
+	if way.y > -0.05: return focus_target
+	return focus_target + back * distance_target - way * (back.y * distance_target / way.y)
+
+## Closer or farther, while the spot under the mouse stays where it is.
+func zoom(mouse: Vector2, times: float) -> void:
+	var spot := under(mouse)
+	var now := clampf(distance_target * times, CLOSE, wide * 1.15)
+	focus_target = spot + (focus_target - spot) * (now / distance_target)
+	distance_target = now
+	stay()
+
+## Drags the board by the spot that was under the mouse.
+func drag(from: Vector2, to: Vector2) -> void:
+	var before := focus_target
+	focus_target += under(from) - under(to)
+	stay()
+	focus += focus_target - before
+
+## Along the screen, in parts of what is visible.
+func glide(way: Vector2, delta: float) -> void:
+	focus_target += Vector3(way.x, 0, way.y).rotated(Vector3.UP, deg_to_rad(orbit_target)) * distance_target * 0.55 * delta
+	stay()
+
+## The board never leaves the picture; far away it comes back to the middle by itself.
+func stay() -> void:
+	focus_target = home_focus + (focus_target - home_focus).limit_length(2.0 + 8.0 * maxf(0.0, 1.0 - distance_target / wide))
+
+func view() -> Array: return [focus_target, distance_target, pitch_target, orbit_target]
 
 func _process(delta: float) -> void:
 	time += delta

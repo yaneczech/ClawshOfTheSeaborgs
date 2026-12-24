@@ -11,7 +11,7 @@ from mathutils import Vector, Matrix, noise
 from mathutils.bvhtree import BVHTree
 from kit import *
 from crew import CREW
-from modules import MODULES
+from modules import MODULES, SUPPLIES
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "models"
 
@@ -362,7 +362,7 @@ def robot(torch):
     return [b, t, u, f, h]
 
 MODELS = {
-    **CREW, **MODULES,
+    **CREW, **MODULES, **SUPPLIES,
     "basalt": basalt, "basalt_b": lambda: basalt(8, 1.5), "vent": vent, "anemone": anemone, "drums": drums, "engine": engine, "ribs": ribs,
     "garage": garage, "robot_torch": lambda: robot(True), "robot_grip": lambda: robot(False),
     "charger": charger, "crate": crate, "reef": reef, "stone_a": lambda: rock(1), "stone_b": lambda: rock(4, 0.62), "stone_c": lambda: rock(7, 1.3, 0.7), "pebble": lambda: rock(9, 0.6, 0.3),

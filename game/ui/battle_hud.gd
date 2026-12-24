@@ -140,6 +140,8 @@ func _process(delta: float) -> void:
 		chip.sub = Words.ATTACKS[how][0] if how != "" else Words.NO_CLAW[0]
 		chip.number = str(Defs.ATTACKS[how].damage) if how != "" and Defs.ATTACKS[how].damage > 0 else ""
 		if how == "punch": chip.number = "2×1"
+		if how == "torch": chip.number = "2+1"
+		if how == "eel": chip.number = "1+"
 		# Lit when a click would use it, so that nobody has to choose.
 		chip.active = view.armed == weapon or (view.armed == "" and view.plan.get("weapon", "") == weapon)
 		chip.disabled = not ready or not view.battle.can_attack(unit, weapon)
@@ -536,7 +538,10 @@ func draw_info() -> void:
 			title = Words.GROUND[what][0]; lines = [Words.GROUND[what][1]]
 		elif view.hover in battle.exits: title = Words.GROUND.exit[0]; lines = [Words.GROUND.exit[1]]
 		elif battle.boiling(view.hover) and not battle.loose.has(view.hover): title = Words.GROUND.boil[0]; lines = [Words.GROUND.boil[1]]; tint = Ui.RED
-		elif battle.crate.get("at", Battle.NOWHERE) == view.hover: title = Words.GROUND.crate[0]; lines = [Words.GROUND.crate[1]]
+		elif battle.crate.get("at", Battle.NOWHERE) == view.hover: 
+			var inside := battle.kind_of(battle.crate.module)
+			title = "%s: %s" % [Words.GROUND.crate[0], Words.SHORT[inside]]
+			lines = [Words.GROUND.crate[1], Words.MODULES[inside]]
 		elif battle.loose.has(view.hover):
 			title = Words.NAMES[battle.kind_of(battle.loose[view.hover])]
 			lines = [Words.MODULES[battle.kind_of(battle.loose[view.hover])]]

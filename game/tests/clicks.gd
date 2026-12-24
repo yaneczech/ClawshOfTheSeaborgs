@@ -22,17 +22,59 @@ func mouse(at: Vector2, press := false) -> void:
 	root.push_input(move, true)
 	await frames(2)
 	if not press: return
+	# All in one frame: the real mouse also moves over this window, and between press and release it would call the click off.
+	root.push_input(move, true)
 	for down in [true, false]:
 		var tap := InputEventMouseButton.new()
 		tap.button_index = MOUSE_BUTTON_LEFT; tap.pressed = down; tap.position = at; tap.global_position = at
 		root.push_input(tap, true)
-		await process_frame
+	await process_frame
 func on(cell: Vector2i, off := Vector2.ZERO) -> Vector2:
 	return view.stage.camera.unproject_position(view.ground(cell) + Vector3(off.x, 0, off.y))
 func shot(label: String) -> void:
 	if out == "": return
 	RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/c_%s.jpg" % [out, label], 0.9)
+## Waits until the camera stands still.
+func still() -> void:
+	var last := Transform3D()
+	while not view.stage.camera.global_transform.is_equal_approx(last):
+		last = view.stage.camera.global_transform
+		for i in 4: await process_frame
+
+func button(at: Vector2, index: MouseButton, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = index; event.pressed = down; event.position = at; event.global_position = at
+	root.push_input(event, true)
+	await process_frame
+
+func camera() -> void:
+	await still()
+	var edge := Vector2i(3, -2)
+	var at := on(edge)
+	var far := view.stage.distance_target
+	for i in 6: await button(at, MOUSE_BUTTON_WHEEL_UP, true)
+	await still()
+	expect(view.stage.distance_target < far * 0.55 and on(edge).distance_to(at) < 14.0, "the wheel zooms to the mouse (%.1f px off)" % on(edge).distance_to(at))
+	await shot("zoom")
+	# Dragged with the right button the board follows the mouse, and nothing is taken back.
+	var before := view.battle.checksum()
+	var to := at + Vector2(-160, 90)
+	await button(at, MOUSE_BUTTON_RIGHT, true)
+	for i in 8:
+		var move := InputEventMouseMotion.new()
+		move.position = at.lerp(to, (i + 1) / 8.0); move.global_position = move.position; move.relative = (to - at) / 8.0; move.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		root.push_input(move, true)
+		await process_frame
+	await button(to, MOUSE_BUTTON_RIGHT, false)
+	await still()
+	expect(on(edge).distance_to(to) < 20.0 and view.battle.checksum() == before, "the right button drags the board (%.1f px off)" % on(edge).distance_to(to))
+	for i in 12: await button(Vector2(300, 300), MOUSE_BUTTON_WHEEL_DOWN, true)
+	await still()
+	expect(view.stage.focus_target.distance_to(view.stage.home_focus) < 2.1, "far away the board comes back to the middle")
+	view.go_home()
+	await still()
+
 func put(unit: Borg, cell: Vector2i) -> void: unit.pos = cell
 
 func run() -> void:
@@ -132,6 +174,7 @@ func run() -> void:
 		await shot("tear%d" % (k + 1))
 	await calm()
 	expect(view.battle.tears[0] == 1 and view.difference() == "", "the module is torn off and lies where the rules say")
+	await camera()
 	await mouse(view.hud.end_chip.position + Vector2(100, 40))
 	expect(view.facts.get("end_turn", false), "hovering the end button shows what the end of the turn brings")
 	await mouse(view.hud.end_chip.position + Vector2(100, 40), true)

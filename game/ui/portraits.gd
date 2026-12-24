@@ -15,7 +15,7 @@ const FACES := {
 	"boxer": [-66.0, 18.0, Vector3(0.16, 0.58, 0.0), 2.9, 0.7, 0.3],              # big eyes and a fist
 }
 
-static func total() -> int: return Defs.BORGS.size() * Ui.SIDES.size() + Defs.MODULES.size() + FLOORS.size()
+static func total() -> int: return Defs.BORGS.size() * Ui.SIDES.size() + Defs.MODULES.size() + Defs.SUPPLIES.size() + FLOORS.size()
 
 static func of(kind: String, side := 0) -> Texture2D: return cache.get("%s%d" % [kind, side if Defs.BORGS.has(kind) else 0])
 
@@ -33,7 +33,7 @@ func build() -> void:
 	viewport.add_child(camera)
 	var list := []
 	for who in Ui.SIDES.size(): list += Defs.BORGS.keys().map(func(k): return [k, who])
-	list += Defs.MODULES.keys().map(func(k): return [k, 0]) + FLOORS.keys().map(func(k): return [k, 0])
+	list += (Defs.MODULES.keys() + Defs.SUPPLIES).map(func(k): return [k, 0]) + FLOORS.keys().map(func(k): return [k, 0])
 	for entry in list:
 		var kind: String = entry[0]
 		var label := "%s%d" % entry

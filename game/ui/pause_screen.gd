@@ -87,6 +87,6 @@ func _draw() -> void:
 		var x := right()
 		for label in entry[0].split("  "): x += Ui.key(self, Vector2(x, y + 10), label) + 8
 		Ui.text(self, Vector2(right() + LABEL, y + 37), entry[1], 26, Ui.MUTED)
-		y += 46
+		y += 43
 	Ui.rule(self, Vector2(right(), SETTINGS - 8), width, Color(Ui.PAPER, 0.18))
 	for index in 5: Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[["music", "sound", "tempo", "voice", "comics"][index]], 26, Ui.PAPER)

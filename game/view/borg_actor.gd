@@ -466,6 +466,30 @@ func strike(style: String) -> Tween:
 			tween.tween_property(self, "thrust", 0.45, 0.20)
 			tween.parallel().tween_property(self, "lunge", 0.12, 0.20)
 			tween.tween_interval(0.22)
+		"hammer":    # over the head and down
+			tween.tween_property(self, "thrust", 1.25, 0.24).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "lunge", -0.18, 0.22)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.08, 0.24), 0.02)
+			tween.tween_property(self, "thrust", -0.40, 0.08).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "lunge", 0.36, 0.08)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.03, -0.24), 0.02)
+			tween.tween_interval(0.16)
+		"torch":
+			tween.tween_property(self, "thrust", 0.18, 0.14)
+			tween.parallel().tween_property(self, "lunge", 0.14, 0.14)
+			tween.tween_property(self, "tremble", 0.45, 0.05)
+			tween.tween_interval(0.42)
+			tween.tween_property(self, "tremble", 0.0, 0.08)
+		"eel":
+			tween.tween_property(self, "thrust", 0.30, 0.16)
+			tween.parallel().tween_property(self, "tremble", 1.0, 0.20)
+			tween.tween_property(self, "lunge", 0.16, 0.05)
+			tween.tween_property(self, "tremble", 0.0, 0.25)
+		"mortar":    # looks up, and the kick sits it down
+			tween.tween_property(self, "thrust", 0.95, 0.20).set_ease(Tween.EASE_OUT)
+			tween.tween_property(self, "lunge", -0.26, 0.05)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.10, 0.18), 0.02)
+			tween.tween_interval(0.26)
 		"yank":
 			tween.tween_property(self, "lunge", -0.36, 0.12).set_ease(Tween.EASE_OUT)
 			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0, 0.30), 0.02)

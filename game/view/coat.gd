@@ -31,6 +31,7 @@ const LOOK := {
 	"Alloy": {"base": "50555c", "second": "303439", "mottle": 0.4, "metal": 0.6, "rough": 0.40, "wet": 0.3, "bump": 0.0, "dirt": 0.4, "shagreen": 0.15, "etched_scale": 3.0},
 	"Chrome": {"base": "b4bac2", "second": "7c828a", "mottle": 0.3, "metal": 0.70, "rough": 0.22, "wet": 0.4, "bump": 0.0, "dirt": 0.35},
 	"Module": {"base": "b2ee00", "second": "8cc800", "under": "25282a", "under_metal": 0.7, "tip": "e8f4c0", "mottle": 0.25, "wear": 0.19, "rough": 0.34, "wet": 0.7, "bump": 0.0, "dirt": 0.55, "etched": 0.9, "etched_scale": 1.9},
+	"Supply": {"base": "a9a4c4", "second": "857da8", "under": "3a3548", "under_metal": 0.6, "tip": "d8d4ec", "mottle": 0.25, "wear": 0.16, "rough": 0.30, "wet": 0.8, "bump": 0.0, "dirt": 0.35, "etched": 0.4, "etched_scale": 1.9},
 	"Pulse": {"base": "5a0f34", "second": "3a0820", "rough": 0.2, "wet": 1.0, "bump": 0.0, "dirt": 0.0, "glow_color": "ff1f78", "glow_power": 1.5},
 	"Guts": {"base": "8f949a", "works": true, "rough": 0.5, "wet": 0.35, "bump": 0.0, "dirt": 0.25},
 	"Rubber": {"base": "191a1c", "second": "0c0d0e", "mottle": 0.4, "rough": 0.7, "wet": 0.35, "bump": 0.15, "bump_scale": 40.0},

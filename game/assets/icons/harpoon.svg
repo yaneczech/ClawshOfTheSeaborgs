@@ -1,3 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <path fill="#ffffff" fill-rule="evenodd" d="M8 35H61V23L88 42L61 61V49H32L24 57V67H63L71 59L78 66L67 77H20L14 71V53L18 49H8Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M24 30L14 30L8 36L8 74L14 80L56 80L56 70L18 70L18 40L24 40Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M22 25L33 25L33 45L22 45Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M30 30L72 30L72 40L30 40Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M39 15L62 35L39 55L46 35Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M52 15L75 35L52 55L59 35Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M65 15L88 35L65 55L72 35Z"/>
 </svg>

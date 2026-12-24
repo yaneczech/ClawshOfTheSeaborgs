@@ -18,13 +18,13 @@ const MISSIONS := {
 		"foes": [{"kind": "lobster", "module": "harpoon", "hp": 4}, {"kind": "crab", "module": "rocket"}],
 		"waves": [{"round": 3, "team": 1, "at": Vector2i(3, 0), "units": [{"kind": "shrimp", "module": "saw", "hp": 4}]}, {"round": 5, "team": 1, "at": Vector2i(0, -3), "units": [{"kind": "lobster", "module": "battery", "hp": 3}]}]},
 	"canteen": {"at": Vector2(0.24, 4), "next": ["lawyer"], "crew": 3, "biome": "vents", "goal": "crew", "boil": 3, "crates": 1, "perk": true,
-		"foes": [{"kind": "lobster", "module": "saw", "spares": ["armor"]}, {"kind": "crab", "module": "harpoon"}, {"kind": "hermit", "module": "battery"}]},
+		"foes": [{"kind": "lobster", "module": "saw", "spares": ["armor"]}, {"kind": "crab", "module": "torch"}, {"kind": "hermit", "module": "battery"}]},
 	"nursery": {"at": Vector2(0.76, 4), "next": ["lawyer"], "crew": 3, "biome": "garden", "goal": "crew", "crates": 1, "perk": true,
-		"foes": [{"kind": "shrimp", "module": "bubble", "hp": 2}, {"kind": "shrimp", "module": "rocket", "hp": 2}, {"kind": "shrimp", "module": "harpoon", "hp": 2}, {"kind": "shrimp", "module": "battery", "hp": 2}, {"kind": "crab", "module": "magnet", "hp": 5}]},
+		"foes": [{"kind": "shrimp", "module": "bubble", "hp": 2}, {"kind": "shrimp", "module": "rocket", "hp": 2}, {"kind": "shrimp", "module": "eel", "hp": 2}, {"kind": "shrimp", "module": "battery", "hp": 2}, {"kind": "crab", "module": "magnet", "hp": 5}]},
 	"lawyer": {"at": Vector2(0.5, 5), "next": ["stamp"], "crew": 1, "strikes": 2, "more": 4, "crates": 1, "loot": 1, "biome": "reef", "goal": "crew", "gain": "boxer",
-		"foes": [{"kind": "boxer", "module": "saw", "spares": ["armor", "harpoon", "weight"], "hp": 9}]},
+		"foes": [{"kind": "boxer", "module": "saw", "spares": ["armor", "hammer", "weight"], "hp": 9}]},
 	"stamp": {"at": Vector2(0.5, 6), "next": ["boss"], "crew": 3, "biome": "wreck", "goal": "reach", "rounds": 8, "exits": [Vector2i(4, 0), Vector2i(4, -4)], "perk": true,
-		"foes": [{"kind": "crab", "module": "harpoon", "spares": ["weight"]}, {"kind": "lobster", "module": "bubble"}, {"kind": "hermit", "module": "saw"}, {"kind": "shrimp", "module": "battery"}]},
+		"foes": [{"kind": "crab", "module": "mortar", "spares": ["weight"]}, {"kind": "lobster", "module": "bubble"}, {"kind": "hermit", "module": "hammer"}, {"kind": "shrimp", "module": "battery"}]},
 	"boss": {"at": Vector2(0.5, 7), "next": ["self"], "crew": 3, "biome": "vents", "goal": "boss", "rounds": 12, "crates": 1,
 		"foes": [{"kind": "lobster", "module": "saw", "spares": ["armor", "harpoon", "weight", "magnet"], "hp": 10, "strikes": 2, "boss": true}, {"kind": "shrimp", "module": "bubble", "hp": 3}, {"kind": "shrimp", "module": "weight", "hp": 3}]},
 	"self": {"at": Vector2(0.5, 8), "next": [], "crew": 3, "biome": "wreck", "goal": "crew", "boil": 4, "crates": 1, "foes": []},
@@ -135,7 +135,7 @@ func win(id: String, b: Battle) -> void:
 		if not unit.alive: continue
 		for slot in ["claw", "back"]: one[slot] = b.kind_of(unit.get(slot))
 		for number in [unit.claw, unit.back] + Array(unit.belt): if number != 0: garage.append(b.kind_of(number))
-	for number in b.loose.values(): garage.append(b.kind_of(number))
+	for number in b.loose.values(): if not b.is_supply(number): garage.append(b.kind_of(number))
 	var rng := dice()
 	while garage.size() < LEAST: garage.append(Defs.BASIC[rng.randi() % Defs.BASIC.size()])
 	trim()
@@ -227,7 +227,7 @@ func reach(id: String, level_seed: int) -> void:
 	for other in MISSIONS:
 		var plan: Dictionary = MISSIONS[other]
 		if plan.at.y < floor_now and plan.has("gain") and plan.gain not in roster: roster.append(plan.gain)
-	for i in floor_now: garage.append(Defs.MODULES.keys()[rng.randi() % 8])
+	for i in floor_now: garage.append(Defs.MODULES.keys()[rng.randi() % Defs.MODULES.size()])
 	var free := Defs.PERKS.duplicate()
 	for i in [0, 0, 1, 2, 2, 3, 3, 4, 4][floor_now]: perks.append(free.pop_at(rng.randi() % free.size()))
 	fit = []

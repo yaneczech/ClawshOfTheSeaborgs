@@ -15,12 +15,24 @@ Všechna čísla jsou v `core/defs.gd`.
 |---|---|---|
 | Motorová pila | klepeto | Druhý útok: soused, 3 zranění |
 | Harpuna | klepeto | Druhý útok: do 3 polí zraní za 1 a přitáhne |
+| Kladivo | klepeto | Druhý útok: souseda zraní za 1 a odpálí ho rovně o 2 pole |
+| Hořák | klepeto | Druhý útok: plamen přes 2 pole v řadě, prvního zraní za 2, toho za ním za 1, i vlastního |
+| Úhoř | klepeto | Druhý útok: do 2 polí zraní za 1 a přeskočí na všechny vedle cíle, i na vlastní |
+| Minomet | klepeto | Druhý útok: přesně na 3 pole, i přes skály a mimo řadu, zraní za 2 |
 | Magnet | klepeto | Druhý útok: do 3 polí (i mimo řadu) vezme soupeři modul ze zad, ležící modul přitáhne až ze 4 |
 | Bublinomet | klepeto | Druhý útok: do 3 polí v řadě zavře soupeře do bubliny. Kdo do něj strčí, pošle ho až k nárazu. V bublině se nejde zapřít, praskne nárazem nebo na konci tahu vězně |
 | Baterie | záda | Celý tým má o krok víc |
 | Závaží | záda | Nikdo ho neposune o víc než 1 pole, ani v bublině |
 | Raketový zadeček | záda | Přeletí skály, korýše i propast, přistát musí na volném poli |
-| Reaktivní pancíř | záda | Kdo do něj narazí, dostane navíc 2, nositel nic. Pancíř je pak pryč |
+| Reaktivní pancíř | záda | Pohltí první přímou ránu; kdo ji dal ze sousedního pole, dostane 1 zpátky. Kdo do něj narazí, dostane navíc 2, nositel nic. Po prvním použití je pryč |
+
+| Zásoba | Co udělá hned po šlápnutí |
+|---|---|
+| KPZ | vrátí až 2 životy; kdo je zdravý, nechá ji ležet |
+| Energeťák | o 2 kroky víc v tomhle tahu |
+| Lepidlo | korýš je zapřený do svého dalšího tahu, chodit a útočit může dál |
+
+Zásoby (`Defs.SUPPLIES`) leží v `Battle.loose` jako moduly, ale nikdo je nenosí, magnet je nebere a do skladu kampaně nejdou. Kdo na nich stojí, dostane je na začátku svého tahu.
 
 Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odnese o 1 pole všechno, co v něm je. Sopouch na konci každého druhého kola odhodí sousedy o 2, celé to kolo předem bublá. Sasanka zastaví každého; kdo do ní byl vhozen, ten ve svém příštím tahu nikam nedojde.
 
@@ -31,7 +43,7 @@ Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odn
 | Sasanky | osm sasanek, proud a propasti |
 | Vrakoviště | hodně zdí z trosek a o dva moduly na zemi víc |
 
-Vyvážení na 760 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 49 až 52 %, moduly 46 až 56 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
+Vyvážení na 303 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 46 až 55 %, nové zbraně 48 až 54 %, ostatní moduly většinou 45 až 59 %. Reaktivní pancíř byl nejslabší (37 %), proto teď pohlcuje i přímou ránu: v cíleném měření na 233 zápasech má 52 %, předtím 45 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
 
 ## Režimy
 Čísla jsou v `Defs.MODES`, cíle vyhodnocuje `Battle.beaten()` a `settle()`.
@@ -57,7 +69,7 @@ Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hl�
 ## Rozhodnutí, která v konceptu nebyla
 - Úplně první tah má jen 2 kroky, aby začínající neměl výhodu.
 - Kdo je na modul odstrčen nebo odnesen, dostane ho až na začátku svého dalšího tahu.
-- Kdo stojí pod padající bednou, chytí ji. Bedna padá každé druhé kolo, stín je vidět kolo předem a proudu se vyhýbá. V první a druhé hře se losuje z pily, harpuny, baterie a závaží, ve volné hře ze všech osmi.
+- Kdo stojí pod padající bednou, chytí ji. Bedna padá každé druhé kolo, stín je vidět kolo předem a proudu se vyhýbá. Zhruba každá druhá bedna nese zásobu, a když na zemi leží 5 a víc modulů, tak každá. Jinak se losuje z toho, čeho je ve hře nejmíň: ve druhé hře z pily, harpuny, kladiva, hořáku, baterie, závaží a KPZ, ve volné hře ze všeho (`Battle.next_drop()`).
 - Proud posouvá nejdřív ty vpředu. Zapřené neodnese.
 - Koncept nevypisuje dna. Čtyři jsou navržená kolem polí, která popisuje.
 - V posádce nejsou dva stejní korýši, moduly se opakovat smějí.
@@ -65,7 +77,7 @@ Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hl�
 - Cvak, Raz dva a Pila nejdou použít na vlastní. Na vlastní nabíječky nejde útočit ničím.
 
 ## Ovládání
-Na myš stačí všechno. Klávesy: `1` `2` útok, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, `Q` `E` a kolečko kamera, `C` vystředit, `F11` celá obrazovka, `Esc` pauza.
+Na myš stačí všechno. Klávesy: `1` `2` útok, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` celá obrazovka, `Esc` pauza.
 
 ## Vzhled
 Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod nimi tmavá mechanika a kabely, popisky a čárové kódy, svítící oči a porty, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
@@ -74,6 +86,7 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 - Každý druh drží stavbu skutečného zvířete: krab je širší než delší a má jedno obří klepeto, kreveta je vysoká a zlomená v zádech, humr nízký a dlouhý, poustevníček nese stočenou ulitu a strašek drží kyj zdvižený před sebou. **Na bojišti se poznají podle siluety**, detail je až pro zblízka.
 - Barvu týmu nese lak (`Paint`, `Guard`): Vrakaři oranžová, na špičkách korálová; Hlubináři modrá, na špičkách tyrkysová. Světlé pláty (`Bone`) a tmavé vnitřnosti (`Guts`) mají oba týmy stejné.
 - Moduly jsou limetkové s purpurovým světlem, aby nepatřily ani jednomu týmu a byly vidět na zemi i na korýši. Na zádech se kreslí o něco menší (`Gadget.WORN`).
+- Zásoby jsou bílé s purpurovým znakem a na zemi mají růžový kroužek (moduly světlý).
 - Barvy, lesk a opotřebení materiálů jsou v `coat.gd`. Povrch dávají tři textury: `borg_sheet.png` (spáry, škrábance, bradavky krunýře v kanálech R, G, B), `borg_guts.png` a `borg_decals.png` (16 samolepek v mřížce 4 × 4). Předlohy nakreslil Codex, zadání je v `source/textures/prompts.txt`.
 
 ### Hra po síti
@@ -89,7 +102,7 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 - V zápase jsou dva sloupce široké 320 bodů (`BattleHud.COLUMN`) a mezi nimi volná plocha.
 - Barva ovládání je barva hráče na tahu. Červená znamená zranění, bliká to, co akce spotřebuje nebo ubere.
 - Akční body: krok 1, útok 1 a zbylé kroky útočníka propadnou (`Borg.points()`). Ukazatel vlevo dole je součet týmu, tenká linka na kartě patří jednomu korýši.
-- Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Část sady nakreslil Codex.
+- Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Útoky, stavy, ovládání a znak Vrakařů kreslí `source/build_icons.py`, tvary vycházejí z návrhu uživatele. Znaky ostatních frakcí jsou samostatné kresby.
 
 Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúzáři jsou fialoví a Řasnáči zelení. Do laku je kreslí `borg.gdshaderinc` (kde a jak velké: `Coat.MARK`), takže se odírají spolu s ním. Stačí vyměnit SVG a změní se všude.
 
@@ -101,7 +114,7 @@ Když hra nestíhá 40 snímků za sekundu, sama sníží rozlišení 3D scény 
 | `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, počítačový soupeř v `brain.gd`, síť v `link.gd`, kampaň v `campaign.gd`, české texty ve `words.gd` a `story.gd`. |
 | `view/`, `shaders/` | Bojiště, korýši, moduly, efekty a kamera. Přehrávají události z pravidel. |
 | `ui/` | Menu, výběr hry, hra po síti, sestavení posádky, ovládání zápasu, výsledek, pauza, mapa kampaně, příběh a výběr výhod. |
-| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuk), `build_comics.py` (komiksové tvary, bez Blenderu), `build_logo.gd` (logo `assets/logo.svg`, spouští se v Godotu). |
+| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuk), `build_comics.py` (komiksové tvary, bez Blenderu), `build_icons.py` (ikony, bez Blenderu), `build_logo.gd` (logo `assets/logo.svg`, spouští se v Godotu). |
 | `assets/fonts/` | Sansation a Saira Condensed, licence SIL OFL musí zůstat u hry. |
 | `tests/` | Viz níže. |
 

@@ -24,7 +24,9 @@ func setup(new_kind: String, new_number := 0) -> Gadget:
 	spear = model.find_child("Spear", true, false)
 	return self
 
-func is_claw() -> bool: return Defs.MODULES[kind].slot == "claw"
+func is_claw() -> bool: return Defs.slot(kind) == "claw"
+
+func is_supply() -> bool: return Defs.slot(kind) == "use"
 
 ## Pose on the floor: long things lie, heavy things stand crooked.
 func rest() -> void:
@@ -35,7 +37,7 @@ func rest() -> void:
 
 func worn() -> void:
 	resting = false
-	scale = Vector3.ONE * WORN[Defs.MODULES[kind].slot]
+	scale = Vector3.ONE * WORN[Defs.slot(kind)]
 	model.transform = Transform3D.IDENTITY
 
 func flash(color: Color, strength := 1.0) -> void:
