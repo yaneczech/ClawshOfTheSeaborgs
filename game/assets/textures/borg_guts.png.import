@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccp76abpfcvh8"
 path.s3tc="res://.godot/imported/borg_guts.png-fe6d1fdfad83012b48c4c2981460caa3.s3tc.ctex"
+path.etc2="res://.godot/imported/borg_guts.png-fe6d1fdfad83012b48c4c2981460caa3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://game/assets/textures/borg_guts.png"
-dest_files=["res://.godot/imported/borg_guts.png-fe6d1fdfad83012b48c4c2981460caa3.s3tc.ctex"]
+dest_files=["res://.godot/imported/borg_guts.png-fe6d1fdfad83012b48c4c2981460caa3.s3tc.ctex", "res://.godot/imported/borg_guts.png-fe6d1fdfad83012b48c4c2981460caa3.etc2.ctex"]
 
 [params]
 

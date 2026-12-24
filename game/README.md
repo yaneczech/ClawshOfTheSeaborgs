@@ -151,5 +151,11 @@ MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd   
 
 `GAME` je pořadí karty 0 až 6 (první, druhá, volná hra, souboj, poslední krab, šrotovné, král hromady), `DRIVERS` obsazení míst (-2 prázdno, -1 člověk, 0 až 2 počítač); dno vybírá `BIOME` (`reef`, `vents`, `garden`, `wreck`). Do `DIR` se ukládají snímky obrazovky.
 
+## Verze pro kamarády
+```bash
+game/source/build_release.sh
+```
+Vyrobí `dist/Clawsh-<verze>-mac.zip` a `-windows.zip` i s návodem (`source/release_readme.txt`) a licencemi. Potřebuje exportní šablony stejné verze Godotu. Číslo verze je v `project.godot` a v `export_presets.cfg`. Nastavení exportu vynechává testy, generátory a zbytky z Bug Bangu; co přibude do `exclude_filter`, to ve hře chybí bez varování. Obsah balíčku jde vyzkoušet testem: `godot --main-pack <pck nebo exe> -s $PWD/game/tests/match_play.gd` spuštěným z jiné složky a se `SEABORGS_TEST=1`. Bez dalšího je hra podepsaná jen ad hoc a Mac i Windows napoprvé varují. `NOTARY=clawsh game/source/build_release.sh` hru pro Mac navíc podepíše certifikátem Developer ID a nechá ji ověřit u Applu; `clawsh` je profil uložený příkazem `xcrun notarytool store-credentials`. Ikonu kreslí `source/build_app_icon.gd`.
+
 ## Co tu není
 Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

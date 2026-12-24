@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmky1c4bhbxqt"
 path.s3tc="res://.godot/imported/borg_sheet.png-ee0a246e6b402ce4d7a40f7fc17d1dae.s3tc.ctex"
+path.etc2="res://.godot/imported/borg_sheet.png-ee0a246e6b402ce4d7a40f7fc17d1dae.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://game/assets/textures/borg_sheet.png"
-dest_files=["res://.godot/imported/borg_sheet.png-ee0a246e6b402ce4d7a40f7fc17d1dae.s3tc.ctex"]
+dest_files=["res://.godot/imported/borg_sheet.png-ee0a246e6b402ce4d7a40f7fc17d1dae.s3tc.ctex", "res://.godot/imported/borg_sheet.png-ee0a246e6b402ce4d7a40f7fc17d1dae.etc2.ctex"]
 
 [params]
 
