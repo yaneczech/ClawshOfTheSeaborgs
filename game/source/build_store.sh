@@ -1,0 +1,26 @@
+#!/bin/bash
+# Makes the game for Microsoft Store: dist/Clawsh-X-store.msix for Partner Center (the store signs it)
+# and dist/Clawsh-X-store-zkouska.zip, the same files unpacked, to try them on Windows first.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+G=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
+V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+# The store refuses a version that begins with zero: 0.3 is 1.3.0.0 there, 1.0 will be 2.0.0.0. The last number belongs to the store.
+IFS=. read -r A B C <<< "$V"
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+P="$W/Clawsh-store"
+mkdir -p dist "$P/Assets"
+touch dist/.gdignore      # the pictures for the store are no part of the game
+sed "s/@VERSION@/$((A + 1)).${B:-0}.${C:-0}.0/" game/source/store_manifest.xml > "$P/AppxManifest.xml"
+OUT="$P/LICENCE.txt" "$G" --headless --path . -s res://game/source/release_licences.gd > /dev/null
+cp LICENSE.md "$P/LICENCE-HRY.txt"
+for one in StoreLogo:50 Square44x44Logo:44 Square150x150Logo:150; do
+	sips -s format png -z "${one#*:}" "${one#*:}" game/assets/app_icon.png --out "$P/Assets/${one%:*}.png" > /dev/null
+done
+"$G" --headless --path . --export-release Store "$P/Clawsh.exe" > dist/store.log 2>&1
+grep -E 'ERROR|WARNING' dist/store.log || true
+rm -f "dist/Clawsh-$V-store.msix" "dist/Clawsh-$V-store-zkouska.zip"
+python3 game/source/pack_msix.py "$P" "dist/Clawsh-$V-store.msix"
+(cd "$W" && zip -qr -X "$OLDPWD/dist/Clawsh-$V-store-zkouska.zip" Clawsh-store -x '*.DS_Store')
+ls -lh dist/*store*

@@ -70,6 +70,21 @@ func run() -> void:
 	app.show_pause(true)
 	await process_frame
 	await shot("pause")
+	var pause: PauseScreen = app.overlay
+	expect(pause.news_chip.visible, "new versions can be switched off")
+	# The game from Microsoft Store neither asks nor offers it.
+	Updates.store = true
+	app.close_pause()
+	app.show_pause(true)
+	await process_frame
+	await process_frame
+	pause = app.overlay
+	expect(not pause.news_chip.visible, "the store looks after new versions itself")
+	await shot("store")
+	Updates.store = false
+	app.close_pause()
+	app.show_pause(true)
+	await process_frame
 	app.show_graphics()
 	await process_frame
 	var page: PictureScreen = app.graphics

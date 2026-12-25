@@ -133,6 +133,9 @@ Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúz
 ### Nové verze
 Při startu se hra jednou zeptá GitHubu na poslední vydání (`core/updates.gd`) a novější verzi nabídne v menu tlačítkem na stránku se stažením. Sama nic nestahuje. Vypíná se v nastavení. Štítek vydání musí být číslo verze, třeba `v0.2`, a stejné musí být v `project.godot` i `export_presets.cfg`.
 
+### Microsoft Store
+`source/build_store.sh` udělá `dist/Clawsh-X-store.msix` pro Partner Center a `dist/Clawsh-X-store-zkouska.zip`, stejné soubory rozbalené na zkoušku ve Windows. Hra se vyváží nastavením `Store` s vlastností `store`, podle které `Updates.store` vypne hlídání nových verzí. Store nebere verzi od nuly, takže 0.3 je tam 1.3.0.0. Nepodepisuje se, podepíše ji Store. Texty a odpovědi do formuláře jsou v `source/store_listing.md`.
+
 ### Grafika
 Nastavení je v `view/picture.gd` (volby, čtyři stupně kvality, použití) a `ui/picture_screen.gd` (stránka, otevírá se z pauzy i z nastavení v menu). Ukládá se s ostatním nastavením. „Vysoká“ je výchozí vzhled hry. „Bez okrajů“ je jen na Windows a Linuxu, „Celá obrazovka“ tam zabere monitor výhradně pro hru. Světlo se stínem zakládej přes `Picture.shadow()`, jinak ho nastavení nevypne.
 

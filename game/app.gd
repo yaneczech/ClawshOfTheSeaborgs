@@ -43,7 +43,7 @@ func _ready() -> void:
 	await portraits.build()
 	swapped.connect(splash.queue_free, CONNECT_ONE_SHOT)
 	Sfx.background("ambience")
-	if settings.updates and not OS.has_environment("SEABORGS_TEST"):
+	if settings.updates and not Updates.store and not OS.has_environment("SEABORGS_TEST"):
 		var updates := Updates.new()
 		add_child(updates)
 		updates.ask()

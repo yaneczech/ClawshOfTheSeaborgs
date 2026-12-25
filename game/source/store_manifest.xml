@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+  <!-- Name, Publisher and PublisherDisplayName come from Partner Center (Product Identity) and must match it exactly. -->
+  <Identity Name="JanJaneek.ClawshoftheSeaborgs" Publisher="CN=6044E885-D362-4F80-B028-1F2F26934965" Version="@VERSION@" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Clawsh of the Seaborgs</DisplayName>
+    <PublisherDisplayName>Jan Janeček</PublisherDisplayName>
+    <Logo>Assets/StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="cs-CZ"/>
+  </Resources>
+  <Applications>
+    <Application Id="Clawsh" Executable="Clawsh.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Clawsh of the Seaborgs" Description="Taktická hexová řež kyborgických korýšů na dně moře." BackgroundColor="transparent" Square150x150Logo="Assets/Square150x150Logo.png" Square44x44Logo="Assets/Square44x44Logo.png"/>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+</Package>

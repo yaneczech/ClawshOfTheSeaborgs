@@ -59,6 +59,7 @@ func _ready() -> void:
 		chip.font_size = 26
 		chip.pressed.connect(func(): app.settings[entry[1]] = not app.settings[entry[1]]; app.apply_settings(); name_voice())
 		add_child(chip)
+	news_chip.visible = not Updates.store
 	name_voice()
 
 func name_voice() -> void:
@@ -99,4 +100,4 @@ func _draw() -> void:
 		Ui.text(self, Vector2(right() + LABEL, y + 37), entry[1], 26, Ui.MUTED)
 		y += 43
 	Ui.rule(self, Vector2(right(), SETTINGS - 8), width, Color(Ui.PAPER, 0.18))
-	for index in 6: Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[["music", "sound", "tempo", "voice", "comics", "updates"][index]], 26, Ui.PAPER)
+	for index in 5 if Updates.store else 6: Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[["music", "sound", "tempo", "voice", "comics", "updates"][index]], 26, Ui.PAPER)
