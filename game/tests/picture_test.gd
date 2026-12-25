@@ -89,7 +89,7 @@ func run() -> void:
 	expect(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "the picture does not wait for the monitor")
 	await click(page.chips.fps)
 	expect(Engine.max_fps == 30, "no more than 30 frames")
-	await wait(1.5)
+	await wait(2.5)      # the engine reports whole seconds, and the first one still remembers the faster picture
 	expect(Engine.get_frames_per_second() <= 32, "and there are %d" % Engine.get_frames_per_second())
 	Picture.now.scale = 0
 	Picture.apply(root)

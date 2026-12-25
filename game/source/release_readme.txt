@@ -24,6 +24,7 @@ ZAČNI TADY
 
 Dej Zápas a první kartu, První hra. Naučí tě chodit, praštit, urvat a nacvaknout.
 Proti počítači nebo ve dvou u jednoho počítače, to si vybereš na stejné obrazovce.
+Nevíš, kdy který útok použít? V menu dej Cvičiště: patnáct krátkých úloh, každá na jeden trik.
 
 
 HRA PO SÍTI
