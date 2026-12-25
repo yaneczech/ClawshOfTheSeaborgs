@@ -118,6 +118,8 @@ def machines():
     for i in range(14): rip = at(rip, tin(700+rng.random()*2200, .2), .06+rng.random()*.5, .22*rng.random())
     save("tear", room(rip, .8, .3), .95)
     save("snap", room(at(at(ratchet(4, .032), at(1.3*thump(.3, 230, 62, .07), tin(560, .6), 0, .9), .15, 1.2), at(bar(784, .5), bar(1175, .7), .07), .24, .55), .4, .2), .9)
+    x = t(.26); f = 1150+520*np.sin(np.minimum(x/.09, 1)*np.pi*.5)-900*np.maximum(0, x-.12)/.14     # a rubber duck
+    s = np.sign(np.sin(2*np.pi*np.cumsum(f)/SR))*.4+np.sin(4*np.pi*np.cumsum(f)/SR)*.4; save("squeak", band(s, 700, 5200)*np.minimum(1, x/.006)*np.minimum(1, (.26-x)/.05)*(1-.55*np.exp(-((x-.125)/.012)**2)), .6)
     save("pop", at(sweep(.12, 260, 900)*env(t(.12), .002, .03), bubbles(6, .3), .02, .6), .65)
     save("clang", room(at(tin(300, .8), tin(431, .7), .004, .7)+np.pad(.8*thump(.3, 200, 70, .06), (0, len(at(tin(300, .8), tin(431, .7), .004, .7))-int(.3*SR))), .5, .25), .8)
     x = t(1.15); rev = 55+75*np.minimum(1, x/.18)-45*np.maximum(0, (x-.75)/.4); ph = 2*np.pi*np.cumsum(rev)/SR

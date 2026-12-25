@@ -33,24 +33,37 @@ void fragment() {
 	float grain = noise13(vec3(p * 38.0, 2.0));
 	float crumbs = noise13(vec3(p * 13.0, 7.0));
 	// Pale sand, darker where silt settles, with broken shell in it.
-	float wave = ripples(p) * smoothstep(0.25, 0.65, broad + 0.15) * (1.0 - splat.r);
+	float ripple = ripples(p);
+	float wave = ripple * smoothstep(0.25, 0.65, broad + 0.15) * (1.0 - splat.r);
 	vec3 sand = mix(sand_dark, sand_light, broad);
 	sand *= 0.84 + 0.23 * wave + 0.24 * (grain - 0.5);
 	sand = mix(sand, vec3(0.07, 0.085, 0.06), smoothstep(0.62, 0.9, crumbs) * 0.35);
 	sand = mix(sand, sand_light * 1.6, smoothstep(0.90, 0.95, noise13(vec3(p * 21.0, 4.0))) * 0.5);
-	// Stone from three sides, so nothing is stretched down the walls.
-	vec3 w = pow(abs(n), vec3(4.0));
-	w /= w.x + w.y + w.z;
-	const float S = 0.21;
-	vec3 stone = texture(cliff, world.zy * S).rgb * w.x + texture(cliff, world.xz * S).rgb * w.y + texture(cliff, world.xy * S).rgb * w.z;
-	vec3 stone_n = texture(cliff_n, world.zy * S).rgb * w.x + texture(cliff_n, world.xz * S).rgb * w.y + texture(cliff_n, world.xy * S).rgb * w.z;
-	stone = mix(vec3(dot(stone, vec3(0.4, 0.4, 0.2))), stone, 0.35) * stone_tint;
-	float algae = smoothstep(0.45, 0.75, noise13(vec3(p * 2.3, world.y * 2.0))) * smoothstep(0.45, 0.9, n.y);
-	stone = mix(stone, growth, algae * 0.55);
-	stone = mix(stone, crust, smoothstep(0.70, 0.82, noise13(vec3(p * 3.1 + 8.0, world.y * 3.0))) * 0.5);
 	float steep = 1.0 - smoothstep(0.55, 0.80, n.y);
 	float bare = max(smoothstep(0.42, 0.66, splat.r + (broad - 0.5) * 0.5 - smoothstep(0.86, 0.99, n.y) * 0.22), steep);
-	vec3 color = mix(sand, stone, bare);
+	vec3 color = sand;
+	vec3 stone_n = vec3(0.5, 0.5, 1.0);
+	const float S = 0.21;
+	vec3 at = world * S;
+	vec3 dx = dFdx(at);
+	vec3 dy = dFdy(at);
+	// Most of the board is sand alone.
+	if (bare > 0.0) {
+		// Stone from three sides, so nothing is stretched down the walls. A side that hardly counts is not read.
+		vec3 w = pow(abs(n), vec3(4.0));
+		w /= w.x + w.y + w.z;
+		w *= step(vec3(0.004), w);
+		vec3 stone = vec3(0.0);
+		stone_n = vec3(0.0);
+		if (w.x > 0.0) { stone += textureGrad(cliff, at.zy, dx.zy, dy.zy).rgb * w.x; stone_n += textureGrad(cliff_n, at.zy, dx.zy, dy.zy).rgb * w.x; }
+		if (w.y > 0.0) { stone += textureGrad(cliff, at.xz, dx.xz, dy.xz).rgb * w.y; stone_n += textureGrad(cliff_n, at.xz, dx.xz, dy.xz).rgb * w.y; }
+		if (w.z > 0.0) { stone += textureGrad(cliff, at.xy, dx.xy, dy.xy).rgb * w.z; stone_n += textureGrad(cliff_n, at.xy, dx.xy, dy.xy).rgb * w.z; }
+		stone = mix(vec3(dot(stone, vec3(0.4, 0.4, 0.2))), stone, 0.35) * stone_tint;
+		float algae = smoothstep(0.45, 0.75, noise13(vec3(p * 2.3, world.y * 2.0))) * smoothstep(0.45, 0.9, n.y);
+		stone = mix(stone, growth, algae * 0.55);
+		stone = mix(stone, crust, smoothstep(0.70, 0.82, noise13(vec3(p * 3.1 + 8.0, world.y * 3.0))) * 0.5);
+		color = mix(sand, stone, bare);
+	}
 	color = mix(color, color * vec3(0.62, 0.80, 0.86), splat.g * 0.45);
 	// Light does not reach the bottom of the abyss.
 	float deep = smoothstep(-0.04, -1.7, world.y);
@@ -71,7 +84,9 @@ void fragment() {
 	}
 	vec3 g = texture(soil_n, p * 0.31).rgb;
 	float e = 0.05;
-	vec2 slope = vec2(ripples(p + vec2(e, 0.0)) - ripples(p), ripples(p + vec2(0.0, e)) - ripples(p)) * (1.0 - splat.r) * smoothstep(0.25, 0.65, broad + 0.15);
+	vec2 slope = vec2(0.0);
+	float waves = (1.0 - splat.r) * smoothstep(0.25, 0.65, broad + 0.15) * (1.0 - bare);
+	if (waves > 0.0) slope = vec2(ripples(p + vec2(e, 0.0)) - ripple, ripples(p + vec2(0.0, e)) - ripple) * (1.0 - splat.r) * smoothstep(0.25, 0.65, broad + 0.15);
 	NORMAL_MAP = mix(vec3(g.rg * 0.7 + 0.15 - slope * 0.55, g.b), stone_n, bare);
 	NORMAL_MAP_DEPTH = mix(0.75, 1.7, bare);
 	ROUGHNESS = mix(0.95, 0.78, bare);

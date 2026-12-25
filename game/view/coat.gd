@@ -62,23 +62,33 @@ const LOOK := {
 	"Star": {"base": "e0501c", "second": "7a1838", "mottle": 0.6, "rough": 0.75, "wet": 0.3, "bump": 1.0, "bump_scale": 30.0},
 }
 static var cache := {}
-static var block: ImageTexture3D
+static var blocks: Array[ImageTexture3D] = []
 
 ## Random numbers for every shader that includes sea.gdshaderinc.
 static func noise(shader: Shader) -> Shader:
-	if block == null:
+	if blocks.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
-		var slices: Array[Image] = []
-		for z in 64:
+		blocks.append(random_block(Image.FORMAT_R8, func():
 			var bytes := PackedByteArray()
 			bytes.resize(64 * 64)
 			for i in 64 * 64: bytes[i] = rng.randi() & 255
-			slices.append(Image.create_from_data(64, 64, false, Image.FORMAT_R8, bytes))
-		block = ImageTexture3D.new()
-		block.create(Image.FORMAT_R8, 64, 64, 64, false, slices)
-	shader.set_default_texture_parameter("random_block", block)
+			return bytes))
+		blocks.append(random_block(Image.FORMAT_RGBA8, func():
+			var numbers := PackedInt32Array()
+			numbers.resize(64 * 64)
+			for i in 64 * 64: numbers[i] = rng.randi()
+			return numbers.to_byte_array()))
+	shader.set_default_texture_parameter("random_block", blocks[0])
+	shader.set_default_texture_parameter("random_trio", blocks[1])
 	return shader
+
+static func random_block(format: Image.Format, slice: Callable) -> ImageTexture3D:
+	var slices: Array[Image] = []
+	for z in 64: slices.append(Image.create_from_data(64, 64, false, format, slice.call()))
+	var block := ImageTexture3D.new()
+	block.create(format, 64, 64, 64, false, slices)
+	return block
 
 ## The sign of each faction and how it is sprayed on: soot on a pale disc, chalk on blue.
 const MARKS := [preload("res://game/assets/icons/wreckers.svg"), preload("res://game/assets/icons/abyss.svg"), preload("res://game/assets/icons/jelly.svg"), preload("res://game/assets/icons/kelp.svg")]

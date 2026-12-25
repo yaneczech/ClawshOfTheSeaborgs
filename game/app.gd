@@ -7,6 +7,7 @@ var scene: Node
 var layer := CanvasLayer.new()
 var curtain := ColorRect.new()
 var overlay: Control
+var graphics: PictureScreen    # over the overlay
 var battle_view: BattleView
 var swapping := false
 var slow := 1.0 / 60.0         # length of a frame, smoothed
@@ -14,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2]}
+var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "found": [], "picture": {}}
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
@@ -42,31 +43,33 @@ func _ready() -> void:
 	await portraits.build()
 	swapped.connect(splash.queue_free, CONNECT_ONE_SHOT)
 	Sfx.background("ambience")
+	if settings.updates and not OS.has_environment("SEABORGS_TEST"):
+		var updates := Updates.new()
+		add_child(updates)
+		updates.ask()
 	show_menu()
 
-## A slower computer draws the sea in fewer pixels; texts and buttons stay sharp.
 func _process(delta: float) -> void:
 	if swapping or battle_view == null: return
 	slow = lerpf(slow, delta / maxf(Engine.time_scale, 0.01), 0.02)
 	settle += 1
 	if settle < 150: return
 	settle = 0
-	var view := get_viewport()
-	if slow > 1.0 / 40.0 and view.scaling_3d_scale > 0.6:
-		view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-		view.scaling_3d_scale = maxf(0.6, view.scaling_3d_scale - 0.13)
+	Picture.tire(get_viewport(), slow)
 
 func load_settings() -> void:
-	if FileAccess.file_exists(SETTINGS):
-		var data = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
-		if data is Dictionary:
-			for key in settings:
-				# An older or damaged file must not bring in something of another kind.
-				if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
-		settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 2))
-		while settings.drivers.size() < 4: settings.drivers.append(-2)
-		for who in 2: settings.drivers[who] = maxi(-1, settings.drivers[who])
-		while settings.taught.size() < Defs.CARDS.size(): settings.taught.append(false)
+	var data := Store.read(SETTINGS)
+	for key in settings:
+		# An older or damaged file must not bring in something of another kind.
+		if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
+	settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 2) if d is float or d is int else -2)
+	while settings.drivers.size() < 4: settings.drivers.append(-2)
+	for who in 2: settings.drivers[who] = maxi(-1, settings.drivers[who])
+	settings.found = Toy.KINDS.filter(func(k): return k in settings.found)
+	while settings.taught.size() < Defs.CARDS.size(): settings.taught.append(false)
+	settings.picture = Picture.take(settings.picture)
+	Picture.fit(get_window())
+	Picture.apply(get_window())
 	apply_settings()
 
 func apply_settings() -> void:
@@ -76,8 +79,7 @@ func apply_settings() -> void:
 		battle_view.tempo = settings.tempo
 		battle_view.voice = settings.voice
 		battle_view.comics = settings.comics
-	var file := FileAccess.open(SETTINGS, FileAccess.WRITE)
-	if file != null: file.store_string(JSON.stringify(settings))
+	Store.write(SETTINGS, settings)
 
 func swap_scene(make: Callable) -> void:
 	while swapping: await get_tree().process_frame
@@ -110,12 +112,29 @@ func show_menu() -> void:
 	Sfx.tune("music_menu")
 	swap_scene(func():
 		var menu := MenuScreen.new()
+		menu.found = settings.found.size()
 		add_child(menu)
 		menu.play.connect(show_pick)
 		menu.campaign.connect(open_campaign)
 		menu.net.connect(show_net)
 		menu.settings.connect(show_pause.bind(true))
+		menu.finds.connect(show_finds)
 		return menu)
+
+func show_finds() -> void:
+	swap_scene(func():
+		var finds := FindsScreen.new()
+		finds.found = settings.found
+		finds.back.connect(show_menu)
+		return screen(finds))
+
+## Somebody poked a thing in the reef; the first time it goes to the collection.
+func note_find(toy: Toy) -> void:
+	if toy.kind in settings.found: return
+	settings.found.append(toy.kind)
+	Store.write(SETTINGS, settings)
+	Sfx.play("reward", 0.0, -12.0)
+	battle_view.hud.popup(toy.global_position + Vector3(0, 0.2, 0), Words.FINDS.pop % [settings.found.size(), Toy.KINDS.size()], Ui.GOLD, 30)
 
 func show_pick() -> void:
 	if link != null:
@@ -198,6 +217,7 @@ func open_board(setup: Dictionary, drivers: Array, scenery := randi_range(1, 999
 	view.voice = settings.voice
 	view.comics = settings.comics
 	view.setup(LevelGen.make(setup), scenery, drivers, link if not owners.is_empty() else null, owners)
+	view.toys.poked.connect(note_find)
 	return view
 
 func show_result(battle: Battle) -> void:
@@ -493,9 +513,47 @@ func show_pause(menu := false) -> void:
 	layer.move_child(pause, 0)
 	overlay = pause
 	pause.closed.connect(close_pause)
-	pause.leave.connect(func(): close_pause(); show_campaign() if mission != "" else (show_menu() if link == null else leave_friends()))
+	pause.picture.connect(show_graphics)
+	pause.leave.connect(func(): give_up(); show_campaign() if mission != "" else (show_menu() if link == null else leave_friends()))
+
+## Graphics open over the pause; the scene shows through.
+func show_graphics() -> void:
+	if overlay == null or graphics != null: return
+	# The system may have changed the window behind our back.
+	if Picture.full(get_window()) != (Picture.now.window > 0): Picture.now.window = 2 if Picture.full(get_window()) else 0
+	overlay.visible = false
+	graphics = PictureScreen.new()
+	graphics.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(graphics)
+	layer.move_child(graphics, 0)
+	graphics.changed.connect(change_picture)
+	graphics.closed.connect(close_graphics)
+
+func close_graphics() -> void:
+	if graphics != null: graphics.queue_free()
+	graphics = null
+	if overlay != null: overlay.visible = true
+
+func change_picture() -> void:
+	slow = 1.0 / 60.0
+	settle = 0
+	Picture.apply(get_window())
+	apply_settings()
+
+## F11 and Alt+Enter: the whole screen and back; the game remembers it.
+func toggle_full() -> void:
+	Picture.now.window = 0 if Picture.full(get_window()) else 2
+	change_picture()
+	if graphics != null: graphics.name_all()
+
+## Out of a match that is not over. It stays paused, so that it cannot end while the curtain falls.
+func give_up() -> void:
+	close_pause()
+	if battle_view != null: battle_view.paused = true
 
 func close_pause() -> void:
+	close_graphics()
+	if overlay == null: return
 	overlay.queue_free()
 	overlay = null
 	if battle_view != null:
@@ -504,12 +562,14 @@ func close_pause() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo(): return
-	if event.physical_keycode == KEY_F11:
-		var window := get_window()
-		window.mode = Window.MODE_WINDOWED if window.mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN
+	if event.physical_keycode == KEY_F11 or (event.physical_keycode == KEY_ENTER and event.alt_pressed):
+		# Otherwise the same Enter would also end the turn.
+		get_viewport().set_input_as_handled()
+		toggle_full()
 	elif overlay == null and not swapping and is_instance_valid(scene) and scene is SeaPage and scene.press(event.physical_keycode): pass
 	elif event.physical_keycode == KEY_ESCAPE:
-		if overlay != null: close_pause()
+		if graphics != null: close_graphics()
+		elif overlay != null: close_pause()
 		elif battle_view != null and not battle_view.over:
 			if not battle_view.cancel(): show_pause()
 

@@ -89,7 +89,7 @@ Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hl�
 - Cvak, Raz dva a Pila nejdou použít na vlastní. Na vlastní nabíječky nejde útočit ničím.
 
 ## Ovládání
-Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` celá obrazovka, `Esc` pauza.
+Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` nebo `Alt+Enter` celá obrazovka, `Esc` pauza.
 
 ## Vzhled
 Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod nimi tmavá mechanika a kabely, popisky a čárové kódy, svítící oči a porty, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
@@ -104,6 +104,18 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 ### Hra po síti
 `core/link.gd` spojuje počítače přes TCP, hostitel přeposílá. Každý počítač hraje stejná pravidla ze stejného `seed`, takže se posílají jen příkazy z `BattleView.issue()` a k nim `Battle.checksum()`. Když součet nesedí, zápas skončí hláškou. Při změně pravidel nebo zpráv zvyš `Link.PROTOCOL`, jinak se potkají verze, které si nerozumí. Všechno přijaté se před použitím kontroluje (`Link.fair_*`).
 
+### Drobnosti v útesu
+
+Kolem hřiště žije šest věcí, které se ozvou, když se na ně klikne: hřebenatka, plechovka s nájemníkem, hvězdice, kotva, pneumatika s rybkou a občas proplouvající gumová kachnička (`view/toy.gd` každá zvlášť, `view/toys.gd` všechny dohromady). Platí pro ně:
+
+- **Neruší.** Samy se skoro nehýbou, prozradí je jen zavrtění pod myší. Hřiště a panely mají vždycky přednost.
+- **Neovlivní zápas.** Nesahají na `Battle` a nic neposílají po síti, každý je vidí jen u sebe. Dají se zkoušet i během cizího tahu.
+- **Jsou vidět.** Místa vybírá `BoardTerrain.pick_nooks()` tam, kde je nezakryje hřiště ani panely, a rostliny se jim vyhnou.
+
+Každý další klik je další výstup téhož vtipu (`acts` ve `Words.TOYS`), po posledním se začíná znovu.
+
+Co už hráč našel, se ukládá do nastavení (`found`) a ukazuje na stránce Nálezy v menu (`ui/finds_screen.gd`). Nová drobnost = klíč v `Toy.KINDS`, tělo v `Toy.setup()`, pohyb v `Toy.poke()`, texty ve `Words.TOYS` a místo v `pick_nooks()`.
+
 ### Pravidla UI
 - Všechny celé obrazovky mají stejnou kostru (`Ui.frame()`, `SeaPage.heading()`, `SeaPage.foot()`): nadpis vlevo nahoře, cesty ven vlevo dole, hlavní tlačítko vpravo dole. Enter ho zmáčkne, Esc jde zpět.
 - Neon něco znamená: tyrkysový okraj (`Ui.AQUA`) jde kliknout, plná zářící plocha je vybraná nebo hlavní akce. Text a plocha pod ním nesvítí. Nejmenší text ke čtení má 24 bodů.
@@ -113,12 +125,18 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 - Šestiúhelník patří jen bojišti. UI je pravoúhlé, na mřížce po 8 bodech, a jediný řez je vpravo dole v úhlu pole (`Ui.CUT`).
 - V zápase jsou dva sloupce široké 320 bodů (`BattleHud.COLUMN`) a mezi nimi volná plocha.
 - Barva ovládání je barva hráče na tahu. Červená znamená zranění, bliká to, co akce spotřebuje nebo ubere.
-- Akční body: krok 1, útok 1 a zbylé kroky útočníka propadnou (`Borg.points()`). Ukazatel vlevo dole je součet týmu, tenká linka na kartě patří jednomu korýši.
+- Akční body: krok 1, útok 1 a zbylé kroky útočníka propadnou (`Borg.points()`). Body patří jednomu korýši a půjčit je nejde, proto se nikde nesčítají: ukazatel vlevo dole patří vybranému, linka na kartě každému zvlášť. Krátké dílky jsou kroky, dlouhé útoky (`Borg.budget()`).
 - Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Útoky, stavy, ovládání a znak Vrakařů kreslí `source/build_icons.py`, tvary vycházejí z návrhu uživatele. Znaky ostatních frakcí jsou samostatné kresby.
 
 Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúzáři jsou fialoví a Řasnáči zelení. Do laku je kreslí `borg.gdshaderinc` (kde a jak velké: `Coat.MARK`), takže se odírají spolu s ním. Stačí vyměnit SVG a změní se všude.
 
-Když hra nestíhá 40 snímků za sekundu, sama sníží rozlišení 3D scény (`app.gd`).
+### Nové verze
+Při startu se hra jednou zeptá GitHubu na poslední vydání (`core/updates.gd`) a novější verzi nabídne v menu tlačítkem na stránku se stažením. Sama nic nestahuje. Vypíná se v nastavení. Štítek vydání musí být číslo verze, třeba `v0.2`, a stejné musí být v `project.godot` i `export_presets.cfg`.
+
+### Grafika
+Nastavení je v `view/picture.gd` (volby, čtyři stupně kvality, použití) a `ui/picture_screen.gd` (stránka, otevírá se z pauzy i z nastavení v menu). Ukládá se s ostatním nastavením. „Vysoká“ je výchozí vzhled hry. „Bez okrajů“ je jen na Windows a Linuxu, „Celá obrazovka“ tam zabere monitor výhradně pro hru. Světlo se stínem zakládej přes `Picture.shadow()`, jinak ho nastavení nevypne.
+
+Při rozlišení scény „Automaticky“ si hra sama ubere, když nestíhá 40 snímků za sekundu (`Picture.tire()`). Zkouší to `tests/picture_test.gd`.
 
 ## Kde co je
 | Složka | Obsah |
@@ -138,6 +156,9 @@ godot --headless --path . -s res://game/tests/compile.gd                        
 DIR=/tmp GAME=1 SEED=4 PACE=0.2 godot --path . -s res://game/tests/match_play.gd  # celý zápas v aplikaci, od menu po odvetu
 godot --headless --path . -s res://game/tests/crew.gd                             # výběr posádky a dna myší
 GAMES=60 FROM=0 godot --headless --path . -s res://game/tests/balance.gd          # řádky ROW: kdo s čím vyhrává
+PARTS=1 godot --path . -s res://game/tests/speed.gd                              # kolik ms stojí snímek a jednotlivé efekty
+godot --path . -s res://game/tests/toys_test.gd                                  # drobnosti v útesu a sbírka nálezů, klikáním; po částech PART=floors, acts, rest a ONLY=can
+OUT=/tmp godot --path . -s res://game/tests/look.gd                              # obrázky všech den, na porovnání vzhledu před a po
 DIR=/tmp godot --path . -s res://game/tests/clicks.gd                             # skutečné kliknutí myší: krok, zpět, strk, výměna, urvání
 DIR=/tmp ONLY=crab,saw godot --path . -s res://game/tests/lookbook.gd              # korýši a moduly zblízka, NAKED=1 bez krunýře
 ONLY=rules,duel,last3,last4,score,hill,levels GAMES=12 godot --headless --path . -s res://game/tests/modes_test.gd  # režimy a úrovně počítače

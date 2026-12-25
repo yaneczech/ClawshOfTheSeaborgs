@@ -135,6 +135,17 @@ func run() -> void:
 		seen[view.plan.get("turn", -1)] = view.preview.checksum() if view.preview != null else 0
 		await shot("aim%d" % turn)
 	expect(view.hud.cost(view.selected) == view.selected.points(), "an attack takes all that is left of the animal")
+	# With two attacks the first one takes one point and leaves the steps.
+	var chosen := view.selected
+	chosen.strikes = 2
+	view.arm("base")
+	expect(view.hud.cost(chosen) == 1 and view.hud.after(chosen).x == chosen.steps, "the first of two attacks costs one point")
+	view.arm("")
+	chosen.strikes = 1
+	view.arm("base")
+	expect(view.hud.cost(chosen) == chosen.points(), "the only one costs them all")
+	view.arm("")
+	for turn in 2: await mouse(on(prey.pos, Hex.to_world(Hex.DIRS[view.battle.shove_dir(view.selected, prey.pos, turn)]) * 0.4))
 	expect(seen.size() == 2 and seen.values()[0] != seen.values()[1], "the two sides give two previews")
 	var promised: int = view.preview.checksum()
 	var at := root.get_viewport().get_mouse_position()

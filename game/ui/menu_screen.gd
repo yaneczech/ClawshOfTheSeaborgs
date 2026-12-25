@@ -6,6 +6,8 @@ signal play
 signal campaign
 signal settings
 signal net
+signal finds
+var found := 0            # how many toys of the reef were poked
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
 static var last := ""        # never the same guest twice in a row
@@ -118,7 +120,7 @@ func light() -> void:
 	key.light_energy = 6.5
 	key.spot_range = 9.0
 	key.spot_angle = 24.0
-	key.shadow_enabled = true
+	Picture.shadow(key)
 	add_child(key)
 	key.look_at(LIFT + Vector3(0, 0.6, 0))
 
@@ -190,6 +192,15 @@ func tune() -> void:
 
 class MenuFace extends Control:
 	var menu: MenuScreen
+	var news: Chip           # a newer version is out
+	var finds: Chip
+	func _process(_delta: float) -> void:
+		if news != null or Updates.fresh == "": return
+		news = Chip.new(Words.MENU.fresh % Updates.fresh, Vector2.ZERO, Vector2(400, 88), "solid")
+		news.sub = Words.MENU.fresh_sub
+		news.pressed.connect(func(): OS.shell_open(Updates.PAGE))
+		add_child(news)
+		arrange()
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		var y := [40.0]          # from the middle of the window down
@@ -211,16 +222,23 @@ class MenuFace extends Control:
 		add.call(Words.MENU.net, "", false, func(): menu.net.emit())
 		add.call(Words.MENU.help, "", false, func(): menu.settings.emit())
 		add.call(Words.MENU.quit, "", false, func(): get_tree().quit())
+		finds = Chip.new(Words.FINDS.link % [menu.found, Toy.KINDS.size()], Vector2.ZERO, Vector2(200, 56), "link")
+		finds.caption = finds.caption
+		finds.pressed.connect(func(): menu.finds.emit())
+		add_child(finds)
 		arrange()
 		resized.connect(arrange)
 	func arrange() -> void:
-		for chip in get_children(): chip.position.y = roundf(size.y * 0.5) + chip.get_meta("drop")
+		if news != null: news.position = Vector2(size.x - Ui.EDGE - news.size.x, 56)
+		finds.position = Vector2(size.x - Ui.EDGE - finds.size.x, 56 if news == null else 160)
+		for chip in get_children().filter(func(c): return c != news and c != finds): chip.position.y = roundf(size.y * 0.5) + chip.get_meta("drop")
 		queue_redraw()
 	func _draw() -> void:
 		Ui.shade(self, Vector2(120, size.y * 0.5), Vector2(980, size.y * 0.95), 0.9)
 		var base := roundf(size.y * 0.5) - 62.0
 		Ui.logo(self, Vector2(Ui.EDGE - 52, base - 440), 880)
 		Ui.text(self, Vector2(Ui.EDGE, base + 40), Words.MOTTO, 28, Ui.PAPER)
+		Ui.shade(self, finds.position + finds.size * 0.5, Vector2(240, 80), 0.8)
 		# Who is being worked on, and what they have on right now.
 		var x := size.x - Ui.EDGE
 		var y := size.y - 70.0

@@ -57,11 +57,9 @@ func _ready() -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.0
-	environment.ssao_enabled = true
 	environment.ssao_radius = 0.7
 	environment.ssao_intensity = 2.4
 	environment.ssao_power = 1.6
-	environment.glow_enabled = true
 	environment.glow_intensity = 0.70
 	environment.glow_bloom = 0.0
 	environment.glow_hdr_threshold = 1.05
@@ -82,11 +80,12 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-56, -128, 0)
 	sun.light_color = Color("e6f0e4")
 	sun.light_energy = 2.35
-	sun.shadow_enabled = true
+	Picture.shadow(sun)
 	sun.shadow_blur = 1.8
 	sun.light_angular_distance = 1.2
 	sun.directional_shadow_max_distance = 46.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# One pass: nothing is ever right in front of the camera, a second one for near things would stay empty.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.03
 	add_child(sun)
 	fill.rotation_degrees = Vector3(-24, 40, 0)
@@ -96,10 +95,10 @@ func _ready() -> void:
 	camera.fov = 27.0
 	camera.near = 0.5
 	camera.far = 120.0
-	attributes.dof_blur_far_enabled = true
-	attributes.dof_blur_near_enabled = true
 	attributes.dof_blur_amount = 0.05
 	camera.attributes = attributes
+	add_to_group("stages")
+	Picture.dress(self)
 	add_child(camera)
 	camera.make_current()
 	add_snow()

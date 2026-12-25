@@ -38,7 +38,7 @@ var next_chip: Chip
 var skip_chip: Chip
 var was_on_end := false
 var pockets := false
-var full := {}                      # id -> action points at the start of the turn
+var full := {}                      # id -> steps and attacks at the start of the turn
 var full_turn := -1
 var comics: Array[Dictionary] = []       # drawings over the board
 var speeches: Array[Dictionary] = []     # what the crews say
@@ -91,7 +91,7 @@ func comic(shape: String, at: Vector3, word: String) -> void:
 	comics.append({"shape": shape, "at": at, "word": word, "age": 0.0, "length": 1.05, "tilt": randf_range(-0.10, 0.06)})
 
 ## An empty line stands for words that cannot be printed.
-func speech(who: Node3D, line: String) -> void:
+func speech(who: Node3D, line: String, high := 1.45) -> void:
 	for one in speeches: one.age = maxf(one.age, one.length - 0.15)
 	var words := Ui.tie(line)
 	# As narrow as it goes without another line, so that the lines are alike and sit well in the oval.
@@ -99,7 +99,7 @@ func speech(who: Node3D, line: String) -> void:
 	var area := measure(words, room)
 	while room > 90.0 and measure(words, room - 6.0).y <= area.y and measure(words, room - 6.0).x <= room - 6.0: room -= 6.0
 	area = Vector2(room, area.y)
-	speeches.append({"who": who, "at": who.position, "line": words, "area": area, "age": 0.0, "length": 1.7 + line.length() * 0.035})
+	speeches.append({"who": who, "at": who.position, "line": words, "high": high, "area": area, "age": 0.0, "length": 1.7 + line.length() * 0.035})
 
 ## Spaces where a line breaks must not count, they would push the line off the centre.
 const BREAKS := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
@@ -221,6 +221,22 @@ func _input(event: InputEvent) -> void:
 		if card[0].has_point(event.position) and card[1].team == view.battle.side:
 			view.select(card[1])
 			get_viewport().set_input_as_handled()
+
+## The same for whoever lives next to the board: over the columns too, as long as nothing is there.
+func outside(middle: Vector2, half: Vector2, low: bool) -> Vector2:
+	var at := middle.clamp(half + Vector2.ONE * RIM * 0.5, size - half - Vector2.ONE * RIM * 0.5)
+	# No room above: rather beside than over the face.
+	if low and at.y > middle.y + 20.0: at.x -= signf(middle.x - size.x * 0.5) * (half.x + 70.0)
+	for edge in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1)]:
+		if covers(at + half * edge): return Vector2(clampf(at.x, RIM + COLUMN + half.x, size.x - RIM - COLUMN - half.x), at.y)
+	return at
+
+## Is there a panel at this place?
+func covers(at: Vector2) -> bool:
+	if at.x < RIM + COLUMN and at.y > size.y - RIM - TILE - GAP - 112 - (METER + GAP if view.battle.fury_full > 0 else 0.0): return true
+	if absf(at.x - size.x * 0.5) < 224 and at.y < RIM + 56: return true
+	if coach >= 0 and coach_rect().has_point(at): return true
+	return cards.any(func(card): return card[0].has_point(at))
 
 # --- in the world ------------------------------------------------------------
 
@@ -408,8 +424,9 @@ func draw_comics() -> void:
 		var words: Vector2 = one.area
 		var area := Vector2(maxf(150.0, words.x * 1.32 + 30.0), maxf(104.0, words.y * 1.9 + 34.0)) if one.line != "" else Vector2(210, 135)
 		# The tail points at whoever speaks.
-		var tip := project(one.at + Vector3(0, 1.45, 0)) - Vector2(0, 14)
-		var corner := inside(tip - Vector2(area.x * 0.06, area.y * 0.5), area * 0.5) - tip
+		var tip := project(one.at + Vector3(0, one.high, 0)) - Vector2(0, 14)
+		var wish := tip - Vector2(area.x * 0.06, area.y * 0.5)
+		var corner := (outside(wish, area * 0.5, one.high < 1.45) if one.high != 1.45 else inside(wish, area * 0.5)) - tip
 		draw_set_transform(tip, 0.0, Vector2.ONE * maxf(grow, 0.01))
 		draw_texture_rect(BALLOON if one.line != "" else SWEARING, Rect2(corner - area * 0.5, area), false, Color(1, 1, 1, fade))
 		if one.line == "": continue
@@ -455,19 +472,49 @@ func count_points() -> void:
 	if turn != full_turn:
 		full_turn = turn
 		full.clear()
-	for unit in battle.team(battle.side): full[unit.id] = maxi(full.get(unit.id, 0), unit.points())
+	for unit in battle.team(battle.side):
+		var now := unit.budget()
+		var most: Vector2i = full.get(unit.id, Vector2i.ZERO)
+		full[unit.id] = Vector2i(maxi(most.x, now.x), maxi(most.y, now.y))
+
+## Steps and attacks this one will have after the planned action.
+func after(unit: Borg) -> Vector2i:
+	var now := unit.budget()
+	if view.busy or view.over or unit.team != view.battle.side: return now
+	if view.preview != null and view.preview.side == view.battle.side and not view.facts.has("end_turn"):
+		var then: Vector2i = view.preview.by_id(unit.id).budget()
+		return Vector2i(mini(now.x, then.x), mini(now.y, then.y))
+	if unit != view.selected: return now
+	# An attack that is chosen but not aimed yet. The last one takes the steps too.
+	var hit := now - Vector2i(0, 1) if now.y > 1 else Vector2i.ZERO
+	# Changing places costs nothing.
+	if bang_chip.visible and not bang_chip.disabled and (bang_chip.is_hovered() or view.armed == "bang"): return now if view.battle.attack_of(unit, "bang") == "trade" else hit
+	for index in 2:
+		if not tiles[index].disabled and (tiles[index].is_hovered() or view.armed == ["base", "claw"][index]): return hit
+	return now
 
 ## How many points the planned action takes from this one.
 func cost(unit: Borg) -> int:
-	if view.busy or view.over or unit.team != view.battle.side: return 0
-	if view.preview != null and view.preview.side == view.battle.side and not view.facts.has("end_turn"): return maxi(0, unit.points() - view.preview.by_id(unit.id).points())
-	# An attack that is chosen but not aimed yet: it will take everything.
-	if unit == view.selected:
-		# Changing places costs nothing.
-		if bang_chip.visible and not bang_chip.disabled and (bang_chip.is_hovered() or view.armed == "bang"): return 0 if view.battle.attack_of(unit, "bang") == "trade" else unit.points()
-		for index in 2:
-			if not tiles[index].disabled and (tiles[index].is_hovered() or view.armed == ["base", "claw"][index]): return unit.points()
-	return 0
+	var left := after(unit)
+	return unit.points() - left.x - left.y
+
+## Steps as short pieces, attacks as long ones in the colour of the crew.
+func draw_budget(rect: Rect2, unit: Borg, fade := 1.0) -> void:
+	var most: Vector2i = full.get(unit.id, Vector2i.ZERO)
+	if most == Vector2i.ZERO: return
+	const APART := 3.0
+	var piece := (rect.size.x + APART - (APART * 2.0 if most.x > 0 else 0.0)) / (most.x + most.y * 2.0)
+	var now := unit.budget()
+	var left := after(unit)
+	var x := rect.position.x
+	for part in 2:
+		for index in most[part]:
+			var wide := piece * (part + 1)
+			var tone: Color = [Ui.QUIET, Ui.SIDES[unit.team]][part]
+			draw_rect(Rect2(roundf(x), rect.position.y, roundf(wide - APART), rect.size.y),
+				Color(Ui.PAPER, 0.16) if index >= now[part] else (pulse() if index >= left[part] else Color(tone, fade)))
+			x += wide
+		if part == 0 and most.x > 0: x += APART * 2.0
 
 ## Returns where the next thing in the column may start.
 func draw_side(who: int, x: float, y: float) -> float:
@@ -493,8 +540,7 @@ func draw_side(who: int, x: float, y: float) -> float:
 			Ui.text(self, rect.position + Vector2(104, 68), Words.BATTLE.out, 24, Ui.QUIET)
 			continue
 		Ui.gauge(self, Rect2(rect.position + Vector2(104, 50), Vector2(112, 10)), now.hp, unit.max_hp, Color(tone, fade), Color(Ui.PAPER, 0.18), 3.0)
-		if playing and full.get(unit.id, 0) > 0:
-			Ui.gauge(self, Rect2(rect.position + Vector2(104, 67), Vector2(112, 5)), unit.points(), full[unit.id], Color(Ui.QUIET, fade), Color(Ui.PAPER, 0.18), 3.0, cost(unit), pulse())
+		if playing: draw_budget(Rect2(rect.position + Vector2(104, 67), Vector2(112, 8)), unit, fade)
 		var spot := rect.position + Vector2(COLUMN - 8 - 2 * 40 - GAP, 42)
 		for slot in ["claw", "back"]:
 			Ui.slot(self, view.battle.kind_of(now[slot]) if now[slot] != 0 else "", Rect2(spot, Vector2(40, 40)), fade)
@@ -513,7 +559,7 @@ func draw_side(who: int, x: float, y: float) -> float:
 	Ui.gauge(self, Rect2(strip.position + Vector2(48, 13), Vector2(COLUMN - 64, 10)), rage[who], view.battle.fury_full, pulse() if full_up and rage_time > 0.0 else tone, Color(Ui.PAPER, 0.18), 4.0)
 	return strip.end.y + GAP
 
-## All that the crew can still do this turn, and what the planned action takes of it.
+## What the chosen one can still do this turn, and what the planned action takes of it. Nobody can lend points to a friend, so there is no sum.
 func draw_points() -> void:
 	var battle := view.battle
 	if view.away():
@@ -526,24 +572,22 @@ func draw_points() -> void:
 		return
 	var rect := Rect2(RIM, size.y - RIM - TILE - GAP - 112 - (METER + GAP if battle.fury_full > 0 else 0.0), COLUMN, 112)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
-	var now := 0
-	var most := 0
-	var takes := 0
-	for unit in battle.team(battle.side):
-		now += unit.points()
-		most += full.get(unit.id, 0)
-		takes += cost(unit)
+	var unit: Borg = view.selected if view.selected != null else view.battle.team(battle.side).front()
+	if unit == null: return
+	var takes := cost(unit)
+	var now := unit.points() - takes
 	var tone: Color = Ui.SIDES[battle.side]
-	var left := str(now - takes)
+	var left := str(now)
 	Ui.text(self, rect.position + Vector2(16, 66), left, 68, Ui.PAPER, "name")
-	var x := 16.0 + Ui.wide(left, 68, "name") + 12.0
-	Ui.text(self, rect.position + Vector2(x, 66), Words.count(now - takes, Words.BATTLE.points), 24, Ui.QUIET, "bold")
+	var x := 16.0 + Ui.wide(left, 68, "name") + 14.0
+	var room := Ui.wide("−%d" % takes, 32, "head") + 20.0
+	var name: String = Words.BATTLE.boss if unit.boss else Words.NAMES[unit.kind]
+	Ui.text(self, rect.position + Vector2(x, 38), name, Chip.fit(name, 30, COLUMN - 16 - x - (room + 8 if takes > 0 else 0.0), "head"), tone, "head")
+	Ui.text(self, rect.position + Vector2(x, 66), Words.count(now, Words.BATTLE.points), 24, Ui.QUIET, "bold")
 	if takes > 0:
-		var note := "−%d" % takes
-		var room := Ui.wide(note, 32, "head") + 20.0
-		draw_rect(Rect2(rect.end.x - 16 - room, rect.position.y + 24, room, 44), Ui.PAPER)
-		Ui.text(self, Vector2(rect.end.x - 16 - room, rect.position.y + 57), note, 32, Ui.INK, "head", HORIZONTAL_ALIGNMENT_CENTER, room)
-	if most > 0: Ui.gauge(self, Rect2(rect.position + Vector2(16, 82), Vector2(COLUMN - 32, 14)), now, most, tone, Color(Ui.PAPER, 0.16), 3.0, takes, pulse())
+		draw_rect(Rect2(rect.end.x - 16 - room, rect.position.y + 20, room, 44), Ui.PAPER)
+		Ui.text(self, Vector2(rect.end.x - 16 - room, rect.position.y + 53), "−%d" % takes, 32, Ui.INK, "head", HORIZONTAL_ALIGNMENT_CENTER, room)
+	draw_budget(Rect2(rect.position + Vector2(16, 82), Vector2(COLUMN - 32, 14)), unit)
 
 func draw_info() -> void:
 	var title := ""

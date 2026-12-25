@@ -27,19 +27,19 @@ const LOOKS := {
 	"reef": {"rock": ["reef"], "ground": {},
 		"near": ["stone_a", "coral_a", "coral_b", "coral_brain", "sponge", "polyps", "ruffle", "seagrass", "pebble", "pebble", "starfish", "scallop"],
 		"far": [["stone_a", 0.05, 1.3], ["stone_b", 0.05, 1.3], ["stone_c", 0.05, 1.3], ["polyps", 0.14, 1.15], ["fan", 0.09, 1.0], ["ruffle", 0.10, 1.1], ["coral_a", 0.09, 1.05], ["coral_b", 0.09, 1.05], ["coral_brain", 0.05, 1.1], ["sponge", 0.07, 1.0], ["kelp", 0.10, 0.95], ["seagrass", 0.12, 1.05]],
-		"props": [["anchor", Vector2(-9.7, -5.6), 1.25], ["tire", Vector2(9.4, -4.6), 1.0], ["can", Vector2(8.9, 3.4), 0.9], ["can", Vector2(-8.6, 5.0), 0.8]]},
+		"props": []},
 	"vents": {"rock": ["basalt"], "ground": {"sand_dark": Vector3(0.046, 0.042, 0.054), "sand_light": Vector3(0.128, 0.112, 0.118), "stone_tint": Vector3(0.32, 0.28, 0.46), "growth": Vector3(0.085, 0.075, 0.045), "crust": Vector3(0.10, 0.075, 0.07), "ember": 0.75},
 		"near": ["basalt", "basalt", "pebble", "pebble", "sponge"],
 		"far": [["basalt", 0.16, 1.1], ["basalt_b", 0.20, 1.1], ["sponge", 0.05, 0.9], ["polyps", 0.05, 0.9], ["fan", 0.06, 1.0], ["vent", 0.03, 1.2]],
-		"props": [["vent", Vector2(-8.8, -4.6), 1.7], ["vent", Vector2(9.0, -5.2), 1.9], ["anchor", Vector2(9.7, 2.6), 1.0], ["can", Vector2(-8.6, 4.6), 0.8]]},
+		"props": [["vent", Vector2(-8.8, -4.6), 1.7], ["vent", Vector2(9.0, -5.2), 1.9]]},
 	"garden": {"rock": ["reef"], "ground": {"sand_dark": Vector3(0.108, 0.086, 0.088), "sand_light": Vector3(0.212, 0.166, 0.152), "stone_tint": Vector3(0.70, 0.56, 1.02), "growth": Vector3(0.05, 0.12, 0.16), "crust": Vector3(0.38, 0.06, 0.26)},
 		"near": ["coral_a", "coral_b", "polyps", "polyps", "ruffle", "sponge", "seagrass", "seagrass", "starfish", "scallop", "pebble"],
 		"far": [["anemone", 0.05, 1.2], ["polyps", 0.20, 1.2], ["fan", 0.12, 1.1], ["ruffle", 0.14, 1.2], ["coral_a", 0.11, 1.15], ["coral_b", 0.11, 1.15], ["coral_brain", 0.05, 1.2], ["sponge", 0.07, 1.1], ["seagrass", 0.12, 1.2], ["stone_b", 0.03, 1.2]],
-		"props": [["anemone", Vector2(-8.9, -4.6), 2.0], ["anemone", Vector2(9.0, -4.8), 1.8], ["tire", Vector2(9.0, 3.2), 0.9], ["can", Vector2(-8.6, 4.8), 0.8]]},
+		"props": [["anemone", Vector2(-8.9, -4.6), 2.0], ["anemone", Vector2(9.0, -4.8), 1.8]]},
 	"wreck": {"rock": ["engine", "drums"], "ground": {"sand_dark": Vector3(0.092, 0.102, 0.108), "sand_light": Vector3(0.205, 0.200, 0.172), "stone_tint": Vector3(0.56, 0.74, 0.76), "growth": Vector3(0.14, 0.065, 0.025)},
-		"near": ["pebble", "pebble", "stone_a", "seagrass", "can", "tire", "scallop", "sponge"],
-		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["tire", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["polyps", 0.07, 1.0], ["ruffle", 0.05, 1.0], ["fan", 0.05, 1.0]],
-		"props": [["ribs", Vector2(-9.4, -4.4), 1.35], ["ribs", Vector2(-2.6, -8.6), 1.5], ["ribs", Vector2(9.2, -5.4), 1.4], ["anchor", Vector2(9.2, 3.0), 1.2], ["ribs", Vector2(-10.6, 2.0), 1.1]]},
+		"near": ["pebble", "pebble", "stone_a", "seagrass", "drums", "crate", "scallop", "sponge"],
+		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["polyps", 0.07, 1.0], ["ruffle", 0.05, 1.0], ["fan", 0.05, 1.0]],
+		"props": [["ribs", Vector2(-9.4, -4.4), 1.35], ["ribs", Vector2(-2.6, -8.6), 1.5], ["ribs", Vector2(9.2, -5.4), 1.4], ["ribs", Vector2(-10.6, 2.0), 1.1]]},
 }
 const FLAT := ["pebble", "starfish", "scallop", "seagrass", "can"]
 var smokers := {}                 # cell -> {glow, smoke, heat} of the vents
@@ -72,6 +72,7 @@ func build(state: Battle, scenery_seed: int) -> void:
 	material.set_shader_parameter("board_map", map_texture)
 	material.set_shader_parameter("board_mark", mark_texture)
 	grow()
+	if not calm: pick_nooks(scenery_seed)
 	decorate(scenery_seed)
 	lines.terrain = self
 	add_child(lines)
@@ -118,54 +119,77 @@ func sample(x: float, z: float) -> Array:
 	h -= smoothstep(0.34, 0.86, hole) * (DEPTH + rough.get_noise_2d(x * 2.0, z * 2.0) * 0.8)
 	return [h, clampf(stone + smoothstep(0.2, 0.5, hole), 0.0, 1.0), stream, smoothstep(0.05, 0.5, hole), on]
 
+## One row of the floor. Rows are independent, so all cores work on them.
 func sample_row(j: int) -> void:
-	var row := []
+	var high := PackedFloat32Array()
+	var points := PackedVector3Array()
+	var tints := PackedColorArray()
+	high.resize(columns)
+	points.resize(columns)
+	tints.resize(columns)
+	for i in columns:
+		var s := sample(i * RES - HALF.x, j * RES - HALF.y)
+		high[i] = s[0]
+		points[i] = Vector3(i * RES - HALF.x, s[0], j * RES - HALF.y)
+		tints[i] = Color(s[1], s[2], s[3], s[4])
+	sampled[j] = [high, points, tints]
+
+func slope_row(j: int) -> void:
+	var row := PackedVector3Array()
 	row.resize(columns)
-	for i in columns: row[i] = sample(i * RES - HALF.x, j * RES - HALF.y)
+	for i in columns:
+		var k := j * columns + i
+		var left := heights[k - 1] if i > 0 else heights[k]
+		var right := heights[k + 1] if i < columns - 1 else heights[k]
+		var up := heights[k - columns] if j > 0 else heights[k]
+		var down := heights[k + columns] if j < rows - 1 else heights[k]
+		row[i] = Vector3(left - right, RES * 2.0, up - down).normalized()
 	sampled[j] = row
+
+func index_row(j: int) -> void:
+	var row := PackedInt32Array()
+	if j < rows - 1:
+		for i in columns - 1:
+			var k := j * columns + i
+			row.append_array([k, k + 1, k + columns, k + 1, k + columns + 1, k + columns])
+	sampled[j] = row
+
+func on_all_cores(job: Callable) -> void:
+	sampled.resize(rows)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, rows, -1, true))
+
+static var net := PackedInt32Array()           # which points make triangles: the same for every floor
+static var along := PackedFloat32Array()       # and the tangents
 
 func grow() -> void:
 	columns = int(HALF.x * 2.0 / RES) + 1
 	rows = int(HALF.y * 2.0 / RES) + 1
-	heights.resize(columns * rows)
-	# Rows are independent, so they are sampled on all cores.
 	for r in range(-16, 17):
 		for q in range(-26, 27): level_cache[Vector2i(q, r)] = cell_height(Vector2i(q, r))
-	sampled.resize(rows)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(sample_row, rows, -1, true))
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	var tangents := PackedFloat32Array()
-	var indices := PackedInt32Array()
-	vertices.resize(columns * rows)
-	normals.resize(columns * rows)
-	colors.resize(columns * rows)
-	for j in rows:
-		for i in columns:
-			var s: Array = sampled[j][i]
-			var k := j * columns + i
-			heights[k] = s[0]
-			vertices[k] = Vector3(i * RES - HALF.x, s[0], j * RES - HALF.y)
-			colors[k] = Color(s[1], s[2], s[3], s[4])
+	on_all_cores(sample_row)
+	for row in sampled:
+		heights.append_array(row[0])
+		vertices.append_array(row[1])
+		colors.append_array(row[2])
+	on_all_cores(slope_row)
+	for row in sampled: normals.append_array(row)
+	if net.is_empty():
+		on_all_cores(index_row)
+		for row in sampled: net.append_array(row)
+		var row := PackedFloat32Array()
+		for i in columns: row.append_array([1.0, 0.0, 0.0, 1.0])
+		for j in rows: along.append_array(row)
 	sampled.clear()
-	for j in rows:
-		for i in columns:
-			var k := j * columns + i
-			var left := heights[k - 1] if i > 0 else heights[k]
-			var right := heights[k + 1] if i < columns - 1 else heights[k]
-			var up := heights[k - columns] if j > 0 else heights[k]
-			var down := heights[k + columns] if j < rows - 1 else heights[k]
-			normals[k] = Vector3(left - right, RES * 2.0, up - down).normalized()
-			tangents.append_array([1.0, 0.0, 0.0, 1.0])
-			if i < columns - 1 and j < rows - 1: indices.append_array([k, k + 1, k + columns, k + 1, k + columns + 1, k + columns])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_TANGENT] = along
 	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = net
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var instance := MeshInstance3D.new()
@@ -184,12 +208,52 @@ func height_at(x: float, z: float) -> float:
 ## Where feet and shadows go; nobody stands in the abyss, they only fly over it.
 func stand_height(x: float, z: float) -> float: return maxf(height_at(x, z), -0.08)
 
+# --- places for toys ------------------------------------------------------------
+
+## Parts of the reef that neither the board nor the panels cover when the whole board is seen.
+const NOOKS := [Rect2(-7.4, -5.6, 1.9, 2.2), Rect2(5.5, -5.6, 1.9, 2.2), Rect2(-10.2, -2.0, 1.7, 3.2), Rect2(8.5, -2.0, 1.7, 3.2), Rect2(-6.2, 3.4, 0.9, 1.0), Rect2(5.3, 3.4, 1.3, 1.0)]
+var nooks := {}                   # toy -> where it is
+
+func pick_nooks(scenery_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = scenery_seed + 5
+	var kinds := ["shell", "can", "star", "tire", ""]
+	var left := [2, 3, 4, 5]
+	# The anchor is tall, so it stands behind; whoever is left over gets the other place there.
+	var back := rng.randi() % 2
+	left.append(1 - back)
+	nooks.anchor = flattest(NOOKS[back], rng)
+	for kind in kinds:
+		var place: int = left.pop_at(rng.randi() % left.size())
+		if kind != "": nooks[kind] = flattest(NOOKS[place], rng)
+
+func flattest(area: Rect2, rng: RandomNumberGenerator) -> Vector2:
+	var best := area.get_center()
+	var least := INF
+	for tries in 60:
+		var at := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+		var middle := height_at(at.x, at.y)
+		var steep := 0.0
+		for i in 8:
+			var beside := at + Vector2.from_angle(i * TAU / 8.0) * 0.55
+			steep = maxf(steep, absf(height_at(beside.x, beside.y) - middle) + (9.0 if battle.cells.has(Hex.from_world(beside)) else 0.0))
+		if steep < least:
+			least = steep
+			best = at
+	return best
+
+## Would it stand in the way of a toy? More room is needed in front of it, where the camera looks from.
+func crowds(at: Vector2, nook: Vector2, size: float) -> bool:
+	var off := at - nook
+	return absf(off.x) < 0.65 + size * 0.45 and off.y > -0.60 - size * 0.4 and off.y < 0.95 + size * 0.75
+
 func decorate(scenery_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scenery_seed
 	var look: Dictionary = LOOKS[battle.biome]
 	var batches := {}
 	var put := func(label: String, at: Vector2, size: float, sunk := 0.04):
+		if not battle.cells.has(Hex.from_world(at)) and nooks.values().any(func(n): return crowds(at, n, size)): return
 		if not batches.has(label): batches[label] = []
 		batches[label].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, height_at(at.x, at.y) - sunk * size, at.y)))
 	for cell in battle.cells:
@@ -225,19 +289,34 @@ func decorate(scenery_seed: int) -> void:
 	for label in batches:
 		var scene := Coat.model(label)
 		var source := scene.find_child("Body", true, false) as MeshInstance3D
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
 		var mesh := source.mesh.duplicate() as ArrayMesh
 		for index in mesh.get_surface_count(): mesh.surface_set_material(index, Coat.scenery(mesh.surface_get_material(index).resource_name))
+		scatter(mesh, batches[label], label not in FLAT)
+		scene.free()
+
+## One batch is drawn whole and all of it equally fine. So the sea floor is cut into squares, large pieces apart from small ones:
+## what is out of the picture is left out, and what is small on the screen gets fewer triangles.
+const SQUARE := 7.0
+func scatter(mesh: ArrayMesh, places: Array, shadow: bool) -> void:
+	var squares := {}
+	for place: Transform3D in places:
+		var key := Vector3i(floori(place.origin.x / SQUARE), floori(place.origin.z / SQUARE), 0 if place.basis.get_scale().x < 0.6 else 1)
+		if not squares.has(key): squares[key] = []
+		squares[key].append(place)
+	for key in squares:
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.mesh = mesh
-		multi.instance_count = batches[label].size()
-		for index in batches[label].size(): multi.set_instance_transform(index, batches[label][index])
+		multi.instance_count = squares[key].size()
+		var largest := 0.0
+		for index in squares[key].size():
+			multi.set_instance_transform(index, squares[key][index])
+			largest = maxf(largest, squares[key][index].basis.get_scale().x)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = multi
-		node.lod_bias = 0.6
-		if label in FLAT: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.lod_bias = 0.3 * minf(1.0, largest)
+		if not shadow: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
-		scene.free()
 
 # --- vents -------------------------------------------------------------------
 

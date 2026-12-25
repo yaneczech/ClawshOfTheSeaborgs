@@ -217,7 +217,8 @@ void fragment() {
 	// Silt in every corner and a green film on what looks up.
 	float silt = clamp((0.78 - open) * 1.7 + (broad - 0.5) * 0.5, 0.0, 1.0) * dirt;
 	color = mix(color, vec3(0.075, 0.070, 0.045), silt * 0.72);
-	float film = smoothstep(0.55, 0.85, noise13(body * 4.0 + 11.0)) * smoothstep(0.35, 0.9, n.y) * dirt;
+	float film = smoothstep(0.35, 0.9, n.y) * dirt;
+	if (film > 0.0) film *= smoothstep(0.55, 0.85, noise13(body * 4.0 + 11.0));
 	color = mix(color, vec3(0.055, 0.095, 0.035), film * 0.30);
 	roughness = clamp(roughness + silt * 0.35 + film * 0.2, 0.06, 1.0);
 	// Pimples, pores and dents, faded out before they would flicker.
@@ -226,9 +227,8 @@ void fragment() {
 		float e = 0.35 / bump_scale;
 		vec3 g;
 #ifdef SCENERY
-		// Noise alone, three reads.
-		float s = bump_scale * 1.2;
-		g = (vec3(noise13(body * s), noise13(body * s + 21.0), noise13(body * s + 43.0)) - 0.5) * 0.7;
+		// Noise alone, in one read.
+		g = (noise33(body * bump_scale * 1.2) - 0.5) * 0.7;
 #else
 		float h = relief(body);
 		g = vec3(relief(body + vec3(e, 0, 0)) - h, relief(body + vec3(0, e, 0)) - h, relief(body + vec3(0, 0, e)) - h);
@@ -274,7 +274,7 @@ void fragment() {
 	if (skin > 0.0) SSS_STRENGTH = skin;
 	BACKLIGHT = color * skin * 0.5;
 #endif
-	EMISSION = flash_color * flash * 1.5 + color * fres * 0.12 + glow_color * glow_power * glow * (0.75 + 0.25 * noise13(body * 9.0));
+	EMISSION = flash_color * flash * 1.5 + color * fres * 0.12 + (glow_power > 0.0 ? glow_color * glow_power * glow * (0.75 + 0.25 * noise13(body * 9.0)) : vec3(0.0));
 #ifndef SCENERY
 	// A shader that discards cannot skip hidden pixels early.
 	if (dissolve > 0.0 && noise13(body * 9.0) * 0.7 + fine * 0.3 < dissolve) discard;

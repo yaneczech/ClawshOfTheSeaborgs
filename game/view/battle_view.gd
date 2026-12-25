@@ -52,6 +52,7 @@ var echo: MeshInstance3D     # and the wave running out of it
 var shade: MeshInstance3D    # shadow of the coming crate
 var glows := {}              # number -> hoop under a module on the floor
 var fist := 0                # which blow of the boxer the next injury belongs to
+var toys := Toys.new()
 var echoing := false         # doing what a friend did, not our own
 var drift := 0               # how often the picture ended up different from the rules; tests want zero
 
@@ -67,6 +68,8 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	add_child(terrain)
 	terrain.build(battle, scenery_seed)
 	add_child(fx)
+	add_child(toys)
+	toys.setup(terrain, fx, stage.camera, func(line: String, toy: Toy): if comics and not over: hud.speech(toy, line, toy.high))
 	halo = ring(Color.WHITE, 0.80, 0.085)
 	echo = ring(Color.WHITE, 0.72, 0.075)
 	for one in [halo, echo]: add_child(one)
@@ -635,6 +638,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var turn: int = plan.get("turn", 0)
 		var cell := cell_under(event.position)
+		toys.point(event.position if playful(event.position) else Vector2(-1, -1))
 		if cell != hover or not aim.is_empty() or facts.has("end_turn") or (plan.get("t") == "attack" and turn != turn_towards(plan.at, plan.weapon)): look_at_cell(cell)
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_MIDDLE: drag_orbit = event.pressed
@@ -645,7 +649,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not panning and not busy and not cancel(): undo()
 				let_go()
 		elif not event.pressed: return
-		elif event.button_index == MOUSE_BUTTON_LEFT: click(cell_under(event.position))
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if not playful(event.position) or not toys.poke(event.position): click(cell_under(event.position))
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: stage.zoom(event.position, 0.89)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: stage.zoom(event.position, 1.0 / 0.89)
 	elif event is InputEventMagnifyGesture: stage.zoom(event.position, 1.0 / maxf(0.2, event.factor))
@@ -653,6 +658,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.shift_pressed: stage.drag(event.position, event.position - event.delta * 14.0)
 		else: stage.zoom(event.position, exp(event.delta.y * 0.016))
 	elif event is InputEventKey and event.pressed and not event.echo: key(event)
+
+## The toys around may be poked at any time, also while somebody else plays. The board always comes first.
+func playful(mouse: Vector2) -> bool: return aim.is_empty() and not battle.cells.has(cell_under(mouse)) and not hud.covers(mouse)
 
 func let_go() -> void:
 	held_at = Vector2(-1, -1)
@@ -761,6 +769,7 @@ func conclude() -> void:
 		stage.look_from(node_of(champions[0].id).position + Vector3(0, 0.4, 0), 9.5, 28.0, -20.0)
 		if comics: hud.speech(node_of(champions[0].id), quip("win", champions[0].kind))
 	await wait(2.4)
+	while paused: await get_tree().process_frame
 	finished.emit(battle)
 
 ## The only person at the table has just lost to computers.

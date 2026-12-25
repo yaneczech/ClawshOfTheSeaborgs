@@ -4,12 +4,14 @@ extends Control
 
 signal closed
 signal leave
+signal picture
 var app: Node
 var in_menu := false
 const LABEL := 240.0         # from the name of a setting to the setting
 const ROW := 50.0
 const SETTINGS := 584.0
 var voice_chip := Chip.new("", Vector2.ZERO, Vector2(320, 44), "switch")
+var news_chip := Chip.new("", Vector2.ZERO, Vector2(320, 44), "switch")
 var comic_chip := Chip.new("", Vector2.ZERO, Vector2(320, 44), "switch")
 
 func _ready() -> void:
@@ -20,6 +22,10 @@ func _ready() -> void:
 	back.position = Vector2(area.end.x - Ui.MAIN.x, foot)
 	back.pressed.connect(func(): closed.emit())
 	add_child(back)
+	var looks := Chip.new(Words.PICTURE.open, Vector2(back.position.x - 24 - 280, foot), Vector2(280, Ui.MAIN.y), "solid")
+	looks.font_size = 40
+	looks.pressed.connect(func(): picture.emit())
+	add_child(looks)
 	if not in_menu:
 		var quit := Chip.new(Words.PAUSE.leave, Vector2(area.position.x, foot + 8), Vector2(320, 80), "link")
 		quit.sub = Words.PAUSE.leave_sub
@@ -46,7 +52,7 @@ func _ready() -> void:
 		for state in ["grabber", "grabber_highlight"]: slider.add_theme_icon_override(state, knob)
 		slider.value_changed.connect(func(v): app.settings[key] = v; app.apply_settings())
 		add_child(slider)
-	for entry in [[voice_chip, "voice", 3], [comic_chip, "comics", 4]]:
+	for entry in [[voice_chip, "voice", 3], [comic_chip, "comics", 4], [news_chip, "updates", 5]]:
 		var chip: Chip = entry[0]
 		chip.position = Vector2(right() + LABEL, SETTINGS + entry[2] * ROW + 2)
 		chip.font_size = 26
@@ -57,6 +63,8 @@ func _ready() -> void:
 func name_voice() -> void:
 	voice_chip.active = app.settings.voice
 	comic_chip.active = app.settings.comics
+	news_chip.active = app.settings.updates
+	news_chip.caption = Words.PAUSE.watch if app.settings.updates else Words.PAUSE.ignore
 	voice_chip.caption = Words.PAUSE.on if app.settings.voice else Words.PAUSE.off
 	comic_chip.caption = Words.PAUSE.drawn if app.settings.comics else Words.PAUSE.plain
 
@@ -73,6 +81,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.INK, 1.0 if in_menu else 0.95))
 	var area := frame()
 	Ui.neon(self, Vector2(area.position.x - 4, 136), Words.PAUSE.help if in_menu else Words.PAUSE.title, 96)
+	Ui.text(self, Vector2(area.position.x, 132), Words.PAUSE.version % Updates.current(), 26, Ui.MUTED, "body", HORIZONTAL_ALIGNMENT_RIGHT, area.size.x)
 	var y := area.position.y
 	var width := right() - area.position.x - 96
 	for entry in Words.HELP:
@@ -89,4 +98,4 @@ func _draw() -> void:
 		Ui.text(self, Vector2(right() + LABEL, y + 37), entry[1], 26, Ui.MUTED)
 		y += 43
 	Ui.rule(self, Vector2(right(), SETTINGS - 8), width, Color(Ui.PAPER, 0.18))
-	for index in 5: Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[["music", "sound", "tempo", "voice", "comics"][index]], 26, Ui.PAPER)
+	for index in 6: Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[["music", "sound", "tempo", "voice", "comics", "updates"][index]], 26, Ui.PAPER)

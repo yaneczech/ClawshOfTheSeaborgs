@@ -189,17 +189,16 @@ const KEPT := ["done", "roster", "garage", "fit", "perks", "offer", "fails", "le
 func save() -> void:
 	var data := {}
 	for key in KEPT: data[key] = get(key)
-	var file := FileAccess.open(SAVE, FileAccess.WRITE)
-	if file != null: file.store_string(JSON.stringify(data))
+	Store.write(SAVE, data)
 
-static func exists() -> bool: return FileAccess.file_exists(SAVE)
+static func exists() -> bool: return Store.exists(SAVE)
 
 ## A damaged file starts the campaign again rather than breaking the game.
 static func restore() -> Campaign:
 	var fresh := Campaign.new()
 	if not exists(): return fresh
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	if not data is Dictionary: return fresh
+	var data := Store.read(SAVE)
+	if data.is_empty(): return fresh
 	var c := Campaign.new()
 	for key in KEPT:
 		if not data.has(key): continue

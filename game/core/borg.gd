@@ -31,7 +31,10 @@ func clone() -> Borg:
 	b.used = used.duplicate(); b.strikes = strikes; b.belt = belt.duplicate(); b.boss = boss
 	return b
 
-## Action points: every step is one, the attack is one. An attack gives up the steps that are left.
-func points() -> int: return 0 if not alive or acted or is_charger() else steps + maxi(1, strikes - used.size())
+## Action points belong to this one alone: every step is one, every attack is one. The last attack gives up the steps that are left.
+func points() -> int: return budget().x + budget().y
+
+## Steps and attacks it still has.
+func budget() -> Vector2i: return Vector2i.ZERO if not alive or acted or is_charger() else Vector2i(steps, maxi(1, strikes - used.size()))
 
 func is_charger() -> bool: return kind == "charger"

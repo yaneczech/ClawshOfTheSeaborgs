@@ -10,6 +10,12 @@ float noise13(vec3 x) {
 	vec3 f = fract(x);
 	return textureLod(random_block, (floor(x) + 0.5 + f * f * (3.0 - 2.0 * f)) / 64.0, 0.0).r;
 }
+// The same with three independent numbers for the price of one.
+uniform sampler3D random_trio : filter_linear, repeat_enable;
+vec3 noise33(vec3 x) {
+	vec3 f = fract(x);
+	return textureLod(random_trio, (floor(x) + 0.5 + f * f * (3.0 - 2.0 * f)) / 64.0, 0.0).rgb;
+}
 // Bright threads of light where waves far above focus the sun.
 float caustic(vec2 p, float time) {
 	p *= 0.62;
