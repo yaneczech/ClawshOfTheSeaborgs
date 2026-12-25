@@ -44,6 +44,9 @@ Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí
 
 ![Čtyři dna: útes, sopouchy, sasanky a vrakoviště](docs/dna.jpg)
 
+### Cvičiště
+Patnáct krátkých situací na jeden tah, každá na jeden trik: jak urvat klepeto, kam strkat, k čemu je harpuna, magnet nebo bublina a jak útoky spojit. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
+
 ### Další režimy
 - **Souboj:** jeden na jednoho, dva různé útoky za tah, tři náhradní moduly v kapse.
 - **Poslední krab:** dva až čtyři hráči, každý za sebe. Od 3. kola vře voda od kraje a hřiště se zmenšuje.

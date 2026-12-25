@@ -7,6 +7,7 @@ signal campaign
 signal settings
 signal net
 signal finds
+signal train
 var found := 0            # how many toys of the reef were poked
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
@@ -203,13 +204,13 @@ class MenuFace extends Control:
 		arrange()
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
-		var y := [40.0]          # from the middle of the window down
+		var y := [24.0]          # from the middle of the window down
 		var add := func(label: String, sub: String, primary: bool, action: Callable):
 			var chip := Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(460, 104) if primary else Vector2(300, 56), "solid" if primary else "link")
 			chip.sub = sub
 			chip.hot = primary and get_child_count() == 0
 			if primary: chip.font_size = 48
-			y[0] += 120.0 if primary else 58.0
+			y[0] += 116.0 if primary else 54.0
 			chip.pressed.connect(action)
 			chip.set_meta("drop", chip.position.y)
 			add_child(chip)
@@ -219,6 +220,7 @@ class MenuFace extends Control:
 			if not begun.done.is_empty() and not begun.open().is_empty(): sub = Words.MENU.campaign_on % Story.MISSIONS[begun.open()[0]][0]
 		add.call(Words.MENU.campaign, sub, true, func(): menu.campaign.emit())
 		add.call(Words.MENU.play, Words.MENU.play_sub, true, func(): menu.play.emit())
+		add.call(Words.DRILL.menu, "", false, func(): menu.train.emit())
 		add.call(Words.MENU.net, "", false, func(): menu.net.emit())
 		add.call(Words.MENU.help, "", false, func(): menu.settings.emit())
 		add.call(Words.MENU.quit, "", false, func(): get_tree().quit())

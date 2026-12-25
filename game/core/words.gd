@@ -37,6 +37,48 @@ const ATTACKS := {
 	"trade": ["Stěhování", "S kýmkoliv si vymění místo i moduly. Pak smí ještě chodit a útočit."],
 	"uppercut": ["Zvedák", "Souseda zraní za 4 a odhodí o 3."],
 }
+## When it is worth using.
+const TIPS := {
+	"shove": "Hledej skálu nebo propast šikmo za soupeřem.",
+	"blast": "Když je soupeř 1 až 2 pole před propastí nebo skálou.",
+	"snip": "Na toho, kdo má v klepetu nejhorší zbraň.",
+	"saw": "Na zraněné a na nabíječky.",
+	"harpoon": "Přes propast. Nebo si přitáhni oběť ke kamarádovi.",
+	"hammer": "Když je propast nebo skála rovně za soupeřem.",
+	"torch": "Když stojí dva soupeři za sebou.",
+	"eel": "Do hloučku. Miř na toho, kdo má nejvíc sousedů.",
+	"mortar": "Na toho, kdo se schovává za skálou.",
+	"roll": "Když jsi daleko a za soupeřem je propast.",
+	"punch": "Dorážej zraněné. Za každého máš další útok.",
+	"magnet": "Napřed seber pancíř nebo závaží, pak ať udeří kamarád.",
+	"bubble": "Na zapřeného. Pak do něj strč kamarádem.",
+	"plow": "Když máš za soupeřem dlouhou volnou cestu k propasti.",
+	"boom": "Doprostřed hloučku, nejlíp u propasti.",
+	"whirl": "Když máš kolem sebe aspoň dva.",
+	"trade": "Vem si nejlepší výbavu na hřišti a hned s ní udeř.",
+	"uppercut": "Na nejsilnějšího nebo na nabíječku.",
+}
+const TIP := "Kdy: %s"
+## The training ground: name, what to do, and what it is good for.
+const DRILLS := {
+	"snip": ["Urvi a nacvakni", "Humr cvakne krabovi kladivo. Pak pro něj dojdi svým krabem.", "Kdo přišel o klepeto, ztratil druhý útok. Modul padá za něj, tak měj poblíž někoho s prázdným klepetem."],
+	"shove": ["Do skály", "Natlač humra do skály, ať mu odletí baterie. Krab strká šikmo a stranu vybíráš myší.", "Náraz bere modul ze zad a ještě ubere život. Napřed najdi skálu, pak teprve místo, odkud strčit."],
+	"blast": ["Do propasti", "Krab má plno životů. Jednou ranou je po něm: odfoukni ho do propasti.", "Propast nekouká na životy. Kreveta fouká rovně o 2 pole, takže si stoupni přesně naproti."],
+	"roll": ["Z velké dálky", "Dokutálej se s poustevníčkem do krevety a shoď ji.", "Kutálka tě doveze a ještě strčí o 1. Cesta musí být rovná a volná."],
+	"punch": ["Dva za jeden tah", "Strašek má vyřadit oba dva. Koho vyřadí, po tom smí o krok dál a znovu.", "Strašek dorazí všechno, co má 2 životy a míň. Nech si ho nakonec."],
+	"harpoon": ["Přes propast", "Stoupni si naproti straškovi, ať je propast mezi vámi. A zatáhni.", "Harpuna přitahuje. Co je mezi vámi, do toho oběť vletí."],
+	"hammer": ["Rovně a daleko", "Propast je dvě pole za poustevníčkem. Najdi místo, odkud ho tam kladivo pošle.", "Kladivo odpálí o 2 rovně od tebe. Strk by na to nestačil."],
+	"torch": ["Dva za sebou", "Spal oba jedním plamenem.", "Plamen projde i prvním. Musíš stát hned vedle něj a druhý musí být přesně za ním."],
+	"eel": ["Do hloučku", "Zasáhni výbojem všechny tři.", "Výboj skočí na všechny vedle zasaženého. Miř na prostředního a svoje drž dál."],
+	"mortar": ["Přes skálu", "Kreveta se schovala za skálu. Jsi moc blízko, poodstup.", "Minomet střílí přesně na 3 pole, i mimo řadu. Dva kroky od soupeře je k ničemu."],
+	"crash": ["Dva do sebe", "Naraz straška do kraba. Oba přijdou o záda.", "Srážka bolí oba. Dva soupeři vedle sebe jsou stejně dobří jako skála."],
+	"magnet": ["Svlékni ho", "Pancíř pohltí první ránu. Seber ho magnetem, pak ať udeří humr pilou.", "Pořadí rozhoduje: napřed ten, kdo svléká, pak ten, kdo bije."],
+	"bubble": ["Zapřený krab", "Krab se zapřel a nejde odstrčit. Zavři ho do bubliny a pak do něj foukni.", "Bublina zruší zapření a oběť letí, dokud do něčeho nenarazí. Nebo nespadne."],
+	"friend": ["Hoď kamaráda", "Na straška je humr daleko. Vyber krevetu, zmáčkni Prásk a foukni do humra.", "Kamaráda to nebolí a kroky mu zůstanou. Na svoje musíš útok napřed zmáčknout tlačítkem."],
+	"bang": ["Třesk", "Všichni tři jsou zapření. Doběhni mezi ně, zmáčkni Tsunami a klikni na sebe.", "Proti Třesku se nikdo nezapře. Šetři si ho na chvíli, kdy trefí víc soupeřů."],
+}
+const DRILL := {"title": "Cvičiště", "menu": "Cvičiště", "rows": ["Vlastní útoky", "Moduly", "Dohromady"], "status": "Cvičení %d z %d", "count": "%d z %d", "back": "Zpět", "start": "Začít", "on": "Pokračovat", "again": "Projít znovu",
+	"show": "Ukaž mi to", "watch": "Dívej se", "yours": "A teď ty", "retry": "Znovu", "won": "Povedlo se!", "missed": "Tudy ne", "missed_about": "Nic se neděje, dej Znovu. Nebo si to nech ukázat.", "next": "Další", "all": "Přehled"}
 const BANG := {"name": "Třesk", "about": "Plní se tím, co tvůj tým ztratí. Plný smí použít jeden korýš a nikdo se proti němu nezapře.", "ready": "Nabito!"}
 const MODULES := {
 	"saw": "Druhý útok: 3 zranění sousedovi.",
@@ -143,7 +185,7 @@ const TOYS := {
 		["Pfffffffff!", "Nafoukni mě. Prosím."]]},
 }
 const FINDS := {"title": "Nálezy", "count": "%d z %d", "link": "Nálezy %d z %d", "pop": "Nález %d z %d!", "back": "Zpět", "unknown": "Ještě nenalezeno", "hint": "V útesu kolem hřiště se občas něco hýbe."}
-const PAUSE := {"title": "Pauza", "help": "Jak na to", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_sub": "Rozehraný zápas se neuloží",
+const PAUSE := {"title": "Pauza", "help": "Jak na to", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_sub": "Rozehraný zápas se neuloží",
 	"music": "Hudba", "sound": "Zvuky", "tempo": "Rychlost", "voice": "Palubní počítač", "on": "mluví", "off": "mlčí", "comics": "Komiks", "drawn": "kreslí a žvaní", "plain": "vypnutý",
 	"updates": "Nové verze", "watch": "hlídá", "ignore": "nehlídá", "version": "Verze %s"}
 const PICTURE := {"title": "Grafika", "open": "Grafika", "own": "Vlastní", "on": "zapnuto", "off": "vypnuto", "speed": "snímků za sekundu",

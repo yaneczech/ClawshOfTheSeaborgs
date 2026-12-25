@@ -7,6 +7,7 @@ signal leave
 signal picture
 var app: Node
 var in_menu := false
+var drill := false           # leaving an exercise loses nothing
 const LABEL := 240.0         # from the name of a setting to the setting
 const ROW := 50.0
 const SETTINGS := 584.0
@@ -27,8 +28,8 @@ func _ready() -> void:
 	looks.pressed.connect(func(): picture.emit())
 	add_child(looks)
 	if not in_menu:
-		var quit := Chip.new(Words.PAUSE.leave, Vector2(area.position.x, foot + 8), Vector2(320, 80), "link")
-		quit.sub = Words.PAUSE.leave_sub
+		var quit := Chip.new(Words.PAUSE.leave if not drill else Words.PAUSE.leave_drill, Vector2(area.position.x, foot + 8), Vector2(320, 80), "link")
+		if not drill: quit.sub = Words.PAUSE.leave_sub
 		quit.pressed.connect(func(): leave.emit())
 		add_child(quit)
 	var knob := make_knob()

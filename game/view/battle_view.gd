@@ -3,6 +3,7 @@ extends Node3D
 ## Connects the rules to the scene: input, previews and playback of events.
 
 signal finished(battle: Battle)
+signal settled(events: Array[Dictionary])      # an action was played and nobody has won
 
 const NOWHERE := Battle.NOWHERE
 
@@ -54,6 +55,9 @@ var glows := {}              # number -> hoop under a module on the floor
 var fist := 0                # which blow of the boxer the next injury belongs to
 var toys := Toys.new()
 var echoing := false         # doing what a friend did, not our own
+var drill := -1              # which exercise this is, see Drills; -1 for a real match
+var guided := false          # the teacher holds the claws
+var settling := false
 var drift := 0               # how often the picture ended up different from the rules; tests want zero
 
 func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, whose := []) -> void:
@@ -84,9 +88,30 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	go_home()
 	tint_side()
 	refresh()
-	hud.banner(turn_words(battle.side), Ui.SIDES[battle.side], 1.6)
+	if drill < 0: hud.banner(turn_words(battle.side), Ui.SIDES[battle.side], 1.6)
 	busy = away()
 	if away(): get_tree().create_timer(1.6 * pace).timeout.connect(hand_over)
+
+## The same place once more from the start, without building the sea again.
+func replay(state: Battle) -> void:
+	for id in views:
+		if node_of(id) != null: node_of(id).queue_free()
+	for one in rings.values(): one.queue_free()
+	for one in gadgets.values(): if is_instance_valid(one): one.queue_free()
+	views = {}
+	rings = {}
+	gadgets = {}
+	history.clear()
+	battle = state
+	terrain.battle = state
+	selected = null
+	actor_id = -1
+	armed = ""
+	aim = {}
+	for unit in battle.units: add_view(unit)
+	sync()
+	hud.pops.clear()
+	refresh()
 
 func _exit_tree() -> void:
 	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
@@ -438,7 +463,8 @@ func swap() -> void:
 
 ## Everything a player does goes through here as plain data.
 func issue(command: Dictionary) -> bool:
-	if busy or over: return false
+	if busy or over or (drill >= 0 and command.t == "end"): return false
+	settling = false
 	if command.t == "undo":
 		if history.is_empty(): return false
 		step_back()
@@ -465,7 +491,7 @@ func brained() -> bool: return battle.side < brains.size() and brains[battle.sid
 func remote() -> bool: return link != null and owners[battle.side] != link.me
 
 ## Nobody here may click now.
-func away() -> bool: return brained() or remote()
+func away() -> bool: return brained() or remote() or guided
 
 func turn_words(who: int) -> String:
 	if link != null and owners[who] == link.me and brains[who] < 0 and range(owners.size()).count(link.me) <= 1: return Words.NET.yours
@@ -623,7 +649,7 @@ func cell_under(mouse: Vector2) -> Vector2i:
 	return cell if battle.cells.has(cell) else NOWHERE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if paused or over or auto: return
+	if paused or over or auto or guided: return
 	if event is InputEventMouseMotion:
 		if held_at.x >= 0.0 and (panning or event.position.distance_to(held_at) > 8.0):
 			if not event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
@@ -753,6 +779,9 @@ func run_log() -> void:
 	hover = cell_under(get_viewport().get_mouse_position()) if not auto else NOWHERE
 	busy = away()
 	refresh()
+	settling = true
+	settled.emit(events)
+	if guided: return
 	if away(): hand_over()
 	# Whoever lost the last of the crew by their own hand has nothing left to press.
 	elif battle.team(battle.side).is_empty(): end_turn()

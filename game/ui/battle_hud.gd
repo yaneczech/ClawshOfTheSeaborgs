@@ -177,8 +177,8 @@ func _process(delta: float) -> void:
 	end_chip.disabled = view.busy
 	# Nothing useful left to do: the button itself says so.
 	end_chip.hot = view.battle.team(view.battle.side).all(func(u): return u.acted)
-	end_chip.visible = not view.over and not guest
-	undo_chip.visible = end_chip.visible
+	undo_chip.visible = not view.over and not guest
+	end_chip.visible = undo_chip.visible and view.drill < 0
 	undo_chip.disabled = view.busy or view.history.is_empty()
 	var on_end := end_chip.is_hovered() and not view.busy
 	if on_end and not was_on_end: view.look_at_end()
@@ -444,6 +444,10 @@ func draw_status() -> void:
 	var battle := view.battle
 	var rect := Rect2(roundf(size.x * 0.5) - 224, RIM, 448, 56)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	if view.drill >= 0:
+		Ui.text(self, rect.position + Vector2(0, 38), Words.DRILL.status % [view.drill + 1, Drills.LIST.size()], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+		Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), view.drill + 1, Drills.LIST.size(), Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
+		return
 	Ui.text(self, rect.position + Vector2(0, 38), Words.BATTLE.round % [battle.round_no, battle.rounds], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 	Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), battle.round_no, battle.rounds, Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
 	var goal := Words.goal(battle)
@@ -562,6 +566,7 @@ func draw_side(who: int, x: float, y: float) -> float:
 ## What the chosen one can still do this turn, and what the planned action takes of it. Nobody can lend points to a friend, so there is no sum.
 func draw_points() -> void:
 	var battle := view.battle
+	if view.guided: return
 	if view.away():
 		var friend := view.remote() and not view.brained()
 		var sign_rect := Rect2(RIM, size.y - RIM - 88, COLUMN, 88)
@@ -599,9 +604,11 @@ func draw_info() -> void:
 			var how := battle.attack_of(view.selected, ["base", "claw"][index])
 			title = Words.ATTACKS[how][0] if how != "" else Words.NO_CLAW[0]
 			lines = [Words.ATTACKS[how][1] if how != "" else Words.NO_CLAW[1]]
+			if how != "": lines.append(Words.TIP % Words.TIPS[how])
 	if bang_chip.visible and bang_chip.is_hovered() and view.selected != null:
 		title = "%s: %s" % [Words.BANG.name, bang_chip.caption]
-		lines = [Words.ATTACKS[bang_chip.icon_name][1], Words.BANG.about]
+		# Until it is ready, how to get it matters more than what to do with it.
+		lines = [Words.ATTACKS[bang_chip.icon_name][1], Words.TIP % Words.TIPS[bang_chip.icon_name] if view.battle.furious(view.battle.side) else Words.BANG.about]
 	if title == "" and battle.cells.has(view.hover) and not view.busy:
 		var unit := battle.at(view.hover)
 		var cell: Dictionary = battle.cells[view.hover]

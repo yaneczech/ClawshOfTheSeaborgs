@@ -15,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "found": [], "picture": {}}
+var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "found": [], "drilled": [], "picture": {}}
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
@@ -66,6 +66,7 @@ func load_settings() -> void:
 	while settings.drivers.size() < 4: settings.drivers.append(-2)
 	for who in 2: settings.drivers[who] = maxi(-1, settings.drivers[who])
 	settings.found = Toy.KINDS.filter(func(k): return k in settings.found)
+	settings.drilled = Drills.LIST.map(func(d): return d.key).filter(func(k): return k in settings.drilled)
 	while settings.taught.size() < Defs.CARDS.size(): settings.taught.append(false)
 	settings.picture = Picture.take(settings.picture)
 	Picture.fit(get_window())
@@ -77,7 +78,7 @@ func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Zvuky"), linear_to_db(maxf(0.0001, settings.sound)))
 	if battle_view != null:
 		battle_view.tempo = settings.tempo
-		battle_view.voice = settings.voice
+		battle_view.voice = settings.voice and battle_view.drill < 0
 		battle_view.comics = settings.comics
 	Store.write(SETTINGS, settings)
 
@@ -119,6 +120,7 @@ func show_menu() -> void:
 		menu.net.connect(show_net)
 		menu.settings.connect(show_pause.bind(true))
 		menu.finds.connect(show_finds)
+		menu.train.connect(show_drills)
 		return menu)
 
 func show_finds() -> void:
@@ -135,6 +137,43 @@ func note_find(toy: Toy) -> void:
 	Store.write(SETTINGS, settings)
 	Sfx.play("reward", 0.0, -12.0)
 	battle_view.hud.popup(toy.global_position + Vector3(0, 0.2, 0), Words.FINDS.pop % [settings.found.size(), Toy.KINDS.size()], Ui.GOLD, 30)
+
+func show_drills() -> void:
+	Sfx.tune("music_menu")
+	swap_scene(func():
+		var page := DrillsScreen.new()
+		page.done = settings.drilled
+		page.back.connect(show_menu)
+		page.chosen.connect(show_drill)
+		return screen(page))
+
+func show_drill(index: int) -> void:
+	mission = ""
+	Sfx.tune("music_battle", -16.0)
+	swap_scene(func():
+		var view := BattleView.new()
+		add_child(view)
+		battle_view = view
+		view.drill = index
+		view.tempo = settings.tempo
+		view.voice = false
+		view.comics = settings.comics
+		view.setup(Drills.make(index), 100 + index)
+		view.toys.poked.connect(note_find)
+		var guide := DrillGuide.new()
+		guide.view = view
+		guide.index = index
+		view.hud.get_parent().add_child(guide)
+		guide.solved.connect(func(which: int):
+			var key: String = Drills.LIST[which].key
+			if key in settings.drilled: return
+			settings.drilled.append(key)
+			Store.write(SETTINGS, settings))
+		guide.next.connect(func():
+			if swapping: return
+			if index + 1 < Drills.LIST.size(): show_drill(index + 1)
+			else: show_drills())
+		return view)
 
 func show_pick() -> void:
 	if link != null:
@@ -508,13 +547,18 @@ func show_pause(menu := false) -> void:
 	var pause := PauseScreen.new()
 	pause.app = self
 	pause.in_menu = menu
+	pause.drill = battle_view != null and battle_view.drill >= 0
 	pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(pause)
 	layer.move_child(pause, 0)
 	overlay = pause
 	pause.closed.connect(close_pause)
 	pause.picture.connect(show_graphics)
-	pause.leave.connect(func(): give_up(); show_campaign() if mission != "" else (show_menu() if link == null else leave_friends()))
+	pause.leave.connect(func():
+		var drill := battle_view != null and battle_view.drill >= 0
+		give_up()
+		if drill: show_drills()
+		else: show_campaign() if mission != "" else (show_menu() if link == null else leave_friends()))
 
 ## Graphics open over the pause; the scene shows through.
 func show_graphics() -> void:
