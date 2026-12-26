@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../../.."
 G=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 F=${FILM:-$(mktemp -d)}
 export SEABORGS_TEST=1
-ALL="tear plow table en_table en_tear snap boom fall upper crew hammer torch eel hook mortar whirl gear calm motor saw kanji boss duck title reef vents garden wreck"
+ALL="tear plow table en_table en_tear snap boom fall crew hammer eel whirl gear calm motor saw kanji boss title reef vents garden wreck"
 [ $# -gt 0 ] && ALL="$*"
 mkdir -p "$F" dist
 # A recording is as big as the window of the project, whatever --resolution says.
@@ -18,7 +18,7 @@ printf '[display]\nwindow/size/window_width_override=1920\nwindow/size/window_he
 export G F
 film() {
 	rm -rf "${F:?}/$1"; mkdir -p "$F/$1"
-	case $1 in calm|motor|*table|kanji|boss|duck|title|reef|vents|garden|wreck) rate=60;; *) rate=120;; esac
+	case $1 in calm|motor|*table|kanji|boss|title|reef|vents|garden|wreck) rate=60;; *) rate=120;; esac
 	case $1 in en_*) tongue=en;; *) tongue=cs;; esac
 	SHOT=${1#en_} RATE=$rate LANGUAGE=$tongue "$G" --path . --disable-vsync --fixed-fps $rate --write-movie "$F/$1/f.png" -s res://game/source/teaser/shots.gd > "$F/$1/log.txt" 2>&1
 	grep -hE 'REFUSED|SCRIPT ERROR' "$F/$1/log.txt" || true

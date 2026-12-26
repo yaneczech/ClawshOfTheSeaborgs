@@ -14,8 +14,8 @@ WORDS = {
     "cs": {"calm": "Na dně moře býval klid.", "motor": "Pak si humr koupil motorovku.", "tear": "Urvi", "snap": "Nacvakni", "fall": "Shoď", "table": "Každý tah vidíš předem", "bang": "Třesk!",
         "came": "A pak přišel…", "boss": "Šéf", "floors": "4 mořská dna", "crew": "5 korýšů", "gear": "12 modulů", "campaign": "Kampaň", "drill": "Cvičiště", "net": "Hra po síti",
         "motto": "Urvi soupeři klepeto a pusť se s ním do něj.", "where": "Mac a Windows"},
-    "en": {"calm": "The sea floor used to be quiet.", "motor": "Then the lobster bought a chainsaw.", "tear": "Rip", "snap": "Snap on", "fall": "Shove", "table": "See every move before you make it", "bang": "Tantrum!",
-        "came": "And then came…", "boss": "The boss", "floors": "4 sea floors", "crew": "5 crustaceans", "gear": "12 modules", "campaign": "Campaign", "drill": "Training", "net": "Network game",
+    "en": {"calm": "The sea bed used to be quiet.", "motor": "Then the lobster bought a chainsaw.", "tear": "Rip", "snap": "Snap on", "fall": "Shove", "table": "See every move before you make it", "bang": "Tantrum!",
+        "came": "And then came…", "boss": "The boss", "floors": "4 sea beds", "crew": "5 crustaceans", "gear": "12 modules", "campaign": "Campaign", "drill": "Training", "net": "Network game",
         "motto": "Rip off your rival’s claw. Then hit them with it.", "where": "Mac and Windows"},
 }[TONGUE]
 # Ink, paper and neon of the logo; a loud title is coloured like its claw.
@@ -39,31 +39,23 @@ FIGHT = [
     ("saw", 4, [(0, "hurt", -.85), (2, "hurt", -.03), (2.7, "hurt", .1), (4, "hurt", .8)], [], [(2, 1)]),
     ("table", 6, [(0, "in", .1), (4, "hurt", -.1), (6, "hurt", .9)], [(.4, 5.7, "table", 118, ICE, MID, 890)], [(4, .6)]),
     ("plow", 4, [(0, "hurt", -.6), (1, "hurt", -.1), (1.7, "hurt", .08), (4, "hurt", 1.3)], [(1, 3.8, "bang", 330, HOT, MID, LOW)], [(1, 1.2)]),
-    ("boom", 2, [(0, "hurt", -.62), (1, "hurt", -.18), (1.5, "hurt", .0), (2, "hurt", .25)], [], [(1, 1.2)]),
-    ("upper", 2, [(0, "hurt", -.55), (1, "hurt", -.12), (2, "hurt", .3)], [], [(1, 1.2)]),
+    ("boom", 4, [(0, "hurt", -.9), (1, "hurt", -.5), (2, "hurt", -.15), (3, "hurt", .15), (4, "hurt", .65)], [], [(2, 1.2)]),
     # The music holds its breath for a bar and falls in again with the giant.
     ("kanji", 4, [(0, "in", 0), (4, "in", 2.2)], [(.5, 3.8, "came", 100, None, MID, 930)], []),
     ("boss", 4, [(0, "in", .12), (4, "in", 2.2)], [(0, 3.9, "boss", 370, HOT, MID, 880)], [(0, 1.3)]),
-    ("reef", .5, [(0, "in", 0), (.5, "in", .4)], [(0, .5, "floors", 210, ICE, MID, LOW)], [(0, .5)]),
-    ("vents", .5, [(0, "in", 0), (.5, "in", .4)], [(-.5, .5, "floors", 210, ICE, MID, LOW)], [(0, .3)]),
-    ("garden", .5, [(0, "in", 0), (.5, "in", .4)], [(-1, .5, "floors", 210, ICE, MID, LOW)], [(0, .3)]),
-    ("wreck", .5, [(0, "in", 0), (.5, "in", .4)], [(-1.5, .5, "floors", 210, ICE, MID, LOW)], [(0, .3)]),
-    ("crew", 3, [(0, "in", -.1), (3, "in", 1.25)], [(0, 2.9, "crew", 230, ICE, MID, LOW)], [(0, .5)]),
-    ("gear", 3, [(0, "in", -.1), (3, "in", 1.4)], [(0, 2.9, "gear", 230, ICE, MID, LOW)], [(0, .5)]),
-    ("hammer", 1, [(0, "hurt", -.28), (.5, "hurt", -.08), (1, "hurt", .12)], [(0, 1, "campaign", 250, CLAW, MID, LOW)], [(.5, .9)]),
-    ("torch", 1, [(0, "hurt", -.3), (1, "hurt", .22)], [(-1, 1, "campaign", 250, CLAW, MID, LOW)], [(0, .6)]),
-    ("eel", 1, [(0, "hurt", -.12), (1, "hurt", .3)], [(0, 1, "drill", 250, CLAW, MID, LOW)], [(0, .9)]),
-    ("hook", 1, [(0, "hurt", -.12), (1, "hurt", .4)], [(-1, 1, "drill", 250, CLAW, MID, LOW)], [(0, .6)]),
-    ("mortar", 1, [(0, "hurt", -.12), (1, "hurt", .3)], [(0, 1, "net", 250, CLAW, MID, LOW)], [(0, .9)]),
-    ("whirl", 1, [(0, "hurt", -.14), (1, "hurt", .25)], [(-1, 1, "net", 250, CLAW, MID, LOW)], [(0, .9)]),
-    ("tear", .5, [(0, "tear", -.02), (.5, "tear", .16)], [], [(0, .9)]),
-    ("fall", .5, [(0, "slide", -.14), (.5, "slide", .06)], [], [(0, .9)]),
-    ("upper", .5, [(0, "hurt", -.13), (.5, "hurt", .06)], [], [(0, .9)]),
-    ("boom", .5, [(0, "hurt", -.17), (.5, "hurt", .02)], [], [(0, 1.2)]),
+    # Long enough to look around: a second and a half for a floor, four for the crew and for the modules.
+    ("reef", 3, [(0, "in", 0), (3, "in", 1.5)], [(0, 3, "floors", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("vents", 3, [(0, "in", 0), (3, "in", 1.5)], [(-3, 3, "floors", 210, ICE, MID, LOW)], []),
+    ("garden", 3, [(0, "in", 0), (3, "in", 1.5)], [(-6, 3, "floors", 210, ICE, MID, LOW)], []),
+    ("wreck", 3, [(0, "in", 0), (3, "in", 1.5)], [(-9, 2.9, "floors", 210, ICE, MID, LOW)], []),
+    ("crew", 8, [(0, "in", 0), (8, "in", 4.0)], [(0, 7.9, "crew", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("gear", 8, [(0, "in", 0), (8, "in", 4.0)], [(0, 7.9, "gear", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("hammer", 4, [(0, "hurt", -.75), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "campaign", 250, CLAW, MID, LOW)], [(2, .9)]),
+    ("eel", 4, [(0, "hurt", -.75), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "drill", 250, CLAW, MID, LOW)], [(2, .9)]),
+    ("whirl", 4, [(0, "hurt", -.75), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "net", 250, CLAW, MID, LOW)], [(2, .9)]),
 ]
-LAST = [("duck", 4, [(0, "in", -.35), (4, "in", 1.41)], [], [])]      # not a sound but one
 # music_boss under the fight: from which second and how many beats. Both times it falls in with all it has.
-DROP, SONG = 48.09, [(48.09, 32), (110.09, 24)]
+DROP, SONG = 48.09, [(48.09, 32), (110.09, 48)]
 END = 5.4            # seconds of the last picture
 
 class Shot:
@@ -135,9 +127,8 @@ def stick(frame, im, middle, scale=1.0, alpha=1.0, angle=0.0):
 class Cut: pass
 cuts, now = [], 0.0
 letters = {}
-for part in (OPEN, FIGHT, LAST):
+for part in (OPEN, FIGHT):
     if part is FIGHT: drop = now
-    if part is LAST: hush = now
     for name, beats, times, words, blows in part:
         c = Cut(); c.name, c.shot, c.part, c.a, c.b = name, shot(name), part, now, now+beats*BEAT
         c.x = [now+t*BEAT for t, _, _ in times]; c.y = [c.shot.marks[mark]+sec for _, mark, sec in times]
@@ -146,10 +137,11 @@ for part in (OPEN, FIGHT, LAST):
         for _, _, which, size, tones, _, _ in words: letters.setdefault(which, title(WORDS[which], size, tones))
         c.blows = [(now+t*BEAT, hard) for t, hard in blows]
         cuts.append(c); now += beats*BEAT
+hush = now
 finale = round(now*FPS)
 total = finale+round(END*FPS)
 if abs(sum(n for _, n in SONG)*BEAT-(hush-drop)) > .01: sys.exit("the music and the fight differ in length: %.2f beats" % ((hush-drop)/BEAT))
-print("drop %.2f, silence %.2f, title %.2f, whole %.2f s" % (drop, hush, now, total/FPS))
+print("drop %.2f, title %.2f, whole %.2f s" % (drop, now, total/FPS))
 logo = Image.open(LOGO).convert("RGBA"); logo = logo.resize((1060, round(1060*logo.height/logo.width)), Image.LANCZOS)
 lines = [title(WORDS["motto"], 60, None), title(WORDS["where"], 92, CLAW)]
 begin = shot("title").marks["in"]
@@ -238,13 +230,12 @@ def sound():
         a = load_wav(c.shot.at+"/f.wav")
         t = np.arange(round((c.b-c.a+.05)*SR))/SR+c.a
         at = np.interp(t, c.x, c.y)*SR
-        lay(np.stack([np.interp(at, np.arange(len(a)), a[:, i]) for i in (0, 1)], 1), c.a, 1.5 if c.part is LAST else 1.0, .006, .05)
+        lay(np.stack([np.interp(at, np.arange(len(a)), a[:, i]) for i in (0, 1)], 1), c.a, 1.0, .006, .05)
         for when, hard in c.blows:
             if hard >= .5 and c.part is FIGHT: lay(fx["thud"], when, .55*hard, .001)
             if hard >= 1: lay(fx["boom"], when, .28*hard, .001)
         if c.name in WHIP: lay(fx["whoosh"], c.a-.08, .35)
     lay(part(load_wav(A+"ambience.wav"), 2, drop+.3), 0, .55, 1.0, .3)
-    lay(part(load_wav(A+"ambience.wav"), 9, now-hush+.1), hush, .4, .05, .1)
     # Blows push the music aside for a moment, as they do in the game.
     loud = np.sqrt(np.convolve((mix**2).mean(1), np.ones(882)/882, "same")); press = np.clip((loud-.10)/.35, 0, 1)
     held, fall = 0.0, math.exp(-441/SR/.16); aside = np.empty(len(press)//441+1)

@@ -14,75 +14,109 @@
 <link rel="icon" href="web/ikona.png">
 <link rel="alternate" hreflang="cs" href="https://yaneczech.github.io/ClawshOfTheSeaborgs/">
 <link rel="alternate" hreflang="en" href="https://yaneczech.github.io/ClawshOfTheSeaborgs/en/">
-<style>
-@font-face { font-family: Saira; src: url(web/SairaCondensed-Black.ttf); font-weight: 900; font-display: swap }
-@font-face { font-family: Sansation; src: url(web/Sansation-Regular.ttf); font-weight: 400; font-display: swap }
-@font-face { font-family: Sansation; src: url(web/Sansation-Bold.ttf); font-weight: 700; font-display: swap }
-:root { color-scheme: dark; --ink: #080714; --panel: #17143a; --paper: #f1f3ff; --soft: #b9bbdf; --gold: #ffb01f; --aqua: #2ff2dc }
-* { box-sizing: border-box }
-[hidden] { display: none !important }
-body { margin: 0; background: var(--ink); color: var(--paper); font: 18px/1.55 Sansation, system-ui, sans-serif }
-main, footer { width: min(1080px, 100% - 40px); margin-inline: auto }
-header { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding: 40px 0 32px }
-header img { width: 100%; height: auto; display: block }
-h1 { font: 900 clamp(34px, 4.6vw, 54px)/1.04 Saira, sans-serif; text-transform: uppercase; margin: 0 0 12px; text-wrap: balance }
-h2 { font: 900 34px/1.1 Saira, sans-serif; text-transform: uppercase; margin: 64px 0 16px }
-p { margin: 0 0 12px; max-width: 62ch }
-.soft { color: var(--soft) }
-.film { position: relative }
-video { display: block; width: 100%; aspect-ratio: 16/9; background: #000 }
-.film button { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; display: grid; place-items: center }
-.film button span { width: clamp(68px, 10vw, 104px); aspect-ratio: 1; border-radius: 50%; background: rgb(8 7 20 / .85); border: 4px solid var(--aqua); display: grid; place-items: center }
-.film button:hover span { background: var(--aqua) } .film button:hover path { fill: var(--ink) }
-.get { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 12px }
-.get a { background: var(--gold); color: var(--ink); text-decoration: none; padding: 14px 40px 14px 22px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 15px) 100%, 0 100%) }
-.get a:hover { background: var(--paper) }
-.get b { display: block; font: 900 27px/1.1 Saira, sans-serif; text-transform: uppercase }
-.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px }
-figure { margin: 0 } figure img { width: 100%; height: auto; display: block }
-figcaption { margin-top: 10px; color: var(--soft) } figcaption b { color: var(--paper) }
-a { color: var(--aqua) } :focus-visible { outline: 3px solid var(--aqua); outline-offset: 4px }
-footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid #34306a; color: var(--soft); font-size: 16px }
-@media (max-width: 720px) { header, .shots { grid-template-columns: 1fr } header { gap: 20px; padding-top: 24px } .get a { flex: 1 1 100% } }
-</style>
+<link rel="stylesheet" href="web/styl.css">
 </head>
 <body>
-<main>
-<header>
-	<img src="web/logo.svg" alt="Clawsh of the Seaborgs" width="2100" height="1020">
-	<div>
+<header class="top">
+	<video class="loop" src="web/dilna.mp4" poster="web/dilna.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+	<a class="tongue" href="en/" lang="en" hreflang="en">English</a>
+	<div class="in">
+		<img src="web/logo.svg" alt="Clawsh of the Seaborgs" width="2100" height="1020">
 		<h1>Urvi soupeři klepeto a pusť se s ním do něj</h1>
-		<p class="soft">Taktická hexová řež kyborgických korýšů na dně moře. U jednoho počítače i po síti, proti kamarádům i proti počítači.</p>
+		<p>Tahová taktika s kyborgickými korýši. U jednoho počítače i po síti, proti kamarádům i proti počítači.</p>
+	<div class="get">
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-mac.zip"><b>Pro Mac</b>Apple i Intel, 151 MB</a>
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-windows.zip"><b>Pro Windows</b>64 bitů, 130 MB</a>
+	</div>
 	</div>
 </header>
+<main>
+<section class="in">
+	<h2>Podívej se, jak to vypadá</h2>
+	<p class="soft">Všechno, co uvidíš, je natočené přímo ve hře.</p>
+	<div class="film">
+		<video id="film" src="teaser.mp4" poster="web/plakat.jpg" preload="metadata" playsinline controls></video>
+		<button id="play" type="button" aria-label="Přehrát teaser" hidden><span><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 5v34l28-17z" fill="#f1f3ff"/></svg></span></button>
+	</div>
+</section>
 
-<div class="film">
-	<video id="film" src="teaser.mp4" poster="web/plakat.jpg" preload="metadata" playsinline controls></video>
-	<button id="play" type="button" aria-label="Přehrát teaser" hidden><span><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 5v34l28-17z" fill="#f1f3ff"/></svg></span></button>
-</div>
+<section class="in">
+	<h2>Urvi, nacvakni, shoď</h2>
+	<div class="three">
+		<div><video class="loop" src="web/urvi.mp4" poster="web/urvi.jpg" muted loop playsinline preload="none" width="800" height="450" aria-hidden="true"></video><h3>Urvi</h3><p>Pořádná rána sebere soupeři klepeto i s tím, co v něm měl.</p></div>
+		<div><video class="loop" src="web/nacvakni.mp4" poster="web/nacvakni.jpg" muted loop playsinline preload="none" width="800" height="450" aria-hidden="true"></video><h3>Nacvakni</h3><p>Stoupni na něj a je tvoje. Ještě ten samý tah s ním můžeš udeřit.</p></div>
+		<div><video class="loop" src="web/shod.mp4" poster="web/shod.jpg" muted loop playsinline preload="none" width="800" height="450" aria-hidden="true"></video><h3>Shoď</h3><p>Propast nekouká na životy. Stačí správně strčit.</p></div>
+	</div>
+</section>
 
-<h2 id="stahnout">Stáhni si ji zdarma</h2>
-<div class="get">
-	<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-mac.zip"><b>Pro Mac</b>Apple i Intel, 151 MB</a>
-	<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-windows.zip"><b>Pro Windows</b>64 bitů, 130 MB</a>
-</div>
-<p><strong>Mac:</strong> rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu.</p>
-<p><strong>Windows:</strong> rozbal celý zip a spusť hru. Není tam podepsaná, takže na modrém okně dej „Další informace“ a „Přesto spustit“.</p>
+<section class="in">
+	<h2>Postav si kyborga</h2>
+	<p class="soft">Vyber korýše a nacvakni mu modul. Ve hře mu ho pak někdo zkusí urvat.</p>
+	<div class="shop">
+		<div class="lift"><img id="borg" src="web/dilna/crab-saw.webp" alt="Krab, Motorová pila" width="816" height="496"><button id="mix" class="pick" type="button">Zamíchat</button></div>
+		<div class="told" aria-live="polite"><h3 id="name">Krab</h3><dl id="told"></dl></div>
+		<div class="row" role="group" aria-label="Korýš"><p>Korýš</p><div>
+			<button class="pick" type="button" data-of="borg" data-key="crab" aria-pressed="false">Krab</button>
+			<button class="pick" type="button" data-of="borg" data-key="shrimp" aria-pressed="false">Kreveta</button>
+			<button class="pick" type="button" data-of="borg" data-key="lobster" aria-pressed="false">Humr</button>
+			<button class="pick" type="button" data-of="borg" data-key="hermit" aria-pressed="false">Poustevníček</button>
+			<button class="pick" type="button" data-of="borg" data-key="boxer" aria-pressed="false">Strašek</button>
+		</div></div>
+		<div class="row" role="group" aria-label="Do klepeta"><p>Do klepeta</p><div>
+			<button class="pick" type="button" data-of="module" data-key="saw" aria-pressed="false">Pila</button>
+			<button class="pick" type="button" data-of="module" data-key="harpoon" aria-pressed="false">Harpuna</button>
+			<button class="pick" type="button" data-of="module" data-key="magnet" aria-pressed="false">Magnet</button>
+			<button class="pick" type="button" data-of="module" data-key="bubble" aria-pressed="false">Bublinomet</button>
+			<button class="pick" type="button" data-of="module" data-key="hammer" aria-pressed="false">Kladivo</button>
+			<button class="pick" type="button" data-of="module" data-key="torch" aria-pressed="false">Hořák</button>
+			<button class="pick" type="button" data-of="module" data-key="eel" aria-pressed="false">Úhoř</button>
+			<button class="pick" type="button" data-of="module" data-key="mortar" aria-pressed="false">Minomet</button>
+		</div></div>
+		<div class="row" role="group" aria-label="Na záda"><p>Na záda</p><div>
+			<button class="pick" type="button" data-of="module" data-key="battery" aria-pressed="false">Baterie</button>
+			<button class="pick" type="button" data-of="module" data-key="weight" aria-pressed="false">Závaží</button>
+			<button class="pick" type="button" data-of="module" data-key="rocket" aria-pressed="false">Raketa</button>
+			<button class="pick" type="button" data-of="module" data-key="armor" aria-pressed="false">Pancíř</button>
+		</div></div>
+	</div>
+</section>
 
-<h2>Co tě čeká</h2>
-<div class="shots">
-	<figure><img src="ovladani.jpg" alt="Zápas: šipka ukazuje, kam útok soupeře odhodí" width="1280" height="720" loading="lazy"><figcaption><b>Každý tah vidíš předem.</b> Zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.</figcaption></figure>
-	<figure><img src="tresk.jpg" alt="Kreveta odhazuje všechny kolem sebe" width="1280" height="720" loading="lazy"><figcaption><b>Třesk.</b> Kdo dost ztratí, naštve se a předvede svou největší ránu.</figcaption></figure>
-	<figure><img src="dna.jpg" alt="Útes, sopouchy, sasanky a vrakoviště" width="1280" height="720" loading="lazy"><figcaption><b>Čtyři dna, pět korýšů, dvanáct modulů.</b> Co má soupeř na sobě, můžeš mít za chvíli ty.</figcaption></figure>
-	<figure><img src="sef.jpg" alt="Vedoucí: obří japonský krab s motorovou pilou a neonovým nápisem 深淵" width="1280" height="720" loading="lazy"><figcaption><b>Kampaň Reklamace.</b> Lodi chyběl šroubek. Jedenáct misí, rozvětvená cesta a dva konce.</figcaption></figure>
-</div>
+<section class="in">
+	<h2>Čtyři dna, každé zlobí jinak</h2>
+	<div class="four">
+		<div><img src="web/reef.jpg" alt="" width="800" height="450" loading="lazy"><h3>Útes</h3><p>Mořský proud a propasti.</p></div>
+		<div><img src="web/garden.jpg" alt="" width="800" height="450" loading="lazy"><h3>Sasanky</h3><p>Koho do nich strčíš, ten se přilepí.</p></div>
+		<div><img src="web/wreck.jpg" alt="" width="800" height="450" loading="lazy"><h3>Vrakoviště</h3><p>Hodně zdí a víc modulů na zemi.</p></div>
+		<div><img src="web/vents.jpg" alt="" width="800" height="450" loading="lazy"><h3>Sopouchy</h3><p>Každé druhé kolo to bouchne. Nestůj vedle!</p></div>
+	</div>
+</section>
+
+<section class="in">
+	<h2>Každý tah vidíš předem</h2>
+	<p class="soft">Kolik ubereš, kam soupeř odletí a kde skončí jeho modul. Nic se nehází kostkou, takže za prohru můžeš jen ty.</p>
+	<img class="shot" src="web/tah.jpg" alt="Zápas: šipka ukazuje, kam útok soupeře odhodí" width="1600" height="900" loading="lazy">
+</section>
+
+<section class="wide" style="background-image: url(web/sef.jpg)">
+	<div class="in">
+		<h2>Kampaň Reklamace</h2>
+		<p>Lodi chyběl šroubek. Jedenáct misí, rozvětvená cesta, dva konce a na dně někdo, kdo má na zádech napsáno 深淵, propast.</p>
+		<p>Pro začátek je tu cvičiště s patnácti úlohami, které tě naučí všechny útoky.</p>
+	</div>
+</section>
+
+<section class="in" id="stahnout">
+	<h2>Stáhni si ji zdarma</h2>
+	<div class="get">
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-mac.zip"><b>Pro Mac</b>Apple i Intel, 151 MB</a>
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-windows.zip"><b>Pro Windows</b>64 bitů, 130 MB</a>
+	</div>
+	<p><strong>Mac:</strong> rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu.</p>
+	<p><strong>Windows:</strong> rozbal celý zip a spusť hru. Není tam podepsaná, takže na modrém okně dej „Další informace“ a „Přesto spustit“.</p>
+</section>
 </main>
 <footer>© 2026 Jan Janeček. Hru smíš zdarma hrát, natáčet a sdílet v nezměněných balíčcích, <a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/blob/main/LICENSE.md">celá licence</a>. <a href="https://github.com/yaneczech/ClawshOfTheSeaborgs">Pravidla a zdrojové soubory na GitHubu</a>. <a href="soukromi.html">Soukromí</a>. <a href="en/" lang="en" hreflang="en">English</a>.</footer>
-<script>
-const film = document.getElementById("film"), play = document.getElementById("play");
-play.hidden = false; film.controls = false;
-play.onclick = () => { play.hidden = true; film.controls = true; film.play(); film.focus(); };
-film.onended = () => { film.load(); film.controls = false; play.hidden = false; };
-</script>
+<script id="texts" type="application/json">{"pictures": "web/dilna/", "own": "Umí sám: ", "bang": "Když se naštve: ", "module": "Modul: ", "borgs": {"crab": ["Krab", "Strk", "Souseda zraní za 1 a odstrčí do strany, kterou vybereš.", "Buldozer", "Souseda zraní za 2 a hrne ho před sebou až o 4 pole."], "shrimp": ["Kreveta", "Prásk", "První v řadě do 3 polí odletí o 2. Samo to nezraní.", "Tsunami", "Všechny soupeře do 2 polí zraní za 1 a odhodí o 2."], "lobster": ["Humr", "Cvak", "Souseda zraní za 2 a urve mu klepeto.", "Mlýnek", "Všechny soupeře kolem sebe zraní za 3 a odhodí o 1."], "hermit": ["Poustevníček", "Kutálka", "Dovalí se až o 3 pole a odstrčí, do čeho narazí.", "Stěhování", "S kýmkoliv si vymění místo i moduly. Pak smí ještě chodit a útočit."], "boxer": ["Strašek", "Raz dva", "Souseda zraní dvakrát za 1. Koho vyřadí, po tom útočí znovu.", "Zvedák", "Souseda zraní za 4 a odhodí o 3."]}, "modules": {"saw": ["Motorová pila", "Druhý útok: 3 zranění sousedovi."], "harpoon": ["Harpuna", "Druhý útok: do 3 polí přitáhne."], "magnet": ["Magnet", "Druhý útok: krade moduly ze zad."], "bubble": ["Bublinomet", "Druhý útok: zavře soupeře do bubliny."], "hammer": ["Bourací kladivo", "Druhý útok: odpálí souseda o 2 pole."], "torch": ["Hořák", "Druhý útok: plamen na 2 pole v řadě."], "eel": ["Elektrický úhoř", "Druhý útok: výboj, který přeskakuje."], "mortar": ["Minomet", "Druhý útok: přes skály přesně na 3 pole."], "battery": ["Baterie", "Celý tým má o krok víc."], "weight": ["Závaží", "Nikdo ho neposune o víc než 1 pole."], "rocket": ["Raketový zadeček", "Přeletí skály, korýše i propast."], "armor": ["Reaktivní pancíř", "Pohltí první ránu, zblízka vrátí 1. Kdo do něj narazí, dostane 2. Pak je pryč."]}}</script>
+<script src="web/stranka.js"></script>
 </body>
 </html>

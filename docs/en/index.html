@@ -14,75 +14,109 @@
 <link rel="icon" href="../web/ikona.png">
 <link rel="alternate" hreflang="cs" href="https://yaneczech.github.io/ClawshOfTheSeaborgs/">
 <link rel="alternate" hreflang="en" href="https://yaneczech.github.io/ClawshOfTheSeaborgs/en/">
-<style>
-@font-face { font-family: Saira; src: url(../web/SairaCondensed-Black.ttf); font-weight: 900; font-display: swap }
-@font-face { font-family: Sansation; src: url(../web/Sansation-Regular.ttf); font-weight: 400; font-display: swap }
-@font-face { font-family: Sansation; src: url(../web/Sansation-Bold.ttf); font-weight: 700; font-display: swap }
-:root { color-scheme: dark; --ink: #080714; --panel: #17143a; --paper: #f1f3ff; --soft: #b9bbdf; --gold: #ffb01f; --aqua: #2ff2dc }
-* { box-sizing: border-box }
-[hidden] { display: none !important }
-body { margin: 0; background: var(--ink); color: var(--paper); font: 18px/1.55 Sansation, system-ui, sans-serif }
-main, footer { width: min(1080px, 100% - 40px); margin-inline: auto }
-header { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding: 40px 0 32px }
-header img { width: 100%; height: auto; display: block }
-h1 { font: 900 clamp(34px, 4.6vw, 54px)/1.04 Saira, sans-serif; text-transform: uppercase; margin: 0 0 12px; text-wrap: balance }
-h2 { font: 900 34px/1.1 Saira, sans-serif; text-transform: uppercase; margin: 64px 0 16px }
-p { margin: 0 0 12px; max-width: 62ch }
-.soft { color: var(--soft) }
-.film { position: relative }
-video { display: block; width: 100%; aspect-ratio: 16/9; background: #000 }
-.film button { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; display: grid; place-items: center }
-.film button span { width: clamp(68px, 10vw, 104px); aspect-ratio: 1; border-radius: 50%; background: rgb(8 7 20 / .85); border: 4px solid var(--aqua); display: grid; place-items: center }
-.film button:hover span { background: var(--aqua) } .film button:hover path { fill: var(--ink) }
-.get { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 12px }
-.get a { background: var(--gold); color: var(--ink); text-decoration: none; padding: 14px 40px 14px 22px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 15px) 100%, 0 100%) }
-.get a:hover { background: var(--paper) }
-.get b { display: block; font: 900 27px/1.1 Saira, sans-serif; text-transform: uppercase }
-.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px }
-figure { margin: 0 } figure img { width: 100%; height: auto; display: block }
-figcaption { margin-top: 10px; color: var(--soft) } figcaption b { color: var(--paper) }
-a { color: var(--aqua) } :focus-visible { outline: 3px solid var(--aqua); outline-offset: 4px }
-footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid #34306a; color: var(--soft); font-size: 16px }
-@media (max-width: 720px) { header, .shots { grid-template-columns: 1fr } header { gap: 20px; padding-top: 24px } .get a { flex: 1 1 100% } }
-</style>
+<link rel="stylesheet" href="../web/styl.css">
 </head>
 <body>
-<main>
-<header>
-	<img src="../web/logo.svg" alt="Clawsh of the Seaborgs" width="2100" height="1020">
-	<div>
-		<h1>Rip off your rival’s claw. Then hit them with it</h1>
-		<p class="soft">Tactical hex brawl of cyborg crustaceans on the sea bed. On one computer or over a network, against friends or the machine.</p>
+<header class="top">
+	<video class="loop" src="../web/dilna.mp4" poster="../web/dilna.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+	<a class="tongue" href="../" lang="cs" hreflang="cs">Česky</a>
+	<div class="in">
+		<img src="../web/logo.svg" alt="Clawsh of the Seaborgs" width="2100" height="1020">
+		<h1>Rip off your rival’s claw. Then hit them with it.</h1>
+		<p>Turn-based tactics with cyborg crustaceans. On one computer or over a network, against friends or the computer.</p>
+	<div class="get">
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-mac.zip"><b>For Mac</b>Apple and Intel, 151 MB</a>
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-windows.zip"><b>For Windows</b>64-bit, 130 MB</a>
+	</div>
 	</div>
 </header>
+<main>
+<section class="in">
+	<h2>See it in action</h2>
+	<p class="soft">Everything you see was filmed in the game itself.</p>
+	<div class="film">
+		<video id="film" src="../teaser-en.mp4" poster="../web/plakat.jpg" preload="metadata" playsinline controls></video>
+		<button id="play" type="button" aria-label="Play the teaser" hidden><span><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 5v34l28-17z" fill="#f1f3ff"/></svg></span></button>
+	</div>
+</section>
 
-<div class="film">
-	<video id="film" src="../teaser-en.mp4" poster="../web/plakat.jpg" preload="metadata" playsinline controls></video>
-	<button id="play" type="button" aria-label="Play the teaser" hidden><span><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 5v34l28-17z" fill="#f1f3ff"/></svg></span></button>
-</div>
+<section class="in">
+	<h2>Rip, snap on, shove</h2>
+	<div class="three">
+		<div><video class="loop" src="../web/urvi.mp4" poster="../web/urvi.jpg" muted loop playsinline preload="none" width="800" height="450" aria-hidden="true"></video><h3>Rip</h3><p>A proper blow takes your rival’s claw, along with whatever was in it.</p></div>
+		<div><video class="loop" src="../web/nacvakni.mp4" poster="../web/nacvakni.jpg" muted loop playsinline preload="none" width="800" height="450" aria-hidden="true"></video><h3>Snap on</h3><p>Step on it and it’s yours. You can hit with it in the very same turn.</p></div>
+		<div><video class="loop" src="../web/shod.mp4" poster="../web/shod.jpg" muted loop playsinline preload="none" width="800" height="450" aria-hidden="true"></video><h3>Shove</h3><p>A chasm doesn’t count lives. One good push will do.</p></div>
+	</div>
+</section>
 
-<h2 id="download">Download it for free</h2>
-<div class="get">
-	<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-mac.zip"><b>For Mac</b>Apple and Intel, 151 MB</a>
-	<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-windows.zip"><b>For Windows</b>64-bit, 130 MB</a>
-</div>
-<p><strong>Mac:</strong> unzip, drag it to Applications and confirm that you want to open it. The game is notarized by Apple.</p>
-<p><strong>Windows:</strong> unzip the whole file and run the game. It isn’t signed there, so on the blue window choose “More info” and “Run anyway”.</p>
+<section class="in">
+	<h2>Build a cyborg</h2>
+	<p class="soft">Pick a crustacean and snap a module on. In the game, somebody will try to rip it off again.</p>
+	<div class="shop">
+		<div class="lift"><img id="borg" src="../web/dilna/crab-saw.webp" alt="Crab, Chainsaw" width="816" height="496"><button id="mix" class="pick" type="button">Shuffle</button></div>
+		<div class="told" aria-live="polite"><h3 id="name">Crab</h3><dl id="told"></dl></div>
+		<div class="row" role="group" aria-label="Crustacean"><p>Crustacean</p><div>
+			<button class="pick" type="button" data-of="borg" data-key="crab" aria-pressed="false">Crab</button>
+			<button class="pick" type="button" data-of="borg" data-key="shrimp" aria-pressed="false">Shrimp</button>
+			<button class="pick" type="button" data-of="borg" data-key="lobster" aria-pressed="false">Lobster</button>
+			<button class="pick" type="button" data-of="borg" data-key="hermit" aria-pressed="false">Hermit</button>
+			<button class="pick" type="button" data-of="borg" data-key="boxer" aria-pressed="false">Mantis</button>
+		</div></div>
+		<div class="row" role="group" aria-label="In the claw"><p>In the claw</p><div>
+			<button class="pick" type="button" data-of="module" data-key="saw" aria-pressed="false">Saw</button>
+			<button class="pick" type="button" data-of="module" data-key="harpoon" aria-pressed="false">Harpoon</button>
+			<button class="pick" type="button" data-of="module" data-key="magnet" aria-pressed="false">Magnet</button>
+			<button class="pick" type="button" data-of="module" data-key="bubble" aria-pressed="false">Bubbler</button>
+			<button class="pick" type="button" data-of="module" data-key="hammer" aria-pressed="false">Hammer</button>
+			<button class="pick" type="button" data-of="module" data-key="torch" aria-pressed="false">Torch</button>
+			<button class="pick" type="button" data-of="module" data-key="eel" aria-pressed="false">Eel</button>
+			<button class="pick" type="button" data-of="module" data-key="mortar" aria-pressed="false">Mortar</button>
+		</div></div>
+		<div class="row" role="group" aria-label="On the back"><p>On the back</p><div>
+			<button class="pick" type="button" data-of="module" data-key="battery" aria-pressed="false">Battery</button>
+			<button class="pick" type="button" data-of="module" data-key="weight" aria-pressed="false">Dumbbell</button>
+			<button class="pick" type="button" data-of="module" data-key="rocket" aria-pressed="false">Rocket</button>
+			<button class="pick" type="button" data-of="module" data-key="armor" aria-pressed="false">Armor</button>
+		</div></div>
+	</div>
+</section>
 
-<h2>What you’re in for</h2>
-<div class="shots">
-	<figure><img src="../ovladani.jpg" alt="A match: an arrow shows where the attack will throw the rival" width="1280" height="720" loading="lazy"><figcaption><b>You see every move in advance.</b> The damage, the direction of the push and where the ripped module lands. No dice anywhere.</figcaption></figure>
-	<figure><img src="../tresk.jpg" alt="A shrimp throwing back everybody around it" width="1280" height="720" loading="lazy"><figcaption><b>Tantrum.</b> Lose enough and you get angry enough for your biggest hit.</figcaption></figure>
-	<figure><img src="../dna.jpg" alt="Reef, vents, anemones and wreckage" width="1280" height="720" loading="lazy"><figcaption><b>Four sea beds, five creatures, twelve modules.</b> Whatever your rival is wearing could soon be yours.</figcaption></figure>
-	<figure><img src="../sef.jpg" alt="The boss: a giant Japanese spider crab with a chainsaw and 深淵 in neon on its back" width="1280" height="720" loading="lazy"><figcaption><b>The Claim, a campaign.</b> The ship came with a screw missing. Eleven missions, a branching path and two endings.</figcaption></figure>
-</div>
+<section class="in">
+	<h2>Four sea beds, four kinds of trouble</h2>
+	<div class="four">
+		<div><img src="../web/reef.jpg" alt="" width="800" height="450" loading="lazy"><h3>Reef</h3><p>Sea currents and chasms.</p></div>
+		<div><img src="../web/garden.jpg" alt="" width="800" height="450" loading="lazy"><h3>Anemones</h3><p>Push somebody into one and they stick.</p></div>
+		<div><img src="../web/wreck.jpg" alt="" width="800" height="450" loading="lazy"><h3>Wreckage</h3><p>Plenty of walls, and more modules on the ground.</p></div>
+		<div><img src="../web/vents.jpg" alt="" width="800" height="450" loading="lazy"><h3>Vents</h3><p>They blow every other round. Don’t stand close!</p></div>
+	</div>
+</section>
+
+<section class="in">
+	<h2>See every move before you make it</h2>
+	<p class="soft">How much it hurts, where your rival will land and where their module ends up. There are no dice, so when you lose, it’s on you.</p>
+	<img class="shot" src="../web/tah-en.jpg" alt="A match: an arrow shows where the attack will throw the rival" width="1600" height="900" loading="lazy">
+</section>
+
+<section class="wide" style="background-image: url(../web/sef.jpg)">
+	<div class="in">
+		<h2>The Claim, a campaign</h2>
+		<p>The ship was missing one screw. Eleven missions, a branching path, two endings and, at the bottom, somebody with 深淵 on their back. It means abyss.</p>
+		<p>New here? The training ground has fifteen drills that teach you every attack.</p>
+	</div>
+</section>
+
+<section class="in" id="stahnout">
+	<h2>Download it for free</h2>
+	<div class="get">
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-mac.zip"><b>For Mac</b>Apple and Intel, 151 MB</a>
+		<a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/download/v0.4/Clawsh-0.4-windows.zip"><b>For Windows</b>64-bit, 130 MB</a>
+	</div>
+	<p><strong>Mac:</strong> unzip, drag it to Applications and confirm that you want to open it. The game is notarized by Apple.</p>
+	<p><strong>Windows:</strong> unzip the whole file and run the game. It isn’t signed there, so on the blue window choose “More info” and “Run anyway”.</p>
+</section>
 </main>
 <footer>© 2026 Jan Janeček. You may play, stream and share the unmodified packages for free, <a href="https://github.com/yaneczech/ClawshOfTheSeaborgs/blob/main/LICENSE.md">full license</a>. <a href="https://github.com/yaneczech/ClawshOfTheSeaborgs">Rules and source files on GitHub</a>. <a href="privacy.html">Privacy</a>. <a href="../" lang="cs" hreflang="cs">Česky</a>.</footer>
-<script>
-const film = document.getElementById("film"), play = document.getElementById("play");
-play.hidden = false; film.controls = false;
-play.onclick = () => { play.hidden = true; film.controls = true; film.play(); film.focus(); };
-film.onended = () => { film.load(); film.controls = false; play.hidden = false; };
-</script>
+<script id="texts" type="application/json">{"pictures": "../web/dilna/", "own": "Own attack: ", "bang": "Tantrum: ", "module": "Module: ", "borgs": {"crab": ["Crab", "Shove", "Hits a neighbor for 1 and pushes it to the side you choose.", "Bulldozer", "Hits a neighbor for 2 and plows it ahead for up to 4 cells."], "shrimp": ["Shrimp", "Blast", "The first one in line within 3 cells flies back 2. Does no damage by itself.", "Tsunami", "Hits every rival within 2 cells for 1 and throws them back 2."], "lobster": ["Lobster", "Snip", "Hits a neighbor for 2 and rips off its claw.", "Blender", "Hits every rival around you for 3 and throws them back 1."], "hermit": ["Hermit", "Roll", "Rolls up to 3 cells and pushes whatever it runs into.", "Moving day", "Swap places and modules with anybody. You can still walk and attack afterward."], "boxer": ["Mantis", "One-two", "Hits a neighbor twice for 1. Knock somebody out and you attack again.", "Uppercut", "Hits a neighbor for 4 and throws it back 3."]}, "modules": {"saw": ["Chainsaw", "Second attack: 3 damage to a neighbor."], "harpoon": ["Harpoon", "Second attack: reels a target in from 3 cells."], "magnet": ["Magnet", "Second attack: steals modules off backs."], "bubble": ["Bubble gun", "Second attack: seals a rival in a bubble."], "hammer": ["Sledgehammer", "Second attack: knocks a neighbor back 2 cells."], "torch": ["Blowtorch", "Second attack: a flame 2 cells long."], "eel": ["Electric eel", "Second attack: a zap that jumps around."], "mortar": ["Mortar", "Second attack: over rocks, at exactly 3 cells."], "battery": ["Battery", "The whole team gets one more step."], "weight": ["Dumbbell", "Nobody can move it more than 1 cell."], "rocket": ["Rocket booty", "Flies over rocks, crustaceans and chasms."], "armor": ["Reactive armor", "Swallows the first hit and returns 1 up close. Crash into it and you take 2. Then it’s gone."]}}</script>
+<script src="../web/stranka.js"></script>
 </body>
 </html>

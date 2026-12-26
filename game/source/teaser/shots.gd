@@ -22,6 +22,7 @@ func _initialize() -> void:
 	Words.speak(OS.get_environment("LANGUAGE") if OS.get_environment("LANGUAGE") != "" else "cs")
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	process_frame.connect(tick)
+	RenderingServer.frame_pre_draw.connect(dim)
 	go.call_deferred()
 
 ## Frames are what build.py cuts by.
@@ -37,6 +38,16 @@ func tick() -> void:
 	if view != null and view.playing.get("type", "") != told:
 		told = view.playing.get("type", "")
 		note(told)
+
+## What flies off flashes white, and in slow motion for a whole second. A film should show what it is.
+func dim() -> void:
+	if view == null: return
+	var bright := []
+	for one in view.gadgets.values(): if is_instance_valid(one): bright += one.meshes
+	for one in view.get_children(): if one is MeshInstance3D and one.top_level: bright.append(one)
+	for mesh in bright:
+		var much: Variant = mesh.get_instance_shader_parameter("flash")
+		if much is float and much > 0.0: mesh.set_instance_shader_parameter("flash", much * 0.15)
 
 func rest(sec: float) -> void:
 	for i in int(sec * rate): await process_frame
@@ -109,38 +120,9 @@ const FAR := [Vector2i(-4, 3), Vector2i(4, -3), Vector2i(-4, 1), Vector2i(4, -1)
 
 func calm() -> void:
 	board("reef", [[["crab", "weight", Vector2i(0, 0)]], [["shrimp", "", FAR[1]]]])
-	look(Vector3(0, 0.95, 0), 5.0, 9.0, 62.0)
+	look(Vector3(0, 0.4, 0), 5.0, 9.0, 62.0)
 	spin = -5.0; push = 0.2
-	# The only traffic down here.
-	var across := stage.camera.global_basis.x
-	var duck := swimmer([Vector3(0, 1.14, 0) - across * 2.5, Vector3(0, 1.24, 0) + across * 2.6])
-	await rest(0.5); note("in"); await rest(1.5)
-	duck.squeeze()
-	await rest(2.0)
-
-func swimmer(way: Array) -> Toy:
-	var duck := Toy.new()
-	view.add_child(duck)
-	duck.setup("duck")
-	duck.fx = view.fx
-	duck.time = 0.0
-	duck.route = Curve3D.new()
-	for at in way: duck.route.add_point(at)
-	duck.visible = true
-	return duck
-
-## The last word before the title.
-func duck() -> void:
-	board("reef", [[["crab", "", FAR[0]]], [["shrimp", "", FAR[1]]]])
-	look(Vector3(0, 0.95, 0), 4.0, 5.0, 0.0)
-	push = 0.25
-	var toy := swimmer([Vector3(-0.1, 0.62, 0), Vector3(3, 0.62, 0)])
-	toy.halt = true
-	toy.rotation.y = -PI * 0.5
-	await rest(0.8); note("in"); await rest(0.55)
-	toy.squeeze()
-	note("squeak")
-	await rest(1.6)
+	await rest(0.5); note("in"); await rest(3.5)
 
 func motor() -> void:
 	board("reef", [[["lobster", "saw", Vector2i(0, 0)]], [["shrimp", "", FAR[1]]]])
@@ -242,8 +224,8 @@ func floor_shot(biome: String, turn: float) -> void:
 	b.take_log()
 	open(b)
 	look(Vector3(0, 0, 0.3), 24.0, 36.0, turn)
-	spin = 14.0; push = 1.6
-	await rest(0.6); note("in"); await rest(2.0)
+	spin = 6.0; push = 1.0
+	await rest(0.6); note("in"); await rest(2.4)
 
 func reef() -> void: await floor_shot("reef", -25.0)
 func vents() -> void: await floor_shot("vents", 15.0)
@@ -279,13 +261,13 @@ func saw() -> void: await blow("reef", ["lobster", "saw", Vector2i(0, 0)], ["cra
 func crew() -> void:
 	var row := [["crab", "weight", Vector2i(-2, 0)], ["shrimp", "battery", Vector2i(-1, 0)], ["lobster", "saw", Vector2i(0, 0)], ["hermit", "armor", Vector2i(1, 0)], ["boxer", "rocket", Vector2i(2, 0)]]
 	board("garden", [row, [["shrimp", "", Vector2i(4, -4)]]])
-	look(Vector3(-3.6, 0.7, 0), 4.6, 9.0, 24.0)
-	slide = Vector3(5.2, 0, 0)
+	look(Vector3(-3.4, 0.25, 0), 6.0, 9.0, 20.0)
+	slide = Vector3(1.5, 0, 0)
 	await rest(0.5); note("in")
 	for i in 5:
 		view.node_of(man(0, i).id).cheer()
-		await rest(0.26)
-	await rest(1.0)
+		await rest(0.75)
+	await rest(1.2)
 
 ## Every module there is.
 func gear() -> void:
@@ -294,9 +276,9 @@ func gear() -> void:
 	for r in range(-1, 2): for q in 4: spots.append(Vector2i(q - 1 - int(floor(r / 2.0)) - 1, r))
 	for i in 12: things[spots[i]] = Defs.MODULES.keys()[i]
 	board("wreck", [[["crab", "", FAR[0]]], [["shrimp", "", FAR[1]]]], [], things)
-	look(Vector3(-2.2, 0.2, 0.2), 6.2, 34.0, -24.0)
-	slide = Vector3(2.4, 0, 0); spin = 16.0
-	await rest(0.5); note("in"); await rest(2.4)
+	look(Vector3(-1.1, 0.2, 1.3), 9.2, 40.0, -10.0)
+	slide = Vector3(0.3, 0, 0); spin = 3.0
+	await rest(0.5); note("in"); await rest(4.8)
 
 ## KIND and MODULE from outside: how a module is picked up.
 func pick() -> void:
