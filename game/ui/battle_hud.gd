@@ -7,6 +7,8 @@ const GAP := 8.0
 const CARD := 88.0
 const POCKET := 44.0                # one more line on a card when there are pockets
 const TILE := 120.0
+const REACH := 24.0                 # how far the card of whoever acts slides towards the board
+const CALL := 0.45                  # how long its signal travels
 const BUTTON := 80.0
 const METER := 64.0
 
@@ -44,6 +46,9 @@ var comics: Array[Dictionary] = []       # drawings over the board
 var speeches: Array[Dictionary] = []     # what the crews say
 var points: Array = []              # shown score; the rules are ahead during playback
 var rage: Array = []                # and the shown fury
+var out := {}                       # id -> how far its card has slid out of the column
+var called := -1                    # whose card has just sent a signal to the board
+var call_time := 0.0
 var rage_time := 0.0                # somebody has just had enough
 ## Picture, width on the screen, where the word goes, how wide it may be, its colour.
 const DRAWINGS := {
@@ -134,6 +139,11 @@ func _process(delta: float) -> void:
 	comics = comics.filter(func(c): return c.age < c.length)
 	speeches = speeches.filter(func(s): return s.age < s.length)
 	rage_time = maxf(0.0, rage_time - delta)
+	call_time = maxf(0.0, call_time - real)
+	var acts := acting()
+	for one in view.battle.units: out[one.id] = move_toward(out.get(one.id, 0.0), 1.0 if one == acts else 0.0, real * 7.0)
+	if acts != null and acts.id != called: call_time = CALL
+	called = acts.id if acts != null else -1
 	if not view.busy:
 		points = view.battle.score.duplicate()
 		rage = view.battle.fury.duplicate()
@@ -187,6 +197,12 @@ func _process(delta: float) -> void:
 	watch_lesson()
 	queue_redraw()
 
+## Whoever the turn is about: the chosen one, and while something happens the one who does it.
+func acting() -> Borg:
+	if view.over: return null
+	var unit := view.battle.by_id(view.actor_id) if view.busy else view.selected
+	return unit if unit != null and not unit.is_charger() and view.shown.has(unit.id) and view.shown[unit.id].alive else null
+
 func project(at: Vector3) -> Vector2: return view.stage.camera.unproject_position(at)
 
 func _draw() -> void:
@@ -207,6 +223,7 @@ func _draw() -> void:
 		var x := RIM if who % 2 == 0 else size.x - RIM - COLUMN
 		below[who % 2] = draw_side(who, x, below[who % 2]) + (GAP * 2 if view.battle.teams > 2 else 0.0)
 	card_end = below[0]
+	draw_call()
 	draw_points()
 	draw_info()
 	draw_coach()
@@ -337,7 +354,7 @@ func draw_preview() -> void:
 			if seen.has(id): continue
 			seen[id] = true
 			var unit := battle.by_id(id)
-			var at := project(view.ground(unit.pos) + Vector3(0, 1.75 if unit.is_charger() else 1.35, 0)) - Vector2(0, 48)
+			var at := project(view.ground(unit.pos) + Vector3(0, 1.75 if unit.is_charger() else 2.1 if unit.boss else 1.35, 0)) - Vector2(0, 48)
 			if facts.gone.has(id):
 				var fall: bool = facts.gone[id] == "fall"
 				if fall: at.y -= 34      # the arrow into the abyss stays free
@@ -371,7 +388,7 @@ func draw_units() -> void:
 		var node := view.node_of(unit.id)
 		var now: Dictionary = view.shown.get(unit.id, {})
 		if node == null or now.is_empty() or not now.alive: continue
-		var tall := 1.75 if unit.is_charger() else 1.15
+		var tall := 1.75 if unit.is_charger() else 2.05 if unit.boss else 1.15
 		if now.back != 0: tall += 0.22
 		var at := project(node.position + Vector3(0, tall, 0)) - Vector2(0, 10)
 		var hp: int = now.hp
@@ -503,7 +520,7 @@ func cost(unit: Borg) -> int:
 	return unit.points() - left.x - left.y
 
 ## Steps as short pieces, attacks as long ones in the colour of the crew.
-func draw_budget(rect: Rect2, unit: Borg, fade := 1.0) -> void:
+func draw_budget(rect: Rect2, unit: Borg, fade := 1.0, lit := false) -> void:
 	var most: Vector2i = full.get(unit.id, Vector2i.ZERO)
 	if most == Vector2i.ZERO: return
 	const APART := 3.0
@@ -514,11 +531,49 @@ func draw_budget(rect: Rect2, unit: Borg, fade := 1.0) -> void:
 	for part in 2:
 		for index in most[part]:
 			var wide := piece * (part + 1)
-			var tone: Color = [Ui.QUIET, Ui.SIDES[unit.team]][part]
+			var tone: Color = [Color(Ui.INK, 0.6), Ui.INK][part] if lit else [Ui.QUIET, Ui.SIDES[unit.team]][part]
 			draw_rect(Rect2(roundf(x), rect.position.y, roundf(wide - APART), rect.size.y),
-				Color(Ui.PAPER, 0.16) if index >= now[part] else (pulse() if index >= left[part] else Color(tone, fade)))
+				Color(Ui.INK if lit else Ui.PAPER, 0.22 if lit else 0.16) if index >= now[part] else (pulse() if index >= left[part] else Color(tone, tone.a * fade)))
 			x += wide
 		if part == 0 and most.x > 0: x += APART * 2.0
+
+## A card slid out of its column, with a point that shows where its creature is: on the board.
+func pointed(rect: Rect2, slid: float, who: int) -> PackedVector2Array:
+	var reach := REACH * slid
+	var tip := rect.size.y * 0.5 * Ui.CUT.y / Ui.CUT.x * slid      # the angle of a cell
+	if who % 2 == 0: return PackedVector2Array([rect.position, Vector2(rect.end.x + reach, rect.position.y), Vector2(rect.end.x + reach + tip, rect.get_center().y), rect.end + Vector2(reach, 0), Vector2(rect.position.x, rect.end.y)])
+	return PackedVector2Array([rect.position - Vector2(reach, 0), Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x - reach, rect.end.y), Vector2(rect.position.x - reach - tip, rect.get_center().y)])
+
+## The face in its square; whoever acts leans out of it over the upper edge.
+func portrait(kind: String, rect: Rect2, who: int, fade: float, slid: float) -> void:
+	if slid <= 0.0:
+		Ui.badge(self, kind, rect, who, fade)
+		return
+	draw_rect(rect, Color(Ui.SIDES[who].lerp(Ui.INK, 0.80), 1.0))
+	var face := Portraits.of(kind, who)
+	var side := rect.size.x * (1.0 + 0.24 * slid)
+	if face != null: draw_texture_rect(face, Rect2(rect.get_center().x - side * 0.5, rect.end.y - side, side, side), false)
+
+## A new one is on: a short signal runs from the card to its creature, so that the eye finds it. Then nothing stays.
+func draw_call() -> void:
+	if call_time <= 0.0: return
+	var unit := acting()
+	var node := view.node_of(unit.id) if unit != null else null
+	if node == null: return
+	for card in cards:
+		if card[1] != unit: continue
+		var rect: Rect2 = card[0]
+		var left := unit.team % 2 == 0
+		var from := Vector2(rect.end.x + REACH + 20 if left else rect.position.x - REACH - 20, rect.get_center().y)
+		var to := project(node.position + Vector3(0, 0.6, 0))
+		var mid := Vector2(lerpf(from.x, to.x, 0.6), from.y)
+		var t := 1.0 - call_time / CALL
+		var line := PackedVector2Array()
+		for i in 13:
+			var k := clampf(t * 1.35 - 0.35 + 0.35 * i / 12.0, 0.0, 1.0)
+			line.append(from.lerp(mid, k).lerp(mid.lerp(to, k), k))
+		draw_polyline(line, Color(Ui.INK, 0.55), 11.0, true)
+		draw_polyline(line, Ui.SIDES[unit.team], 6.0, true)
 
 ## Returns where the next thing in the column may start.
 func draw_side(who: int, x: float, y: float) -> float:
@@ -532,26 +587,32 @@ func draw_side(who: int, x: float, y: float) -> float:
 		cards.append([rect, unit])
 		y += rect.size.y + GAP
 		var now: Dictionary = view.shown[unit.id]
-		var on := unit == view.selected and not view.busy
+		var slid: float = out.get(unit.id, 0.0)
+		var on := slid > 0.5
 		var over: bool = playing and now.alive and rect.has_point(get_local_mouse_position())
 		var fade := 0.35 if not now.alive else (0.5 if unit.acted and playing and not on else 1.0)
-		Ui.plate(self, rect, Color(tone.lerp(Ui.PANEL, 0.72), 0.96) if on else (Ui.RAISED if over else Color(Ui.PANEL, 0.96)), Color(0, 0, 0, 0), false)
-		Ui.badge(self, unit.kind, Rect2(rect.position, Vector2(CARD, CARD)), who, fade)
-		if on: draw_rect(Rect2(rect.position, Vector2(6, rect.size.y)), tone)
+		# Everything on a lit card is dark, as on any other surface that says "this one".
+		var ink := Ui.INK if on else Ui.PAPER
+		var faint := Color(Ui.INK, 0.25) if on else Color(Ui.PAPER, 0.18)
+		var back := Color(Ui.RAISED if over else Ui.PANEL, 0.96).lerp(tone, slid)
+		if slid > 0.0: draw_colored_polygon(pointed(rect, slid, who), back)
+		else: Ui.plate(self, rect, back, Color(0, 0, 0, 0), false)
+		portrait(unit.look(), Rect2(rect.position, Vector2(CARD, CARD)), who, fade, slid)
 		var name: String = Words.BATTLE.boss if unit.boss else Words.NAMES[unit.kind]
-		Ui.text(self, rect.position + Vector2(104, 34), name, 30, Color(tone if playing else Ui.PAPER, fade), "head")
+		Ui.text(self, rect.position + Vector2(104, 34), name, Chip.fit(name, 30, COLUMN - 112, "head"), Color(ink if on or not playing else tone, fade), "head")
 		if not now.alive:
 			Ui.text(self, rect.position + Vector2(104, 68), Words.BATTLE.out, 24, Ui.QUIET)
 			continue
-		Ui.gauge(self, Rect2(rect.position + Vector2(104, 50), Vector2(112, 10)), now.hp, unit.max_hp, Color(tone, fade), Color(Ui.PAPER, 0.18), 3.0)
-		if playing: draw_budget(Rect2(rect.position + Vector2(104, 67), Vector2(112, 8)), unit, fade)
+		Ui.gauge(self, Rect2(rect.position + Vector2(104, 50), Vector2(112, 10)), now.hp, unit.max_hp, Color(ink if on else tone, fade), faint, 3.0)
+		if playing: draw_budget(Rect2(rect.position + Vector2(104, 67), Vector2(112, 8)), unit, fade, on)
 		var spot := rect.position + Vector2(COLUMN - 8 - 2 * 40 - GAP, 42)
 		for slot in ["claw", "back"]:
+			if on: draw_rect(Rect2(spot, Vector2(40, 40)), Color(Ui.INK, 0.28))
 			Ui.slot(self, view.battle.kind_of(now[slot]) if now[slot] != 0 else "", Rect2(spot, Vector2(40, 40)), fade)
 			spot.x += 40 + GAP
 		# What waits in the pocket.
 		if not pockets: continue
-		Ui.text(self, rect.position + Vector2(104, CARD + 23), Words.BATTLE.belt if not unit.belt.is_empty() else Words.BATTLE.no_belt, 24, Color(Ui.QUIET, fade))
+		Ui.text(self, rect.position + Vector2(104, CARD + 23), Words.BATTLE.belt if not unit.belt.is_empty() else Words.BATTLE.no_belt, 24, Color(Ui.INK if on else Ui.QUIET, fade))
 		for index in unit.belt.size():
 			Ui.slot(self, view.battle.kind_of(unit.belt[index]), Rect2(rect.position + Vector2(COLUMN - 8 - 36 - index * 40, CARD - 1), Vector2(36, 36)), fade)
 	# How angry they are; whoever plays has it on the button.
@@ -571,9 +632,9 @@ func draw_points() -> void:
 		var friend := view.remote() and not view.brained()
 		var sign_rect := Rect2(RIM, size.y - RIM - 88, COLUMN, 88)
 		Ui.plate(self, sign_rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
-		draw_rect(Rect2(sign_rect.position, Vector2(6, 88)), Ui.SIDES[battle.side])
-		Ui.text(self, sign_rect.position + Vector2(24, 40), Words.NET.plays if friend else Words.BATTLE.thinks, 30, Ui.SIDES[battle.side], "head")
-		Ui.text(self, sign_rect.position + Vector2(24, 70), Words.NET.plays_sub if friend else Words.BATTLE.plans, 24, Color(Ui.QUIET, 0.6 + 0.4 * sin(time * 5.0)))
+		Ui.icon(self, Ui.MARKS[battle.side], sign_rect.position + Vector2(44, 44), 22, Ui.SIDES[battle.side])
+		Ui.text(self, sign_rect.position + Vector2(88, 40), Words.NET.plays if friend else Words.BATTLE.thinks, 30, Ui.SIDES[battle.side], "head")
+		Ui.text(self, sign_rect.position + Vector2(88, 70), Words.NET.plays_sub if friend else Words.BATTLE.plans, Chip.fit(Words.NET.plays_sub if friend else Words.BATTLE.plans, 24, COLUMN - 100, "body"), Color(Ui.QUIET, 0.6 + 0.4 * sin(time * 5.0)))
 		return
 	var rect := Rect2(RIM, size.y - RIM - TILE - GAP - 112 - (METER + GAP if battle.fury_full > 0 else 0.0), COLUMN, 112)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)

@@ -170,7 +170,7 @@ static func bead(radius: float, squash := 1.0) -> SphereMesh:
 	return mesh
 
 ## The spear of a harpoon on its rope. Flies out, bites, and stays in the prey while it is dragged in.
-func tether(muzzle: Callable, prey: Node3D, spear: Node3D, flight: float, hold: float) -> void:
+func tether(gun: Gadget, prey: Node3D, flight: float, hold: float) -> void:
 	var root := Node3D.new()
 	add_child(root)
 	var rope: Array[MeshInstance3D] = []
@@ -180,26 +180,36 @@ func tether(muzzle: Callable, prey: Node3D, spear: Node3D, flight: float, hold: 
 	piece.height = 1.0
 	piece.radial_segments = 8
 	for i in 16: rope.append(solid(piece, Coat.surface("Rope"), root))
+	var spear := gun.spear
+	# Its middle is the tip, the rope is tied to its tail.
 	var hook := Node3D.new()
 	root.add_child(hook)
-	if spear != null:
-		var copy := spear.duplicate(0) as Node3D
-		hook.add_child(copy)
-		copy.position = Vector3(-0.85, 0, 0)
-		spear.visible = false
+	var copy := spear.duplicate(0) as Node3D
+	hook.add_child(copy)
+	copy.transform = Transform3D(spear.basis, spear.position - Vector3(Gadget.SPEAR.y, 0, 0))
+	spear.visible = false
+	var big := gun.global_basis.get_scale().x
+	var long := (Gadget.SPEAR.y - Gadget.SPEAR.x) * big
+	var seen := [gun.muzzle(), gun.global_transform * Vector3(Gadget.SPEAR.y, 0, 0)]
 	var pose := func(t: float):
 		if not is_instance_valid(prey): return
-		var from: Vector3 = muzzle.call()
+		if is_instance_valid(gun) and gun.is_inside_tree(): seen[0] = gun.muzzle()
+		var from: Vector3 = seen[0]
 		var goal: Vector3 = prey.position + Vector3(0, 0.38, 0)
-		var out := clampf(t / flight, 0.0, 1.0)
-		var tip := from.lerp(goal, out)
-		var way := tip - from
-		if way.length() < 0.05: way = (goal - from).normalized() * 0.05
-		var side := way.cross(Vector3.UP).normalized()
+		var ahead := goal - from
+		ahead = ahead.normalized() if ahead.length() > 0.05 else Vector3.RIGHT
+		var tip: Vector3 = (seen[1] as Vector3).lerp(goal, clampf(t / flight, 0.0, 1.0))
+		var side := ahead.cross(Vector3.UP).normalized()
+		hook.transform = Transform3D(Basis(ahead, side.cross(ahead), side).orthonormalized() * Basis.from_scale(Vector3.ONE * big), tip)
+		var way := tip - ahead * long * 0.96 - from
+		# As long as the tail is still inside the barrel there is nothing to see of the rope.
+		var out := way.dot(ahead) > 0.02
 		# Loose while it flies, taut and humming once it has bitten.
-		var slack := 0.20 * (1.0 - out) + 0.05 * exp(-maxf(0.0, t - flight) * 9.0)
+		var slack := 0.20 * (1.0 - clampf(t / flight, 0.0, 1.0)) + 0.05 * exp(-maxf(0.0, t - flight) * 9.0)
 		var last := from
 		for i in rope.size():
+			rope[i].visible = out
+			if not out: continue
 			var k := float(i + 1) / rope.size()
 			var at := from + way * k + (side * sin(k * 15.0 - t * 46.0) + Vector3.UP * cos(k * 11.0 - t * 38.0) * 0.6) * slack * sin(k * PI)
 			var leg := at - last
@@ -207,9 +217,6 @@ func tether(muzzle: Callable, prey: Node3D, spear: Node3D, flight: float, hold: 
 			var x := y.normalized().cross(Vector3(0.3, 0.9, 0.2)).normalized()
 			rope[i].transform = Transform3D(Basis(x, y, x.cross(y.normalized())), last + leg * 0.5)
 			last = at
-		hook.position = tip
-		var ahead := way.normalized()
-		hook.basis = Basis(ahead, side.cross(ahead), side).orthonormalized() * 0.9
 	pose.call(0.0)
 	var tween := create_tween()
 	tween.tween_method(pose, 0.0, flight + hold, flight + hold)
@@ -218,11 +225,11 @@ func tether(muzzle: Callable, prey: Node3D, spear: Node3D, flight: float, hold: 
 		root.queue_free())
 
 ## A trail that follows something flying.
-func trail(node: Node3D, color: Color, time: float, size := 0.34, add := false) -> void:
+func trail(node: Node3D, color: Color, time: float, size := 0.34, add := false, at := Vector3(0, 0.35, 0)) -> void:
 	var smoke := burst(Vector3.ZERO, {"once": false, "explosive": 0.0, "amount": 90, "life": 0.45, "speed": 0.3, "gravity": Vector3.ZERO, "size": size, "puff": true, "add": add, "color": color, "end": Color(color, 0.0), "radius": 0.12})
 	smoke.fixed_fps = 120    # at thirty steps a second a fast flight leaves separate puffs
 	smoke.reparent(node, false)
-	smoke.position = Vector3(0, 0.35, 0)
+	smoke.position = at
 	var tween := smoke.create_tween()      # ends with the puffs when their carrier goes first
 	tween.tween_interval(time)
 	tween.tween_property(smoke, "emitting", false, 0.0)

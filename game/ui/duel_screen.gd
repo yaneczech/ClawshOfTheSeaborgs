@@ -59,7 +59,7 @@ func _draw() -> void:
 	# Numbers on the left, whoever is still standing on the right.
 	var crowd := battle.units.filter(func(u): return not u.is_charger() and u.alive and (drawn or u.team == who)).slice(0, 5)
 	var side := minf(280.0, (panel.size.x * 0.56) / maxi(1, crowd.size()) - 16)
-	for index in crowd.size(): specimen(crowd[index].kind, Vector2(panel.end.x - 48 - side * 0.5 - (crowd.size() - 1 - index) * (side + 16), panel.get_center().y), side, crowd[index].team)
+	for index in crowd.size(): specimen(crowd[index].look(), Vector2(panel.end.x - 48 - side * 0.5 - (crowd.size() - 1 - index) * (side + 16), panel.get_center().y), side, crowd[index].team)
 	var rows := [[Words.RESULT.torn, battle.tears], [Words.count(battle.round_no, Words.RESULT.rounds), [battle.round_no]], [Words.RESULT.chain, [battle.best_chain]]]
 	if battle.goal in ["score", "hill"]: rows[2] = [Words.RESULT.points, battle.score]
 	var tall := panel.size.y / 3.0

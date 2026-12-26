@@ -1,21 +1,25 @@
 extends SceneTree
 ## One shot of the teaser, played by the real rules on a prepared board. See build.sh.
-## SHOT=tear Godot --path . --resolution 1920x1080 --fixed-fps 60 --write-movie /out/tear/f.png -s res://game/source/teaser/shots.gd
+## SHOT=tear RATE=120 Godot --path . --fixed-fps 120 --write-movie /out/tear/f.png -s res://game/source/teaser/shots.gd
+## Blows are filmed at 120 frames, so that build.py can slow them down. LANGUAGE=en films the texts in English.
 
 ## Only the speech balloons: signs and numbers would spoil a close shot.
 class Quiet extends BattleHud:
 	func _draw() -> void: draw_comics()
 
 var shot := OS.get_environment("SHOT")
+var rate := maxi(1, OS.get_environment("RATE").to_int())
 var view: BattleView
 var spin := 0.0              # degrees per second
 var push := 0.0              # metres per second towards the action
+var slide := Vector3.ZERO     # metres per second
 var stage: Stage
 var told := ""
 
 func _initialize() -> void:
 	OS.set_environment("SEABORGS_TEST", "1")
 	seed(7)
+	Words.speak(OS.get_environment("LANGUAGE") if OS.get_environment("LANGUAGE") != "" else "cs")
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	process_frame.connect(tick)
 	go.call_deferred()
@@ -25,16 +29,17 @@ func note(what: String) -> void: print("MARK %d %s" % [Engine.get_process_frames
 
 func tick() -> void:
 	if stage != null and is_instance_valid(stage):
-		var real := 1.0 / 60.0
+		var real := 1.0 / rate
 		stage.orbit_target += spin * real
 		stage.distance_target -= push * real
+		stage.focus_target += slide * real
 	if view != null and view.hud is Quiet: for one in view.hud.get_children(): one.scale = Vector2.ONE * 0.001      # the buttons show themselves again every frame
 	if view != null and view.playing.get("type", "") != told:
 		told = view.playing.get("type", "")
 		note(told)
 
 func rest(sec: float) -> void:
-	for i in int(sec * 60.0): await process_frame
+	for i in int(sec * rate): await process_frame
 
 func idle() -> void:
 	while view.busy and not view.over: await process_frame
@@ -86,12 +91,14 @@ func man(who: int, index := 0) -> Borg: return view.battle.team(who)[index]
 func say(unit: Borg, line: String) -> void: view.hud.speech(view.node_of(unit.id), line)
 
 func act(unit: Borg, weapon: String, at: Vector2i, turn := 0) -> void:
+	while view.busy and not view.over: await process_frame
 	view.select(unit)
 	note("act")
 	if not view.issue({"t": "attack", "id": unit.id, "weapon": weapon, "at": at, "turn": turn}): print("REFUSED ", shot, " ", weapon)
 
 func go() -> void:
 	root.add_child(Sfx.new())
+	print("RATE ", rate)
 	await call(shot)
 	note("end")
 	quit()
@@ -102,14 +109,43 @@ const FAR := [Vector2i(-4, 3), Vector2i(4, -3), Vector2i(-4, 1), Vector2i(4, -1)
 
 func calm() -> void:
 	board("reef", [[["crab", "weight", Vector2i(0, 0)]], [["shrimp", "", FAR[1]]]])
-	look(Vector3(0, 0.50, 0), 5.4, 13.0, 66.0)
-	spin = -7.0; push = 0.25
-	await rest(0.5); note("in"); await rest(4.5)
+	look(Vector3(0, 0.95, 0), 5.0, 9.0, 62.0)
+	spin = -5.0; push = 0.2
+	# The only traffic down here.
+	var across := stage.camera.global_basis.x
+	var duck := swimmer([Vector3(0, 1.14, 0) - across * 2.5, Vector3(0, 1.24, 0) + across * 2.6])
+	await rest(0.5); note("in"); await rest(1.5)
+	duck.squeeze()
+	await rest(2.0)
+
+func swimmer(way: Array) -> Toy:
+	var duck := Toy.new()
+	view.add_child(duck)
+	duck.setup("duck")
+	duck.fx = view.fx
+	duck.time = 0.0
+	duck.route = Curve3D.new()
+	for at in way: duck.route.add_point(at)
+	duck.visible = true
+	return duck
+
+## The last word before the title.
+func duck() -> void:
+	board("reef", [[["crab", "", FAR[0]]], [["shrimp", "", FAR[1]]]])
+	look(Vector3(0, 0.95, 0), 4.0, 5.0, 0.0)
+	push = 0.25
+	var toy := swimmer([Vector3(-0.1, 0.62, 0), Vector3(3, 0.62, 0)])
+	toy.halt = true
+	toy.rotation.y = -PI * 0.5
+	await rest(0.8); note("in"); await rest(0.55)
+	toy.squeeze()
+	note("squeak")
+	await rest(1.6)
 
 func motor() -> void:
 	board("reef", [[["lobster", "saw", Vector2i(0, 0)]], [["shrimp", "", FAR[1]]]])
-	look(Vector3(0.35, 0.6, 0), 5.4, 12.0, 38.0)
-	spin = 6.0; push = 0.5
+	look(Vector3(0.45, 0.6, 0), 4.9, 8.0, 44.0)
+	spin = 9.0; push = 0.6
 	await rest(0.5); note("in"); await rest(1.6)
 	Sfx.play("chainsaw", 0.0, 1.0)
 	var node: BorgActor = view.node_of(man(0).id)
@@ -121,57 +157,57 @@ func motor() -> void:
 
 func tear() -> void:
 	board("reef", [[["lobster", "saw", Vector2i(0, 0)], ["shrimp", "battery", Vector2i(-3, 2)]], [["crab", "hammer", Vector2i(1, 0)], ["hermit", "weight", Vector2i(2, -3)]]])
-	look(Vector3(0.9, 0.55, 0), 7.4, 21.0, -14.0)
-	spin = 4.0
+	look(Vector3(0.95, 0.65, 0), 5.9, 14.0, -18.0)
+	spin = 7.0
 	await rest(0.6)
-	act(man(0), "claw", Vector2i(1, 0))
-	await rest(1.55); say(man(1), "Vrať to, mám na to účtenku!")
+	await act(man(0), "claw", Vector2i(1, 0))
+	await rest(1.55); say(man(1), Words.QUIPS.tear.any[1])
 	await idle(); await rest(2.0)
 
 func snap() -> void:
 	board("garden", [[["lobster", "battery", Vector2i(-2, 0)], ["crab", "weight", Vector2i(-3, 3)]], [["shrimp", "battery", Vector2i(3, 0)], ["boxer", "", Vector2i(3, -3)]]], [], {Vector2i(0, 0): "harpoon"})
-	look(Vector3(0.6, 0.35, 0), 9.2, 23.0, 10.0)
-	spin = -4.0
+	look(Vector3(1.9, 0.45, 0), 8.4, 16.0, 14.0)
+	spin = -7.0
 	await rest(0.6)
 	view.select(man(0)); note("act")
 	view.issue({"t": "move", "id": man(0).id, "to": Vector2i(0, 0)})
 	await idle(); await rest(0.1)
-	act(man(0), "claw", Vector2i(3, 0))
+	await act(man(0), "claw", Vector2i(3, 0))
 	await idle(); await rest(1.5)
 
 func fall() -> void:
 	var holes := [Vector2i(1, 0), Vector2i(2, 0), Vector2i(1, -1), Vector2i(2, -1), Vector2i(3, -1), Vector2i(2, 1), Vector2i(1, 1), Vector2i(3, 0)]
 	board("wreck", [[["shrimp", "saw", Vector2i(-1, 0)], ["lobster", "saw", Vector2i(-3, 1)]], [["hermit", "weight", Vector2i(0, 0)], ["crab", "", Vector2i(3, -3)]]], holes)
-	look(Vector3(0.05, 0.1, 0), 8.8, 29.0, -16.0)
-	spin = 5.0
+	look(Vector3(0.1, 0.15, 0), 7.8, 25.0, -22.0)
+	spin = 9.0
 	await rest(0.6)
-	act(man(0), "base", Vector2i(0, 0))
+	await act(man(0), "base", Vector2i(0, 0))
 	await idle(); await rest(1.5)
 
 func plow() -> void:
 	board("vents", [[["crab", "weight", Vector2i(-2, 0)], ["lobster", "saw", Vector2i(-3, 3)]], [["lobster", "", Vector2i(-1, 0)], ["shrimp", "battery", Vector2i(3, -3)]]])
-	look(Vector3(-1.4, 0.4, 0), 8.6, 24.0, -20.0)
-	spin = 6.0
+	look(Vector3(-1.6, 0.5, 0), 6.6, 15.0, -26.0)
+	spin = 9.0
 	await rest(0.6)
-	act(man(0), "bang", Vector2i(-1, 0))
+	await act(man(0), "bang", Vector2i(-1, 0))
 	await rest(1.2)
-	stage.look_from(Vector3(2.4, 0.4, 0), 9.6, 24.0, stage.orbit_target)
+	stage.look_from(Vector3(1.6, 0.5, 0), 7.8, 17.0, stage.orbit_target)
 	await idle(); await rest(1.5)
 
 func boom() -> void:
 	board("garden", [[["shrimp", "battery", Vector2i(0, 0)], ["crab", "weight", Vector2i(-4, 4)]], [["crab", "torch", Vector2i(1, 0)], ["lobster", "saw", Vector2i(-1, 1)], ["boxer", "armor", Vector2i(0, -1)]]])
-	look(Vector3(0, 0.3, 0), 9.8, 32.0, 18.0)
-	spin = -6.0
+	look(Vector3(0, 0.4, 0), 7.6, 22.0, 24.0)
+	spin = -12.0
 	await rest(0.6)
-	act(man(0), "bang", Vector2i(1, 0))
+	await act(man(0), "bang", Vector2i(1, 0))
 	await idle(); await rest(1.5)
 
 func upper() -> void:
 	board("reef", [[["boxer", "rocket", Vector2i(0, 0)], ["shrimp", "battery", Vector2i(-4, 3)]], [["hermit", "weight", Vector2i(1, 0)], ["crab", "", Vector2i(3, -3)]]])
-	look(Vector3(1.2, 0.9, 0), 8.0, 14.0, -12.0)
-	spin = 5.0
+	look(Vector3(1.0, 0.95, 0), 6.0, 7.0, -18.0)
+	spin = 8.0
 	await rest(0.6)
-	act(man(0), "bang", Vector2i(1, 0))
+	await act(man(0), "bang", Vector2i(1, 0))
 	await idle(); await rest(1.5)
 
 ## The game as it is played, with everything a player sees.
@@ -214,16 +250,81 @@ func vents() -> void: await floor_shot("vents", 15.0)
 func garden() -> void: await floor_shot("garden", -10.0)
 func wreck() -> void: await floor_shot("wreck", 30.0)
 
-func boss() -> void:
+## The giant and those it came for.
+func den() -> void:
 	board("vents", [[["crab", "weight", Vector2i(-1, 0)], ["shrimp", "battery", Vector2i(-2, 1)], ["boxer", "saw", Vector2i(-2, -1)]], [["lobster", "saw", Vector2i(1, 0)]]], [], {},
 		{"crews": [[{"kind": "crab", "module": "weight"}, {"kind": "shrimp", "module": "battery"}, {"kind": "boxer", "module": "saw"}], [{"kind": "lobster", "module": "saw", "spares": ["armor"], "hp": 10, "strikes": 2, "boss": true}]]})
-	look(Vector3(1.1, 0.8, 0), 8.0, 9.0, -30.0)
-	spin = 5.0; push = 0.9
-	await rest(0.5); note("in"); await rest(0.7)
+
+## First only the signs on its back.
+func kanji() -> void:
+	den()
+	look(Vector3(1.75, 1.1, 0), 3.2, 46.0, 42.0)
+	spin = 8.0; push = -0.3
+	await rest(0.5); note("in"); await rest(3.0)
+
+func boss() -> void:
+	den()
+	look(Vector3(1.0, 1.0, 0), 7.7, 10.0, -34.0)
+	spin = 6.0; push = 0.5
+	await rest(0.5); note("in"); await rest(0.1)
 	view.node_of(man(1).id).cheer()
 	Sfx.play("chainsaw", 0.0, 0.0, 0.8)
 	stage.shake(0.5)
 	await rest(3.2)
+
+## The saw at work.
+func saw() -> void: await blow("reef", ["lobster", "saw", Vector2i(0, 0)], ["crab", "armor", Vector2i(1, 0)], "claw", 0.75, 5.0, 10.0, -30.0)
+
+## Everybody in a row, each greets as the camera passes.
+func crew() -> void:
+	var row := [["crab", "weight", Vector2i(-2, 0)], ["shrimp", "battery", Vector2i(-1, 0)], ["lobster", "saw", Vector2i(0, 0)], ["hermit", "armor", Vector2i(1, 0)], ["boxer", "rocket", Vector2i(2, 0)]]
+	board("garden", [row, [["shrimp", "", Vector2i(4, -4)]]])
+	look(Vector3(-3.6, 0.7, 0), 4.6, 9.0, 24.0)
+	slide = Vector3(5.2, 0, 0)
+	await rest(0.5); note("in")
+	for i in 5:
+		view.node_of(man(0, i).id).cheer()
+		await rest(0.26)
+	await rest(1.0)
+
+## Every module there is.
+func gear() -> void:
+	var things := {}
+	var spots := []
+	for r in range(-1, 2): for q in 4: spots.append(Vector2i(q - 1 - int(floor(r / 2.0)) - 1, r))
+	for i in 12: things[spots[i]] = Defs.MODULES.keys()[i]
+	board("wreck", [[["crab", "", FAR[0]]], [["shrimp", "", FAR[1]]]], [], things)
+	look(Vector3(-2.2, 0.2, 0.2), 6.2, 34.0, -24.0)
+	slide = Vector3(2.4, 0, 0); spin = 16.0
+	await rest(0.5); note("in"); await rest(2.4)
+
+## KIND and MODULE from outside: how a module is picked up.
+func pick() -> void:
+	board("reef", [[[OS.get_environment("KIND"), "", Vector2i(-2, 0)], ["shrimp", "", FAR[0]]], [["crab", "", FAR[1]]]], [], {Vector2i(0, 0): OS.get_environment("MODULE")})
+	look(Vector3(-0.2, 0.6, 0), 6.0, 14.0, 12.0)
+	await rest(0.6)
+	while view.busy: await process_frame
+	view.select(man(0)); note("act")
+	view.issue({"t": "move", "id": man(0).id, "to": Vector2i(0, 0)})
+	await idle(); await rest(0.3)
+
+# One blow each, for the quick end.
+func blow(biome: String, who: Array, whom: Array, weapon: String, middle: float, far := 6.0, tilt := 12.0, turn := -20.0) -> void:
+	board(biome, [[who, ["shrimp", "", FAR[0]]], [whom, ["crab", "", FAR[1]]]])
+	look(Vector3(middle, 0.6, 0), far, tilt, turn)
+	spin = 12.0
+	await rest(0.6)
+	await act(man(0), weapon, whom[2])
+	await idle(); await rest(0.8)
+
+func hammer() -> void: await blow("reef", ["crab", "hammer", Vector2i(0, 0)], ["lobster", "", Vector2i(1, 0)], "claw", 1.0, 5.6)
+func torch() -> void: await blow("wreck", ["lobster", "torch", Vector2i(0, 0)], ["crab", "", Vector2i(1, 0)], "claw", 1.0, 5.6, 9.0, 22.0)
+func eel() -> void: await blow("vents", ["shrimp", "eel", Vector2i(0, 0)], ["lobster", "", Vector2i(1, 0)], "claw", 1.0, 5.6, 16.0)
+func hook() -> void: await blow("garden", ["boxer", "harpoon", Vector2i(-1, 0)], ["shrimp", "", Vector2i(2, 0)], "claw", 0.9, 9.0, 12.0, 8.0)
+func mortar() -> void: await blow("reef", ["hermit", "mortar", Vector2i(-2, 0)], ["crab", "", Vector2i(1, 0)], "claw", 1.6, 5.8, 10.0, -16.0)
+func bubble() -> void: await blow("reef", ["lobster", "bubble", Vector2i(-1, 0)], ["crab", "", Vector2i(1, 0)], "claw", 0.2, 6.6, 12.0, 14.0)
+func magnet() -> void: await blow("wreck", ["crab", "magnet", Vector2i(-1, 0)], ["shrimp", "battery", Vector2i(1, 0)], "claw", 0.2, 6.6, 12.0, 14.0)
+func whirl() -> void: await blow("vents", ["lobster", "saw", Vector2i(0, 0)], ["boxer", "", Vector2i(1, 0)], "bang", 0.6, 5.8, 13.0, 18.0)
 
 func title() -> void:
 	MenuScreen.wish = {"kind": "lobster", "side": 0}

@@ -1,5 +1,7 @@
 # Clawsh of the Seaborgs
 
+[English](README.en.md)
+
 ![Logo hry a humr v dílně na dně moře](docs/titul.jpg)
 
 **Taktická hexová řež kyborgických korýšů na dně moře.** Urvi soupeři klepeto, nacvakni si ho a pusť se s ním do něj.
@@ -77,6 +79,8 @@ Otevři projekt v Godotu 4.8 a dej F5, nebo ze složky projektu na Macu:
 Všechna práva vyhrazena. Hru smíš zdarma hrát, natáčet a sdílet v nezměněných balíčcích, celé znění je v [LICENSE.md](LICENSE.md). Vlastní licence mají:
 - Godot Engine: MIT, plné znění včetně částí třetích stran je v každém balíčku v `LICENCE.txt`.
 - Písma Sansation a Saira Condensed: SIL OFL.
+- Zvuky soubojů jsou složené z nahrávek VSCO 2 Community Edition: CC0. Další nahrávky pocházejí z freesound.org, také CC0: [seznam s autory](game/assets/audio/zdroje.md).
+- Hudba a kresba vln na krunýři vedoucího vznikly s pomocí generativních nástrojů Googlu.
 - Komiksové tvary vycházejí ze sady od Graphicooku s licencí pro komerční užití. Původní soubory sady v repozitáři nejsou.
 
 Sesterská hra Bug Bangu.

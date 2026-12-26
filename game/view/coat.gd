@@ -6,6 +6,7 @@ const REEF := preload("res://game/shaders/reef.gdshader")
 const DECAL := preload("res://game/shaders/decal.gdshader")
 const SHEET := preload("res://game/assets/textures/borg_sheet.png")       # red: seams, green: scratches, blue: warts
 const GUTS := preload("res://game/assets/textures/borg_guts.png")
+const WAVES := preload("res://game/assets/textures/waves.png")
 const PRINTS := preload("res://game/assets/textures/borg_decals.png")
 const TEAM := [Color("f56400"), Color("1458ea"), Color("8a22e8"), Color("08a857")]          # lacquer of the armour
 const TIP := [Color("f0224a"), Color("12d8d0"), Color("ff4fc0"), Color("c8e830")]           # what it fades into towards the ends of claws and fins
@@ -18,6 +19,7 @@ const NATURE := {
 	"shrimp": {"base": "2f2b33", "second": "17151b"},
 	"hermit": {"base": "38302a", "second": "1b1714"},
 	"boxer": {"base": "1f302b", "second": "0f1816"},
+	"giant": {"base": "3a1a1e", "second": "180a10"},
 }
 const LOOK := {
 	"Steel": {"base": "8a8f92", "second": "5a5f60", "mottle": 0.6, "metal": 0.9, "rough": 0.38, "rust": 0.46, "wet": 0.25, "bump": 0.12, "bump_scale": 40.0},
@@ -30,9 +32,12 @@ const LOOK := {
 	"Dark": {"base": "1b1c1f", "second": "0f1012", "mottle": 0.5, "rough": 0.55, "wet": 0.4, "bump": 0.12, "bump_scale": 44.0},
 	"Alloy": {"base": "50555c", "second": "303439", "mottle": 0.4, "metal": 0.6, "rough": 0.40, "wet": 0.3, "bump": 0.0, "dirt": 0.4, "shagreen": 0.15, "etched_scale": 3.0},
 	"Chrome": {"base": "b4bac2", "second": "7c828a", "mottle": 0.3, "metal": 0.70, "rough": 0.22, "wet": 0.4, "bump": 0.0, "dirt": 0.35},
-	"Module": {"base": "b2ee00", "second": "8cc800", "under": "25282a", "under_metal": 0.7, "tip": "e8f4c0", "mottle": 0.25, "wear": 0.19, "rough": 0.34, "wet": 0.7, "bump": 0.0, "dirt": 0.55, "etched": 0.9, "etched_scale": 1.9},
+	"Module": {"base": "b2ee00", "second": "8cc800", "under": "25282a", "under_metal": 0.7, "tip": "e8f4c0", "mottle": 0.25, "wear": 0.29, "rough": 0.34, "wet": 0.7, "bump": 0.0, "dirt": 0.55, "etched": 0.9, "etched_scale": 1.9},
 	"Supply": {"base": "a9a4c4", "second": "857da8", "under": "3a3548", "under_metal": 0.6, "tip": "d8d4ec", "mottle": 0.25, "wear": 0.16, "rough": 0.30, "wet": 0.8, "bump": 0.0, "dirt": 0.35, "etched": 0.4, "etched_scale": 1.9},
 	"Pulse": {"base": "5a0f34", "second": "3a0820", "rough": 0.2, "wet": 1.0, "bump": 0.0, "dirt": 0.0, "glow_color": "ff1f78", "glow_power": 1.5},
+	"Neon": {"base": "d01468", "second": "b00a54", "rough": 0.5, "wet": 0.2, "bump": 0.0, "dirt": 0.0, "glow_color": "ff2a88", "glow_power": 1.7},
+	"Gold": {"base": "f0b440", "second": "b87818", "mottle": 0.3, "metal": 0.75, "rough": 0.28, "wet": 0.5, "bump": 0.0, "dirt": 0.15, "glow_color": "c87818", "glow_power": 0.18},
+	"Paper": {"base": "e8482a", "second": "b8280f", "mottle": 0.3, "rough": 0.8, "wet": 0.0, "bump": 0.1, "bump_scale": 30.0, "dirt": 0.1, "glow_color": "ff5a20", "glow_power": 1.3},
 	"Guts": {"base": "8f949a", "works": true, "rough": 0.5, "wet": 0.35, "bump": 0.0, "dirt": 0.25},
 	"Rubber": {"base": "191a1c", "second": "0c0d0e", "mottle": 0.4, "rough": 0.7, "wet": 0.35, "bump": 0.15, "bump_scale": 40.0},
 	"Lens": {"base": "06070a", "second": "101318", "rough": 0.03, "wet": 1.0, "bump": 0.0, "dirt": 0.0},
@@ -120,6 +125,16 @@ static func marked(label: String, kind: String, side: int, way: int, place: Vect
 	cache[key] = m
 	return m
 
+## The boss had his armour painted: waves in pale ink over the lacquer of his side.
+static func inked(m: ShaderMaterial, side: int) -> ShaderMaterial:
+	m = m.duplicate()
+	m.shader = noise(SHADER)
+	for one in ["base", "second"]: m.set_shader_parameter(one, (m.get_shader_parameter(one) as Color).darkened(0.35))      # the ink lightens it again
+	m.set_shader_parameter("waves", WAVES)
+	m.set_shader_parameter("waves_scale", 0.62)
+	m.set_shader_parameter("waves_color", PALE[side].lerp(TEAM[side].lightened(0.7), 0.6))
+	return m
+
 static func spray(mesh: MeshInstance3D, label: String, material: Material) -> void:
 	for index in mesh.mesh.get_surface_count():
 		if mesh.mesh.surface_get_material(index).resource_name == label: mesh.set_surface_override_material(index, material)
@@ -143,15 +158,19 @@ static func surface(label: String, kind := "", team := -1) -> Material:
 	var nature: Dictionary = NATURE.get(kind, NATURE.crab)
 	match label:
 		"Paint", "Guard":
-			look = {"base": TEAM[side], "second": TEAM[side].darkened(0.20), "under": "1d1f22", "under_metal": 0.7, "tip": TIP[side], "mottle": 0.25, "mottle_scale": 3.0, "wear": 0.20, "rough": 0.33, "wet": 0.75, "dirt": 0.55, "bump": 0.0, "etched": 0.9, "shagreen": 0.10}
+			look = {"base": TEAM[side], "second": TEAM[side].darkened(0.20), "under": "1d1f22", "under_metal": 0.7, "tip": TIP[side], "mottle": 0.25, "mottle_scale": 3.0, "wear": 0.27, "rough": 0.33, "wet": 0.75, "dirt": 0.55, "bump": 0.0, "etched": 0.9, "shagreen": 0.10}
 			if not NATURE.has(kind): look.merge({"under": "6a6764", "wear": 0.42, "hull": label == "Paint", "waterline": Vector2(0.32, 0.05)}, true)
 		"Bone":
-			look = {"base": PALE[side] if team >= 0 else Color("a3a69f"), "second": "7d807b", "under": "26282b", "under_metal": 0.6, "tip": TIP[side], "mottle": 0.25, "mottle_scale": 3.0, "wear": 0.17, "rough": 0.36, "wet": 0.65, "dirt": 0.7, "bump": 0.0, "etched": 1.0, "etched_scale": 1.9, "shagreen": 0.06}
+			look = {"base": PALE[side] if team >= 0 else Color("a3a69f"), "second": "7d807b", "under": "26282b", "under_metal": 0.6, "tip": TIP[side], "mottle": 0.25, "mottle_scale": 3.0, "wear": 0.25, "rough": 0.36, "wet": 0.65, "dirt": 0.7, "bump": 0.0, "etched": 1.0, "etched_scale": 1.9, "shagreen": 0.06}
 		"Limb": look = {"base": nature.base, "second": nature.second, "tip": TIP[side], "mottle": 0.5, "mottle_scale": 6.0, "metal": 0.55, "rough": 0.40, "wet": 0.5, "bump": 0.0, "dirt": 0.5, "etched_scale": 2.6, "shagreen": 0.35}
 		"Tint": look = {"base": TIP[side], "second": TIP[side].darkened(0.4), "tip": "f4f0e0", "mottle": 0.3, "rough": 0.3, "wet": 0.9, "bump": 0.0, "dirt": 0.1, "skin": 0.4}
 		"Wire": look = {"base": TIP[side].darkened(0.15) if team >= 0 else Color("e0320c"), "second": TIP[side].darkened(0.5) if team >= 0 else Color("7a1a06"), "mottle": 0.3, "rough": 0.45, "wet": 0.6, "bump": 0.0, "dirt": 0.4}
 		"Lamp": look = {"base": LIGHT[side].darkened(0.4), "second": LIGHT[side].darkened(0.6), "rough": 0.2, "wet": 1.0, "bump": 0.0, "dirt": 0.2, "glow_color": LIGHT[side], "glow_power": 2.6}
 		"Glow": look = {"base": "2a8f4a", "second": "1c6a34", "rough": 0.3, "wet": 0.8, "bump": 0.0, "dirt": 0.1, "glow_color": "58ff8a", "glow_power": 2.4}
+	if label in ["Paint", "Guard", "Bone", "Module"] and (NATURE.has(kind) or label == "Module"):
+		look.used = {"Bone": 0.8, "Module": 1.35}.get(label, 1.0)
+		look.used_seed = side * 5.3 + absi(kind.hash() % 97) * 0.31
+		look.primer = TEAM[side].lerp(Color("c8b8a0"), 0.55).darkened(0.25) if label != "Module" else Color("6b7078")
 	for one in look:
 		m.set_shader_parameter(one, Color(look[one]) if look[one] is String else look[one])
 	cache[key] = m

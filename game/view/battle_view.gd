@@ -142,13 +142,13 @@ func add_view(unit: Borg) -> void:
 		node.ground = terrain.stand_height
 		if unit.boss: node.bulk = 1.35
 		add_child(node)
-		node.setup(unit.kind, unit.team)
+		node.setup(unit.look(), unit.team)
 	node.unit_id = unit.id
 	node.position = ground(unit.pos)
 	if node is BorgActor:
 		node.face(unit.dir, true)
 		node.plant_all()
-		var base := ring(Ui.SIDES[unit.team], 0.86 if unit.boss else 0.72, 0.075)
+		var base := ring(Ui.SIDES[unit.team], 0.90 if unit.boss else 0.72, 0.075)
 		add_child(base)
 		rings[unit.id] = base
 	views[unit.id] = node
@@ -755,6 +755,7 @@ func run_log() -> void:
 		var talks: bool = chat.get("index", -1) == index and node_of(chat.id) != null
 		# At the start of a turn the big sign goes first.
 		if talks and events[index].type != "turn": hud.speech(node_of(chat.id), chat.line)
+		coming = events[index + 1] if index + 1 < events.size() else {}
 		await play(events[index])
 		if talks and events[index].type == "turn":
 			await wait(0.3)
@@ -863,6 +864,7 @@ func direction(dir: int) -> Vector3:
 
 ## What is on the stage right now; the tests ask when nothing moves for too long.
 var playing := {}
+var coming := {}             # and what follows
 
 func play(event: Dictionary) -> void:
 	playing = event
@@ -880,7 +882,7 @@ func play(event: Dictionary) -> void:
 			if event.how == "fly":
 				Sfx.play("rocket", 0.04, -2.0)
 				var jets: Gadget = node.gadgets.get("back")
-				fx.trail(jets if jets != null else node, Color(1.0, 0.55, 0.18, 0.8), 0.3 + steps.size() * 0.13, 0.42, true)
+				fx.trail(jets if jets != null else node, Color(1.0, 0.55, 0.18, 0.8), 0.3 + steps.size() * 0.13, 0.42, true, Gadget.MUZZLE.rocket if jets != null else Vector3(0, 0.35, 0))
 				fx.dust(node.position, 16, 1.4)
 				fx.light(node.position + Vector3(0, 0.6, 0), Color(1.0, 0.6, 0.25), 7, 4, 0.5)
 				await done(node.fly(steps, 0.13 * pace))
@@ -900,15 +902,18 @@ func play(event: Dictionary) -> void:
 				await done(node.walk(steps, 0.09 * pace))
 				return
 			for i in steps.size() - 1: get_tree().create_timer((i + 0.3) * 0.2 * pace).timeout.connect(func(): Sfx.play("step", 0.12, -7.0))
-			await done(node.walk(steps, 0.2 * pace))
+			var stride: Tween = node.walk(steps, 0.2 * pace)
+			# A module lies at the end: it reaches for it while still on the last step.
+			if coming.get("type", "") == "snap" and coming.id == event.id: await get_tree().create_timer((steps.size() - 1.5) * 0.2 * pace).timeout
+			else: await done(stride)
 		"use": await play_use(event, node)
 		"snap":
-			await snap_on(node, event.slot, event.module, event.id)
+			await snap_on(node, event.slot, event.module, event.id, 0.24 if event.slot == "claw" else 0.44, true)
 		"swap":
 			var old: Gadget = node.drop(event.slot, self)
 			shown[event.id][event.slot] = 0
 			if old != null: fly(old, ground(event.at), 0.9, 0.22 * pace, false, event.at)
-			await snap_on(node, event.slot, event.took, event.id)
+			await snap_on(node, event.slot, event.took, event.id, 0.24 if event.slot == "claw" else 0.44, true)
 			while old != null and not old.resting: await get_tree().process_frame
 			mark_loose()
 		"attack": await play_attack(event, node)
@@ -1188,13 +1193,13 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			await wait(0.18)
 		"magnet":
 			Sfx.play("magnet", 0.03, 0.0)
-			var tip := node.gadget_point("claw")
+			var tip := node.muzzle()
 			for i in 3: get_tree().create_timer(i * 0.09 * pace).timeout.connect(func(): fx.wave(tip, Color(1.0, 0.30, 0.22, 0.8), 1.3, 0.3))
 			await wait(0.42)
 		"bubble":
 			await wait(0.16)
 			Sfx.play("bubble", 0.03, 0.0)
-			fx.jet(node.gadget_point("claw"), prey.position + Vector3(0, 0.5, 0), 0.30 * pace)
+			fx.jet(node.muzzle(), prey.position + Vector3(0, 0.5, 0), 0.30 * pace)
 			await wait(0.30)
 		"hammer":
 			await wait(0.36)
@@ -1207,7 +1212,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			await freeze(0.05)
 		"torch":
 			await wait(0.18)
-			var tip := node.gadget_point("claw")
+			var tip := node.muzzle()
 			Sfx.play("ignite", 0.03, 1.0)
 			Sfx.play("steam", 0.05, -5.0)
 			fx.flame(tip, node.position + way * (Hex.SQRT3 * 2.2) + Vector3(0, 0.95, 0), 0.7 * pace)
@@ -1218,7 +1223,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			await wait(0.24)
 			Sfx.play("buzz", 0.03, 3.0, 1.3)
 			var heart := prey.position + Vector3(0, 0.5, 0)
-			fx.bolt(node.gadget_point("claw"), heart, 0.35 * pace)
+			fx.bolt(node.muzzle(), heart, 0.35 * pace)
 			await wait(0.10)
 			Sfx.play("snapclaw", 0.05, -8.0, 1.5)
 			prey.recoil(way)
@@ -1231,7 +1236,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 		"mortar":
 			await wait(0.22)
 			Sfx.play("lob", 0.03, 2.0)
-			var mouth := node.gadget_point("claw")
+			var mouth := node.muzzle()
 			fx.hit(mouth, 1)
 			fx.bubbles(mouth, 12)
 			fx.shell(mouth, prey.position + Vector3(0, 0.3, 0), 0.55 * pace)
@@ -1264,7 +1269,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			Sfx.play("harpoon")
 			var gun: Gadget = node.gadgets.claw
 			var flight := (0.08 + 0.05 * Hex.distance(battle.by_id(event.id).pos, event.at)) * pace
-			fx.tether(func(): return gun.global_transform * Vector3(0.85, 0.08, 0) if is_instance_valid(gun) and gun.is_inside_tree() else node.position, prey, gun.spear, flight, 0.65 * pace)
+			fx.tether(gun, prey, flight, 0.65 * pace)
 			await get_tree().create_timer(flight).timeout
 			Sfx.play("snip", 0.05, -4.0, 0.8)
 			stage.shake(0.3, -way)
@@ -1381,22 +1386,30 @@ func sink_module(one: Gadget) -> void:
 	tween.parallel().tween_property(one, "rotation:x", 4.0, 0.9)
 	tween.tween_callback(one.queue_free)
 
-## Hops from the floor into its socket. The click is the best sound in the game.
-func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24) -> void:
+## From the floor into its socket, by itself or helped by its new owner. The click is the best sound in the game.
+func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24, helped := false) -> void:
 	var one := gadget(number)
 	release(one)
 	if glows.has(number):
 		glows[number].queue_free()
 		glows.erase(number)
-	var from := one.global_position
-	var turn := one.rotation
 	one.resting = false
-	one.scale = Vector3.ONE * Gadget.WORN[slot]
+	var from := one.global_transform.orthonormalized()
+	var size := one.scale.x
+	var lying := one.model.transform
+	if helped: node.pick(slot, time * pace)
 	var rise := create_tween()
 	rise.tween_method(func(t: float):
-		var goal: Vector3 = node.mount_point(slot)
-		one.global_position = from.lerp(goal, t * t) + Vector3(0, sin(t * PI) * 0.7, 0)
-		one.rotation = turn.lerp(Vector3(0, node.yaw, 0), t), 0.0, 1.0, time * pace)
+		var goal: Transform3D = node.mounts[slot].global_transform.orthonormalized()
+		var near := t * t
+		var at := from.origin.lerp(goal.origin, near) + Vector3(0, sin(t * PI) * (0.12 if helped else 0.7), 0)
+		if helped and slot == "back":
+			# Waits for the claw, goes up with it and is let down on the back.
+			near = smoothstep(0.42, 1.0, t)
+			at = from.origin.lerp(node.claw_point(), smoothstep(0.26, 0.42, t)).lerp(goal.origin, smoothstep(0.74, 1.0, t))
+		one.global_transform = Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(goal.basis.get_rotation_quaternion(), near)), at)
+		one.scale = Vector3.ONE * lerpf(size, Gadget.WORN[slot] * node.size, near)
+		one.model.transform = lying.interpolate_with(Transform3D.IDENTITY, near), 0.0, 1.0, time * pace)
 	await done(rise)
 	node.wear(slot, one)
 	shown[id][slot] = number
@@ -1410,6 +1423,7 @@ func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24) 
 	node.lean = Vector3(0, -0.14, 0)
 	await freeze(0.06)
 	await wait(0.16)
+	if node.motion != null: await done(node.motion)      # the rest of its last step
 
 ## A supply disappears inside whoever stepped on it.
 func play_use(event: Dictionary, node: BorgActor) -> void:

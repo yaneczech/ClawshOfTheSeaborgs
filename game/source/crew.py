@@ -1,4 +1,4 @@
-"""The five animals: real anatomy, rebuilt as machines.
+"""The five animals and the boss: real anatomy, rebuilt as machines.
 
 Dark works inside (Guts), hard plates of composite outside, and gaps in between. Paint and Guard carry
 the colour of the faction, Bone is the pale composite everybody shares, Limb the dark metal of the skeleton.
@@ -237,6 +237,83 @@ def crab():
     shorts(p, [(-0.44, 0, 0.47, 0.30, 0.10), (-0.36, 0, 0.47, 0.56, 0.185), (-0.06, 0, 0.48, 0.77, 0.215), (0.08, 0, 0.48, 0.76, 0.21), (0.10, 0, 0.48, 0.72, 0.19)])
     return p
 
+def neon(part, skin, strokes, at, size, right, up, r=0.020, lift=0.05):
+    """Writing bent out of glowing tubes and laid on a shell. strokes: polylines in a unit square; right, up: how it lies in (x, y)."""
+    for line in strokes:
+        k = [(at[0] + ((u - 0.5) * right[0] + (v - 0.5) * up[0]) * size, at[1] + ((u - 0.5) * right[1] + (v - 0.5) * up[1]) * size) for u, v in line]
+        full = [(a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5) for a, b in zip(k, k[1:]) for i in range(5)] + [k[-1]]
+        part.tube([skin.at(x, y, lift) for x, y in full], [r] * len(full), "Neon", 8, 2)
+        for x, y in (k[0], k[-1]): part.ball(skin.at(x, y, lift), (r * 1.25,) * 3, "Neon", 10, 6)
+        for x, y in (k[0], k[-1]): part.lathe([(-0.02, r * 0.8), (lift, r * 0.8), (lift, 0)], "Chrome", aim(skin.at(x, y, 0), skin.n), 8, 0.003)
+
+WATER = [[(0.11, 0.97), (0.26, 0.82)], [(0.06, 0.70), (0.22, 0.555)], [(0.08, 0.05), (0.16, 0.21), (0.22, 0.39)]]
+DEEP = WATER + [[(0.35, 0.79), (0.35, 0.935), (0.895, 0.935), (0.895, 0.81)], [(0.53, 0.90), (0.50, 0.75), (0.43, 0.65), (0.32, 0.585)], [(0.69, 0.90), (0.69, 0.66), (0.73, 0.645), (0.88, 0.65), (0.92, 0.74)],
+                [(0.30, 0.455), (0.95, 0.455)], [(0.60, 0.61), (0.60, 0.01)], [(0.58, 0.42), (0.46, 0.26), (0.28, 0.12)], [(0.62, 0.42), (0.76, 0.26), (0.96, 0.12)]]
+ABYSS = WATER + [[(0.36, 0.97), (0.36, 0.50), (0.33, 0.25), (0.25, 0.03)], [(0.90, 0.97), (0.90, 0.02)], [(0.36, 0.545), (0.90, 0.545)], [(0.36, 0.715), (0.53, 0.715)], [(0.53, 0.97), (0.53, 0.69)],
+                 [(0.69, 0.97), (0.69, 0.69)], [(0.69, 0.715), (0.90, 0.715)], [(0.35, 0.36), (0.515, 0.36), (0.515, 0.04)], [(0.90, 0.36), (0.68, 0.36), (0.68, 0.04)]]      # together: the abyss, the name of the company
+
+def lantern(part, top, r):
+    """A paper lantern on a cord: ribs, light inside, a tassel below."""
+    c = Vector(top) - Z * r * 1.9; part.tube([top, c + Z * r * 1.1], [0.006] * 2, "Dark", 6, 1)
+    part.ball(c, (r, r, r * 1.15), "Paper", 20, 12)
+    for k in range(-3, 4): z = k * 0.27; w = math.sqrt(max(0.0, 1 - z * z)) * r * 1.02; part.lathe([(-0.004, w * 0.97), (-0.004, w + 0.005), (0.004, w + 0.005), (0.004, w * 0.97)], "Dark", aim(c + Z * z * r * 1.15, Z), 20, 0.001)
+    for s in (-1, 1): part.lathe([(-r * 0.12, 0), (-r * 0.12, r * 0.52), (r * 0.12, r * 0.52), (r * 0.12, 0)], "Dark", aim(c + Z * s * r * 1.12, Z), 16, r * 0.04)
+    part.tube([c - Z * r * 1.2, c - Z * r * 2.0], [0.012, 0.018], "Red", 7, 2)
+
+def giant():
+    """Macrocheira, the Japanese spider crab: a small thorny body carried high on legs that never end. Head of the department, and dressed for it:
+    the gilded horns of a samurai's helmet, lanterns, and the name of the company in neon on his back."""
+    p = []; mid = Vector((-0.02, 0, 1.12))
+    def edge(a):
+        c, s = math.cos(a), math.sin(a); return 1 / math.sqrt((c / (0.78 if c > 0 else 0.76)) ** 2 + (s / (0.66 - 0.10 * max(c, 0))) ** 2)
+    def dome(x, y):
+        x -= mid.x; f = min(math.hypot(x, y) / edge(math.atan2(y, x)), 1.0) if x or y else 0.0
+        return mid.z + 0.31 * (1 - f ** 2.6) ** 0.60
+    top = Plan(dome); body = Part("Body")
+    inside = Hull([(-0.74, 0, 1.08, 0.16, 0.07), (-0.58, 0, 1.08, 0.42, 0.17), (-0.14, 0, 1.09, 0.58, 0.23), (0.26, 0, 1.09, 0.54, 0.21), (0.58, 0, 1.08, 0.34, 0.14), (0.75, 0, 1.08, 0.12, 0.06)], 2.2)
+    core(body, inside, 0, "Guts", 30, 44); loom(body, inside, 34, 7, (0.05, 0.95), (0, 360), 0.013)
+    for i in range(4):
+        for s in (-1, 1): body.ball((0.32 - i * 0.25, s * (0.49 + (0.05 if i in (1, 2) else 0)), 1.02), (0.090, 0.10, 0.085), "Alloy", 16, 10)
+    under = Hull([(-0.66, 0, 1.10, 0.24, 0.09), (-0.76, 0, 1.00, 0.20, 0.08), (-0.66, 0, 0.88, 0.14, 0.05)], 2.2, X)
+    for k in (0.05, 0.36, 0.67): panel(body, under, [(k, 250), (k + 0.26, 245), (k + 0.26, 295), (k, 290)], "Bone", 0, 0.018, soft=0.02)
+    p.append(body); sh = Part("Shell", (-0.30, 0, 1.18), "Body")
+    # A black lacquered field for the sign, and plates laced around it like the skirt of a suit of armour.
+    panel(sh, top, [(0.50, 0.27), (0.50, -0.27), (-0.52, -0.29), (-0.52, 0.29)], "Dark", 0.008, 0.024, soft=0.06)
+    for word, x in ((DEEP, 0.285), (ABYSS, -0.175)): neon(sh, top, word, (x, 0.0), 0.42, (-1, 0), (0, -1), 0.0125, 0.052)
+    panel(sh, top, [(0.535, 0.24), (0.535, -0.24), (0.71, -0.14), (0.71, 0.14)], "Paint", 0.012, 0.030, crown=0.01, soft=0.04)
+    pair(sh, top, [(0.50, 0.305), (0.015, 0.325), (0.015, 0.585), (0.26, 0.55), (0.44, 0.44)], "Paint", lift=0.014, thick=0.030, soft=0.03)
+    pair(sh, top, [(-0.015, 0.325), (-0.51, 0.325), (-0.46, 0.47), (-0.26, 0.56), (-0.015, 0.59)], "Guard", lift=0.014, thick=0.030, soft=0.03)
+    panel(sh, top, [(-0.55, 0.27), (-0.55, -0.27), (-0.70, -0.16), (-0.70, 0.16)], "Paint", 0.012, 0.030, soft=0.04)
+    for s in (-1, 1):
+        for k in range(11): x = 0.44 - k * 0.088; sh.tube([top.at(x, s * 0.272, 0.036), top.at(x - 0.02, s * 0.300, 0.058), top.at(x, s * 0.345, 0.048)], [0.011] * 3, "Red", 6, 3)
+    # Thorns, the older the longer.
+    rng = random.Random(4)
+    for s in (-1, 1):
+        for i in range(11):
+            a = s * math.radians(24 + i * 14); e = edge(a) * 0.93; d = Vector((math.cos(a), math.sin(a), 0)); q = mid + d * e + Z * 0.08; sh.spike(q, q + d * (0.15 + 0.05 * (i % 2)) + Z * 0.07, 0.030, "Horn", 9)
+        for x, y in ((0.32, 0.43), (0.10, 0.50), (-0.12, 0.50), (-0.34, 0.44), (0.62, 0.17)): q = top.at(x, s * y, 0.03); sh.spike(q, q + top.n * rng.uniform(0.09, 0.14), 0.026, "Horn", 9)
+    # The horns of the helmet: between them the crest.
+    for s in (-1, 1): fin(sh, [(0, 0.055, 0.016), (0.20, 0.085, 0.016), (0.42, 0.060, 0.012), (0.66, 0.075, 0.003)], [(0, -0.055), (0.20, -0.030), (0.42, -0.050), (0.66, 0.070)], "Gold", aim((0.70, s * 0.09, 1.26), (0.30, s * 0.44, 0.95), X), both=True, steps=8)
+    m = aim((0.74, 0, 1.27), (0.95, 0, 0.42)); sh.lathe([(-0.02, 0), (-0.02, 0.085), (0.02, 0.085), (0.02, 0.060), (0.012, 0.055), (0.012, 0)], "Gold", m, 28, 0.004); sh.lathe([(0.010, 0), (0.010, 0.050), (0.020, 0.044), (0.020, 0)], "Neon", m, 22, 0.003)
+    saddle(sh, -0.66, 0.11)
+    for s in (-1, 1): a = top.at(-0.44, s * 0.46, 0.02); b = Vector((-0.66, s * 0.78, 1.52)); sh.tube([a, a.lerp(b, 0.6) + Z * 0.10, b], [0.016, 0.013, 0.010], "Alloy", 8, 5); lantern(sh, b, 0.105)
+    p.append(sh)
+    for s, tag in ((-1, "R"), (1, "L")):
+        base = Vector((0.70, s * 0.17, 1.13)); e = Part("Eye" + tag, base, "Body"); tip = base + Vector((0.11, s * 0.05, 0.05)); e.tube([base, base.lerp(tip, 0.6), tip], [0.030, 0.026, 0.034], "Dark", 12, 4); optic(e, tip + Vector((0.01, 0, 0.01)), (1, s * 0.3, -0.10), 0.062); p.append(e)
+    antennae(p, (0.76, 0.07, 1.06), [(0.92, 0.12, 1.10), (1.12, 0.26, 1.24), (1.20, 0.46, 1.52)], 0.010, 30)
+    mouth(p, (0.70, 0, 1.03), 0.14, 0.20)
+    a = Part("ArmL", (0.46, 0.40, 1.02), "Body"); arm(a, [(0.46, 0.40, 1.02), (0.72, 0.90, 1.14), (1.06, 0.76, 0.84)], [0.092, 0.098, 0.094]); p.append(a)
+    q, h, m, palm = claw(p, (1.08, 0.75, 0.83), -14, 20, 1.02, 0.165, 0.110, 0.50, (8, 0.022, 0.14, 0.88, "round"), hook=0.75, slim=0.86, gape=0.45, spines=6)
+    socket(p, [(0.46, -0.40, 1.02), (0.68, -0.88, 1.12), (1.02, -0.76, 0.84)], [0.092, 0.100, 0.096])
+    leg(p, 1.02, 1.00, 0.42, 0.072, 0.72, "needle", spines=5, shin="Guard")
+    for q in p:
+        if q.name in ("Femur", "Tibia"):       # a neon band under every joint
+            long = 1.02 if q.name == "Femur" else 1.00
+            for x in (0.80, 0.86): q.lathe([(long * x, 0.060), (long * x, 0.074), (long * x + 0.016, 0.074), (long * x + 0.016, 0.060)], "Neon" if x > 0.83 else "Bone", None, 18, 0.004)
+    feet([(0.32, 0.50, 1.02, 0.86, 1.36), (0.07, 0.55, 1.02, 0.28, 1.66), (-0.18, 0.54, 1.02, -0.42, 1.64), (-0.42, 0.44, 1.02, -1.04, 1.28)])
+    shorts(p, [(-0.73, 0, 1.08, 0.22, 0.10), (-0.58, 0, 1.08, 0.44, 0.19), (-0.14, 0, 1.09, 0.60, 0.25), (0.06, 0, 1.09, 0.59, 0.24), (0.08, 0, 1.09, 0.56, 0.22)])
+    return p
+
 def head(sh, body, hull, plan, seed, loomed=22, r=0.012):
     """Dark works of the head and chest, and the plates listed in plan: (outline, material[, options])."""
     core(body, hull, -0.034, "Guts", 36, 40); loom(body, hull.shrunk(0.92), loomed, seed, (0.05, 0.92), (0, 360), r)
@@ -454,4 +531,4 @@ def boxer():
     shorts(p, [(-0.46, 0, 0.42, 0.19, 0.125), (-0.36, 0, 0.43, 0.205, 0.145), (-0.12, 0, 0.48, 0.195, 0.155), (0.0, 0, 0.53, 0.19, 0.155), (0.03, 0, 0.55, 0.17, 0.135)])
     return p
 
-CREW = {"crab": crab, "shrimp": shrimp, "lobster": lobster, "hermit": hermit, "boxer": boxer}
+CREW = {"crab": crab, "shrimp": shrimp, "lobster": lobster, "hermit": hermit, "boxer": boxer, "giant": giant}

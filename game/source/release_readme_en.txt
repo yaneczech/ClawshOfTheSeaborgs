@@ -1,0 +1,47 @@
+CLAWSH OF THE SEABORGS
+
+Rip off your rival's claw. Then hit them with it.
+
+
+HOW TO START
+
+Windows (64-bit)
+1. Unzip the whole file into a folder.
+2. Run "Clawsh of the Seaborgs.exe".
+3. If Windows shows a blue warning, click "More info" and then "Run anyway".
+
+Mac
+1. Unzip and drag the game to Applications.
+2. Double-click it and confirm that you want to open it.
+3. If the Mac refuses, go to System Settings, Privacy & Security, and click "Open Anyway" at the bottom.
+4. If it asks about the local network, allow it. It is only needed for playing with friends.
+
+Windows warns you because the game is not signed there. Only open it if you got it from somebody you trust.
+The first start takes a while, the graphics are being prepared.
+
+
+START HERE
+
+The language is in the upper right corner of the menu (Cesky / English).
+Choose Match and the first card, First game. It teaches you to walk, whack, rip and snap on.
+Play the computer or a friend at the same computer; you choose on the same screen.
+Not sure when to use which attack? Try Training in the menu: fifteen short drills, one trick each.
+
+
+NETWORK GAME
+
+1. Everybody needs the same version of the game.
+2. On the same home network: one picks Network game and Host, the others see the game in the list.
+3. Not in the same house: everybody turn on the same VPN, such as Tailscale, ZeroTier or Hamachi. The host sends the others their address.
+4. If the firewall asks, allow the game. It uses TCP 24816 and UDP 24817.
+
+
+WHAT WE WOULD LIKE TO KNOW
+
+- Did you get the hang of it within five minutes?
+- Did you want a rematch?
+- Did you ever go somewhere just for a module?
+- Where did you laugh, and where were you bored?
+
+
+Made with Godot Engine, the licenses are in LICENCE.txt.

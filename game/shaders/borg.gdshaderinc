@@ -40,6 +40,14 @@ uniform float mark_axis = 0.5;
 uniform float mark_up = 1.0;
 uniform float mark_disc = 0.0;                       // a pale disc below it
 uniform vec3 mark_color : source_color = vec3(0.0);
+// A hard life: plates welded over holes, runs of grime, oil, primer showing round every chip.
+uniform float used = 0.0;
+uniform float used_seed = 0.0;                       // no two owners have the same scars
+uniform vec3 primer : source_color = vec3(0.45, 0.16, 0.07);
+// Waves drawn over the lacquer, upright for the camera while their owner looks to the left.
+uniform sampler2D waves : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform float waves_scale = 0.0;                     // how many times the picture fits into one metre, 0 has none
+uniform vec3 waves_color : source_color = vec3(1.0);
 instance uniform vec3 pivot = vec3(0.0);
 instance uniform float flash = 0.0;
 instance uniform vec3 flash_color : source_color = vec3(1.0, 0.9, 0.7);
@@ -167,6 +175,10 @@ void fragment() {
 		}
 #ifndef SCENERY
 		paint = mix(paint, tip, smoothstep(0.0, 1.0, UV2.x));
+		if (waves_scale > 0.0) {
+			vec2 sea = -body.xz * waves_scale + vec2(0.5, 0.48);
+			paint = mix(paint, waves_color, texture(waves, sea).r * smoothstep(0.15, 0.45, n.y) * 0.85);
+		}
 		if (mark_way > 0 && ((mark_way != 1 && mark_way != 4) || n.y > 0.25)) {
 			vec2 at_mark = mark_uv(body);
 			fresh = 1.0 - smoothstep(0.52, 0.66, length(at_mark - 0.5) + (grain - 0.5) * 0.12);
@@ -194,6 +206,43 @@ void fragment() {
 		metallic = mix(metallic, under_metal, bare);
 		roughness = mix(roughness, 0.62, bare);
 		coat = 1.0 - bare;
+#ifndef SCENERY
+		if (used > 0.0) {
+			vec3 q = body + used_seed * vec3(1.0, 0.37, 0.71);
+			color = mix(color, primer * (0.8 + 0.4 * grain), clamp(halo, 0.0, 1.0) * 0.55 * used);
+			// Runs of grime down the flanks.
+			float run = smoothstep(0.46, 0.72, noise13(vec3(q.x * 24.0, q.y * 2.6, q.z * 24.0)) * 0.75 + broad * 0.35) * (1.0 - smoothstep(0.35, 0.85, n.y)) * used;
+			color *= 1.0 - run * 0.62;
+			roughness = mix(roughness, 0.70, run * 0.7);
+			// A plate from some other machine, welded over a hole.
+			const float CELL = 0.36;
+			vec2 at = side_of(q, n, 1.0).at / CELL;
+			vec2 cell = floor(at);
+			vec3 lot = vec3(cell, used_seed);
+			float a = (hash13(lot + 3.0) - 0.5) * 0.9;
+			vec2 p = (fract(at) - 0.5 - (vec2(hash13(lot + 7.0), hash13(lot + 11.0)) - 0.5) * 0.3) * CELL;
+			p = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+			vec2 box = abs(p) - vec2(0.040 + 0.040 * hash13(lot + 13.0), 0.030 + 0.025 * hash13(lot + 17.0));
+			float d = length(max(box, 0.0)) + min(max(box.x, box.y), 0.0);
+			float has = step(1.0 - 0.42 * used, hash13(lot)) * step(fresh, 0.02);      // nobody welds over the sign
+			float plate = (1.0 - smoothstep(-0.002, 0.002, d)) * has;
+			color = mix(color, mix(primer, vec3(0.13, 0.135, 0.15), step(0.45, hash13(lot + 23.0))) * (0.75 + 0.5 * broad), plate * 0.90);
+			roughness = mix(roughness, 0.52, plate);
+			// Burnt lacquer round it, then the bead itself.
+			color *= 1.0 - 0.45 * has * smoothstep(0.034, 0.004, abs(d));
+			float bead = (1.0 - smoothstep(0.0035, 0.0065, abs(d))) * has;
+			color = mix(color, vec3(0.40, 0.39, 0.42) * (0.62 + 0.38 * sin((p.x + p.y) * 620.0)), bead);
+			metallic = mix(metallic, 0.75, max(bead, plate * 0.35));
+			roughness = mix(roughness, 0.34, bead);
+			coat *= 1.0 - max(plate * 0.7, bead);
+			// Oil that leaked on top; it breaks light into colours.
+			float film_of_oil = noise13(q * 5.2 + 31.0) * 0.72 + noise13(q * 15.0) * 0.28;
+			float oil = smoothstep(0.60, 0.66, film_of_oil) * (1.0 - fresh * 0.8) * smoothstep(0.2, 0.6, n.y) * used;
+			vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (film_of_oil * 9.0 + vec3(0.0, 0.33, 0.67)));
+			color = mix(color, color * 0.30 + rainbow * 0.055, oil * 0.8);
+			roughness = mix(roughness, 0.10, oil * 0.8);
+		}
+#endif
 	}
 	if (rust > 0.0) {
 		float r = noise13(body * 7.0 + 2.0) * 0.6 + noise13(body * 23.0) * 0.4 + (0.55 - open) * 0.7;

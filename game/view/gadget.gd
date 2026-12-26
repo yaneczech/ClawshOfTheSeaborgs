@@ -4,6 +4,10 @@ extends Node3D
 
 const WORN := {"claw": 1.10, "back": 0.90}      # a bit too big for their owners, but whose back it is has to stay visible
 const LYING := 0.98          # on the floor and in flight they are a bit bigger, so that they can be told apart
+## Where it works: fire, sparks, bubbles and the shell leave from here, and the rocket burns there.
+const MUZZLE := {"saw": Vector3(1.28, 0, 0), "harpoon": Vector3(1.02, 0, 0), "magnet": Vector3(1.04, 0, 0), "bubble": Vector3(1.22, 0.24, 0), "hammer": Vector3(0.90, 0, 0),
+	"torch": Vector3(1.22, 0, 0), "eel": Vector3(1.17, 0, 0), "mortar": Vector3(0.86, 0.42, 0), "rocket": Vector3(-0.42, 0.14, 0)}
+const SPEAR := Vector2(0.45, 1.46)              # tail and tip of the spear in the harpoon
 var kind := ""
 var number := 0
 var chain: Node3D
@@ -27,6 +31,8 @@ func setup(new_kind: String, new_number := 0) -> Gadget:
 func is_claw() -> bool: return Defs.slot(kind) == "claw"
 
 func is_supply() -> bool: return Defs.slot(kind) == "use"
+
+func muzzle() -> Vector3: return global_transform * (MUZZLE.get(kind, Vector3(0, 0.22, 0)) as Vector3)
 
 ## Pose on the floor: long things lie, heavy things stand crooked.
 func rest() -> void:

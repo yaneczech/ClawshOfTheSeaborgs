@@ -1,0 +1,86 @@
+# Clawsh of the Seaborgs
+
+[Česky](README.md)
+
+![The game logo and a lobster in a workshop on the sea bed](docs/titul.jpg)
+
+**Tactical hex brawl of cyborg crustaceans on the sea bed.** Rip off your rival’s claw, snap it on and hit them with it.
+
+![A lobster with a chainsaw rips off a crab’s hammer](docs/urvi.webp)
+
+**▶ Teaser, 40 seconds with sound.** Click the picture to play it on the [game’s page](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/):
+
+[![Play the teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/)
+
+- **Five creatures, twelve modules, four sea beds.** Whatever your rival is wearing could soon be yours.
+- **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere.
+- **Five game modes and a campaign** with eleven missions and two endings.
+- **On one computer or over a network,** against friends, against the computer, or both at once.
+
+| | |
+|---|---|
+| ![A match showing what an attack will do](docs/ovladani.jpg) | ![Tsunami, the shrimp’s biggest hit](docs/tresk.jpg) |
+| ![A hermit crab flying into a chasm](docs/propast.jpg) | ![The campaign boss](docs/sef.jpg) |
+
+## How to get it
+There are two packages in [release 0.3](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.3). Nothing to install. **Version 0.3 is still in Czech only; English comes with the next release.**
+
+| Computer | File | First start |
+|---|---|---|
+| Mac (Apple and Intel) | `Clawsh-0.3-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
+| Windows (64-bit) | `Clawsh-0.3-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
+
+The first start takes a while, the graphics are being prepared. Begin with the **First game** card, it teaches you all you need.
+
+## How to play
+- Two factions face each other: the orange **Wreckers** and the blue **Trenchers**. Each wears its sign on shell and claw. They differ in looks only, not in rules.
+- Each side has three creatures and two chargers. In a turn every creature walks up to 3 cells and then attacks once.
+- **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to just 1 life and drops to the ground.
+- Step on a module on the ground and it’s yours. No room? Click your own creature to swap.
+- Crates also drop white supplies that help as soon as you step on them: the **last-gasp tin** restores up to 2 lives, the **energy drink** adds 2 steps and the **superglue** braces you.
+- **Tantrum:** a team gets one piece of anger for every lost life and ripped module, and two for a fall into a chasm. With seven (four in a Duel and in Last Crab Standing) one creature may use its biggest hit. From the free game on, in every mode and in the campaign.
+- You win by knocking out all three rivals or destroying both chargers. After 12 rounds, remaining lives decide.
+- The **First game** teaches you to walk, whack, rip and snap on. The **Second game** adds crates and bracing: skip your attack and nobody can move you, and hits hurt 1 less. The **Free game** opens everything: build your crew, give it modules and pick the sea bed. “Shuffle” draws it all again.
+
+Before you click, the game shows the damage, the direction of the push, and which module flies off and where. You can undo steps until you attack.
+
+![Four sea beds: reef, vents, anemones and wreckage](docs/dna.jpg)
+
+### Training
+Fifteen short one-turn situations, one trick each: how to rip off a claw, where to push, what the harpoon, magnet or bubble is good for, and how to combine attacks. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
+
+### Other modes
+- **Duel:** one on one, two different attacks per turn, three spare modules in your pocket.
+- **Last Crab Standing:** two to four players, all for themselves. From round 3 the water boils from the edge and the board shrinks.
+- **Scrap Value:** one point for a ripped module, two for a knockout, first to seven.
+- **King of the Heap:** whoever has more creatures in the middle at the end of a round scores. First to four.
+
+Any seat can be taken by a human or by an easy, medium or hard computer.
+
+### Network game
+One player hosts (**Network game → Host**) and sends the others their address; up to three can join. On a home network the game is usually found by itself. If you’re not in the same house, everybody turns on the same VPN (Hamachi, ZeroTier, Tailscale, Radmin). No server needed. Everybody needs the same version, and the host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817).
+
+If a friend leaves mid-match, the computer takes over. If the host leaves, the match ends.
+
+### The Claim, a campaign
+The box the ship came in was one screw short. The crew sets out to file a claim at an undersea office nine floors deep. Eleven missions await on a branching path (nine in a single playthrough), with perks to choose from and two endings. **The modules you have at the end of a mission are yours to keep.** Progress is saved automatically.
+
+## From source
+Open the project in Godot 4.8 and press F5, or from the project folder on a Mac:
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --path .
+```
+
+## More
+- [KONCEPT.md](KONCEPT.md): what sets the game apart and where it should grow (in Czech)
+- [game/README.md](game/README.md): rules in detail, code and tests (in Czech)
+
+## License
+All rights reserved. You may play, stream and share the unmodified packages for free; the full text is in [LICENSE.md](LICENSE.md) (in Czech, with a short English summary). These parts have licenses of their own:
+- Godot Engine: MIT; the full text, including third parties, is in `LICENCE.txt` in every package.
+- The Sansation and Saira Condensed fonts: SIL OFL.
+- The sounds of a fight are layered from VSCO 2 Community Edition recordings: CC0. More recordings come from freesound.org, also CC0: [list with authors](game/assets/audio/zdroje.md).
+- The music and the waves on the boss’s shell were made with the help of Google’s generative tools.
+- The comic shapes are based on a set by Graphicook licensed for commercial use. The original files are not in this repository.
+
+A sister game to Bug Bang.

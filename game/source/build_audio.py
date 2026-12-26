@@ -1,4 +1,4 @@
-"""Synthesises every sound and music loop of the game.
+"""Synthesises every sound of the game; the music and the sounds of a fight are recordings, see game/README.md.
 Run: Blender --background --factory-startup --python game/source/build_audio.py
 Everything is generated from oscillators and noise, so there are no licences to track."""
 import os, wave
@@ -27,7 +27,10 @@ def at(base, sig, sec, gain=1.0):
     i = int(sec * SR); need = i + len(sig)
     if need > len(base): base = np.concatenate([base, np.zeros(need - len(base))])
     base[i:need] += sig * gain; return base
+# Blows and tools were replaced by layered recordings (VSCO 2 Community Edition and freesound.org, all CC0; see zdroje.md); this script must not write over them.
+RECORDED = "block boom brace bubble bump burst buzz chain chainsaw clang cock crate crunch equip erupt harpoon hit ignite lob magnet pop powerdown punch rocket roll scrape slash snap snapclaw snip spit splash squeak steam stuck tear thud tunnel ult whoosh".split()
 def save(name, sig, peak=0.85):
+    if name in RECORDED: return
     sig = np.asarray(sig, float)
     if sig.ndim == 1:
         cut = min(len(sig), 400); sig[-cut:] *= np.linspace(1, 0, cut)
@@ -171,103 +174,8 @@ def ambience():
         sec = 3.2; y = t(sec); v = 120+45*np.sin(np.pi*y/sec)+6*np.sin(2*np.pi*4*y); put(np.sin(2*np.pi*np.cumsum(v)/SR)*np.sin(np.pi*y/sec)**2, 2+i*7.7, .2+.3*i, .05)
     save("ambience", out, .55)
 
-class Song:
-    def __init__(self, bpm, bars, beats=4):
-        self.beat = 60/bpm; self.n = int(round(bars*beats*self.beat*SR)); self.dry = np.zeros((self.n, 2)); self.wet = np.zeros((self.n, 2)); self.cache = {}
-    def put(self, sig, beat, gain=.5, pan=.5, send=.3):
-        i = (int(round((beat*self.beat+rng.normal(0, .003))*SR))+np.arange(len(sig))) % self.n
-        both = np.stack([sig*np.sqrt(1-pan), sig*np.sqrt(pan)], 1)*gain
-        self.dry[i] += both; self.wet[i] += both*send
-    def note(self, kind, midi, sec=1.0):
-        key = (kind, midi, round(sec, 3))
-        if key in self.cache: return self.cache[key]
-        f = 440*2**((midi-69)/12); x = t(sec)
-        if kind == "bar": s = bar(f, sec)
-        elif kind == "pluck": s = sum(np.sin(2*np.pi*f*k*np.sqrt(1+.0004*k*k)*x)*np.exp(-x*(2.2+k*1.5))*abs(np.sin(k*np.pi*.22))/k for k in range(1, 15))*np.minimum(1, x/.002)*1.6
-        elif kind == "bass": s = sum(np.sin(2*np.pi*f*k*x)*np.exp(-x*(2.0+k*2.2))/k**1.1 for k in range(1, 9))*np.minimum(1, x/.004)
-        elif kind == "pad":
-            s = sum(np.sin(2*np.pi*f*k*d*x+k*d*9)/k**1.7 for k in range(1, 9) for d in (.996, 1, 1.0045))
-            s = s/3*np.minimum(1, x/(sec*.3))*np.minimum(1, (sec-x)/(sec*.3))
-        elif kind == "brass":
-            s = sum(np.sin(2*np.pi*f*k*d*x+k)*(1-np.exp(-x*22/k))/k**1.05 for k in range(1, 12) for d in (.998, 1.003))
-            s = s/2*np.minimum(1, (sec-x)/.05)*np.exp(-x*1.2)
-        elif kind == "reed":
-            v = f*(1+.004*np.sin(2*np.pi*5.2*x)*np.minimum(1, x/.3)); ph = 2*np.pi*np.cumsum(v)/SR
-            s = sum(np.sin(ph*k)/k**1.3 for k in (1, 3, 5, 7, 2))*np.minimum(1, x/.04)*np.minimum(1, (sec-x)/.08)*.6
-        self.cache[key] = s; return s
-    def finish(self, name, sec=1.6, wet=.5):
-        x = t(sec); size = self.n
-        for ch in range(2):
-            ir = np.zeros(size); h = band(rng.standard_normal(len(x))*np.exp(-x*5/sec), 200, 5200); ir[:len(x)] = h/np.sqrt(np.sum(h**2))
-            self.dry[:, ch] += wet*np.fft.irfft(np.fft.rfft(self.wet[:, ch])*np.fft.rfft(ir), size)
-        save(name, self.dry, .8)
-
-def shaker(d=.03): return noise(.09, 5000, 14000)*env(t(.09), .006, d)
-KICK = lambda: 1.2*thump(.4, 150, 46, .13)+.2*np.pad(noise(.02, 800, 4000), (0, int(.4*SR)-int(.02*SR)))
-def tom(f): return thump(.45, f*1.6, f, .14)+.15*noise(.45, 300, 2500)*env(t(.45), .001, .03)
-def clack(): return bar(1050, .12)*.5+noise(.12, 1500, 7000)*env(t(.12), .0005, .014)
-def snare(): return .8*thump(.25, 260, 160, .05)+noise(.25, 900, 9000)*env(t(.25), .001, .06)
-
-def menu():
-    s = Song(88, 16)                          # lazy afternoon in the workshop, D dorian
-    chords = [(38, [62, 65, 69, 72]), (43, [62, 67, 71, 74]), (38, [62, 65, 69, 76]), (36, [60, 64, 67, 74]),
-              (41, [60, 65, 69, 72]), (43, [59, 62, 67, 71]), (38, [62, 65, 69, 72]), (45, [61, 64, 69, 72])]
-    tune = [(0, 74, 1), (1.5, 77, .5), (2, 76, 1), (3, 72, 1), (4, 74, 1.5), (6, 71, 1), (7, 67, 1), (8, 69, 1), (9.5, 72, .5), (10, 74, 1), (11, 76, 1), (12, 72, 2.5),
-            (16, 77, 1), (17.5, 76, .5), (18, 72, 1), (19, 69, 1), (20, 71, 1.5), (22, 74, 1), (23, 71, 1), (24, 74, 1), (25.5, 69, .5), (26, 72, 1), (27, 74, 1), (28, 73, 2.5)]
-    kick, sh, ck = KICK(), shaker(), clack()
-    for b in range(16):
-        root, ch = chords[b % 8]; o = b*4
-        for n in ch[:3]: s.put(s.note("pad", n, 4*s.beat*1.25), o-.3, .045, .35+.1*(n % 4), .7)
-        for q, n in ((0, root), (1.5, root+7), (2.5, root+12), (3.5, root+7)): s.put(s.note("bass", n, 1.1), o+q, .42, .5, .05)
-        for i, k in enumerate((0, 2, 1, 3, 2, 1, 3, 2)): s.put(s.note("pluck", ch[k], 1.4), o+i*.5+(.06 if i % 2 else 0), .16+.05*(i % 4 == 0), .28, .4)
-        for i in range(8): s.put(sh, o+i*.5+(.07 if i % 2 else 0), .10 if i % 2 else .05, .72, .1)
-        s.put(kick, o, .34, .5, .03); s.put(kick, o+2.5, .22, .5, .03); s.put(ck, o+1, .15, .6, .35); s.put(ck, o+3, .17, .6, .35)
-    for rep in range(2):
-        for q, n, d in tune:
-            s.put(s.note("bar", n+(12 if rep else 0), 1.3), rep*32+q, .24 if not rep else .17, .62, .55)
-            if rep: s.put(s.note("reed", n, d*s.beat*.95), rep*32+q, .10, .42, .6)
-    s.finish("music_menu")
-
-def battle(name, bpm, boss):
-    s = Song(bpm, 16)
-    roots = [40, 40, 43, 41, 40, 40, 45, 47] if not boss else [36, 36, 37, 36, 39, 39, 37, 43]
-    third = {40: 3, 43: 4, 41: 4, 45: 3, 47: 4, 36: 3, 37: 4, 39: 4}
-    riff = [0, None, 0, 7, None, 0, 10, 7] if not boss else [0, 0, None, 1, 0, None, 7, 6]
-    kick, sn, sh, ck = KICK(), snare(), shaker(.02), clack(); toms = [tom(f) for f in (82, 108, 140)]
-    for b in range(16):
-        r = roots[b % 8]; o = b*4; full = b % 16 >= 4; tri = [0, third[r], 7]
-        for half in range(2):
-            for i, d in enumerate(riff):
-                if d is not None: s.put(s.note("bass", r+d, .5), o+half*2+i*.25, .5 if i == 0 else .34, .5, .04)
-        for q in ((0, .75, 2, 2.75) if not boss else (0, .75, 1.5, 2, 2.75, 3.5)): s.put(kick, o+q, .5, .5, .03)
-        for q in (1, 3): s.put(sn, o+q, .27, .52, .25)
-        for i in range(16): s.put(sh, o+i*.25, (.11, .04, .07, .05)[i % 4], .7, .08)
-        for q in (.5, 1.75, 3.25): s.put(ck, o+q, .12, .3, .3)
-        if b % 4 == 3:
-            for i in range(6): s.put(toms[2-i//2], o+2.5+i*.25, .4, .25+.1*i, .3)
-        if boss: 
-            for q in (0, 1.5, 3): s.put(toms[0], o+q, .5, .4, .3)
-        for i in range(8):
-            n = r+24+(tri*2)[[0, 2, 1, 2, 0, 1, 2, 1][i]]
-            s.put(s.note("pluck", n, .6), o+i*.5+.25*(i % 3 == 1), .15, .25 if i % 2 else .75, .35)
-        for n in tri: s.put(s.note("pad", r+12+n, 4*s.beat*1.2), o-.2, .05 if not boss else .075, .3+.06*n, .6)
-        if full:
-            for q in ((0, 1.5) if b % 2 == 0 else (0, .75, 1.5, 2.5)):
-                for n in tri: s.put(s.note("brass", r+12+n, .42 if q else .8), o+q, .075 if not boss else .11, .4+.03*n, .4)
-    lead = [(0, 76, 1), (1, 79, .5), (1.5, 78, .5), (2, 76, 1), (3, 71, 1), (4, 74, 1.5), (5.5, 76, .5), (6, 71, 2), (8, 79, 1), (9, 83, .5), (9.5, 81, .5), (10, 79, 1), (11, 74, 1), (12, 77, 1), (13, 76, 1), (14, 72, 1), (15, 69, 1),
-            (16, 76, 1), (17, 79, .5), (17.5, 78, .5), (18, 76, 1), (19, 83, 1), (20, 81, 1.5), (21.5, 79, .5), (22, 76, 2), (24, 84, 1), (25, 81, 1), (26, 76, 1), (27, 81, 1), (28, 83, 1.5), (29.5, 78, .5), (30, 75, 2)]
-    if boss: lead = [(0, 72, 1.5), (1.5, 73, .5), (2, 72, 1), (3, 67, 1), (4, 72, 1), (5, 75, 1), (6, 73, 1), (7, 72, 1), (8, 77, 1.5), (9.5, 80, .5), (10, 77, 1), (11, 73, 1), (12, 72, 3),
-            (16, 75, 1.5), (17.5, 79, .5), (18, 82, 1), (19, 79, 1), (20, 75, 2), (22, 73, 1), (23, 75, 1), (24, 80, 1), (25, 77, 1), (26, 73, 1), (27, 77, 1), (28, 79, 1), (29, 74, 1), (30, 71, 2)]
-    for q, n, d in lead:
-        s.put(s.note("bar", n, 1.0), 32+q, .24, .6, .45); s.put(s.note("reed", n-(12 if boss else 0), d*s.beat*.92), 32+q, .13, .42, .5)
-        if q < 16 and not boss: s.put(s.note("bar", n+12, .8), 16+q, .12, .7, .6)
-    s.finish(name, 1.2, .4)
-
-only = os.environ.get("ONLY", "fx,machines,ambience,menu,battle,boss").split(",")
+only = os.environ.get("ONLY", "fx,machines,ambience").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
-if "menu" in only: menu()
-if "battle" in only: battle("music_battle", 118, False)
-if "boss" in only: battle("music_boss", 136, True)
 print("AUDIO DONE", ",".join(only))

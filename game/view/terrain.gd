@@ -217,15 +217,15 @@ var nooks := {}                   # toy -> where it is
 func pick_nooks(scenery_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scenery_seed + 5
-	var kinds := ["shell", "can", "star", "tire", ""]
+	var kinds := ["shell", "can", "star", "tire", "urchin"]
 	var left := [2, 3, 4, 5]
-	# The anchor is tall, so it stands behind; whoever is left over gets the other place there.
+	# The anchor is tall, so it stands behind; one of the others gets the second place there.
 	var back := rng.randi() % 2
 	left.append(1 - back)
 	nooks.anchor = flattest(NOOKS[back], rng)
 	for kind in kinds:
 		var place: int = left.pop_at(rng.randi() % left.size())
-		if kind != "": nooks[kind] = flattest(NOOKS[place], rng)
+		nooks[kind] = flattest(NOOKS[place], rng)
 
 func flattest(area: Rect2, rng: RandomNumberGenerator) -> Vector2:
 	var best := area.get_center()
@@ -246,6 +246,33 @@ func flattest(area: Rect2, rng: RandomNumberGenerator) -> Vector2:
 func crowds(at: Vector2, nook: Vector2, size: float) -> bool:
 	var off := at - nook
 	return absf(off.x) < 0.65 + size * 0.45 and off.y > -0.60 - size * 0.4 and off.y < 0.95 + size * 0.75
+
+var tops := []                    # what stands around: [where, size, foot, outline]
+
+## The highest thing around a place. Whoever swims above it hits nothing.
+func roof(at: Vector2, room: float) -> float:
+	var high := height_at(at.x, at.y)
+	for i in 8:
+		var beside := at + Vector2.from_angle(i * TAU / 8.0) * room
+		high = maxf(high, height_at(beside.x, beside.y))
+	for one in tops:
+		var ring := int(maxf(0.0, at.distance_to(one[0]) - room) / one[1] / RING)
+		if ring < one[3].size(): high = maxf(high, one[2] + one[3][ring] * one[1])
+	return high
+
+func is_board(at: Vector2) -> bool: return battle.cells.has(Hex.from_world(at))
+
+## How high a shape reaches this far from its middle and beyond: a kelp is tall but thin.
+const RING := 0.12
+static func outline(mesh: ArrayMesh) -> PackedFloat32Array:
+	var rings := PackedFloat32Array()
+	for index in mesh.get_surface_count():
+		for spot: Vector3 in mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]:
+			var ring := int(Vector2(spot.x, spot.z).length() / RING)
+			while rings.size() <= ring: rings.append(0.0)
+			rings[ring] = maxf(rings[ring], spot.y)
+	for ring in range(rings.size() - 2, -1, -1): rings[ring] = maxf(rings[ring], rings[ring + 1])
+	return rings
 
 func decorate(scenery_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -286,11 +313,17 @@ func decorate(scenery_seed: int) -> void:
 				break
 	if not calm:
 		for one in look.props: put.call(one[0], one[1], one[2], 0.2 if one[0] in ["anchor", "ribs"] else 0.04)
+	# The toys jump up now and then.
+	for kind in nooks: tops.append([nooks[kind], 1.0, height_at(nooks[kind].x, nooks[kind].y), PackedFloat32Array([1.3, 1.3, 1.3, 1.3, 1.3, 1.3])])
 	for label in batches:
 		var scene := Coat.model(label)
 		var source := scene.find_child("Body", true, false) as MeshInstance3D
 		var mesh := source.mesh.duplicate() as ArrayMesh
 		for index in mesh.get_surface_count(): mesh.surface_set_material(index, Coat.scenery(mesh.surface_get_material(index).resource_name))
+		var shape := outline(mesh)
+		for place: Transform3D in batches[label]:
+			# Only what stands around the board; the duck never comes elsewhere.
+			if place.origin.z < 3.0: tops.append([Vector2(place.origin.x, place.origin.z), place.basis.get_scale().x, place.origin.y, shape])
 		scatter(mesh, batches[label], label not in FLAT)
 		scene.free()
 

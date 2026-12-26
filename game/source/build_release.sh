@@ -26,6 +26,7 @@ fi
 rm -f dist/*.zip
 for one in mac windows; do
 	cp game/source/release_readme.txt "$W/$one/CTI ME.txt"
+	cp game/source/release_readme_en.txt "$W/$one/READ ME.txt"
 	cp "$W/LICENCE.txt" "$W/$one/"
 	cp LICENSE.md "$W/$one/LICENCE HRY.txt"
 	(cd "$W/$one" && zip -qry -X "$OLDPWD/dist/Clawsh-$V-$one.zip" . -x '.DS_Store')

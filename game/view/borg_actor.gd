@@ -3,9 +3,9 @@ extends Node3D
 ## A living crustacean: planted feet, legs solved from the ground up, and a body
 ## whose every joint keeps moving a little on its own.
 
-const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72}
+const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "giant": 0.70}
 ## How the big claw is turned (yaw, roll) in source/build_models.py; the thumb swings in that plane.
-const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0)}
+const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "giant": Vector2(-14, 20)}
 
 const SOAP := preload("res://game/shaders/soap.gdshader")
 
@@ -62,6 +62,7 @@ var tired := 0.0:                 # has done its share this turn
 		shader_value("fade_out", tired)
 var gaze_goal := Vector2.ZERO
 var motion: Tween
+var gesture: Tween
 var soap: MeshInstance3D
 
 func setup(new_kind: String, new_side := 0) -> void:
@@ -77,8 +78,10 @@ func setup(new_kind: String, new_side := 0) -> void:
 		rest_pose[String(mesh.name)] = mesh.transform
 		mesh.set_instance_shader_parameter("pivot", to_rig(mesh).origin)
 	body = parts["Body"]
-	var mark: Array = Coat.MARK[kind]
-	Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2]))
+	var mark: Array = Coat.MARK.get(kind, Coat.MARK.crab)
+	if kind == "giant":      # he has the name of the company there
+		for label in ["Paint", "Guard"]: Coat.spray(parts["Shell"], label, Coat.inked(Coat.surface(label, kind, side), side))
+	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2]))
 	if kind != "boxer":
 		var lid := lid_middle()
 		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 1, Vector4(lid.x, lid.z, lid.y, 0.0)))
@@ -104,6 +107,7 @@ func setup(new_kind: String, new_side := 0) -> void:
 		holder.add_child(mount)
 		mount.position = to_rig(holder).affine_inverse() * (rig.find_child(entry[1], true, false) as Node3D).position
 		mounts[entry[0]] = mount
+	if kind == "giant": mounts.back.scale = Vector3.ONE * 0.8      # a tool on his back leaves the writing uncovered
 	last_position = position
 
 ## Middle of the painted plate on the big claw (x, z) and in y how wide the sign on it may be.
@@ -160,6 +164,9 @@ func mount_point(slot: String) -> Vector3: return mounts[slot].global_position
 func gadget_point(slot: String) -> Vector3:
 	return mounts[slot].global_transform * (Vector3(0.55, 0, 0) if slot == "claw" else Vector3(0, 0.22, 0))
 
+## Where what it holds does its work.
+func muzzle() -> Vector3: return gadgets.claw.muzzle() if gadgets.has("claw") else gadget_point("claw")
+
 func claw_point() -> Vector3: return (parts["ThumbL"] as Node3D).global_transform * Vector3(0.32, 0.05, 0)
 
 # --- standing and walking --------------------------------------------------------
@@ -190,7 +197,7 @@ func _process(delta: float) -> void:
 	speed = lerpf(speed, Vector2(travel.x, travel.z).length() / maxf(delta, 0.0001), 1.0 - exp(-delta * 18.0))
 	var turn := wrapf(yaw_target - yaw, -PI, PI)
 	yaw += turn * (1.0 - exp(-delta * 13.0))
-	var sideways := kind == "crab" and speed > 0.8 and not airborne
+	var sideways := kind in ["crab", "giant"] and speed > 0.8 and not airborne
 	crabwise = lerpf(crabwise, PI * 0.42 if sideways else 0.0, 1.0 - exp(-delta * 11.0))
 	brace_amount = move_toward(brace_amount, 1.0 if bracing else 0.0, delta * 5.0)
 	lean = lean.lerp(lean_target, 1.0 - exp(-delta * 16.0))
@@ -347,6 +354,33 @@ func fly(points: Array, pace := 0.13) -> Tween:
 	tween.tween_callback(land)
 	return tween
 
+## Bends down for a module: the arm goes right into it, or the free claw takes it and puts it on the back.
+## After `time` it has to sit.
+func pick(slot: String, time: float) -> void:
+	if gesture != null: gesture.kill()
+	var tween := create_tween()
+	gesture = tween
+	if slot == "claw":
+		tween.tween_property(self, "thrust", -1.0, time * 0.85).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.05, -0.22), 0.02)
+		tween.tween_interval(time * 0.15 + 0.03)
+		tween.tween_property(self, "thrust", 0.9, 0.13).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.06, 0.18), 0.02)
+		tween.tween_interval(0.05)
+	else:
+		tween.tween_property(self, "swing", -1.0, time * 0.34).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(self, "jaw", 1.2, time * 0.25)
+		tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.05, -0.24), 0.02)
+		tween.tween_property(self, "jaw", 0.1, time * 0.08)
+		tween.tween_property(self, "swing", 2.3, time * 0.36).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.06, 0.16), 0.02)
+		tween.tween_interval(time * 0.16)
+		tween.tween_property(self, "jaw", 1.1, time * 0.06)
+		tween.tween_interval(0.05)
+	tween.tween_property(self, "thrust", 0.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for one in ["swing", "jaw"]: tween.parallel().tween_property(self, one, 0.0, 0.24)
+	tween.parallel().tween_property(self, "lean_target", Vector3.ZERO, 0.04)
+
 ## The bubble stays around its prisoner until something pops it.
 func enclose(on: bool) -> void:
 	if on == (soap != null): return
@@ -405,6 +439,7 @@ func land() -> void:
 
 ## Every attack winds up first, so that everybody sees it coming.
 func strike(style: String) -> Tween:
+	if gesture != null: gesture.kill()
 	var tween := create_tween()
 	match style:
 		"shove":     # rears up and throws its whole weight behind the claw

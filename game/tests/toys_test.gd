@@ -110,16 +110,17 @@ func run() -> void:
 		expect(view.battle.checksum() == before and view.selected == selected, "the match knows nothing of it")
 		end()
 		return
-	expect(app.settings.found.size() == 6 and Store.read(app.SETTINGS).found.size() == 6, "six of six are saved")
+	expect(app.settings.found.size() == Toy.KINDS.size() and Store.read(app.SETTINGS).found.size() == Toy.KINDS.size(), "all of them are saved")
 	expect(view.battle.checksum() == before and view.selected == selected, "the match knows nothing of it")
 	var can: Toy = view.toys.list.filter(func(t): return t.kind == "can")[0]
-	# The last of its acts is moving house.
-	for away in [true, false]:
+	# The last of its acts is moving house; after all the acts above it may be out already.
+	var out_now := can.position.distance_to(can.home) > 0.5
+	for away in ([false, true, false] if out_now else [true, false]):
 		can.pokes = 3
 		await mouse(on(can), true)
 		await rest(can)
 		if away: expect(can.position.distance_to(can.home) > 0.5, "the can moved elsewhere")
-	expect(can.position.distance_to(can.home) < 0.05, "and home again")
+		else: expect(can.position.distance_to(can.home) < 0.05, "and home again")
 	# Impatient clicking breaks nothing.
 	for toy in view.toys.list:
 		if toy.visible: for i in 4: await mouse(on(toy), true)
@@ -146,7 +147,7 @@ func run() -> void:
 	await app.swapped
 	await wait(0.8)
 	var chip: Chip = app.find_children("*", "Button", true, false).filter(func(c): return c is Chip and c.caption.begins_with("Nálezy"))[0]
-	expect(chip.caption == Words.FINDS.link % [2, 6], "the menu counts")
+	expect(chip.caption == Words.FINDS.link % [2, Toy.KINDS.size()], "the menu counts")
 	await mouse(chip.get_global_rect().get_center(), true)
 	await app.swapped
 	await wait(0.8)

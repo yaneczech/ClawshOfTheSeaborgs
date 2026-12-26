@@ -15,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "found": [], "drilled": [], "picture": {}}
+var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "found": [], "drilled": [], "picture": {}, "language": ""}
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
@@ -68,10 +68,17 @@ func load_settings() -> void:
 	settings.found = Toy.KINDS.filter(func(k): return k in settings.found)
 	settings.drilled = Drills.LIST.map(func(d): return d.key).filter(func(k): return k in settings.drilled)
 	while settings.taught.size() < Defs.CARDS.size(): settings.taught.append(false)
+	speak()
 	settings.picture = Picture.take(settings.picture)
 	Picture.fit(get_window())
 	Picture.apply(get_window())
 	apply_settings()
+
+## The tests speak Czech unless told otherwise, whatever the computer they run on.
+func speak() -> void:
+	var wish: String = settings.language
+	if OS.has_environment("SEABORGS_TEST") and wish == "": wish = OS.get_environment("SEABORGS_LANG") if OS.has_environment("SEABORGS_LANG") else "cs"
+	Words.talk(wish)
 
 func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Hudba"), linear_to_db(maxf(0.0001, settings.music)))
@@ -121,6 +128,11 @@ func show_menu() -> void:
 		menu.settings.connect(show_pause.bind(true))
 		menu.finds.connect(show_finds)
 		menu.train.connect(show_drills)
+		menu.speak.connect(func(language: String):
+			settings.language = language
+			speak()
+			apply_settings()
+			show_menu())
 		return menu)
 
 func show_finds() -> void:
@@ -149,7 +161,7 @@ func show_drills() -> void:
 
 func show_drill(index: int) -> void:
 	mission = ""
-	Sfx.tune("music_battle", -16.0)
+	Sfx.tune("music_reef", -8.0)
 	swap_scene(func():
 		var view := BattleView.new()
 		add_child(view)
@@ -238,7 +250,7 @@ func show_match() -> void:
 	if link != null:
 		start_together(plan[0])
 		return
-	Sfx.tune("music_battle", -13.0)
+	Sfx.tune("music_" + plan[0].biome, -6.0)
 	swap_scene(func():
 		var view := open_board(plan[0], plan[1])
 		# Lessons are for people; the computer has read the rules.
@@ -430,7 +442,7 @@ func play_together(message: Dictionary) -> void:
 	if battle_view != null: battle_view.link = null
 	link.inbox.clear()
 	if overlay != null: close_pause()
-	Sfx.tune("music_battle", -13.0)
+	Sfx.tune("music_" + message.setup.biome, -6.0)
 	swap_scene(func():
 		var view := open_board(message.setup, message.drivers, message.scenery, message.owners)
 		view.finished.connect(show_result)
@@ -515,7 +527,7 @@ func show_mission(id: String) -> void:
 	mission = id
 	randomize()
 	var setup := campaign.setup(id, randi_range(1, 999999))
-	Sfx.tune("music_boss" if id in ["boss", "self", "lawyer"] else "music_battle", -13.0)
+	Sfx.tune("music_boss" if id in ["boss", "self", "lawyer"] else "music_" + setup.biome, -6.0)
 	swap_scene(func():
 		var view := open_board(setup, [-1, campaign.level])
 		view.finished.connect(close_mission)

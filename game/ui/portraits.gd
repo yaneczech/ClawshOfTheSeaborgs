@@ -13,11 +13,12 @@ const FACES := {
 	"shrimp": [-62.0, 30.0, Vector3(0.10, 0.50, 0.0), 3.2, 0.7, 0.5],             # the hump
 	"hermit": [-56.0, 14.0, Vector3(0.10, 0.55, 0.0), 3.3, 0.7, 0.8],             # a house on its back
 	"boxer": [-66.0, 18.0, Vector3(0.16, 0.58, 0.0), 2.9, 0.7, 0.3],              # big eyes and a fist
+	"giant": [-28.0, 50.0, Vector3(0.10, 0.80, 0.0), 2.75, 0.5, 0.8],              # horns, lanterns and the name on his back
 }
 
-static func total() -> int: return Defs.BORGS.size() * Ui.SIDES.size() + Defs.MODULES.size() + Defs.SUPPLIES.size() + FLOORS.size() + Toy.KINDS.size()
+static func total() -> int: return FACES.size() * Ui.SIDES.size() + Defs.MODULES.size() + Defs.SUPPLIES.size() + FLOORS.size() + Toy.KINDS.size()
 
-static func of(kind: String, side := 0) -> Texture2D: return cache.get("%s%d" % [kind, side if Defs.BORGS.has(kind) else 0])
+static func of(kind: String, side := 0) -> Texture2D: return cache.get("%s%d" % [kind, side if FACES.has(kind) else 0])
 
 const AT_ONCE := 3            # each picture waits for a few frames; so they wait together
 
@@ -25,7 +26,7 @@ func build() -> void:
 	var booths: Array[SubViewport] = []
 	for index in AT_ONCE: booths.append(booth())
 	var list := []
-	for who in Ui.SIDES.size(): list += Defs.BORGS.keys().map(func(k): return [k, who])
+	for who in Ui.SIDES.size(): list += FACES.keys().map(func(k): return [k, who])
 	list += (Defs.MODULES.keys() + Defs.SUPPLIES).map(func(k): return [k, 0]) + FLOORS.keys().map(func(k): return [k, 0]) + Toy.KINDS.map(func(k): return ["toy_" + k, 0])
 	list = list.filter(func(entry): return not cache.has("%s%d" % entry))
 	for from in range(0, list.size(), AT_ONCE):
@@ -60,18 +61,21 @@ func booth() -> SubViewport:
 func seat(viewport: SubViewport, kind: String, side: int) -> Node3D:
 	var camera: Camera3D = viewport.get_node("Camera")
 	var node: Node3D
-	if Defs.BORGS.has(kind):
+	if FACES.has(kind):
 		var face: Array = FACES[kind]
 		node = BorgActor.new()
 		viewport.add_child(node)
 		node.setup(kind, side)
-		node.yaw = deg_to_rad(face[0])
+		# Writing must not be seen in a mirror: he turns round himself, everybody else is flipped in develop().
+		var turned: bool = kind == "giant" and side % 2 == 1
+		node.yaw = deg_to_rad(-180.0 - face[0] if turned else face[0])
 		node.yaw_target = node.yaw
 		node.swing = face[4]
 		node.jaw = face[5]
 		node.plant_all()
 		var tilt := deg_to_rad(face[1])
-		camera.look_at_from_position(face[2] + Vector3(0, sin(tilt), cos(tilt)) * face[3], face[2])
+		var middle: Vector3 = face[2] * (Vector3(-1, 1, 1) if turned else Vector3.ONE)
+		camera.look_at_from_position(middle + Vector3(0, sin(tilt), cos(tilt)) * face[3], middle)
 	elif kind.begins_with("toy_"):
 		node = Toy.new().setup(kind.trim_prefix("toy_"))
 		viewport.add_child(node)
@@ -96,9 +100,9 @@ func seat(viewport: SubViewport, kind: String, side: int) -> Node3D:
 	return node
 
 func develop(shot: Image, kind: String, side: int) -> Texture2D:
-	if Defs.BORGS.has(kind):
+	if FACES.has(kind):
 		# Whoever sits on the right looks to the left.
-		if side % 2 == 1: shot.flip_x()
+		if side % 2 == 1 and kind != "giant": shot.flip_x()
 	else:
 		# Everything else fills its frame the same, however large it is.
 		var used := shot.get_used_rect()

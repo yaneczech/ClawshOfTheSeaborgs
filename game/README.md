@@ -73,10 +73,10 @@ Férovost změřená na zápasech počítačů: souboj 24 : 24, tři hráči 23 
 **Počítač** (`core/brain.gd`) má tři úrovně, 0 až 2. Vyšší porazí o stupeň nižší asi ve dvou třetinách zápasů. Přemýšlí ve vlastním vlákně a útok předem ukáže šipkou.
 
 ## Kampaň
-Mise jsou v `core/campaign.gd`, příběh a všechny texty kampaně v `core/story.gd`. Ukládá se do `user://kampan.json`. Navíc proti režimům umí mise cíle „vydrž do kola“, „dojdi na pole“ a „vyřaď vedoucího“, posily a sedm výhod (`Defs.PERKS`). Sklad unese nejvýš 10 modulů. Střední počítač v roli hráče vyhraje podle mise zhruba 40 až 90 % pokusů. Poslední mise je jen pro toho, kdo odmítne vyrovnání.
+Mise jsou v `core/campaign.gd`, příběh a všechny texty kampaně v `core/story_cs.gd` a `core/story_en.gd`. Ukládá se do `user://kampan.json`. Navíc proti režimům umí mise cíle „vydrž do kola“, „dojdi na pole“ a „vyřaď vedoucího“, posily a sedm výhod (`Defs.PERKS`). Sklad unese nejvýš 10 modulů. Střední počítač v roli hráče vyhraje podle mise zhruba 40 až 90 % pokusů. Poslední mise je jen pro toho, kdo odmítne vyrovnání.
 
 ## Komiks a hlášky
-Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hláškou občas. Vypíná se v pauze i v nastavení (Komiks). Tvary vyrábí `source/build_comics.py` ze složky `ComicBubbles/`: přebarví je do palety hry a vyhodí anglická slova. Ovál bubliny kreslí skript sám, aby byl pravidelný. Hlášky jsou ve `words.gd` (`QUIPS`, `SHOUTS`, `COMPUTER`). Předlohy jsou sada od Graphicooku s licencí pro komerční užití; samotná sada do repozitáře nepatří.
+Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hláškou občas. Vypíná se v pauze i v nastavení (Komiks). Tvary vyrábí `source/build_comics.py` ze složky `ComicBubbles/`: přebarví je do palety hry a vyhodí anglická slova. Ovál bubliny kreslí skript sám, aby byl pravidelný. Hlášky jsou ve `words_cs.gd` a `words_en.gd` (`QUIPS`, `SHOUTS`, `COMPUTER`). Předlohy jsou sada od Graphicooku s licencí pro komerční užití; samotná sada do repozitáře nepatří.
 
 ## Rozhodnutí, která v konceptu nebyla
 - Úplně první tah má jen 2 kroky, aby začínající neměl výhodu.
@@ -106,11 +106,12 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 
 ### Drobnosti v útesu
 
-Kolem hřiště žije šest věcí, které se ozvou, když se na ně klikne: hřebenatka, plechovka s nájemníkem, hvězdice, kotva, pneumatika s rybkou a občas proplouvající gumová kachnička (`view/toy.gd` každá zvlášť, `view/toys.gd` všechny dohromady). Platí pro ně:
+Kolem hřiště žije sedm věcí, které se ozvou, když se na ně klikne: hřebenatka, plechovka s nájemníkem, hvězdice, kotva, pneumatika s rybkou, ježek a občas proplouvající gumová kachnička (`view/toy.gd` každá zvlášť, `view/toys.gd` všechny dohromady). Platí pro ně:
 
 - **Neruší.** Samy se skoro nehýbou, prozradí je jen zavrtění pod myší. Hřiště a panely mají vždycky přednost.
 - **Neovlivní zápas.** Nesahají na `Battle` a nic neposílají po síti, každý je vidí jen u sebe. Dají se zkoušet i během cizího tahu.
 - **Jsou vidět.** Místa vybírá `BoardTerrain.pick_nooks()` tam, kde je nezakryje hřiště ani panely, a rostliny se jim vyhnou.
+- **Do ničeho nenarazí.** Kachnička si před cestou zjistí, co na trase stojí (`BoardTerrain.roof()`), a včas nad to vystoupá.
 
 Každý další klik je další výstup téhož vtipu (`acts` ve `Words.TOYS`), po posledním se začíná znovu.
 
@@ -141,15 +142,32 @@ Nastavení je v `view/picture.gd` (volby, čtyři stupně kvality, použití) a 
 
 Při rozlišení scény „Automaticky“ si hra sama ubere, když nestíhá 40 snímků za sekundu (`Picture.tire()`). Zkouší to `tests/picture_test.gd`.
 
+## Jazyky
+Hra mluví česky a anglicky. Napoprvé si vybere podle systému (čeština a slovenština dostanou češtinu, ostatní angličtinu), pak platí volba z menu vpravo nahoře (`language` v nastavení).
+
+Kód čte texty jen přes `Words` a `Story`. Samotné věty jsou ve `words_cs.gd`, `words_en.gd`, `story_cs.gd` a `story_en.gd` a tabulky musí mít stejný tvar, hlídá to `tests/words_test.gd`. Vtipy se nepřekládají doslova, každý musí fungovat ve svém jazyce; hlášek může být v každém jazyce jiný počet. Další jazyk = dva nové soubory a řádek ve `Words.LANGUAGES`. Testy mluví česky, anglicky s `SEABORGS_LANG=en`.
+
 ## Kde co je
 | Složka | Obsah |
 |---|---|
-| `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, počítačový soupeř v `brain.gd`, síť v `link.gd`, kampaň v `campaign.gd`, české texty ve `words.gd` a `story.gd`. |
+| `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, počítačový soupeř v `brain.gd`, síť v `link.gd`, kampaň v `campaign.gd`, texty přes `words.gd` a `story.gd` (viz Jazyky). |
 | `view/`, `shaders/` | Bojiště, korýši, moduly, efekty a kamera. Přehrávají události z pravidel. |
 | `ui/` | Menu, výběr hry, hra po síti, sestavení posádky, ovládání zápasu, výsledek, pauza, mapa kampaně, příběh a výběr výhod. |
-| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuk), `build_comics.py` (komiksové tvary, bez Blenderu), `build_icons.py` (ikony, bez Blenderu), `build_logo.gd` (logo `assets/logo.svg`, spouští se v Godotu). |
+| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši a vedoucí), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuky rozhraní a prostředí; zvuky soubojů jsou vrstvené nahrávky, viz Hudba a zvuky), `build_comics.py` (komiksové tvary, bez Blenderu), `build_icons.py` (ikony, bez Blenderu), `build_logo.py` (logo `assets/logo.svg` z předlohy v `source/logo/`, bez Blenderu; `neon.*` je záložní návrh). |
 | `assets/fonts/` | Sansation a Saira Condensed, licence SIL OFL musí zůstat u hry. |
 | `tests/` | Viz níže. |
+
+## Hudba a zvuky
+Každé dno má svou skladbu: `music_reef`, `music_vents`, `music_garden`, `music_wreck`; k nim `music_menu` a `music_boss` pro vedoucího a závěr kampaně. Jsou v OGG, protože hrají celé dvě až tři minuty. Skladba dohraje do konce, začátek dalšího kola nastupuje až pod posledním dozníváním a je už v souboru; odkud pak pokračovat, říká `AGAIN` v `core/sfx.gd`. Autorovy předlohy jsou přepracované generativním nástrojem Googlu.
+
+Zvuky úderů a nástrojů (seznam `RECORDED` v `source/build_audio.py`) jsou složené z nahrávek VSCO 2 Community Edition s licencí CC0; přes ně leží skutečné nahrávky z freesound.org, také CC0 (seznam v `assets/audio/zdroje.md`).
+
+Hlasitosti srovnává tabulka `GAIN` v `core/sfx.gd`: nad hudbou leží velké výbuchy, pod nimi údery, nástroje, tlačítka a úplně dole kroky. Při silné ráně hudba na chvíli ustoupí. Po výměně zvuku je potřeba jeho řádek přeměřit.
+
+Lak nese opotřebení (`used` v `shaders/borg.gdshaderinc`): přivařené záplaty, zatekliny, olej a základovku kolem oděrek. Znaků frakcí se nedotýká.
+
+## Vedoucí
+Pravidla ho berou jako humra s 10 životy, dvěma útoky a tím, že s ním nikdo nehne. Tělo má vlastní (`Borg.look()` vrací `giant`): japonský velekrab s rohy samurajské přilby, lampiony a neonem 深淵, propast, tedy Hlubina, a. s. Vlny na plátech jsou v `assets/textures/waves.png`, kreslí je `Coat.inked()`. Portrét se nepřevrací, znaky by byly zrcadlově.
 
 ## Testy
 Nastavují `SEABORGS_TEST`, takže nesahají na uložené nastavení hráče. Spouštějí se z kořene projektu.
@@ -185,7 +203,7 @@ Vyrobí `dist/Clawsh-<verze>-mac.zip` a `-windows.zip` i s návodem (`source/rel
 ```bash
 PYTHON=<python s numpy a Pillow> game/source/teaser/build.sh
 ```
-Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` (jen na Macu). Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky v `docs/` jsou ze stejných záběrů. Složka `docs/` je zároveň [stránka hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/) na GitHub Pages; při novém vydání uprav v `docs/index.html` odkazy ke stažení a velikosti.
+Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` a anglický `clawsh-teaser-en.mp4` (jen na Macu). Vedle každého leží menší `-web.mp4` pro stránku hry (`docs/teaser.mp4` a `docs/teaser-en.mp4`). Hudbu ze hry pro něj připraví `source/teaser/tunes.gd`; střih běží na její doby, 120 za minutu, a oba velké nástupy (začátek bitky a šéf) jsou skutečné nástupy skladby šéfa. Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky v `docs/` jsou ze stejných záběrů. Složka `docs/` je zároveň [stránka hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/) na GitHub Pages; při novém vydání uprav v `docs/index.html` odkazy ke stažení a velikosti.
 
 ## Co tu není
 Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

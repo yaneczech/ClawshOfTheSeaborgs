@@ -37,4 +37,7 @@ func points() -> int: return budget().x + budget().y
 ## Steps and attacks it still has.
 func budget() -> Vector2i: return Vector2i.ZERO if not alive or acted or is_charger() else Vector2i(steps, maxi(1, strikes - used.size()))
 
+## Whose body it has. The boss follows the rules of a lobster, but nobody would say so to his face.
+func look() -> String: return "giant" if boss else kind
+
 func is_charger() -> bool: return kind == "charger"

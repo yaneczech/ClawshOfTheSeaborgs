@@ -18,6 +18,7 @@ func setup(terrain: BoardTerrain, fx: Fx, lens: Camera3D, say: Callable) -> void
 		toy.setup(kind)
 		toy.fx = fx
 		toy.ground = terrain.height_at
+		toy.roof = terrain.roof
 		toy.say = say.bind(toy)
 		list.append(toy)
 		if kind == "duck":
@@ -27,6 +28,8 @@ func setup(terrain: BoardTerrain, fx: Fx, lens: Camera3D, say: Callable) -> void
 		toy.position = Vector3(at.x, terrain.height_at(at.x, at.y) - (0.12 if kind == "anchor" else 0.0), at.y)
 		toy.home = toy.position
 		toy.rotation.y = randf_range(-0.3, 0.3)
+	# Never through the chain of the anchor.
+	if duck != null and terrain.nooks.has("anchor"): duck.find_way(-signf(terrain.nooks.anchor.x), terrain.is_board)
 
 func _process(delta: float) -> void:
 	if duck == null or duck.visible: return
@@ -35,8 +38,8 @@ func _process(delta: float) -> void:
 	next_duck = randf_range(35.0, 75.0)
 	send_duck()
 
-## Never through the chain of the anchor.
-func send_duck() -> void: duck.set_off(-signf(list.filter(func(t): return t.kind == "anchor")[0].home.x))
+func send_duck() -> void:
+	if duck.course != null: duck.set_off()
 
 func _exit_tree() -> void: point(Vector2(-999, -999))
 

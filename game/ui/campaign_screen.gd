@@ -129,7 +129,7 @@ func draw_brief() -> void:
 	if plan.foes.is_empty(): Ui.text(self, from + Vector2(x, y + 40), Story.UI.same, 28, Ui.SKY, "head")
 	for one in plan.foes:
 		var rect := Rect2(from + Vector2(x, y), Vector2(80, 80))
-		Ui.badge(self, one.kind, rect, 1)
+		Ui.badge(self, "giant" if one.get("boss", false) else one.kind, rect, 1)
 		Ui.slot(self, one.module, Rect2(rect.end - Vector2(34, 34), Vector2(34, 34)))
 		var carried: Array = [one.module] + one.get("spares", [])
 		spots.append([rect, Callable(), "%s: %s" % [Words.NAMES[one.kind] if not one.get("boss", false) else Words.BATTLE.boss, ", ".join(carried.map(func(m): return Words.SHORT[m].to_lower()))]])

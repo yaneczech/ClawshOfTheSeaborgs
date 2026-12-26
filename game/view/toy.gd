@@ -2,7 +2,7 @@ class_name Toy
 extends Node3D
 ## Something small in the reef that answers when it is poked. It never touches the rules.
 
-const KINDS := ["shell", "can", "star", "anchor", "tire", "duck"]
+const KINDS := ["shell", "can", "star", "anchor", "tire", "urchin", "duck"]
 var kind := ""
 var reach := 0.5                    # how large it is for the mouse
 var middle := Vector3(0, 0.2, 0)
@@ -16,9 +16,12 @@ var wobble := 0.0
 var body := Node3D.new()            # everything hangs here, so that the whole can sway
 var parts := {}
 var ground: Callable = func(_x, _z): return 0.0
+var roof: Callable = func(_at, _room): return 0.0      # how high the reef reaches
+var quills: Array[MultiMesh] = []   # of the urchin: spikes and their tips
 var say: Callable = func(_line): pass
 var fx: Fx
 # The duck does not stand anywhere.
+var course: Curve3D                 # its way through this reef
 var route: Curve3D
 var gone := 0.0
 var hurry := 1.0
@@ -27,6 +30,7 @@ var whirl := 0.0
 
 static var paints := {}
 static var round_one: SphereMesh
+static var moulds := {}
 
 static func paint(color: Color, rough := 0.35) -> StandardMaterial3D:
 	var key := [color, rough]
@@ -45,6 +49,32 @@ func shape(under: Node3D, mesh: Mesh, at: Vector3, stretch: Vector3, color: Colo
 	node.position = at
 	node.scale = stretch
 	node.material_override = paint(color, rough)
+	under.add_child(node)
+	return node
+
+## A ball pressed into a shape: `form` gets a direction and says where the skin is there.
+func mould(under: Node3D, label: String, at: Vector3, look: Material, form: Callable) -> MeshInstance3D:
+	var key := kind + label
+	if not moulds.has(key):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_smooth_group(0)
+		var across := 40
+		var down := 24
+		var skin := func(i: int, k: int) -> Vector3:
+			var a := PI * k / down
+			var b := TAU * (i % across) / across
+			return form.call(Vector3(cos(b) * sin(a), cos(a), sin(b) * sin(a)))
+		for k in down: for i in across:
+			for corner in [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]:
+				tool.add_vertex(skin.call(i + corner[0], k + corner[1]))
+		tool.index()
+		tool.generate_normals()
+		moulds[key] = tool.commit()
+	var node := MeshInstance3D.new()
+	node.mesh = moulds[key]
+	node.position = at
+	node.material_override = look
 	under.add_child(node)
 	return node
 
@@ -187,17 +217,90 @@ func setup(new_kind: String) -> Toy:
 			ball(fish, Vector3(-0.02, 0.17, 0), Vector3(0.20, 0.12, 0.03), Color("ff8a1a"))
 			for s in [-1, 1]: eye(fish, "eye%d" % s, Vector3(0.15, 0.05, s * 0.075), 0.09, Vector3(0.3, 0.3, s))
 			at_rest()
+		"urchin":
+			reach = 0.60
+			middle = Vector3(0, 0.3, 0)
+			var round_body := joint(body, "round", Vector3(0, 0.27, 0))
+			ball(round_body, Vector3.ZERO, Vector3(0.56, 0.48, 0.56), Color("8a2f9e"), 0.4)
+			for s in [-1, 1]: eye(round_body, "eye%d" % s, Vector3(s * 0.11, 0.13, 0.20), 0.17, Vector3(s * -0.12, 0.45, 0.9))
+			var spike := CylinderMesh.new()
+			spike.top_radius = 0.009
+			spike.bottom_radius = 0.027
+			spike.height = 0.34
+			spike.radial_segments = 8
+			spike.rings = 0
+			var tip := SphereMesh.new()
+			tip.radius = 0.026
+			tip.height = 0.052
+			tip.radial_segments = 10
+			tip.rings = 5
+			for one in [[spike, Color("4b1a78")], [tip, Color("ff9be6")]]:
+				var many := MultiMesh.new()
+				many.transform_format = MultiMesh.TRANSFORM_3D
+				many.mesh = one[0]
+				many.instance_count = QUILLS
+				var node := MultiMeshInstance3D.new()
+				node.multimesh = many
+				node.material_override = paint(one[1], 0.35)
+				node.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
+				round_body.add_child(node)
+				quills.append(many)
+			var bubble := MeshInstance3D.new()
+			bubble.mesh = round_one
+			var film := StandardMaterial3D.new()
+			film.albedo_color = Color(0.75, 0.95, 1.0, 0.28)
+			film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			film.roughness = 0.05
+			film.rim_enabled = true
+			film.rim = 1.0
+			bubble.material_override = film
+			bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			bubble.visible = false
+			body.add_child(bubble)
+			parts.bubble = bubble
+			bristle(1.0)
 		"duck":
 			reach = 0.62
 			middle = Vector3(0, 0.25, 0)
-			var tone := Color("ffd21c")
-			ball(body, Vector3(0, 0.18, 0), Vector3(0.80, 0.46, 0.56), tone, 0.2)
-			ball(body, Vector3(-0.34, 0.33, 0), Vector3(0.28, 0.16, 0.22), tone, 0.2).rotation.z = -0.7
-			for s in [-1, 1]: ball(body, Vector3(-0.05, 0.24, s * 0.25), Vector3(0.40, 0.24, 0.12), Color("ffbe10"), 0.2)
-			var head := joint(body, "head", Vector3(0.24, 0.50, 0))
-			ball(head, Vector3.ZERO, Vector3.ONE * 0.40, tone, 0.2)
-			ball(head, Vector3(0.22, -0.03, 0), Vector3(0.20, 0.07, 0.20), Color("ff6a14"), 0.25)
-			for s in [-1, 1]: ball(head, Vector3(0.12, 0.08, s * 0.13), Vector3.ONE * 0.09, Color("0b0a10"), 0.05)
+			var tone := Color("ffb000")          # the cold light turns a purer yellow green
+			var skin := paint(tone, 0.2)
+			var bill := paint(Color("ff4a14"), 0.25)
+			for one in [[skin, Color("ff5a00"), 0.35], [bill, Color("ff2000"), 0.25]]:
+				one[0].emission_enabled = true
+				one[0].emission = one[1]
+				one[0].emission_energy_multiplier = one[2]
+			# Blown into a mould: a full breast, a flat bottom and a tail that turns up.
+			mould(body, "body", Vector3(0, 0.20, 0), skin, func(d: Vector3):
+				var back := smoothstep(0.30, 1.0, -d.x)
+				var p := Vector3(d.x * 0.43, d.y * 0.24, d.z * 0.29 * (1.0 - 0.62 * back))
+				p.y = lerpf(p.y, p.y * 0.35 + 0.17, back)
+				p.x -= 0.07 * back
+				if d.y > 0.0: p.y += 0.13 * exp(-((d.x - 0.52) ** 2 + d.z ** 2) * 7.0)
+				if p.y < -0.17: p.y = -0.17 + (p.y + 0.17) * 0.25
+				return p)
+			for s in [-1.0, 1.0]:
+				# Three feathers at the tip of the wing.
+				mould(body, "wing%d" % s, Vector3(-0.06, 0.24, s * 0.255), skin, func(d: Vector3):
+					var back := smoothstep(0.0, 1.0, -d.x)
+					var notch := 1.0 - 0.16 * back * absf(sin(d.y * 4.2))
+					return Vector3(d.x * 0.25 * notch, d.y * 0.135 * (1.0 - 0.35 * back) + 0.11 * back, d.z * 0.055 + s * (0.035 * back - 0.02 * absf(d.y))))
+			var head := joint(body, "head", Vector3(0.24, 0.53, 0))
+			mould(head, "head", Vector3.ZERO, skin, func(d: Vector3):
+				# Cheeks.
+				return Vector3(d.x * 0.205, d.y * 0.205, d.z * (0.20 + 0.025 * exp(-(d.y + 0.35) ** 2 * 6.0))))
+			mould(head, "bill", Vector3(0.215, -0.035, 0), bill, func(d: Vector3):
+				var ahead := maxf(0.0, d.x)
+				return Vector3(d.x * 0.125, d.y * 0.034 + 0.045 * ahead * ahead + 0.02 * d.z * d.z, d.z * (0.095 + 0.035 * ahead)))
+			mould(head, "lip", Vector3(0.195, -0.075, 0), bill, func(d: Vector3): return Vector3(d.x * 0.095, d.y * 0.022, d.z * 0.085))
+			var lid := paint(Color("e08a00"), 0.3)
+			for s in [-1.0, 1.0]:
+				var eye := joint(head, "eye%d" % s, Vector3(0.135, 0.065, s * 0.115))
+				eye.rotation.y = -s * 0.62
+				ball(eye, Vector3.ZERO, Vector3.ONE * 0.115, Color("fbfaf0"), 0.08)
+				ball(eye, Vector3(0.030, -0.006, 0), Vector3.ONE * 0.074, Color("0b0a10"), 0.05)
+				ball(eye, Vector3(0.062, 0.014, 0.012), Vector3.ONE * 0.018, Color.WHITE, 0.05)
+				# It has seen everything.
+				mould(eye, "lid", Vector3.ZERO, lid, func(d: Vector3): return Vector3(d.x, maxf(d.y, 0.16), d.z) * 0.066)
 			visible = false
 	return self
 
@@ -261,6 +364,7 @@ func _process(delta: float) -> void:
 		"anchor":
 			if not acting: parts.iron.rotation.x = sin(time * 0.8) * 0.02
 		"tire": parts.tail.rotation.y = sin(time * (22.0 if acting else 5.0)) * 0.5
+		"urchin": if not acting: bristle(1.0 + 0.12 * wobble + 0.03 * sin(time * 1.6))
 		"duck": swim(delta)
 
 func poke() -> void:
@@ -273,6 +377,7 @@ func poke() -> void:
 		"star": await star()
 		"anchor": await anchor()
 		"tire": await tire()
+		"urchin": await urchin()
 		"duck": await duck()
 	acting = false
 
@@ -664,6 +769,86 @@ func tow() -> void:
 	await create_tween().tween_property(fish, "position", Vector3(0, 0.13, 0.02), 0.22).set_ease(Tween.EASE_IN).finished
 	Sfx.play("pop", 0.0, -8.0)
 
+const QUILLS := 120
+## How long the spikes are, and how far they have flown. Two of them always hold on.
+func bristle(long: float, away := 0.0) -> void:
+	for i in QUILLS:
+		var high_up := 1.0 - 1.35 * (i + 0.5) / QUILLS
+		var turn := i * 2.39996
+		var way := Vector3(cos(turn) * sqrt(1.0 - high_up * high_up), high_up, sin(turn) * sqrt(1.0 - high_up * high_up))
+		var size := long
+		var far := away
+		if i in [1, 3]:
+			size = maxf(long, 0.8)
+			far = 0.0
+		# Its face stays free.
+		elif way.z > 0.55 and absf(way.x) < 0.62 and way.y > 0.1: size *= 0.25
+		var root := way * Vector3(0.24, 0.20, 0.24) + way * far
+		root.y -= far * far * 0.12
+		var axes := Basis(Quaternion(Vector3.UP, way)).scaled_local(Vector3(1.0 if size > 0.02 else 0.001, maxf(size, 0.001), 1.0 if size > 0.02 else 0.001))
+		quills[0].set_instance_transform(i, Transform3D(axes, root + way * 0.17 * size))
+		quills[1].set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * clampf(size * 1.4, 0.001, 1.0)), root + way * 0.34 * size))
+
+func grow(from: float, to: float, seconds: float, how := Tween.TRANS_BACK) -> void:
+	await create_tween().tween_method(bristle, from, to, seconds).set_trans(how).set_ease(Tween.EASE_OUT).finished
+
+func urchin() -> void:
+	var it: Node3D = parts.round
+	match act():
+		0:
+			# It pulls its spikes in, comes closer, means well.
+			await grow(1.0, 0.30, 0.5, Tween.TRANS_SINE)
+			line()
+			var lean := create_tween()
+			for i in 4: lean.tween_property(it, "rotation:z", 0.16 if i % 2 == 0 else -0.16, 0.3).set_trans(Tween.TRANS_SINE)
+			lean.tween_property(it, "rotation:z", 0.0, 0.2)
+			await lean.finished
+			await pause(0.5)
+			Sfx.play("stuck", 0.0, -5.0, 1.4)
+			create_tween().tween_property(it, "position:y", 0.27, 0.4).from(0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			await grow(0.30, 1.45, 0.45, Tween.TRANS_ELASTIC)
+			line(1)
+			await pause(1.5)
+			await grow(1.45, 1.0, 0.5, Tween.TRANS_SINE)
+		1:
+			var bubble: Node3D = parts.bubble
+			bubble.visible = true
+			Sfx.play("bubble", 0.0, -6.0, 0.7)
+			line()
+			var blow := create_tween().set_parallel()
+			blow.tween_property(bubble, "scale", Vector3.ONE * 0.62, 1.1).from(Vector3.ONE * 0.05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			blow.tween_property(bubble, "position", Vector3(0, 1.25, 0.1), 1.3).from(Vector3(0, 0.40, 0.42)).set_trans(Tween.TRANS_SINE)
+			await blow.finished
+			var sink := create_tween()
+			sink.tween_method(func(t: float): bubble.position = Vector3(sin(t * TAU) * 0.12, lerpf(1.25, 0.92, t), 0.1), 0.0, 1.0, 1.0)
+			await sink.finished
+			bubble.visible = false
+			Sfx.play("pop", 0.0, -1.0, 1.2)
+			fx.bubbles(global_position + Vector3(0, 0.95, 0.1), 16, 1.0, 0.07)
+			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3(1.0, 0.12, 1.0)
+			await pause(0.7)
+			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3.ONE
+			line(1)
+			await pause(1.6)
+		2:
+			line()
+			await pause(1.3)
+			var hold := create_tween()
+			hold.tween_method(func(t: float): it.position.x = sin(t * 60.0) * 0.03, 0.0, 1.0, 0.6)
+			await hold.finished
+			it.position.x = 0.0
+			Sfx.play("whoosh", 0.0, -4.0, 1.4)
+			await create_tween().tween_method(func(t: float): bristle(1.0 - t, t * 3.0), 0.0, 1.0, 0.45).finished
+			await pause(0.9)
+			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3.ONE * 1.35
+			line(1)
+			await pause(1.3)
+			line(2)
+			await pause(1.7)
+			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3.ONE
+			Sfx.play("squeak", 0.0, -9.0, 1.5)
+			await grow(0.0, 1.0, 0.5)
+
 func squeeze() -> void:
 	Sfx.play("squeak", 0.06, -3.0)
 	fx.bubbles(global_position + Vector3(0, 0.4, 0), 18, 1.5, 0.10)
@@ -697,7 +882,7 @@ func duck() -> void:
 			leak.tween_method(func(t: float):
 				var flat := 1.0 - t * 0.78
 				body.scale = Vector3(1.0 + t * 0.15, flat, 1.0 + t * 0.15)
-				body.position = Vector3(sin(t * 23.0) * 0.7, sin(t * 17.0) * 0.4, cos(t * 19.0) * 0.4 - 0.4) * sin(t * PI)
+				body.position = Vector3(sin(t * 23.0) * 0.7, absf(sin(t * 17.0)) * 0.6, cos(t * 19.0) * 0.4) * sin(t * PI)
 				whirl = t * TAU * 5.0, 0.0, 1.0, 1.8)
 			await leak.finished
 			whirl = 0.0
@@ -711,14 +896,54 @@ func duck() -> void:
 			body.position = Vector3.ZERO
 	halt = false
 
-## Around one of the upper corners of the board: that is where neither cells nor panels are.
-func set_off(side: float) -> void:
-	var stops := [Vector3(3.4, 2.4, -10.5), Vector3(5.6, 2.0, -7.0), Vector3(7.4, 1.8, -4.2), Vector3(10.0, 1.8, -2.2), Vector3(15.0, 2.0, -0.8)]
-	if randf() < 0.5: stops.reverse()
-	route = Curve3D.new()
-	for i in stops.size():
-		var ease_by: Vector3 = (stops[mini(i + 1, stops.size() - 1)] - stops[maxi(i - 1, 0)]) * 0.18
-		route.add_point(stops[i] * Vector3(side, 1, 1), -ease_by * Vector3(side, 1, 1), ease_by * Vector3(side, 1, 1))
+## Over whatever stands in the way, also when it spins, and without jerks: the climb begins well before the obstacle.
+func over(way: Curve3D) -> Curve3D:
+	const STEP := 0.4
+	var need: Array[float] = []
+	var length := way.get_baked_length()
+	var count := int(length / STEP) + 1
+	for i in count:
+		var at := way.sample_baked(i * STEP, true)
+		need.append(maxf(at.y, roof.call(Vector2(at.x, at.z), 0.95) + 0.35))
+	var reached: Array[float] = []
+	for i in count: reached.append(need.slice(maxi(i - 4, 0), i + 5).max())
+	var out := Curve3D.new()
+	for i in count:
+		var near := reached.slice(maxi(i - 4, 0), i + 5)
+		var at := way.sample_baked(i * STEP, true)
+		out.add_point(Vector3(at.x, near.reduce(func(sum, y): return sum + y, 0.0) / near.size(), at.z))
+	return out
+
+## Around one of the upper corners of the board, where neither cells nor panels are, and between the corals rather than over them.
+const CHART := Rect2i(3, -14, 17, 18)
+const LEAGUE := 0.75
+func find_way(side: float, dry: Callable) -> void:
+	var chart := AStarGrid2D.new()
+	chart.region = CHART
+	chart.update()
+	for x in range(CHART.position.x, CHART.end.x): for y in range(CHART.position.y, CHART.end.y):
+		var at := Vector2(x * side, y) * LEAGUE
+		var climb := maxf(0.0, roof.call(at, 0.7) - 1.5)
+		chart.set_point_weight_scale(Vector2i(x, y), 1.0 + climb * climb * 6.0 + (40.0 if dry.call(at) else 0.0))
+	# Both ends are out of the picture.
+	# In between it shows itself: through the lowest place in the corner that the camera sees.
+	var gate := Vector2i(10, -5)
+	for x in range(8, 13): for y in range(-7, -3):
+		if chart.get_point_weight_scale(Vector2i(x, y)) + Vector2(x - 10, y + 5).length() * 6.0 < chart.get_point_weight_scale(gate): gate = Vector2i(x, y)
+	var path := chart.get_point_path(Vector2i(6, -14), gate)
+	path.append_array(chart.get_point_path(gate, Vector2i(19, -2)).slice(1))
+	for smooth in 3:
+		var before := path.duplicate()
+		for i in range(1, path.size() - 1): path[i] = (before[i - 1] + before[i] * 2.0 + before[i + 1]) * 0.25
+	var way := Curve3D.new()
+	for spot in path: way.add_point(Vector3(spot.x * side * LEAGUE, 1.8, spot.y * LEAGUE))
+	course = over(way)
+
+func set_off() -> void:
+	route = course
+	if randf() < 0.5:
+		route = Curve3D.new()
+		for i in range(course.point_count - 1, -1, -1): route.add_point(course.get_point_position(i))
 	gone = 0.0
 	hurry = 1.0
 	halt = false
@@ -735,6 +960,6 @@ func swim(delta: float) -> void:
 	var at := route.sample_baked(gone, true)
 	var way := route.sample_baked(gone + 0.3, true) - at
 	position = at + Vector3(0, sin(time * 1.7) * 0.10, 0)
-	var course := -PI * 0.5 if halt else atan2(-way.z, way.x)
-	rotation.y = lerp_angle(rotation.y, course, minf(1.0, delta * 4.0))
+	var facing := -PI * 0.5 if halt else atan2(-way.z, way.x)
+	rotation.y = lerp_angle(rotation.y, facing, minf(1.0, delta * 4.0))
 	body.rotation = Vector3(sin(time * 1.9) * 0.14, whirl, sin(time * 1.3) * 0.10)
