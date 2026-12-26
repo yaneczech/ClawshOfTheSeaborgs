@@ -14,8 +14,12 @@ const MUTED := Color("bcc4ec")      # secondary text on ink
 const GOLD := Color("ffb01f")
 const RED := Color("ff3038")
 const SKY := Color("3fb4ff")        # the second player of a duel
-const SIDES := [GOLD, SKY, Color("cf7cff"), Color("45f08f")]      # violet and green join in when more than two play
-const MARKS := ["wreckers", "abyss", "jelly", "kelp"]      # the sign of each faction, also sprayed on its shells
+const FACTIONS := [GOLD, SKY, Color("cf7cff"), Color("45f08f")]
+const SIGNS := ["wreckers", "abyss", "jelly", "kelp"]      # the sign of each faction, also sprayed on its shells
+## Which faction each team wears; colour, sign and name only, the rules know nothing about it.
+static var flags := [0, 1, 2, 3]
+static var SIDES := FACTIONS.duplicate()       # the colour and the sign of each team
+static var MARKS := SIGNS.duplicate()
 const AQUA := Color("2ff2dc")       # the edge of whatever can be clicked
 const HOT := Color("ff3fb0")        # neon that means nothing, only behind titles
 const GOOD := Color("9dffbd")       # done, healed, and the voice of the ship
@@ -26,6 +30,15 @@ const MAIN := Vector2(400, 96)
 const PANEL := Color("0f0e27")      # every surface
 const RAISED := Color("28265c")     # a surface that can be clicked
 const CUT := Vector2(28, 16)        # the angle of a cell
+
+static func wear(order := [0, 1, 2, 3]) -> void:
+	flags = order.duplicate()
+	SIDES = flags.map(func(f): return FACTIONS[f])
+	MARKS = flags.map(func(f): return SIGNS[f])
+
+## Every faction once, whoever wears it.
+static func fair_flags(order: Variant) -> bool:
+	return order is Array and order.size() == 4 and order.all(func(f): return f is int) and range(4).all(func(f): return f in order)
 
 static var fonts := {}
 static var loose: RegEx
@@ -157,7 +170,7 @@ static func key(c: CanvasItem, at: Vector2, label: String, size := 24) -> float:
 static func badge(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0) -> void:
 	c.draw_rect(rect, Color(SIDES[side].lerp(INK, 0.80), fade))
 	c.draw_texture_rect(glare(), rect, false, Color(SIDES[side].lerp(HOT, 0.25), 0.42 * fade))
-	var face := Portraits.of(kind, side)
+	var face := Portraits.of(kind, flags[side])
 	if face != null: c.draw_texture_rect(face, rect, false, Color(1, 1, 1, fade))
 
 ## A module, or the empty place for one.

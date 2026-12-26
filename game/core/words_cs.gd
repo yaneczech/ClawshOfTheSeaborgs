@@ -16,20 +16,20 @@ const BIOMES := {
 	"garden": ["Sasanky", "Koho do nich strčíš, ten se přilepí."],
 	"wreck": ["Vrakoviště", "Hodně zdí a víc modulů na zemi."],
 }
-const CREW := {"title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "Šipkami vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
+const CREW := {"title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "Šipkami vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce. Mění barvu, znak a jméno, umí všechny totéž.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
 const ATTACKS := {
 	"shove": ["Strk", "Souseda zraní za 1 a odstrčí do strany, kterou vybereš."],
 	"blast": ["Prásk", "První v řadě do 3 polí odletí o 2. Samo to nezraní."],
 	"snip": ["Cvak", "Souseda zraní za 2 a urve mu klepeto."],
 	"saw": ["Pila", "Souseda zraní za 3 a urve mu klepeto."],
-	"harpoon": ["Harpuna", "Do 3 polí zraní za 1 a přitáhne k tobě."],
+	"harpoon": ["Harpuna", "První v řadě do 3 polí zraní za 1 a přitáhne k tobě."],
 	"roll": ["Kutálka", "Dovalí se až o 3 pole a odstrčí, do čeho narazí."],
 	"punch": ["Raz dva", "Souseda zraní dvakrát za 1. Koho vyřadí, po tom útočí znovu."],
 	"magnet": ["Magnet", "Do 3 polí sebere soupeři záda. Ležící modul přitáhne až ze 4."],
-	"bubble": ["Bublina", "Do 3 polí zavře cíl do bubliny. Kdo do něj strčí, pošle ho až k nárazu."],
+	"bubble": ["Bublina", "První v řadě do 3 polí zavře do bubliny. Kdo do něj strčí, pošle ho až k nárazu."],
 	"hammer": ["Kladivo", "Souseda zraní za 1 a odpálí ho rovně o 2 pole."],
 	"torch": ["Hořák", "Plamen přes 2 pole: prvního zraní za 2, toho za ním za 1. I tvého!"],
-	"eel": ["Výboj", "Do 2 polí zraní za 1 a přeskočí na všechny vedle cíle. I na tvoje!"],
+	"eel": ["Výboj", "V řadě do 2 polí zraní za 1 a přeskočí na všechny vedle cíle. I na tvoje!"],
 	"mortar": ["Mina", "Přesně na 3 pole, i přes skály a mimo řadu, zraní za 2."],
 	"plow": ["Buldozer", "Souseda zraní za 2 a hrne ho před sebou až o 4 pole."],
 	"boom": ["Tsunami", "Všechny soupeře do 2 polí zraní za 1 a odhodí o 2."],
@@ -82,7 +82,7 @@ const DRILL := {"title": "Cvičiště", "menu": "Cvičiště", "rows": ["Vlastn�
 const BANG := {"name": "Třesk", "about": "Plní se tím, co tvůj tým ztratí. Plný smí použít jeden korýš a nikdo se proti němu nezapře.", "ready": "Nabito!"}
 const MODULES := {
 	"saw": "Druhý útok: 3 zranění sousedovi.",
-	"harpoon": "Druhý útok: do 3 polí přitáhne.",
+	"harpoon": "Druhý útok: přitáhne až ze 3 polí v řadě.",
 	"battery": "Celý tým má o krok víc.",
 	"weight": "Nikdo ho neposune o víc než 1 pole.",
 	"magnet": "Druhý útok: krade moduly ze zad.",
@@ -114,7 +114,7 @@ const GROUND := {
 
 const MOTTO := "Urvi soupeři klepeto a pusť se s ním do něj."
 const MENU := {"campaign": "Kampaň", "campaign_sub": "Reklamace na dně moře", "campaign_on": "Pokračovat: %s", "play": "Zápas", "play_sub": "proti kamarádům i počítači", "net": "Hra po síti", "help": "Nastavení a nápověda", "quit": "Ukončit", "lift": "Na zvedáku", "fresh": "Verze %s je venku", "fresh_sub": "Stáhnout z GitHubu"}
-const PICK := {"title": "Kterou hru?", "back": "Zpět", "tip": "Začni tady", "tip_next": "Teď tuhle", "against": "Druhý hráč", "learn": "Základ", "wild": "Na divoko"}
+const PICK := {"title": "Kterou hru?", "back": "Zpět", "tip": "Začni tady", "tip_next": "Teď tuhle", "against": "Druhý hráč", "side": "Hraješ za", "learn": "Základ", "wild": "Na divoko"}
 ## Who holds the claws; index is the level of the computer + 2.
 const DRIVERS := ["nikdo", "člověk", "počítač: lehký", "počítač: střední", "počítač: těžký"]
 const NET := {"title": "Hra po síti", "host_title": "Založit hru", "host_about": "Ostatní se připojí k tobě. Hru, dno a kola vybíráš ty.", "host": "Založit",
@@ -138,7 +138,7 @@ const GAMES := [
 	["Šrotovné", "Body za všechno, co urveš. Bedny padají každé kolo."],
 	["Král hromady", "Drž střed hřiště. Kdo tam stojí, ten vládne."],
 ]
-const BATTLE := {"end": "Konec tahu", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "done": "Už útočil",
+const BATTLE := {"end": "Konec tahu", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "line": "Jen v přímé řadě", "blocked": "Něco je v cestě", "done": "Už útočil",
 	"held": "Drží!", "torn": "Urváno!", "out": "Vyřazen", "fall": "Do propasti", "broken": "Nabíječka v háji", "lost": "Pryč", "soon": "příští kolo", "chain": "Řetěz ×%d", "vent": "bouchne!", "stuck": "Přilepen!", "burst": "Bum!", "again": "Znovu!", "swap": "Vyměnit", "brew": ["+%d kroků", "+%d krok", "+%d kroky"], "glue": "Přilepeno!", "empty": "Hotovo?",
 	"boss": "Vedoucí", "pocket": "Z kapsy!", "belt": "v kapse", "no_belt": "kapsa prázdná", "exit": "Podáno!", "boil": "Voda vře!", "thinks": "Hraje počítač", "plans": "Přemýšlí, kam s klepetem."}
 ## What a player should do, over the board.

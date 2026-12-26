@@ -17,20 +17,20 @@ const BIOMES := {
 	"garden": ["Anemones", "Push somebody into one and they stick."],
 	"wreck": ["Wreckage", "Plenty of walls, and more modules on the ground."],
 }
-const CREW := {"title": "Build your crew", "solo": "Pick your shell", "hint": "Use the arrows to change creatures and modules. Who plays is set at the top of each panel.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
+const CREW := {"title": "Build your crew", "solo": "Pick your shell", "hint": "Use the arrows to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction. Changes the color, sign and name; they all play the same.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
 const ATTACKS := {
 	"shove": ["Shove", "Hits a neighbor for 1 and pushes it to the side you choose."],
 	"blast": ["Blast", "The first one in line within 3 cells flies back 2. Does no damage by itself."],
 	"snip": ["Snip", "Hits a neighbor for 2 and rips off its claw."],
 	"saw": ["Saw", "Hits a neighbor for 3 and rips off its claw."],
-	"harpoon": ["Harpoon", "Hits for 1 within 3 cells and reels the target in."],
+	"harpoon": ["Harpoon", "Hits the first one in line within 3 cells for 1 and reels it in."],
 	"roll": ["Roll", "Rolls up to 3 cells and pushes whatever it runs into."],
 	"punch": ["One-two", "Hits a neighbor twice for 1. Knock somebody out and you attack again."],
 	"magnet": ["Magnet", "Steals a rival’s back module within 3 cells. Pulls in loose modules from up to 4."],
-	"bubble": ["Bubble", "Seals a target within 3 cells in a bubble. One push and it flies until it hits something."],
+	"bubble": ["Bubble", "Seals the first one in line within 3 cells in a bubble. One push and it flies until it hits something."],
 	"hammer": ["Hammer", "Hits a neighbor for 1 and knocks it 2 cells straight back."],
 	"torch": ["Torch", "A flame 2 cells long: 2 damage to the first, 1 to the one behind. Friends too!"],
-	"eel": ["Zap", "Hits for 1 within 2 cells and jumps to everybody next to the target. Friends too!"],
+	"eel": ["Zap", "Hits for 1 in line within 2 cells and jumps to everybody next to the target. Friends too!"],
 	"mortar": ["Mortar", "Hits for 2 at exactly 3 cells, over rocks and in any direction."],
 	"plow": ["Bulldozer", "Hits a neighbor for 2 and plows it ahead for up to 4 cells."],
 	"boom": ["Tsunami", "Hits every rival within 2 cells for 1 and throws them back 2."],
@@ -81,7 +81,7 @@ const DRILL := {"title": "Training", "menu": "Training", "rows": ["Own attacks",
 const BANG := {"name": "Tantrum", "about": "Fills up with everything your team loses. When full, one creature may use it, and nobody can brace against it.", "ready": "Ready!"}
 const MODULES := {
 	"saw": "Second attack: 3 damage to a neighbor.",
-	"harpoon": "Second attack: reels a target in from 3 cells.",
+	"harpoon": "Second attack: reels in from 3 cells in line.",
 	"battery": "The whole team gets one more step.",
 	"weight": "Nobody can move it more than 1 cell.",
 	"magnet": "Second attack: steals modules off backs.",
@@ -113,7 +113,7 @@ const GROUND := {
 
 const MOTTO := "Rip off your rival’s claw. Then hit them with it."
 const MENU := {"campaign": "Campaign", "campaign_sub": "A warranty claim on the sea bed", "campaign_on": "Continue: %s", "play": "Match", "play_sub": "against friends or the computer", "net": "Network game", "help": "Settings and help", "quit": "Quit", "lift": "On the lift", "fresh": "Version %s is out", "fresh_sub": "Download from GitHub"}
-const PICK := {"title": "Which game?", "back": "Back", "tip": "Start here", "tip_next": "Try this next", "against": "Second player", "learn": "Basics", "wild": "Gone wild"}
+const PICK := {"title": "Which game?", "back": "Back", "tip": "Start here", "tip_next": "Try this next", "against": "Second player", "side": "You play", "learn": "Basics", "wild": "Gone wild"}
 const DRIVERS := ["nobody", "human", "computer: easy", "computer: medium", "computer: hard"]
 const NET := {"title": "Network game", "host_title": "Host a game", "host_about": "The others connect to you. You pick the game, the sea bed and the rounds.", "host": "Host",
 	"join_title": "Join a game", "join_about": "Type in the address of whoever is hosting.", "join": "Join",
@@ -136,7 +136,7 @@ const GAMES := [
 	["Scrap Value", "Points for anything you rip off. More crates."],
 	["King of the Heap", "Hold the middle. Whoever stands there, rules."],
 ]
-const BATTLE := {"end": "End turn", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "done": "Already attacked",
+const BATTLE := {"end": "End turn", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
 	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
 	"boss": "The Manager", "pocket": "From the pocket!", "belt": "pocket", "no_belt": "pocket empty", "exit": "Filed!", "boil": "It’s boiling!", "thinks": "Computer’s turn", "plans": "Plotting something shellfish."}
 const GOALS := {

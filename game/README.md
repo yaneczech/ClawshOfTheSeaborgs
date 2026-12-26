@@ -129,13 +129,15 @@ Co už hráč našel, se ukládá do nastavení (`found`) a ukazuje na stránce 
 - Akční body: krok 1, útok 1 a zbylé kroky útočníka propadnou (`Borg.points()`). Body patří jednomu korýši a půjčit je nejde, proto se nikde nesčítají: ukazatel vlevo dole patří vybranému, linka na kartě každému zvlášť. Krátké dílky jsou kroky, dlouhé útoky (`Borg.budget()`).
 - Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Útoky, stavy, ovládání a znak Vrakařů kreslí `source/build_icons.py`, tvary vycházejí z návrhu uživatele. Znaky ostatních frakcí jsou samostatné kresby.
 
+Frakci si hráč vybírá; pravidla znají jen čísla týmů. Kdo kterou nosí, drží `Ui.flags` a podle ní `Ui.SIDES` a `Ui.MARKS`, nastavuje to `Ui.wear()`. Kampaň, cvičiště a menu mají pevné pořadí.
+
 Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúzáři jsou fialoví a Řasnáči zelení. Do laku je kreslí `borg.gdshaderinc` (kde a jak velké: `Coat.MARK`), takže se odírají spolu s ním. Stačí vyměnit SVG a změní se všude.
 
 ### Nové verze
 Při startu se hra jednou zeptá GitHubu na poslední vydání (`core/updates.gd`) a novější verzi nabídne v menu tlačítkem na stránku se stažením. Sama nic nestahuje. Vypíná se v nastavení. Štítek vydání musí být číslo verze, třeba `v0.2`, a stejné musí být v `project.godot` i `export_presets.cfg`.
 
 ### Microsoft Store
-`source/build_store.sh` udělá `dist/Clawsh-X-store.msix` pro Partner Center a `dist/Clawsh-X-store-zkouska.zip`, stejné soubory rozbalené na zkoušku ve Windows. Hra se vyváží nastavením `Store` s vlastností `store`, podle které `Updates.store` vypne hlídání nových verzí. Store nebere verzi od nuly, takže 0.4 je tam 1.4.0.0. Nepodepisuje se, podepíše ji Store. Texty a odpovědi do formuláře jsou v `source/store_listing.md`.
+`source/build_store.sh` udělá `dist/Clawsh-X-store.msix` pro Partner Center a `dist/Clawsh-X-store-zkouska.zip`, stejné soubory rozbalené na zkoušku ve Windows. Hra se vyváží nastavením `Store` s vlastností `store`, podle které `Updates.store` vypne hlídání nových verzí. Store nebere verzi od nuly, takže 0.4.1 je tam 1.4.1.0. Nepodepisuje se, podepíše ji Store. Texty a odpovědi do formuláře jsou v `source/store_listing.md`.
 
 ### Grafika
 Nastavení je v `view/picture.gd` (volby, čtyři stupně kvality, použití) a `ui/picture_screen.gd` (stránka, otevírá se z pauzy i z nastavení v menu). Ukládá se s ostatním nastavením. „Vysoká“ je výchozí vzhled hry. „Bez okrajů“ je jen na Windows a Linuxu, „Celá obrazovka“ tam zabere monitor výhradně pro hru. Světlo se stínem zakládej přes `Picture.shadow()`, jinak ho nastavení nevypne.
@@ -175,6 +177,8 @@ Nastavují `SEABORGS_TEST`, takže nesahají na uložené nastavení hráče. Sp
 GAMES=40 FROM=0 godot --headless --path . -s res://game/tests/rules_test.gd       # pravidla a zápasy dvou počítačů, náhled = skutečnost
 godot --headless --path . -s res://game/tests/compile.gd                          # načte všechny skripty
 DIR=/tmp GAME=1 SEED=4 PACE=0.2 godot --path . -s res://game/tests/match_play.gd  # celý zápas v aplikaci, od menu po odvetu
+godot --path . -s res://game/tests/sides_play.gd                                 # volba frakce: hřiště, panely i výsledek nosí tutéž; DIR=/tmp uloží obrázky
+godot --path . -s res://game/tests/cards_play.gd                                 # každá hra z nabídky se opravdu otevře; pusť před vydáním
 godot --headless --path . -s res://game/tests/crew.gd                             # výběr posádky a dna myší
 GAMES=60 FROM=0 godot --headless --path . -s res://game/tests/balance.gd          # řádky ROW: kdo s čím vyhrává
 PARTS=1 godot --path . -s res://game/tests/speed.gd                              # kolik ms stojí snímek a jednotlivé efekty

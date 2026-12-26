@@ -23,12 +23,12 @@
 | ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
 
 ## Jak si zahrát
-Ve [vydání 0.4](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.4) jsou dva balíčky. Instalovat se nic nemusí.
+Ve [vydání 0.4.1](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.4.1) jsou dva balíčky. Instalovat se nic nemusí.
 
 | Počítač | Soubor | První spuštění |
 |---|---|---|
-| Mac (Apple i Intel) | `Clawsh-0.4-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
-| Windows (64 bitů) | `Clawsh-0.4-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
+| Mac (Apple i Intel) | `Clawsh-0.4.1-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
+| Windows (64 bitů) | `Clawsh-0.4.1-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
 
 První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 

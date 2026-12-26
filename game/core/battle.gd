@@ -213,6 +213,22 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 		result.append(other.pos)
 	return result
 
+## Why a click on somebody hits nobody: "done", "line" when only the direction is wrong, "blocked" when something stands
+## in the way, otherwise "far". A key of Words.BATTLE.
+func refusal(unit: Borg, weapons: Array, cell: Vector2i) -> String:
+	if unit.acted: return "done"
+	var why := "far"
+	for weapon in weapons:
+		if not can_attack(unit, weapon): continue
+		var how := attack_of(unit, weapon)
+		if how in ["magnet", "mortar", "trade"] or how in Defs.ROUND or Hex.distance(unit.pos, cell) > Defs.ATTACKS[how].range: continue
+		var dir := Hex.line_dir(unit.pos, cell)
+		if dir < 0: why = "line"
+		else:
+			var first := ray(unit.pos, dir, Defs.ATTACKS[how].range)
+			if first == null or first.pos != cell: return "blocked"
+	return why
+
 ## The magnet takes the back of an opponent, or a module nobody stands on.
 func pulls(unit: Borg) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []

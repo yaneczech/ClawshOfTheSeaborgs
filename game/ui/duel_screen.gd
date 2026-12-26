@@ -43,7 +43,7 @@ func _draw() -> void:
 	var area := frame()
 	var who := battle.winner
 	var drawn := who == Battle.DRAW
-	var title: String = Words.RESULT.draw if drawn else Words.RESULT.won % Words.SIDES[who]
+	var title: String = Words.RESULT.draw if drawn else Words.RESULT.won % Words.SIDES[Ui.flags[who]]
 	var line := reason(who)
 	var tone: Color = Ui.PAPER if drawn else Ui.SIDES[who]
 	if mission:

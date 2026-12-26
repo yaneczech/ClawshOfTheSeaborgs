@@ -36,7 +36,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
-	attacks(); batteries(); endings(); boards()
+	attacks(); refusals(); batteries(); endings(); boards()
 	hermits(); boxers(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
@@ -396,6 +396,19 @@ func bracing() -> void:
 	foe = b.add_unit("lobster", 0, c(1, 0))
 	b.start(); b.end_turn()
 	expect(not foe.braced, "nobody braces in the first game")
+
+## Whoever cannot be hit gets a reason.
+func refusals() -> void:
+	for want in [["line", c(1, 1)], ["far", c(-4, 1)], ["blocked", c(2, 0)]]:
+		var b := board()
+		var a := b.add_unit("lobster", 0, c(0, 0), "harpoon")
+		b.add_unit("shrimp", 1, want[1])
+		if want[0] == "blocked": b.cells[c(1, 0)].t = "rock"
+		go(b)
+		expect(want[1] not in b.targets(a, "claw"), "the harpoon does not reach %s" % want[1])
+		same(b.refusal(a, ["claw", "base"], want[1]), want[0], "why it does not")
+		a.acted = true
+		same(b.refusal(a, ["claw", "base"], want[1]), "done", "nobody attacks twice")
 
 func attacks() -> void:
 	var b := board()

@@ -10,9 +10,11 @@ const WORDS := 144.0
 var advised := 0
 var hot := -1
 var alone := true           # false when friends are connected; then nobody has to be chosen here
+var flags := [0, 1, 2, 3]    # the faction of the first player and of the others
 var rival := -1              # who the second player is, see Words.DRIVERS
 var leave := Chip.new(Words.PICK.back, Vector2.ZERO, Vector2(120, 64), "link")
 var driver := Chip.new("", Vector2.ZERO, Vector2(340, 56), "dial")
+var flag := Chip.new("", Vector2.ZERO, Vector2(300, 56), "dial")
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
@@ -22,6 +24,13 @@ func _ready() -> void:
 	driver.stepped.connect(func(way: int): rival = posmod(rival + 1 + way, 4) - 1)
 	add_child(leave)
 	add_child(driver)
+	flag.font_size = 28
+	flag.stepped.connect(func(way: int):
+		var next := posmod(flags[0] + way, 4)
+		flags[flags.find(next)] = flags[0]
+		flags[0] = next
+		Ui.wear(flags))
+	add_child(flag)
 
 func spot(index: int) -> Rect2:
 	var area := frame()
@@ -36,6 +45,9 @@ func _process(delta: float) -> void:
 	driver.visible = alone
 	driver.caption = Words.DRIVERS[rival + 2]
 	driver.position = Vector2(frame().end.x - driver.size.x, 88)
+	flag.visible = alone
+	flag.caption = Words.SIDES[flags[0]]
+	flag.position = Vector2(driver.position.x - Ui.wide(Words.PICK.against, 28, "head") - 72 - flag.size.x, 88)
 	hot = -1
 	for i in Defs.CARDS.size():
 		if spot(i).has_point(get_local_mouse_position()): hot = i
@@ -53,6 +65,7 @@ func _draw() -> void:
 	sea()
 	heading(Words.PICK.title)
 	if alone: Ui.text(self, driver.position + Vector2(-324, 38), Words.PICK.against, 28, Ui.MUTED, "head", HORIZONTAL_ALIGNMENT_RIGHT, 300)
+	if alone: Ui.text(self, flag.position + Vector2(-324, 38), Words.PICK.side, 28, Ui.MUTED, "head", HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	for i in [0, 3]: Ui.text(self, spot(i).position - Vector2(0, 14), Words.PICK.learn if i == 0 else Words.PICK.wild, 28, Ui.MUTED, "head")
 	for i in Defs.CARDS.size():
 		var rect := spot(i)

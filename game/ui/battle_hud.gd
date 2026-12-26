@@ -550,7 +550,7 @@ func portrait(kind: String, rect: Rect2, who: int, fade: float, slid: float) -> 
 		Ui.badge(self, kind, rect, who, fade)
 		return
 	draw_rect(rect, Color(Ui.SIDES[who].lerp(Ui.INK, 0.80), 1.0))
-	var face := Portraits.of(kind, who)
+	var face := Portraits.of(kind, Ui.flags[who])
 	var side := rect.size.x * (1.0 + 0.24 * slid)
 	if face != null: draw_texture_rect(face, Rect2(rect.get_center().x - side * 0.5, rect.end.y - side, side, side), false)
 

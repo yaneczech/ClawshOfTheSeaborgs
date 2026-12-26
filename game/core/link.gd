@@ -12,7 +12,7 @@ signal ended(why: String)          # guest: the connection is over; a key of Wor
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 5                # raise whenever the rules or the messages change
+const PROTOCOL := 6                # raise whenever the rules or the messages change
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
@@ -270,16 +270,16 @@ static func whole(value: Variant, low: int, high: int) -> bool: return value is 
 static func numbers(list: Variant, size: int, low: int, high: int) -> bool:
 	return list is Array and list.size() == size and list.all(func(n): return whole(n, low, high))
 
-## The table with crews: {"card", "biome", "crews", "drivers", "owners"}
+## The table with crews: {"card", "biome", "crews", "drivers", "owners", "flags"}
 static func fair_table(m: Dictionary) -> bool:
-	if not whole(m.get("card"), 2, Defs.CARDS.size() - 1) or not m.get("biome") in Defs.BIOMES or not m.get("crews") is Array: return false
+	if not whole(m.get("card"), 2, Defs.CARDS.size() - 1) or not m.get("biome") in Defs.BIOMES or not m.get("crews") is Array or not Ui.fair_flags(m.get("flags")): return false
 	var mode: String = Defs.CARDS[m.card]
 	var most: int = Defs.MODES[mode].most
 	return m.crews.size() == most and m.crews.all(func(c): return fair_crew(c, mode)) and numbers(m.get("drivers"), most, -2, 2) and numbers(m.get("owners"), most, 0, MOST)
 
-## The beginning of a match: {"card", "setup", "scenery", "drivers", "owners"}
+## The beginning of a match: {"card", "setup", "scenery", "drivers", "owners", "flags"}
 static func fair_start(m: Dictionary) -> bool:
-	if not whole(m.get("card"), 0, Defs.CARDS.size() - 1) or not m.get("setup") is Dictionary or not whole(m.get("scenery"), 1, 999999): return false
+	if not whole(m.get("card"), 0, Defs.CARDS.size() - 1) or not m.get("setup") is Dictionary or not whole(m.get("scenery"), 1, 999999) or not Ui.fair_flags(m.get("flags")): return false
 	var s: Dictionary = m.setup
 	for key in s: if key not in ["seed", "game", "mode", "first", "crews", "biome"]: return false
 	if not whole(s.get("seed"), 1, 999999) or not whole(s.get("game"), 0, 2) or s.get("mode") != Defs.CARDS[m.card] or s.game != mini(m.card, 2): return false

@@ -22,7 +22,7 @@ func run() -> void:
 	root.add_child(page)
 	for i in 4: await process_frame
 	expect(page.crews.size() == 2 and page.crews.all(func(c): return c.size() == 3), "two crews are ready at once")
-	expect(page.spots.size() == 2 * 3 * 2 * 3 + 4, "everything can be clicked")
+	expect(page.spots.size() == 2 * (3 + 3 * 2 * 3) + 4, "everything can be clicked")
 	var started := [false]
 	page.fight.connect(func(): started[0] = true)
 	# Five arrows, three pictures: go round every animal and every module.
@@ -31,16 +31,20 @@ func run() -> void:
 		var one: Dictionary = page.crews[0][0]
 		met[one.kind] = true
 		met[one.module] = true
-		await tap(page.spots[1][0].get_center())
 		await tap(page.spots[4][0].get_center())
+		await tap(page.spots[7][0].get_center())
 		var kinds: Array = page.crews[0].map(func(c): return c.kind)
 		expect(kinds.all(func(k): return kinds.count(k) == 1), "nobody is in a crew twice (%s)" % ", ".join(kinds))
 	expect(met.size() == 3 + Defs.MODULES.size(), "arrows offer all free animals and all modules (%d)" % met.size())
 	var before: String = page.crews[1][2].module
-	var spot: int = 18 + 2 * 6 + 3
+	var spot: int = 3 + 18 + 3 + 2 * 6 + 3
 	await tap(page.spots[spot][0].get_center())
 	await tap(page.spots[spot + 1][0].get_center())
 	expect(page.crews[1][2].module == before, "one arrow back, one forward")
+	await tap(page.spots[1][0].get_center())
+	expect(page.flags == [1, 0, 2, 3], "a click changes the faction")
+	await tap(page.spots[0][0].get_center())
+	expect(page.flags == [0, 1, 2, 3], "and back")
 	for i in 4:
 		await tap(page.spots[page.spots.size() - 4 + i][0].get_center())
 		expect(page.biome == Defs.BIOMES.keys()[i], "floor %s" % page.biome)
@@ -61,14 +65,14 @@ func run() -> void:
 	root.add_child(page)
 	for i in 4: await process_frame
 	expect(page.crews.size() == 4 and page.table()[0].size() == 2, "four places, two taken")
-	expect(page.spots.size() == 2 * (3 + 3 * 3) + 4, "an empty place offers nothing to turn (%d)" % page.spots.size())
+	expect(page.spots.size() == 4 * 3 + 2 * (3 + 3 * 3) + 4, "an empty place offers nothing to turn (%d)" % page.spots.size())
 	for turn in 5:
 		await tap(page.seats[2].position + page.seats[2].size * 0.5)
 		expect(page.drivers[2] == [-1, 0, 1, 2, -2][turn], "the third seat: %s" % Words.DRIVERS[page.drivers[2] + 2])
 	for turn in 4: await tap(page.seats[0].position + page.seats[0].size * 0.5)
 	expect(page.drivers[0] == -1, "the first seat never stays empty")
 	var spare: String = page.crews[0][0].spares[1]
-	await tap(page.spots[3 + 2 * 3 + 1][0].get_center())
+	await tap(page.spots[3 + 3 + 2 * 3 + 1][0].get_center())
 	expect(page.crews[0][0].spares[1] != spare, "what is in the pocket can be changed")
 	print("CREW ", "PASS" if bad == 0 else "FAILED %d" % bad)
 	quit(bad)

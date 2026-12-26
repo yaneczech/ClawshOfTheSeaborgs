@@ -125,7 +125,7 @@ func go_home() -> void:
 func tint_side() -> void:
 	terrain.material.set_shader_parameter("side_light", light_of(battle.side))
 
-static func light_of(who: int) -> Vector3: return [Vector3(1.0, 0.55, 0.03), Vector3(0.07, 0.42, 1.0), Vector3(0.62, 0.20, 1.0), Vector3(0.10, 0.85, 0.32)][who]
+static func light_of(who: int) -> Vector3: return [Vector3(1.0, 0.55, 0.03), Vector3(0.07, 0.42, 1.0), Vector3(0.62, 0.20, 1.0), Vector3(0.10, 0.85, 0.32)][Ui.flags[who]]
 
 func ground(cell: Vector2i) -> Vector3:
 	var at := Hex.to_world(cell)
@@ -136,13 +136,13 @@ func add_view(unit: Borg) -> void:
 	if unit.is_charger():
 		node = Charger.new()
 		add_child(node)
-		node.setup(unit.team)
+		node.setup(Ui.flags[unit.team])
 	else:
 		node = BorgActor.new()
 		node.ground = terrain.stand_height
 		if unit.boss: node.bulk = 1.35
 		add_child(node)
-		node.setup(unit.look(), unit.team)
+		node.setup(unit.look(), Ui.flags[unit.team])
 	node.unit_id = unit.id
 	node.position = ground(unit.pos)
 	if node is BorgActor:
@@ -449,7 +449,7 @@ func click(cell: Vector2i) -> void:
 		elif other.team == battle.side and not other.is_charger(): select(other)
 		elif other.team != battle.side:
 			Sfx.play("deny", 0.0, -6.0)
-			hud.popup(ground(cell) + Vector3(0, 1.1, 0), Words.BATTLE.done if selected.acted else Words.BATTLE.far, Ui.PAPER, 32)
+			hud.popup(ground(cell) + Vector3(0, 1.1, 0), Words.BATTLE[battle.refusal(selected, [armed] if armed != "" else ["claw", "base"], cell)], Ui.PAPER, 32)
 		return
 	if plan.t == "attack" and battle.sides(selected, plan.weapon, plan.at).size() > 1:
 		aim = {"weapon": plan.weapon, "at": plan.at}
@@ -495,7 +495,7 @@ func away() -> bool: return brained() or remote() or guided
 
 func turn_words(who: int) -> String:
 	if link != null and owners[who] == link.me and brains[who] < 0 and range(owners.size()).count(link.me) <= 1: return Words.NET.yours
-	return Words.BATTLE.turn % Words.SIDES[who]
+	return Words.BATTLE.turn % Words.SIDES[Ui.flags[who]]
 
 func hand_over() -> void:
 	if over: return

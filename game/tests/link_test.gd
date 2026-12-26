@@ -67,9 +67,9 @@ func run() -> void:
 	# What is said is checked.
 	var rng := RandomNumberGenerator.new()
 	var crews := [LevelGen.random_crew(rng, 3), LevelGen.random_crew(rng, 3)]
-	var start := {"card": 2, "setup": {"seed": 5, "game": 2, "mode": "match", "first": 0, "crews": crews, "biome": "reef"}, "scenery": 9, "drivers": [-1, -1], "owners": [0, 1]}
+	var start := {"card": 2, "setup": {"seed": 5, "game": 2, "mode": "match", "first": 0, "crews": crews, "biome": "reef"}, "scenery": 9, "drivers": [-1, -1], "owners": [0, 1], "flags": [2, 0, 1, 3]}
 	expect(Link.fair_start(start) and Link.fair_start(bytes_to_var(var_to_bytes(start))), "a proper start passes")
-	for change in [["card", 99], ["owners", [0]], ["owners", [0, 7]], ["drivers", ["a", 1]], ["scenery", "x"], ["setup", 3]]:
+	for change in [["card", 99], ["owners", [0]], ["owners", [0, 7]], ["drivers", ["a", 1]], ["scenery", "x"], ["setup", 3], ["flags", [0, 0, 1, 2]], ["flags", [0, 1]]]:
 		var other := start.duplicate(true); other[change[0]] = change[1]
 		expect(not Link.fair_start(other), "a start with a wrong %s does not" % change[0])
 	for change in [["biome", "moon"], ["mode", "duel"], ["crews", [crews[0]]], ["crews", [crews[0], [{"kind": "whale", "module": "saw"}]]], ["waves", []], ["first", 2]]:
