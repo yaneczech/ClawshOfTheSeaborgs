@@ -1,7 +1,7 @@
 """Synthesises every sound of the game; the music and the sounds of a fight are recordings, see game/README.md.
 Run: Blender --background --factory-startup --python game/source/build_audio.py
-Everything is generated from oscillators and noise, so there are no licences to track."""
-import os, wave
+Everything is generated from oscillators and noise, so there are no licences to track; only the plunger and the slurp are CC0 recordings, see recording()."""
+import hashlib, os, subprocess, tempfile, wave
 import numpy as np
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio")
@@ -248,24 +248,39 @@ def subwoofer():
     cone = sum(g*np.sin(h*way)*env(x, .003, d) for h, g, d in ((2, .40, .075), (3, .28, .065), (5, .14, .045), (7, .24, .055), (9, .16, .035)))
     save("bass", room((np.sin(way)*env(x, .004, .085)+cone)*np.minimum(1, (.36-x)/.04), .12, .05, 1400), .80)
 
+def recording(number, sha):
+    """A CC0 recording from freesound.org: SOUNDS=/folder/with/{number}.mp3, the public HQ previews (see zdroje.md).
+    Needs afconvert of macOS."""
+    source = os.path.join(os.environ["SOUNDS"], f"{number}.mp3")
+    assert hashlib.sha256(open(source, "rb").read()).hexdigest() == sha, f"another recording: {number}"
+    with tempfile.TemporaryDirectory() as folder:
+        plain = os.path.join(folder, "plain.wav")
+        subprocess.run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{SR}", "-c", "1", source, plain], check=True)
+        with wave.open(plain) as w: return np.frombuffer(w.readframes(-1), "<i2")/32768
+
+def cut(x, start, end, fade=.02):
+    x = x[int(start*SR):int(end*SR)].copy(); n = len(x); i = np.arange(n)
+    x *= np.minimum(1, i/60)*np.minimum(1, (n-i)/(fade*SR)); return x/np.max(np.abs(x))
+
 def plumber():
-    """The plunger: compressed air lets a rod go, and wet rubber grabs hold of something."""
-    x = t(.34); puff = noise(.34, 260, 2600)*env(x, .002, .050)+.35*noise(.34, 2200, 6500)*env(x, .004, .085)
-    rod = sum(g*np.sin(2*np.pi*f*x)*env(x, .002, d) for f, g, d in ((410, .30, .05), (980, .22, .06), (1530, .12, .04)))
-    save("plunger", room((1.9*puff+.50*thump(.34, 260, 105, .045)+1.3*rod)*np.minimum(1, (.34-x)/.04), .10, .06, 3000), .80)
-    x = t(.30); f = 300+620*np.exp(-((x-.055)/.030)**2)+160*np.minimum(1, x/.25)      # the vowel of a kiss
-    lips = np.sin(2*np.pi*np.cumsum(f)/SR)+.45*np.sin(4*np.pi*np.cumsum(f)/SR)+.2*np.sin(6*np.pi*np.cumsum(f)/SR)
-    wet = noise(.30, 500, 3400)*(.5+.5*np.sin(2*np.pi*np.cumsum(38+60*x/.30)/SR))
-    save("suck", room((.55*thump(.30, 300, 120, .028)+.70*lips*env(x, .010, .060)+1.1*wet*env(x, .006, .075))*np.minimum(1, (.30-x)/.05), .08, .05, 3200), .80)
+    """The plunger: a toy cannon and a rod in the air (186950 by ReadeOnly), then a real plunger (164683)
+    and a suction cup (386885 by michorvath) grab hold of something."""
+    shot = cut(recording(186950, "63730e66693e4cff2541a49fd180c5bdc57242ed46f9dcb4b5ac5478eb4bf70e"), .055, .30, .10)
+    x = t(.30); rush = noise(.30, 500, 3800)*np.minimum(1, x/.03)*np.exp(-x/.075)
+    save("plunger", at(at(np.zeros(1), shot, 0, 1.0), rush, .012, .85), .80)
+    bell = cut(recording(164683, "defb4ff71d83534c44f0cd8cf06e0845b9a036cd0b64eb5ee2312c4f404d34da"), .245, .46, .06)
+    lips = cut(recording(386885, "aa612cc000f53ddc0009b90211b8e5e24086eb469d4025f852258c62b557bcec"), .205, .36, .05)
+    save("suck", at(at(np.zeros(1), bell, 0, 1.0), lips, .018, .60), .80)
 
 def cafe():
-    """The espresso: one quick slurp and a spoon against china."""
-    x = t(.42); up = np.minimum(1, x/.05)*np.clip((.34-x)/.05, 0, 1)
-    f = 700+1500*(x/.42)**1.5; way = 2*np.pi*np.cumsum(f)/SR
-    gurgle = .55+.45*np.sin(2*np.pi*np.cumsum(24+30*x/.42)/SR)
-    slurp = (.8*noise(.42, 700, 3800)+.35*np.sin(way)+.18*np.sin(1.5*way))*gurgle*up
-    china = sum(g*np.sin(2*np.pi*q*t(.30))*env(t(.30), .001, d) for q, g, d in ((2350, .45, .07), (3820, .30, .05), (5600, .16, .03)))
-    save("slurp", room(at(slurp, china, .31, .8), .10, .05, 4200), .72)
+    """The espresso: a real slurp (freesound.org 568043 by benkenart, CC0) and a cup put down on its saucer."""
+    x = recording(568043, "bb1fc769b44d077eee12ed057a71c8a2d213587ce35cc528ba801f080d710d98")
+    x = x[int(.46*SR):int(1.13*SR)].copy(); n = len(x)
+    loud = np.sqrt(np.convolve(x*x, np.ones(1800)/1800, "same"))
+    x *= (loud+.012)**-.45      # its quiet beginning has to be heard under the music, too
+    x *= np.minimum(1, np.arange(n)/900)*np.minimum(1, (n-np.arange(n))/1400); x /= np.max(np.abs(x))
+    china = sum(g*np.sin(2*np.pi*q*t(.32))*env(t(.32), .001, d) for q, g, d in ((2350, .45, .07), (3820, .30, .05), (5600, .16, .03)))
+    save("slurp", at(x, room(china, .10, .06, 5000), .74, .42), .80)
 
 only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer,plumber,cafe").split(",")
 if "fx" in only: effects()
@@ -278,6 +293,6 @@ if "fence" in only: fence()
 if "outboard" in only: outboard()
 if "recoil" in only: recoil()
 if "subwoofer" in only: subwoofer()
-if "plumber" in only: plumber()
-if "cafe" in only: cafe()
+if "plumber" in only and "SOUNDS" in os.environ: plumber()
+if "cafe" in only and "SOUNDS" in os.environ: cafe()
 print("AUDIO DONE", ",".join(only))

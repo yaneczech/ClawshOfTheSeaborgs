@@ -13,7 +13,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | Houslista | 5 | Facka: souseda (i vlastního) zraní za 1 a posune o 1 pole kolem sebe, stranu si vybere | podle výběru |
 | Rak | 5 | Kopanec: souseda zraní za 2 a odskočí o pole dozadu; když nemá kam, zraní jen za 1. Do propasti nikdy neskočí | podle výběru |
 | Langusta | 4 | Výpad: zraní za 2 přesně na 2 pole v řadě, i přes korýše, nabíječku a propast. Skála ho zastaví a na souseda nedosáhne | podle výběru |
-| Stejnonožec | 6 | Lis: souseda zraní za 1, a když má přímo za sebou skálu, okraj, korýše nebo nabíječku, za 3. Nikým nehne. Za tah ujde jen 2 pole (Baterie a káva přidávají i jemu) | podle výběru |
+| Stejnonožec | 7 | Lis: souseda zraní za 1, a když má přímo za sebou skálu, okraj, korýše nebo nabíječku, za 3. Nikým nehne. Za tah ujde jen 2 pole (Baterie a káva přidávají i jemu) | podle výběru |
 
 | Modul | Kam | Co dělá |
 |---|---|---|
@@ -82,7 +82,7 @@ Houslista na 800 zápasech: vyhrává 52 %, ostatní 45 až 53 % (nejméně pous
 
 Rak na 480 zápasech: vyhrává 46 %, ostatní 45 až 55 %. V kampani se přidá po Frontě na čísla.
 
-Stejnonožec na 400 zápasech botů: vyhrává 43 %, ostatní 45 až 56 %, je tedy nejslabší. Objetí za 3 místo za 2 na tom nic nezměnilo (43 %). V kampani se přidá po Závodní jídelně nebo Podnikové školce.
+Stejnonožec na 600 zápasech botů: se 6 životy vyhrával 47 %, se 7 vyhrává 51 % (±2), proto jich má 7. Lis za 2 místo za 1 dal 49 %, třetí krok 54 %, a s ním by už nebyl těžkou vahou. V kampani se přidá po Závodní jídelně nebo Podnikové školce.
 
 Langusta na 240 zápasech botů: vyhrává 49 %, ostatní 46 až 58 %. V kampani se přidá po Přepážce číslo 7.
 
