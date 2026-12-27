@@ -219,7 +219,7 @@ func attack_of(unit: Borg, weapon: String) -> String:
 	return Defs.BORGS[unit.kind].attack if weapon == "base" else kind_of(unit.claw)
 
 func can_attack(unit: Borg, weapon: String) -> bool:
-	return unit.alive and unit.team == side and winner < 0 and not unit.acted and weapon not in unit.used and attack_of(unit, weapon) != "" and (weapon != "bang" or furious(side))
+	return unit.alive and unit.team == side and winner < 0 and not unit.acted and unit.used.size() < unit.strikes and weapon not in unit.used and attack_of(unit, weapon) != "" and (weapon != "bang" or furious(side))
 
 ## First unit in a straight line; rocks and the rim of the board stop it, the abyss does not.
 func ray(from: Vector2i, dir: int, reach: int) -> Borg:
@@ -281,7 +281,7 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 ## Why a click on somebody hits nobody: "done", "line" when only the direction is wrong, "blocked" when something stands
 ## in the way, "near" when it is too close for a lance, otherwise "far". A key of Words.BATTLE.
 func refusal(unit: Borg, weapons: Array, cell: Vector2i) -> String:
-	if unit.acted: return "done"
+	if unit.acted or unit.used.size() >= unit.strikes: return "done"
 	var why := "far"
 	for weapon in weapons:
 		if not can_attack(unit, weapon): continue
@@ -397,8 +397,15 @@ func do_move(unit: Borg, to: Vector2i) -> bool:
 	unit.steps -= paths[to].size()
 	travel(unit, paths[to], "fly" if wears(unit, "rocket") else "walk")
 	if has(unit.pos, "anemone"): unit.steps = 0      # it stops everybody, not only for one click
+	rest(unit)
 	arrive(unit)
 	return true
+
+## Whoever has hit all it may is done, unless a propeller still has some steps to give.
+func rest(unit: Borg) -> void:
+	if unit.used.size() < unit.strikes or (unit.steps > 0 and wears(unit, "propeller")): return
+	unit.acted = true
+	unit.steps = 0
 
 ## The first team wants somebody to stand on the marked cells.
 func arrive(unit: Borg) -> void:
@@ -428,6 +435,7 @@ func do_swap(unit: Borg) -> bool:
 	var old: int = unit.get(slot)
 	unit.set(slot, found)
 	loose[unit.pos] = old
+	rest(unit)
 	emit("swap", {"id": unit.id, "took": found, "left": old, "slot": slot, "at": unit.pos})
 	return true
 
@@ -447,9 +455,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	# Changing places is not a blow: whoever did it may still walk and hit.
 	if how != "trade": unit.used.append(weapon)
 	# Whoever may attack twice keeps its steps until the last blow.
-	if unit.used.size() >= unit.strikes:
-		unit.acted = true
-		unit.steps = 0
+	rest(unit)
 	var far: int = data.push + (1 if data.push > 0 and perk(side, "spring") else 0)
 	if weapon == "bang": emit("bang", {"id": unit.id, "how": how, "side": side})
 	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir, "turn": turn, "also": also.map(func(u): return u.id), "hard": how == "press" and pressed(dir, target)})
@@ -533,12 +539,14 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 		"harpoon":
 			strike(unit, victim, data.damage, dir + 3)
 			pull(victim, dir + 3, Hex.distance(unit.pos, victim.pos) - 1)
+	rest(unit)      # the blow may have cost it the propeller, or the steps
 	# The boxer never stops at one.
 	if unit.kind == "boxer" and unit.alive and winner < 0 and foes(side).size() < before:
 		unit.acted = false
 		unit.used.clear()
-		unit.steps = 0 if unit.stuck else 1
+		unit.steps = 0 if unit.stuck else maxi(1, unit.steps if wears(unit, "propeller") else 0)
 		emit("again", {"id": unit.id})
+	if unit.alive and winner < 0 and not unit.acted and unit.used.size() >= unit.strikes: emit("spin", {"id": unit.id})
 	for one in units: arrive(one)      # a friend may have been thrown there
 	close()
 	return true

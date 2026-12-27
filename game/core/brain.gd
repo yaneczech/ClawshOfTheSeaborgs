@@ -2,7 +2,7 @@ class_name Brain
 ## The computer plays by the same rules as a person and sees nothing more. Pure data, so it may think in a thread.
 ## Levels: 0 leaves chances lying about, 1 takes the best thing at hand, 2 also asks what the others will do about it.
 
-const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "kit": 6.0, "brew": 0.8, "glue": 1.0}
+const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "propeller": 3.0, "kit": 6.0, "brew": 0.8, "glue": 1.0}
 const SLOPPY := [5.0, 0.6, 0.0]
 const LAZY := 0.30           # how often the easy one does not see a chance at all
 const REPLIES := 4           # how many of its best ideas the clever one thinks through
@@ -59,12 +59,28 @@ static func after_reply(b: Battle, idea: Dictionary, rng: RandomNumberGenerator)
 	var trial := b.clone()
 	obey(trial, idea.do)
 	if not idea.then.is_empty() and trial.side == me: obey(trial, idea.then)
-	if trial.side == me and trial.winner < 0: trial.end_turn()
+	if trial.side == me and trial.winner < 0:
+		retreat(trial, trial.by_id(idea.do.get("id", 0)))
+		trial.end_turn()
 	if trial.winner >= 0 or trial.side == me: return value(trial, me)
 	var answer: Dictionary = list(trial, rng)[0]
 	obey(trial, answer.do)
 	if not answer.then.is_empty() and trial.side != me: obey(trial, answer.then)
 	return value(trial, me)
+
+## With a propeller the blow is not the end: it goes where it is best off before the others answer.
+static func retreat(b: Battle, unit: Borg) -> void:
+	if unit == null or not unit.alive or unit.acted or unit.used.is_empty(): return
+	var best := unit.pos
+	var most := value(b, unit.team)
+	for cell in b.reachable(unit):
+		var trial := b.clone()
+		trial.do_move(trial.by_id(unit.id), cell)
+		var worth := value(trial, unit.team)
+		if worth > most:
+			most = worth
+			best = cell
+	if best != unit.pos: b.do_move(unit, best)
 
 static func obey(b: Battle, c: Dictionary) -> bool:
 	match c.t:

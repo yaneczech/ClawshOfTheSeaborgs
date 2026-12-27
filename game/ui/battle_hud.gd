@@ -755,7 +755,7 @@ func after(unit: Borg) -> Vector2i:
 		return Vector2i(mini(now.x, then.x), mini(now.y, then.y))
 	if unit != view.selected: return now
 	# An attack that is chosen but not aimed yet. The last one takes the steps too.
-	var hit := now - Vector2i(0, 1) if now.y > 1 else Vector2i.ZERO
+	var hit := now - Vector2i(0, 1) if now.y > 1 or view.battle.wears(unit, "propeller") else Vector2i.ZERO
 	# Changing places costs nothing.
 	if bang_chip.visible and not bang_chip.disabled and (bang_chip.is_hovered() or view.armed == "bang"): return now if view.battle.attack_of(unit, "bang") == "trade" else hit
 	for index in 2:

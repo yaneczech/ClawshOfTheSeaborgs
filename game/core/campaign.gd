@@ -15,7 +15,7 @@ const MISSIONS := {
 	"queue": {"at": Vector2(0.5, 2), "next": ["lunch"], "crew": 3, "biome": "vents", "goal": "hill", "target": 4, "gain": "crayfish", "perk": true,
 		"foes": [{"kind": "crab", "module": "weight"}, {"kind": "hermit", "module": "bubble"}, {"kind": "boxer", "module": "rocket"}]},
 	"lunch": {"at": Vector2(0.5, 3), "next": ["canteen", "nursery"], "crew": 3, "biome": "garden", "goal": "survive", "rounds": 6, "loot": 1, "gain": "fiddler",
-		"foes": [{"kind": "lobster", "module": "harpoon", "hp": 4}, {"kind": "crab", "module": "rocket"}],
+		"foes": [{"kind": "lobster", "module": "harpoon", "hp": 4}, {"kind": "crab", "module": "propeller"}],
 		"waves": [{"round": 3, "team": 1, "at": Vector2i(3, 0), "units": [{"kind": "shrimp", "module": "saw", "hp": 4}]}, {"round": 5, "team": 1, "at": Vector2i(0, -3), "units": [{"kind": "lobster", "module": "battery", "hp": 3}]}]},
 	"canteen": {"at": Vector2(0.24, 4), "next": ["lawyer"], "crew": 3, "biome": "vents", "goal": "crew", "boil": 3, "crates": 1, "gain": "isopod", "perk": true,
 		"foes": [{"kind": "lobster", "module": "saw", "spares": ["armor"]}, {"kind": "crab", "module": "torch"}, {"kind": "hermit", "module": "battery"}]},

@@ -234,6 +234,7 @@ func sync() -> void:
 			if node.gadgets.get(slot) != gadget(number):
 				release(gadget(number))
 				node.wear(slot, gadget(number))
+			if slot == "back": gadget(number).running = float(gadget(number).kind == "propeller" and not unit.acted and unit.used.size() >= unit.strikes)
 	for cell in battle.loose:
 		homes[battle.loose[cell]] = true
 		lay_down(gadget(battle.loose[cell]), cell)
@@ -1026,7 +1027,12 @@ func play(event: Dictionary) -> void:
 			for i in steps.size() - 1:
 				get_tree().create_timer((i + 0.3) * 0.2 * pace).timeout.connect(func():
 					if is_instance_valid(node): Sfx.play(foot, 0.07, -7.0, 1.0, node.position))
-			var stride: Tween = node.walk(steps, 0.2 * pace)
+			var screw: Gadget = node.gadgets.get("back") if node is BorgActor else null
+			var driven := screw != null and screw.kind == "propeller" and screw.running > 0.0
+			if driven:       # after the blow it does not walk, it is driven
+				sound("propeller", 0.04, -2.0)
+				fx.wake(node, steps.size() * 0.13 * pace)
+			var stride: Tween = node.walk(steps, (0.13 if driven else 0.2) * pace)
 			# A module lies at the end: it reaches for it while still on the last step.
 			if coming.get("type", "") == "snap" and coming.id == event.id: await get_tree().create_timer((steps.size() - 1.5) * 0.2 * pace).timeout
 			else: await done(stride)
@@ -1123,6 +1129,13 @@ func play(event: Dictionary) -> void:
 			stage.shake(0.8, -direction(event.dir))
 			await freeze(0.09)
 			await wait(0.15)
+		"spin":
+			var screw: Gadget = node.gadgets.get("back")
+			if screw != null: screw.running = 1.0
+			hud.popup(node.position + Vector3(0, 1.4, 0), Words.BATTLE.spin, Ui.GOLD, 40)
+			fx.bubbles(screw.muzzle() if screw != null else node.position, 10, 0.7)
+			sound("propeller", 0.03, -8.0, 1.2)
+			await wait(0.2)
 		"again":
 			hud.popup(node.position + Vector3(0, 1.4, 0), Words.BATTLE.again, Ui.GOLD, 48)
 			node.cheer()

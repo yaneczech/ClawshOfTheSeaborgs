@@ -1,7 +1,7 @@
 """What the animals snap on: dark works, plates of acid lime (Module) that belong to neither faction,
 and a magenta glow (Pulse) wherever the thing does its work. Each has to be told by its outline from above.
 A claw module points along +X from its mount, a back module stands on it.
-Nodes the game animates: Body > Chain (saw), Spear (harpoon).
+Nodes the game animates: Body > Chain (saw), Spear (harpoon), Blades (propeller, around Gadget.SHAFT).
 """
 import math
 from mathutils import Vector, Matrix
@@ -14,7 +14,7 @@ def collar(b, r=0.105):
     for k in range(3): b.box((0.08, 0, r * 1.24), (0.075, r * 0.62, r * 0.20), "Bone", 0.007, turn("X", 60 + 120 * k))
 
 def shroud(b, hull, plates, seed=1, loomed=10, lift=-0.022, r=0.010):
-    core(b, hull, lift, "Guts", 22, 28); loom(b, hull, loomed, seed, (0.08, 0.92), (0, 360), r)
+    core(b, hull, lift, "Guts", 22, 28); loom(b, hull, loomed, seed, (0.08, 0.92), (0, 360), r, sink=0.018, fine=(9, 8))      # deep enough to stay under the plates
     for outline, mat, more in plates:
         if more.pop("both", False): pair(b, hull, outline, mat, **more)
         else: panel(b, hull, outline, mat, **more)
@@ -61,12 +61,12 @@ def harpoon():
     for s in (-1, 1):       # rails: tall blades left and right of the spear
         k = move(0.34, s * 0.088, 0) @ turn("X", 90)
         fin(b, [(0, 0.080, 0.022), (0.12, 0.105, 0.024), (0.42, 0.080, 0.020), (0.68, 0.055, 0.012), (0.72, 0.030, 0.006)], [(0, -0.080), (0.12, -0.090), (0.42, -0.060), (0.68, -0.030), (0.715, 0.0)], "Module", k, both=True, tip=(0.75, 1.2))
-        for i in range(4): b.lathe([(-0.016, 0.028), (-0.016, 0.040), (0.016, 0.040), (0.016, 0.028)], "Alloy", aim((0.50 + i * 0.12, s * 0.066, 0.0), Y), 16, 0.004); b.box((0.50 + i * 0.12, s * 0.118 - s * 0.012 * i * 0.6, 0.0), (0.052, 0.012, 0.042), "Pulse", 0.003)
+        for i in range(4): b.lathe([(-0.016, 0.028), (-0.016, 0.040), (0.016, 0.040), (0.016, 0.028)], "Alloy", aim((0.50 + i * 0.12, s * 0.066, 0.0), Y), 16, 0.004); b.box((0.50 + i * 0.12, s * (0.1125, 0.1115, 0.1095, 0.1060)[i], 0.0), (0.052, 0.010, 0.042 - i * 0.004), "Pulse", 0.003)
     for i in range(3): b.lathe([(-0.020, 0.046), (-0.020, 0.074), (0.020, 0.074), (0.020, 0.046)], "Alloy", move(0.54 + i * 0.15, 0, 0), 24, 0.006)
     d = aim((0.26, 0.0, 0.175), Y)       # the reel with the line
     b.lathe([(-0.105, 0), (-0.105, 0.115), (-0.080, 0.115), (-0.080, 0.060), (0.080, 0.060), (0.080, 0.115), (0.105, 0.115), (0.105, 0)], "Bone", d, 30, 0.007)
     for i in range(9): b.lathe([(-0.078 + i * 0.0172, 0.05), (-0.069 + i * 0.0172, 0.098 - 0.005 * (i % 2)), (-0.060 + i * 0.0172, 0.05)], "Wire", d, 24, 0.003)
-    for s in (-1, 1): b.lathe([(0.104, 0.045), (0.116, 0.040), (0.116, 0.022), (0.108, 0.018), (0.108, 0)], "Alloy", d @ turn("Z", 0 if s > 0 else 180), 18, 0.004)
+    for s in (-1, 1): b.lathe([(0.104, 0.045), (0.116, 0.040), (0.116, 0.022), (0.108, 0.018), (0.108, 0)], "Alloy", d @ turn("Z", 0 if s > 0 else 180), 18, 0.004); b.box((0.26, s * 0.124, 0.125), (0.062, 0.016, 0.135), "Alloy", 0.006); b.bolt((0.26, s * 0.131, 0.172), (0, s, 0), 0.022, "Chrome", 0.3)
     q = Part("Spear", (0.92, 0, 0), "Body")
     q.lathe([(0.45, 0), (0.45, 0.026), (1.16, 0.026), (1.16, 0)], "Chrome", None, 14, 0.004); q.lathe([(1.04, 0), (1.04, 0.046), (1.13, 0.052), (1.16, 0.040), (1.16, 0)], "Alloy", None, 18, 0.006)
     for k, wide in ((18, 1.0), (108, 0.62)):
@@ -89,7 +89,7 @@ def magnet():
         for i in range(5): b.box((0.640 + i * 0.046, s * 0.25, 0), (0.026, 0.196, 0.196), "Alloy" if i % 2 else "Wire", 0.010)
         b.box((0.965, s * 0.25, 0), (0.17, 0.200, 0.200), "Bone", 0.022); b.box((1.052, s * 0.25, 0), (0.012, 0.150, 0.150), "Pulse", 0.003); b.box((0.965, s * 0.25, 0.101), (0.10, 0.045, 0.012), "Pulse", 0.003)
         b.box((1.03, s * 0.14, 0), (0.05, 0.05, 0.09), "Chrome", 0.010)
-        cable(b, [(0.18, s * 0.09, 0.07), (0.34, s * 0.25, 0.15), (0.50, s * 0.31, 0.12), (0.63, s * 0.27, 0.10)], 0.016)
+        cable(b, [(0.18, s * 0.09, 0.07), (0.34, s * 0.25, 0.15), (0.50, s * 0.31, 0.12), (0.63, s * 0.27, 0.10)], 0.016, "Rubber", 12, 9)
     decal(b, yoke, 0.50, 90, 0.13, 0.13, 8, 0.03, way=-Y)
     return [b]
 
@@ -109,7 +109,7 @@ def bubble():
         u0, u1 = (i + 0.10) / 8, (i + 0.90) / 8; panel(b, ring, [(u0, -80), (u1, -80), (u1, 200), (u0, 200)], "Module" if i % 2 == 0 else "Bone", 0, 0.018, soft=0.012, step=0.03)
         a = math.tau * i / 8; b.lathe([(-0.012, 0), (-0.012, 0.020), (0.030, 0.014), (0.030, 0)], "Pulse", k @ aim(c + Vector((math.cos(a), math.sin(a), 0)) * (R - 0.034), (-math.cos(a), -math.sin(a), 0)), 12, 0.003)
     b.lathe([(-0.003, 0), (-0.003, R - 0.030), (0.003, R - 0.030), (0.003, 0)], "Film", k @ aim(c, Z), 40, 0.001)
-    for s in (-1, 1): cable(b, [(0.40, s * 0.09, 0.08), (0.56, s * 0.20, 0.10), (0.74, s * 0.25, 0.10), (0.84, s * 0.22, 0.08)], 0.015, "Wire" if s > 0 else "Rubber")
+    for s in (-1, 1): cable(b, [(0.40, s * 0.09, 0.08), (0.56, s * 0.20, 0.10), (0.74, s * 0.225, 0.110), (0.80, s * 0.205, 0.085), (0.831, s * 0.203, 0.054)], 0.015, "Wire" if s > 0 else "Rubber", 12, 9)
     return [b]
 
 def hammer():
@@ -120,7 +120,7 @@ def hammer():
     b.lathe([(0.40, 0), (0.40, 0.050), (0.78, 0.050), (0.78, 0)], "Chrome", None, 24, 0.005)
     for s in (-1, 1):
         b.lathe([(0.36, 0), (0.36, 0.028), (0.76, 0.028), (0.76, 0)], "Alloy", move(0, s * 0.092, 0), 14, 0.004)
-        cable(b, [(0.30, s * 0.11, 0.08), (0.48, s * 0.17, 0.12), (0.64, s * 0.17, 0.11), (0.78, s * 0.13, 0.08)], 0.016, "Wire" if s > 0 else "Rubber")
+        cable(b, [(0.30, s * 0.11, 0.08), (0.48, s * 0.17, 0.12), (0.64, s * 0.17, 0.11), (0.78, s * 0.13, 0.08)], 0.016, "Wire" if s > 0 else "Rubber", 12, 9)
     b.box((0.90, 0, 0), (0.27, 0.40, 0.27), "Module", 0.035); b.box((0.90, 0, 0.138), (0.13, 0.26, 0.020), "Bone", 0.006); b.box((0.90, 0, 0.150), (0.045, 0.20, 0.014), "Pulse", 0.003)
     for s in (-1, 1):       # faces of the head, one with a waffle of teeth
         b.box((0.90, s * 0.225, 0), (0.23, 0.060, 0.23), "Dark", 0.012); b.box((0.90, s * 0.300, 0), (0.33, 0.110, 0.33), "Alloy", 0.026)
@@ -138,7 +138,7 @@ def torch():
         b.lathe([(-0.20, 0), (-0.20, 0.060), (-0.15, 0.094), (0.13, 0.094), (0.19, 0.050), (0.23, 0.034), (0.23, 0)], "Module", k, 28, 0.010)
         for x in (-0.09, 0.07): b.lathe([(x - 0.014, 0.090), (x - 0.014, 0.104), (x + 0.014, 0.104), (x + 0.014, 0.090)], "Dark", k, 28, 0.004)
         b.box((0.31, s * 0.185, 0.106), (0.075, 0.050, 0.012), "Pulse", 0.003)
-        cable(b, [(0.55, s * 0.185, 0.01), (0.64, s * 0.16, 0.06), (0.70, s * 0.08, 0.06), (0.74, s * 0.03, 0.02)], 0.017, "Wire" if s > 0 else "Rubber")
+        cable(b, [(0.55, s * 0.185, 0.01), (0.64, s * 0.16, 0.06), (0.70, s * 0.08, 0.06), (0.74, s * 0.03, 0.02)], 0.017, "Wire" if s > 0 else "Rubber", 12, 9)
     b.lathe([(0.50, 0), (0.50, 0.046), (0.86, 0.040), (0.86, 0)], "Alloy", None, 24, 0.005)
     for i in range(4): b.lathe([(0.60 + i * 0.062, 0.03), (0.60 + i * 0.062, 0.074), (0.622 + i * 0.062, 0.074), (0.622 + i * 0.062, 0.03)], "Chrome", None, 24, 0.004)
     b.lathe([(0.84, 0.050), (0.84, 0.066), (1.02, 0.128), (1.07, 0.128), (1.07, 0.104), (0.94, 0.050)], "Module", None, 30, 0.006)
@@ -216,8 +216,9 @@ def battery():
         b.box((0, s * 0.215, 0.135), (0.50, 0.030, 0.055), "Module", 0.010); b.box((0, s * 0.105, 0.322), (0.50, 0.032, 0.026), "Bone", 0.007)
         b.box((0, s * 0.236, 0.135), (0.16, 0.010, 0.020), "Pulse", 0.003)
         for t in (-1, 1): b.bolt((t * 0.292, s * 0.13, 0.10), (t, 0, 0), 0.016, "Chrome", 0.3)
-    for s, mat in ((-1, "Wire"), (1, "Rubber")): cable(b, [(0.26, s * 0.06, 0.29), (0.20, s * 0.16, 0.42), (-0.06, s * 0.24, 0.42), (-0.26, s * 0.24, 0.24), (-0.28, s * 0.17, 0.08)], 0.022, mat, 9, 8)
-    b.plate([(-0.02, 0.10), (-0.09, -0.015), (-0.025, -0.015), (-0.045, -0.11), (0.06, 0.025), (-0.008, 0.025), (0.03, 0.10)], 0.024, "Bone", move(0, 0, 0.330) @ turn("Z", -90), 0.004)
+    for s, mat in ((-1, "Wire"), (1, "Rubber")): cable(b, [(s * 0.205, s * 0.125, 0.262), (s * 0.255, s * 0.125, 0.335), (s * 0.318, s * 0.115, 0.300), (s * 0.330, s * 0.090, 0.170), (s * 0.270, s * 0.060, 0.065)], 0.020, mat, 12, 8)
+    b.box((0, 0, 0.330), (0.25, 0.19, 0.024), "Dark", 0.008)      # the sign has something to stand on
+    b.plate([(-0.02, 0.10), (-0.09, -0.015), (-0.025, -0.015), (-0.045, -0.11), (0.06, 0.025), (-0.008, 0.025), (0.03, 0.10)], 0.024, "Bone", move(0, 0, 0.350) @ turn("Z", -90), 0.004)
     return [b]
 
 def weight():
@@ -229,7 +230,7 @@ def weight():
     b.sweep([(*q, 0.036, 0.036) for q in ring], "Chrome", 14, 1, up=X); 
     for s in (-1, 1):
         b.lathe([(-0.045, 0.034), (-0.045, 0.050), (0.045, 0.050), (0.045, 0.034)], "Module", aim((0, s * 0.115, 0.455), Z), 18, 0.005)
-        b.text("50 KG", 0.115, 0.008, "Bone", Matrix.Translation((s * 0.226, 0, 0.140)) @ turn("Z", 90 * s) @ turn("X", 80.5))
+        b.text("50 KG", 0.092, 0.008, "Bone", Matrix.Translation((s * 0.2215, 0, 0.140)) @ turn("Z", 90 * s) @ turn("X", 76.8))
         b.box((0, s * 0.215, 0.16), (0.10, 0.050, 0.22), "Dark", 0.012, move(0, s * 0.215, 0.16) @ turn("X", s * 12) @ move(0, -s * 0.215, -0.16)); b.box((0, s * 0.236, 0.20), (0.050, 0.030, 0.05), "Pulse", 0.004)
         for t in (-1, 1): fin(b, [(0, 0.045, 0.028), (0.11, 0.040, 0.024), (0.17, 0.010, 0.008)], [(0, -0.045), (0.10, -0.045), (0.168, -0.030)], "Chrome", aim((t * 0.21, s * 0.15, 0.03), (t * 0.75, s * 0.65, -0.12)))
     return [b]
@@ -259,6 +260,29 @@ def armor():
         b.box((0, s * 0.318, 0.085), (0.42, 0.016, 0.030), "Pulse", 0.004)
         for t in (-1, 1): b.box((t * 0.26, s * 0.29, 0.06), (0.09, 0.09, 0.075), "Alloy", 0.014); b.bolt((t * 0.26, s * 0.29, 0.098), Z, 0.022, "Chrome", 0.3)
     return [b]
+
+def propeller():
+    """An outboard motor without the boat: a ducted screw that leans back, so that its ring and blades are seen from above."""
+    b = Part("Body"); b.box((0.02, 0, 0.045), (0.46, 0.38, 0.09), "Dark", 0.018); b.box((0.10, 0, 0.115), (0.26, 0.24, 0.075), "Bone", 0.018)
+    for s in (-1, 1):
+        b.box((0.02, s * 0.192, 0.06), (0.24, 0.014, 0.026), "Pulse", 0.004)
+        for t in (-1, 1): b.bolt((0.02 + t * 0.19, s * 0.150, 0.088), Z, 0.022, "Chrome", 0.3)
+    k = aim((-0.05, 0, 0.36), (-math.sin(math.radians(38)), 0, math.cos(math.radians(38))))      # out along the shaft
+    R = 0.290; along = k.to_3x3() @ X
+    def hoop(x, r, wide, deep, mat, sides=18, power=3.2): b.sweep([(*(k @ Vector((x, math.cos(a) * r, math.sin(a) * r))), wide, deep) for a in [math.tau * j / 48 for j in range(49)]], mat, sides, 1, up=along, power=power)
+    hoop(0, R, 0.026, 0.078, "Module"); hoop(-0.070, R, 0.030, 0.014, "Alloy", 12); hoop(0.004, R + 0.026, 0.013, 0.017, "Dark", 12); hoop(0.076, R, 0.012, 0.010, "Pulse", 10)
+    b.lathe([(-0.20, 0), (-0.20, 0.060), (-0.16, 0.088), (-0.06, 0.088), (-0.030, 0.070), (-0.030, 0)], "Alloy", k, 30, 0.010)      # the motor, held by three stays
+    for i in range(3): b.lathe([(-0.150 + i * 0.034, 0.080), (-0.150 + i * 0.034, 0.100), (-0.134 + i * 0.034, 0.100), (-0.134 + i * 0.034, 0.080)], "Chrome", k, 30, 0.003)
+    for a in (90, 210, 330): b.box((-0.058, 0, 0.170), (0.030, 0.034, 0.23), "Bone", 0.008, k @ turn("X", a))
+    for s in (-1, 1):
+        b.tube([(0.16, s * 0.13, 0.08), (0.19, s * 0.20, 0.16), (0.13, s * 0.28, 0.28), (-0.03, s * 0.305, 0.345)], [0.030, 0.027, 0.025, 0.022], "Alloy", 12, 6)
+        cable(b, [(0.16, s * 0.07, 0.13), (0.17, s * 0.06, 0.22), (0.10, s * 0.05, 0.27), (0.04, s * 0.03, 0.28)], 0.016, "Wire" if s > 0 else "Rubber", 12, 8)
+    q = Part("Blades", (-0.05, 0, 0.36), "Body")
+    q.lathe([(-0.034, 0), (-0.034, 0.066), (0.020, 0.066), (0.075, 0.034), (0.095, 0.0)], "Module", k, 26, 0.008)
+    for i in range(3):       # broad and twisted, dark at the tip
+        w = k @ turn("X", 120 * i) @ turn("Y", 90) @ turn("X", -24)
+        fin(q, [(-0.050, 0.030, 0.012), (-0.110, 0.088, 0.013), (-0.190, 0.115, 0.011), (-0.250, 0.068, 0.006)], [(-0.050, -0.030), (-0.110, -0.072), (-0.195, -0.080), (-0.250, 0.010)], "Bone", w, sharp=0.5, tip=(0.80, 1.05))
+    return [b, q]
 
 def kit():
     """A tin for the worst day: rounded, with a glowing cross on its lid and a strap around it."""
@@ -293,4 +317,4 @@ def glue():
     return [b]
 
 SUPPLIES = {"kit": kit, "brew": brew, "glue": glue}
-MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor}
+MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor, "propeller": propeller}

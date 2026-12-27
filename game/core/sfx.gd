@@ -12,7 +12,7 @@ const GAIN := {
 	"crate": -3, "current": -1, "danger": 8, "emerge": -2, "equip": -4, "erupt": -4,
 	"fall": -2, "flee": -2, "found": 6, "harpoon": -2, "hit": 2, "hover": -4,
 	"hug": -4, "ignite": -3, "joined": 7, "kick": 1, "left": 7, "lob": -6,
-	"lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "pop": -5, "powerdown": -5, "press": 1,
+	"lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -5,
 	"punch": -4, "ready": 6, "reward": -5, "roll": -3, "scrape": -1, "select": -9,
 	"shadow": 1, "shield": 4, "skewer": -2, "slap": 2, "slash": -4, "snap": -5, "snapclaw": -5,
 	"snip": -1, "spit": 3, "splash": -2, "squeak": -4, "steam": -5, "step": 6,

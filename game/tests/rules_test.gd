@@ -37,7 +37,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
 	attacks(); refusals(); batteries(); endings(); boards()
-	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes(); audited()
+	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); magnets(); bubbles(); rockets(); propellers(); armours(); bangs(); vents(); anemones(); biomes(); audited()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
 	print("RULES PASS" if bad == 0 else "RULES FAILED")
@@ -705,6 +705,42 @@ func rockets() -> void:
 	b.do_move(a, c(3, 0))
 	expect(a.pos == c(3, 0) and a.claw == 0 and b.loose.has(c(2, 0)), "and takes nothing from under others")
 	expect(not b.reachable(a).has(c(5, 0)), "it does not leave the board")
+
+func propellers() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(0, 0), "propeller")
+	var foe := b.add_unit("crab", 1, c(1, 0), "saw")
+	go(b)
+	same(b.targets(a, "base"), [c(1, 0)] as Array[Vector2i], "it may hit")
+	b.do_attack(a, "base", c(1, 0))
+	expect(not a.acted and a.steps == 3 and "spin" in types(b), "a propeller keeps the steps after the blow")
+	same(a.budget(), Vector2i(3, 0), "but no other attack")
+	expect(b.targets(a, "base").is_empty() and b.refusal(a, ["base"], c(1, 0)) == "done", "and says so")
+	expect(b.do_move(a, c(2, 0)) and b.kind_of(a.claw) == "saw", "it takes what it tore off")
+	expect(b.targets(a, "claw").is_empty(), "a new weapon is not a new attack")
+	expect(a.acted and a.steps == 0, "with the last step it is done")
+	b.end_turn()
+	expect(not a.braced, "whoever hit does not dig in")
+	# Steps walked before are gone.
+	b = board(); a = b.add_unit("lobster", 0, c(-2, 0), "propeller"); foe = b.add_unit("crab", 1, c(1, 0)); go(b)
+	b.do_move(a, c(0, 0)); b.do_attack(a, "base", c(1, 0))
+	expect(a.steps == 1 and not a.acted and b.reachable(a).has(c(0, 1)) and not b.reachable(a).has(c(0, 2)), "only the rest is left")
+	# Nothing left: done at once, and no whirring.
+	b = board(); a = b.add_unit("lobster", 0, c(-3, 0), "propeller"); foe = b.add_unit("crab", 1, c(1, 0)); go(b)
+	b.do_move(a, c(0, 0)); b.take_log(); b.do_attack(a, "base", c(1, 0))
+	expect(a.acted and "spin" not in types(b), "without steps there is nothing to drive")
+	# Swapped for something else on the way it stops.
+	b = board(); a = b.add_unit("lobster", 0, c(0, 0), "propeller"); foe = b.add_unit("crab", 1, c(1, 0)); b.lay(b.add_module("weight"), c(0, 1)); go(b)
+	b.do_attack(a, "base", c(1, 0)); b.do_move(a, c(0, 1))
+	expect(b.do_swap(a) and a.acted and a.steps == 0, "without it the turn is over")
+	# The boxer still goes again after a knock-out, with all it had.
+	b = board(); a = b.add_unit("boxer", 0, c(0, 0), "propeller"); foe = b.add_unit("shrimp", 1, c(1, 0)); foe.hp = 1; go(b)
+	b.do_attack(a, "base", c(1, 0))
+	same(a.budget(), Vector2i(3, 1), "the boxer keeps the steps and gets another round")
+	# Everybody else is done after the blow as before.
+	b = board(); a = b.add_unit("lobster", 0, c(0, 0), "battery"); foe = b.add_unit("crab", 1, c(1, 0)); go(b)
+	b.do_attack(a, "base", c(1, 0))
+	expect(a.acted and a.steps == 0, "no propeller, no way out")
 
 func armours() -> void:
 	var b := board()

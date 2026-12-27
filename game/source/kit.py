@@ -309,12 +309,12 @@ def fin(part, outer, inner, mat, m=None, teeth=None, sharp=0.65, steps=6, sides=
 
 def cable(part, points, r, mat="Rubber", sides=7, steps=6): return part.tube(points, [r] * len(points), mat, sides, steps)
 
-def loom(part, hull, count, seed, spots=(0.05, 0.95), round_=(0, 360), r=0.012, mats=("Rubber", "Rubber", "Wire", "Alloy")):
+def loom(part, hull, count, seed, spots=(0.05, 0.95), round_=(0, 360), r=0.012, mats=("Rubber", "Rubber", "Wire", "Alloy"), sink=0.0, fine=(6, 4)):
     """Cables and hoses crawling over a body; they show between the plates."""
     rng = random.Random(seed)
     for i in range(count):
         u, v = rng.uniform(*spots), rng.uniform(*round_); du, dv = rng.uniform(0.10, 0.30) * rng.choice((-1, 1)), rng.uniform(-50, 50); k = r * rng.uniform(0.6, 1.4)
-        cable(part, [hull.at(min(max(u + du * t, 0.01), 0.99), v + dv * t + 14 * math.sin(t * 5 + i), k * (0.5 + 1.2 * math.sin(math.pi * t)) - k * 0.8 * (t in (0, 1))) for t in (0, 0.25, 0.5, 0.75, 1)], k, rng.choice(mats), 6, 4)
+        cable(part, [hull.at(min(max(u + du * t, 0.01), 0.99), v + dv * t + 14 * math.sin(t * 5 + i), k * (0.5 + 1.2 * math.sin(math.pi * t)) - k * 0.8 * (t in (0, 1)) - sink) for t in (0, 0.25, 0.5, 0.75, 1)], k, rng.choice(mats), *fine)
 
 def port(part, skin, u, v, r, mat="Dark", lamp=None, lift=0.03):
     """A round socket sunk into a plate."""

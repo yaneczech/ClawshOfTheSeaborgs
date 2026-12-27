@@ -4,9 +4,9 @@ class_name WordsCs
 const SIDES := ["vrakaři", "hlubináři", "medúzáři", "řasnáči"]      # the factions; their signs are Ui.MARKS
 const NAMES := {"crab": "Krab", "shrimp": "Kreveta", "lobster": "Humr", "hermit": "Poustevníček", "boxer": "Strašek", "fiddler": "Houslista", "crayfish": "Rak", "isopod": "Stejnonožec", "spiny": "Langusta", "charger": "Nabíječka",
 	"saw": "Motorová pila", "harpoon": "Harpuna", "battery": "Baterie", "weight": "Závaží",
-	"magnet": "Magnet", "bubble": "Bublinomet", "hammer": "Bourací kladivo", "torch": "Hořák", "eel": "Elektrický úhoř", "mortar": "Minomet", "rocket": "Raketový zadeček", "armor": "Reaktivní pancíř", "kit": "Krabička poslední záchrany", "brew": "Energeťák", "glue": "Vteřinové lepidlo"}
+	"magnet": "Magnet", "bubble": "Bublinomet", "hammer": "Bourací kladivo", "torch": "Hořák", "eel": "Elektrický úhoř", "mortar": "Minomet", "rocket": "Raketový zadeček", "armor": "Reaktivní pancíř", "propeller": "Lodní vrtule", "kit": "Krabička poslední záchrany", "brew": "Energeťák", "glue": "Vteřinové lepidlo"}
 const SHORT := {"saw": "Pila", "harpoon": "Harpuna", "battery": "Baterie", "weight": "Závaží",
-	"magnet": "Magnet", "bubble": "Bublinomet", "hammer": "Kladivo", "torch": "Hořák", "eel": "Úhoř", "mortar": "Minomet", "rocket": "Raketa", "armor": "Pancíř", "kit": "KPZ", "brew": "Energeťák", "glue": "Lepidlo"}
+	"magnet": "Magnet", "bubble": "Bublinomet", "hammer": "Kladivo", "torch": "Hořák", "eel": "Úhoř", "mortar": "Minomet", "rocket": "Raketa", "armor": "Pancíř", "propeller": "Vrtule", "kit": "KPZ", "brew": "Energeťák", "glue": "Lepidlo"}
 const NICKS := {"crab": "Bagr", "shrimp": "Prásk", "lobster": "Kudla", "hermit": "Plechovka", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Couvák", "isopod": "Mazel", "spiny": "Anténa"}
 const TRAITS := {"hermit": "Plechovka: první rána v kole mu ubere o 1 méně.", "isopod": "Těžká váha: za tah ujde jen 2 pole.", "spiny": "Bez klepet: na souseda vlastním útokem nedosáhne."}
 const STATES := {"bubbled": "V bublině: kdo do něj strčí, pošle ho až k nárazu.", "stuck": "Přilepený: tenhle tah nikam nedojde, ale útočit může."}
@@ -91,6 +91,7 @@ const DRILLS := {
 	"torch": ["Dva za sebou", "Spal oba jedním plamenem.", "Plamen projde i prvním. Musíš stát hned vedle něj a druhý musí být přesně za ním."],
 	"eel": ["Do hloučku", "Zasáhni výbojem všechny tři.", "Výboj skočí na všechny vedle zasaženého. Miř na prostředního a svoje drž dál."],
 	"mortar": ["Přes skálu", "Kreveta se schovala za skálu. Jsi moc blízko, poodstup.", "Minomet střílí přesně na 3 pole, i mimo řadu. Dva kroky od soupeře je k ničemu."],
+	"propeller": ["Uřízni a ujeď", "Cvakni krabovi pilu a dojeď si pro ni. S vrtulí ti kroky po útoku zůstanou.", "Napřed udeř, pak teprve choď. Každý krok před útokem ti bude chybět po něm."],
 	"crash": ["Dva do sebe", "Naraz straška do kraba. Oba přijdou o záda.", "Srážka bolí oba. Dva soupeři vedle sebe jsou stejně dobří jako skála."],
 	"magnet": ["Svlékni ho", "Pancíř pohltí první ránu. Seber ho magnetem, pak ať udeří humr pilou.", "Pořadí rozhoduje: napřed ten, kdo svléká, pak ten, kdo bije."],
 	"bubble": ["Zapřený krab", "Krab se zapřel a nejde odstrčit. Zavři ho do bubliny a pak do něj foukni.", "Bublina zruší zapření a oběť letí, dokud do něčeho nenarazí. Nebo nespadne."],
@@ -115,6 +116,7 @@ const MODULES := {
 	"mortar": "Druhý útok: přes skály přesně na 3 pole.",
 	"rocket": "Přeletí skály, korýše i propast.",
 	"armor": "Pohltí první ránu, zblízka vrátí 1. Kdo do něj narazí, dostane 2. Pak je pryč.",
+	"propeller": "Po útoku můžeš dojít zbylé kroky.",
 	"kit": "Šlápni a vrátí ti až 2 životy.",
 	"brew": "Šlápni a máš hned o 2 kroky víc.",
 	"glue": "Šlápni a jsi hned zapřený až do svého dalšího tahu. Chodit a útočit můžeš dál.",
@@ -158,14 +160,14 @@ const NETS := {"home": "domácí síť", "hamachi": "Hamachi", "zerotier": "Zero
 const GAMES := [
 	["První hra", "Dojdi, prašť, urvi, nacvakni."],
 	["Druhá hra", "Navíc bedny. Kdo neútočil, zapře se."],
-	["Volná hra", "Osm korýšů, dvanáct modulů, čtyři dna a Třesk."],
+	["Volná hra", "Devět korýšů, třináct modulů, čtyři dna a Třesk."],
 	["Souboj", "Jeden na jednoho. Dva útoky za tah a plné kapsy."],
 	["Poslední krab", "Dva až čtyři hráči, každý za sebe. A voda se vaří."],
 	["Šrotovné", "Body za všechno, co urveš. Bedny padají každé kolo."],
 	["Král hromady", "Drž střed hřiště. Kdo tam stojí, ten vládne."],
 ]
 const BATTLE := {"end": "Konec tahu", "sure": "Ještě jednou", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "near": "Moc blízko, poodstup", "line": "Jen v přímé řadě", "blocked": "Něco je v cestě", "done": "Už útočil",
-	"held": "Drží!", "torn": "Urváno!", "out": "Vyřazen", "fall": "Do propasti", "broken": "Nabíječka v háji", "lost": "Pryč", "soon": "příští kolo", "chain": "Řetěz ×%d", "vent": "bouchne!", "stuck": "Přilepen!", "burst": "Bum!", "again": "Znovu!", "swap": "Vyměnit", "brew": ["+%d kroků", "+%d krok", "+%d kroky"], "glue": "Přilepeno!", "empty": "Hotovo?",
+	"held": "Drží!", "torn": "Urváno!", "out": "Vyřazen", "fall": "Do propasti", "broken": "Nabíječka v háji", "lost": "Pryč", "soon": "příští kolo", "chain": "Řetěz ×%d", "vent": "bouchne!", "stuck": "Přilepen!", "burst": "Bum!", "again": "Znovu!", "spin": "A mizíme!", "swap": "Vyměnit", "brew": ["+%d kroků", "+%d krok", "+%d kroky"], "glue": "Přilepeno!", "empty": "Hotovo?",
 	"steps": ["%d kroků", "%d krok", "%d kroky"], "hits": ["%d útoků", "%d útok", "%d útoky"], "wasted": ["%d kroků propadne", "%d krok propadne", "%d kroky propadnou"], "rest": ["zbude %d", "zbude %d", "zbudou %d"], "other": "další cíl (%d/%d)", "side": "směr", "choose": "vybrat směr", "yes": "potvrdit", "no": "zrušit", "aim": "klikni: potvrdit · pravé tlačítko: zrušit", "can_hit": "Ještě může útočit: %s", "can_walk": "Ještě může jít: %s", "nobody": "Nikdo není na dosah", "target": "cíl",
 	"boss": "Vedoucí", "pocket": "Z kapsy!", "belt": "v kapse", "no_belt": "kapsa prázdná", "exit": "Podáno!", "boil": "Voda vře!", "thinks": "Hraje počítač", "plans": "Přemýšlí, kam s klepetem."}
 ## What a player should do, over the board.
@@ -235,7 +237,7 @@ const PICTURE := {"title": "Grafika", "own": "Vlastní", "on": "zapnuto", "off":
 	"window": ["V okně", "Bez okrajů", "Celá obrazovka"], "fps": ["Bez omezení", "30", "60", "120", "144"], "preset": ["Nízká", "Střední", "Vysoká", "Nejvyšší"],
 	"scale": ["Automaticky", "100 %", "85 %", "70 %", "55 %"], "edges": ["Vypnuté", "2×", "4×", "8×"], "shadows": ["Vypnuté", "Hrubé", "Jemné", "Nejjemnější"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
-	["Tah", "Každý korýš má svoje akční body: 3 na kroky (Stejnonožec 2) a 1 na útok. V souboji útočí dvakrát. Po posledním útoku končí, zbylé kroky propadnou."],
+	["Tah", "Každý korýš má svoje akční body: 3 na kroky (Stejnonožec 2) a 1 na útok. V souboji útočí dvakrát. Po posledním útoku končí, zbylé kroky propadnou. Dojít je smí jen ten, kdo má lodní vrtuli."],
 	["Urvání", "Rána za 2 a víc bere klepeto, náraz do skály nebo korýše bere záda. Urvaný modul ránu ztlumí: ubere jen 1 život."],
 	["Moduly", "Šlápni na modul a je tvůj. Máš plno? {Klikni na|Potvrď na} {svého korýše|svém korýši} a vyměň ho. Bílé zásoby pomůžou hned."],
 	["Zapření", "Kdo v tahu neútočil, zapře se: nikdo ho neposune a rána ho bolí o 1 méně. Platí od druhé hry."],
@@ -352,7 +354,7 @@ const LOADING := {"start": "Fotíme posádku na průkazy…", "secret": "CENZURO
 		"boxer": ["Fotograf je zpátky za týden.", "Vidí nás. Všechny. Najednou."], "fiddler": ["Mával. Zase rozmazaný.", "Oči se nevešly do rámečku."], "crayfish": ["Sladkovodní. Vodu si nosí s sebou.", "Přišel poslední. Tvrdí, že couval první."], "isopod": ["Pět let nejedl. Prý není co slavit.", "Přišel nás obejmout. Fotograf leží."], "spiny": ["Tykadla se nevešla. Zbytek taky ne.", "Chytá sedmdesát stanic. A všechny soupeře."], "giant": ["Nevejde se do záběru."], "toy": ["Ztráty a nálezy. Nekoukat."],
 		"saw": ["Příruční zavazadlo."], "harpoon": ["Prodlužovací kabel na ryby."], "battery": ["Nabito. Prosím nelízat."], "weight": ["Od pondělí cvičíme."],
 		"magnet": ["Smazal nám kartu do foťáku."], "bubble": ["Hračka od tří let."], "hammer": ["Na jemnou mechaniku."], "torch": ["Pod vodou hoří. Neptejte se."],
-		"eel": ["Přívod 230 V, rodokmen přiložen."], "mortar": ["Pošta. Doručujeme shora."], "rocket": ["Sedět se s tím nedá."], "armor": ["Jednorázové. Doslova."],
+		"eel": ["Přívod 230 V, rodokmen přiložen."], "mortar": ["Pošta. Doručujeme shora."], "rocket": ["Sedět se s tím nedá."], "armor": ["Jednorázové. Doslova."], "propeller": ["Vyfotit se nechala. Pak ujela."],
 		"kit": ["Prošlé jen trochu."], "brew": ["Dává ploutve."], "glue": ["Průkaz nejde odlepit od stolu."],
 		"reef": ["Slunný byt, tekoucí voda všude."], "vents": ["Byt s podlahovým topením."], "garden": ["Přilnavé sousedství."], "wreck": ["Nutná menší rekonstrukce."]},
 	"dive": ["Jsme tam? A teď?", "Kdo měl poslední klíče od ponorky?", "Pásy nemáme. Krunýř musí stačit.", "Jen si odskočím. Bokem.", "Vypnul jsem doma troubu?", "Návod jsem četl. Obrázky byly hezké.",

@@ -38,11 +38,11 @@ static func unpack(data: Dictionary) -> Borg:
 	var b := Borg.new()
 	return b if Battle.refill(b, data) and (b.is_charger() or Defs.BORGS.has(b.kind)) else null
 
-## Action points belong to this one alone: every step is one, every attack is one. The last attack gives up the steps that are left.
+## Action points belong to this one alone: every step is one, every attack is one. The last attack gives up the steps that are left, unless there is a propeller.
 func points() -> int: return budget().x + budget().y
 
 ## Steps and attacks it still has.
-func budget() -> Vector2i: return Vector2i.ZERO if not alive or acted or is_charger() else Vector2i(steps, maxi(1, strikes - used.size()))
+func budget() -> Vector2i: return Vector2i.ZERO if not alive or acted or is_charger() else Vector2i(steps, maxi(0, strikes - used.size()))
 
 ## Whose body it has. The boss follows the rules of a lobster, but nobody would say so to his face.
 func look() -> String: return "giant" if boss else kind

@@ -74,6 +74,7 @@ const MODULES := {
 	"weight": {"slot": "back"},
 	"rocket": {"slot": "back"},
 	"armor": {"slot": "back"},
+	"propeller": {"slot": "back"},
 }
 
 ## Lies about like a module, but is used up by whoever steps on it and can use it. Nothing to carry, nothing to tear off.

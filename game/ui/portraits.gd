@@ -119,7 +119,7 @@ func seat(viewport: SubViewport, entry: Array) -> Node3D:
 		viewport.add_child(node)
 		node.setup(kind)
 		node.rest()
-		node.rotation.y = -0.65
+		node.rotation.y = -0.65 if kind != "propeller" else 1.15      # the screw has to look at the camera
 		var far := 4.6 if node.is_claw() else 3.0
 		node.position = Vector3(-0.04, -0.12 if node.is_claw() else 0.0, 0)
 		camera.look_at_from_position(Vector3(0, far * 0.42 + 0.2, far), Vector3(0, 0.12 if node.is_claw() else 0.30, 0))

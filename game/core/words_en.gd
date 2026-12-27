@@ -5,9 +5,9 @@ class_name WordsEn
 const SIDES := ["wreckers", "trenchers", "jellies", "kelpers"]
 const NAMES := {"crab": "Crab", "shrimp": "Shrimp", "lobster": "Lobster", "hermit": "Hermit", "boxer": "Mantis", "fiddler": "Fiddler", "crayfish": "Crayfish", "isopod": "Isopod", "spiny": "Langouste", "charger": "Charger",
 	"saw": "Chainsaw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
-	"magnet": "Magnet", "bubble": "Bubble gun", "hammer": "Sledgehammer", "torch": "Blowtorch", "eel": "Electric eel", "mortar": "Mortar", "rocket": "Rocket booty", "armor": "Reactive armor", "kit": "Last-gasp tin", "brew": "Energy drink", "glue": "Superglue"}
+	"magnet": "Magnet", "bubble": "Bubble gun", "hammer": "Sledgehammer", "torch": "Blowtorch", "eel": "Electric eel", "mortar": "Mortar", "rocket": "Rocket booty", "armor": "Reactive armor", "propeller": "Boat propeller", "kit": "Last-gasp tin", "brew": "Energy drink", "glue": "Superglue"}
 const SHORT := {"saw": "Saw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
-	"magnet": "Magnet", "bubble": "Bubbler", "hammer": "Hammer", "torch": "Torch", "eel": "Eel", "mortar": "Mortar", "rocket": "Rocket", "armor": "Armor", "kit": "Tin", "brew": "Drink", "glue": "Glue"}
+	"magnet": "Magnet", "bubble": "Bubbler", "hammer": "Hammer", "torch": "Torch", "eel": "Eel", "mortar": "Mortar", "rocket": "Rocket", "armor": "Armor", "propeller": "Propeller", "kit": "Tin", "brew": "Drink", "glue": "Glue"}
 const NICKS := {"crab": "Digger", "shrimp": "Bang", "lobster": "Snips", "hermit": "Tin Can", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Reverse", "isopod": "Cuddles", "spiny": "Antenna"}
 const TRAITS := {"hermit": "Tin can: the first hit each round hurts 1 less.", "isopod": "Heavyweight: walks only 2 cells a turn.", "spiny": "No claws: its own attack can’t reach a neighbor."}
 const STATES := {"bubbled": "In a bubble: a push sends it flying until it hits something.", "stuck": "Stuck: it can’t walk this turn, but it can still attack."}
@@ -90,6 +90,7 @@ const DRILLS := {
 	"torch": ["Two in a row", "Toast both with a single flame.", "The flame goes right through the first one. Stand next to it, with the second exactly behind."],
 	"eel": ["Into the crowd", "Hit all three with one zap.", "A zap jumps to everybody next to the target. Aim for the middle and keep your friends away."],
 	"mortar": ["Over the rock", "The shrimp is hiding behind a rock. You are too close, so back off.", "The mortar fires at exactly 3 cells, in any direction. Two steps away it is a paperweight."],
+	"propeller": ["Snip and scram", "Snip the crab’s saw off and go get it. With a propeller you keep your steps after attacking.", "Hit first, walk later. Every step before the attack is one you miss after it."],
 	"crash": ["Heads together", "Knock the mantis into the crab. Both lose what is on their backs.", "A crash hurts both. Two rivals side by side are as good as a rock."],
 	"magnet": ["Strip it first", "Armor swallows the first hit. Pull it off with the magnet, then let the lobster saw.", "Order matters: first the one who strips, then the one who hits."],
 	"bubble": ["The stubborn crab", "The crab is braced and won’t budge. Seal it in a bubble, then blow.", "A bubble breaks the brace, and the victim flies until it hits something. Or falls off something."],
@@ -114,6 +115,7 @@ const MODULES := {
 	"mortar": "Second attack: over rocks, at exactly 3 cells.",
 	"rocket": "Flies over rocks, crustaceans and chasms.",
 	"armor": "Swallows the first hit and returns 1 up close. Crash into it and you take 2. Then it’s gone.",
+	"propeller": "Use your leftover steps after attacking.",
 	"kit": "Step on it to get back up to 2 lives.",
 	"brew": "Step on it for 2 extra steps right away.",
 	"glue": "Step on it to be braced until your next turn. You can still walk and attack.",
@@ -156,14 +158,14 @@ const NETS := {"home": "home network", "hamachi": "Hamachi", "zerotier": "ZeroTi
 const GAMES := [
 	["First game", "Walk, whack, rip, snap on."],
 	["Second game", "Now with crates. Skip your attack and you brace."],
-	["Free game", "Eight creatures, twelve modules, four sea beds and tantrums."],
+	["Free game", "Nine creatures, thirteen modules, four sea beds and tantrums."],
 	["Duel", "One on one. Two attacks a turn and full pockets."],
 	["Last Crab Standing", "Two to four players, no friends, boiling water."],
 	["Scrap Value", "Points for anything you rip off. More crates."],
 	["King of the Heap", "Hold the middle. Whoever stands there, rules."],
 ]
 const BATTLE := {"end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
-	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
+	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "spin": "Gotta go!", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
 	"steps": ["%d steps", "%d step", "%d steps"], "hits": ["%d attacks", "%d attack", "%d attacks"], "wasted": ["%d steps lost", "%d step lost", "%d steps lost"], "rest": ["%d left", "%d left", "%d left"], "other": "next target (%d/%d)", "side": "direction", "choose": "pick direction", "yes": "confirm", "no": "cancel", "aim": "click: confirm · right button: cancel", "can_hit": "Can still attack: %s", "can_walk": "Can still walk: %s", "nobody": "Nobody in reach", "target": "target",
 	"boss": "The Manager", "pocket": "From the pocket!", "belt": "pocket", "no_belt": "pocket empty", "exit": "Filed!", "boil": "It’s boiling!", "thinks": "Computer’s turn", "plans": "Plotting something shellfish."}
 const LEGEND := {"rounds": "%d more rounds, then remaining lives decide.", "last": "The last round. Remaining lives decide.", "score": "The numbers are points. First to %d wins.", "chargers": "The bolts are chargers still standing. Lose both and you lose the match."}
@@ -230,7 +232,7 @@ const PICTURE := {"title": "Graphics", "own": "Custom", "on": "on", "off": "off"
 	"window": ["Window", "Borderless", "Full screen"], "fps": ["Unlimited", "30", "60", "120", "144"], "preset": ["Low", "Medium", "High", "Ultra"],
 	"scale": ["Automatic", "100%", "85%", "70%", "55%"], "edges": ["Off", "2×", "4×", "8×"], "shadows": ["Off", "Rough", "Fine", "Finest"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
-	["Turn", "Every creature has its own action points: 3 for steps (Isopod 2) and 1 for an attack, 2 in a duel. The last attack ends its turn: any steps left are gone."],
+	["Turn", "Every creature has its own action points: 3 for steps (Isopod 2) and 1 for an attack, 2 in a duel. The last attack ends its turn: any steps left are gone, unless it wears a boat propeller."],
 	["Ripping", "A hit for 2 or more takes the claw; a crash into a rock or a creature takes the back module. A ripped module softens the blow to just 1 life."],
 	["Modules", "Step on a module and it’s yours. No room? {Click|Confirm on} your own creature to swap. White supplies help right away."],
 	["Bracing", "Skip your attack and you brace: nobody can move you and hits hurt 1 less. From the second game on."],
@@ -341,7 +343,7 @@ const LOADING := {"start": "Taking photos for the staff passes…", "secret": "C
 		"boxer": ["The photographer is back next week.", "Sees us. All of us. At once."], "fiddler": ["He waved. Blurry again.", "The eyes did not fit in the frame."], "crayfish": ["Freshwater only. Brings his own.", "Came in last. Says he was reversing first."], "isopod": ["Has not eaten in five years. Not hungry, he says.", "Came for a hug. The photographer is lying down."], "spiny": ["The antennae did not fit. Neither did the rest.", "Gets seventy channels. Nothing on."], "giant": ["Does not fit in the picture."], "toy": ["Lost property. No peeking."],
 		"saw": ["Hand luggage."], "harpoon": ["An extension cord for fish."], "battery": ["Charged. Please don't lick."], "weight": ["We start on Monday."],
 		"magnet": ["It wiped our memory card."], "bubble": ["Ages three and up."], "hammer": ["For delicate mechanisms."], "torch": ["Burns underwater. Don't ask."],
-		"eel": ["230 volts, pedigree enclosed."], "mortar": ["Mail. Delivered from above."], "rocket": ["No sitting down in this one."], "armor": ["Single use. Literally."],
+		"eel": ["230 volts, pedigree enclosed."], "mortar": ["Mail. Delivered from above."], "rocket": ["No sitting down in this one."], "armor": ["Single use. Literally."], "propeller": ["Posed for one picture. Then left."],
 		"kit": ["Only slightly expired."], "brew": ["Gives you fins."], "glue": ["The pass is stuck to the desk."],
 		"reef": ["Sunny flat, running water everywhere."], "vents": ["Flat with underfloor heating."], "garden": ["A clingy neighbourhood."], "wreck": ["Needs a little work."]},
 	"dive": ["Are we there yet? How about now?", "Who had the submarine keys last?", "No seat belts. The shell will do.", "Back in a moment. Sideways.", "Did I leave the oven on?", "I read the manual. Nice pictures.",
