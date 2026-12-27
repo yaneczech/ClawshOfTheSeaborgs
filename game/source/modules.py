@@ -411,5 +411,15 @@ def glue():
     b.ball((0.47, 0, 0.13), (0.060, 0.055, 0.060), "Pulse", 16, 10)
     return [b]
 
-SUPPLIES = {"kit": kit, "brew": brew, "glue": glue}
+def espresso():
+    """The cup of every Italian bar: thick white china, narrow at the foot, a small ear and hazelnut crema."""
+    b = Part("Body"); m = aim((0, 0, 0), Z)
+    b.lathe([(0.0, 0), (0.0, 0.195), (0.022, 0.215), (0.045, 0.310), (0.078, 0.395), (0.098, 0.410), (0.108, 0.400), (0.102, 0.375), (0.070, 0.285), (0.052, 0.205), (0.050, 0)], "China", m, 64, 0.008)
+    b.lathe([(0.046, 0), (0.046, 0.125), (0.085, 0.137), (0.110, 0.150), (0.170, 0.205), (0.260, 0.240), (0.400, 0.262), (0.540, 0.275), (0.610, 0.281), (0.630, 0.268), (0.630, 0.248), (0.610, 0.232), (0.540, 0.226), (0.500, 0.222), (0.500, 0)], "China", m, 64, 0.010)
+    b.lathe([(0.490, 0.266), (0.490, 0.2745), (0.512, 0.2765), (0.512, 0.266)], "Pulse", m, 64, 0.002)      # one line, as every supply has; its lids stay under the coffee
+    b.lathe([(0.540, 0), (0.542, 0.10), (0.546, 0.200), (0.553, 0.222), (0.553, 0.235), (0.520, 0.235)], "Crema", m, 56, 0.003)
+    b.tube([(0.250, 0, 0.500), (0.335, 0, 0.525), (0.398, 0, 0.475), (0.390, 0, 0.375), (0.320, 0, 0.285), (0.225, 0, 0.250)], [0.034, 0.032, 0.032, 0.031, 0.030, 0.032], "China", 18, 8)
+    return [b]
+
+SUPPLIES = {"kit": kit, "brew": brew, "glue": glue, "espresso": espresso}
 MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "catapult": catapult, "plunger": plunger, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor, "propeller": propeller, "speaker": speaker}

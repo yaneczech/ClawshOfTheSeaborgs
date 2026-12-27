@@ -142,6 +142,7 @@ func fits(unit: Borg, module: int) -> bool:
 		"kit": return unit.hp < unit.max_hp
 		"brew": return unit.team == side and not unit.acted and not unit.stuck
 		"glue": return rule("brace") and not unit.braced and not unit.bubbled
+		"espresso": return fury_full > 0 and not furious(unit.team)
 	return unit.get(slot_of(module)) == 0
 
 func wears(unit: Borg, kind: String) -> bool:
@@ -745,7 +746,9 @@ func pick_up(unit: Borg) -> void:
 			amount = Defs.BREW_STEPS
 			unit.steps += amount
 		"glue": unit.braced = true
+		"espresso": amount = mini(Defs.ESPRESSO, fury_full - fury[unit.team])
 	emit("use", {"id": unit.id, "module": module, "kind": kind, "amount": amount, "hp": unit.hp, "at": unit.pos})
+	if kind == "espresso": enrage(unit.team, amount)
 
 func snap_on(unit: Borg) -> void:
 	var module: int = loose[unit.pos]
@@ -1103,6 +1106,7 @@ func next_drop() -> String:
 		for module in [unit.claw, unit.back] + Array(unit.belt): there[kind_of(module)] = there.get(kind_of(module), 0) + 1
 	var kinds: Array = Defs.MODULES.keys() if rule("all") else Defs.BASIC
 	if rng.randf() < Defs.SUPPLY_SHARE or lying >= Defs.CLUTTER: kinds = ["kit", "kit", "brew", "glue"] if rule("all") else ["kit"]
+	if "glue" in kinds and fury_full > 0: kinds.append("espresso")
 	var least: int = kinds.map(func(k): return there.get(k, 0)).min()
 	# Nobody has anybody to play for when all are alone.
 	if range(teams).all(func(who): return team(who).size() < 2): kinds = kinds.filter(func(k): return k != "speaker")

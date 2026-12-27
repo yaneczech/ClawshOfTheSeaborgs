@@ -21,13 +21,12 @@ SHAPES = {
     "alarm": (19, {}),
 }
 
-# The balloon is ours: in the pack its fill lies beside its outline. An even oval; the game adds the tail,
-# because it has to point at whoever speaks (BattleHud.draw_balloon()).
+# The balloon is ours: in the pack its fill lies beside its outline. Here is only what is printed
+# on it: the game draws the oval with its tail in one line, because the tail points at whoever speaks (BattleHud.balloon()).
 BOX, MIDDLE, HALF = (534, 280), (267, 140), (261, 134)
 
 def balloon(letters=()):
     (cx, cy), (rx, ry) = MIDDLE, HALF
-    line = f"M{cx - rx},{cy}A{rx},{ry} 0 1 0 {cx + rx},{cy}A{rx},{ry} 0 1 0 {cx - rx},{cy}Z"
     dots = []
     for row in range(40):
         for column in range(70):
@@ -35,7 +34,7 @@ def balloon(letters=()):
             if math.hypot((x - cx) / (rx - 12), (y - cy) / (ry - 12)) > 1: continue
             deep = math.hypot((x - cx + 62) / rx, (y - cy + 26) / ry) - 1      # a crescent low on the right
             if deep > 0.03: dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{min(2.7, 1.0 + deep * 11):.1f}" fill="{SHADE}"/>')
-    return [f'<path d="{line}" fill="{PAPER}"/>', *dots, *letters, f'<path d="{line}" fill="none" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>']
+    return [*dots, *letters]
 
 def letters(paths):
     """What is written in the balloon of the pack, without the balloon."""

@@ -957,11 +957,13 @@ func chatter(events: Array[Dictionary]) -> Dictionary:
 			var unit := battle.by_id(id)
 			if unit == null or unit.is_charger() or (wish[0] == "tear" and not unit.alive): continue
 			if randf() > wish[1]: break
-			return {"index": index, "id": id, "line": quip(wish[0], unit.kind)}
+			return {"index": index, "id": id, "line": quip(wish[0], unit.kind, event.get("kind", ""))}
 	return {}
 
-static func quip(about: String, kind: String) -> String:
+## `about` what happened, `kind` who speaks, `what` it was: after coffee nobody talks about anything else.
+static func quip(about: String, kind: String, what := "") -> String:
 	var lines: Dictionary = Words.QUIPS[about]
+	if about == "use" and lines.has(what): return lines[what].pick_random()
 	return (lines.any + lines.get(kind, []) + lines.get(kind, [])).pick_random()
 
 ## A drawing with a word in it; whoever does not want comics gets the plain word.
@@ -1791,6 +1793,10 @@ func play_use(event: Dictionary, node: BorgActor) -> void:
 			shown[event.id].braced = true
 			node.bracing = true
 			hud.popup(at + Vector3(0, 0.6, 0), Words.BATTLE.glue, Ui.PAPER, 40)
+		"espresso":
+			Sfx.play("slurp", 0.05, 0.0, 1.0, at)
+			node.create_tween().tween_property(node, "tremble", 0.0, 0.7 * pace).from(1.2)      # that was a strong one
+			hud.popup(at + Vector3(0, 0.6, 0), Words.BATTLE.espresso % event.amount, Ui.GOLD, 40)
 	Sfx.play("reward", 0.03, -7.0)
 	fx.light(at, Color(1.0, 0.5, 0.8), 6, 3, 0.3)
 	fx.wave(node.position + Vector3(0, 0.1, 0), Color(1.0, 0.55, 0.85, 0.9), 1.0, 0.3)

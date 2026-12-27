@@ -258,7 +258,16 @@ def plumber():
     wet = noise(.30, 500, 3400)*(.5+.5*np.sin(2*np.pi*np.cumsum(38+60*x/.30)/SR))
     save("suck", room((.55*thump(.30, 300, 120, .028)+.70*lips*env(x, .010, .060)+1.1*wet*env(x, .006, .075))*np.minimum(1, (.30-x)/.05), .08, .05, 3200), .80)
 
-only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer,plumber").split(",")
+def cafe():
+    """The espresso: one quick slurp and a spoon against china."""
+    x = t(.42); up = np.minimum(1, x/.05)*np.clip((.34-x)/.05, 0, 1)
+    f = 700+1500*(x/.42)**1.5; way = 2*np.pi*np.cumsum(f)/SR
+    gurgle = .55+.45*np.sin(2*np.pi*np.cumsum(24+30*x/.42)/SR)
+    slurp = (.8*noise(.42, 700, 3800)+.35*np.sin(way)+.18*np.sin(1.5*way))*gurgle*up
+    china = sum(g*np.sin(2*np.pi*q*t(.30))*env(t(.30), .001, d) for q, g, d in ((2350, .45, .07), (3820, .30, .05), (5600, .16, .03)))
+    save("slurp", room(at(slurp, china, .31, .8), .10, .05, 4200), .72)
+
+only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer,plumber,cafe").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
@@ -270,4 +279,5 @@ if "outboard" in only: outboard()
 if "recoil" in only: recoil()
 if "subwoofer" in only: subwoofer()
 if "plumber" in only: plumber()
+if "cafe" in only: cafe()
 print("AUDIO DONE", ",".join(only))

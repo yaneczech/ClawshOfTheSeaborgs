@@ -40,7 +40,7 @@ The first start takes a while, the graphics are being prepared. Begin with the *
 - Each side has three creatures and two chargers. In a turn every creature walks up to 3 cells and then attacks once.
 - **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to just 1 life and drops to the ground.
 - Step on a module on the ground and it’s yours. No room? Click your own creature to swap.
-- Crates also drop white supplies that help as soon as you step on them: the **last-gasp tin** restores up to 2 lives, the **energy drink** adds 2 steps and the **superglue** braces you.
+- Crates also drop white supplies that help as soon as you step on them: the **last-gasp tin** restores up to 2 lives, the **energy drink** adds 2 steps, the **superglue** braces you and the **espresso** brings your whole team closer to a tantrum.
 - **Tantrum:** a team gets one piece of anger for every lost life and ripped module, and two for a fall into a chasm. With seven (four in a Duel and in Last Crab Standing) one creature may use its biggest hit. From the free game on, in every mode and in the campaign.
 - You win by knocking out all three rivals or destroying both chargers. After 12 rounds, remaining lives decide.
 - The **First game** teaches you to walk, whack, rip and snap on. The **Second game** adds crates and bracing: skip your attack and nobody can move you, and hits hurt 1 less. The **Free game** opens everything: build your crew, give it modules and pick the sea bed. “Shuffle” draws it all again.

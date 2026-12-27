@@ -5,9 +5,9 @@ class_name WordsEn
 const SIDES := ["wreckers", "trenchers", "jellies", "kelpers"]
 const NAMES := {"crab": "Crab", "shrimp": "Shrimp", "lobster": "Lobster", "hermit": "Hermit", "boxer": "Mantis", "fiddler": "Fiddler", "crayfish": "Crayfish", "isopod": "Isopod", "spiny": "Langouste", "charger": "Charger",
 	"saw": "Chainsaw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
-	"magnet": "Magnet", "bubble": "Bubble gun", "hammer": "Sledgehammer", "torch": "Blowtorch", "eel": "Electric eel", "mortar": "Mortar", "catapult": "Launch spring", "plunger": "Plunger", "rocket": "Rocket booty", "armor": "Reactive armor", "propeller": "Boat propeller", "speaker": "Bass box", "kit": "Last-gasp tin", "brew": "Energy drink", "glue": "Superglue"}
+	"magnet": "Magnet", "bubble": "Bubble gun", "hammer": "Sledgehammer", "torch": "Blowtorch", "eel": "Electric eel", "mortar": "Mortar", "catapult": "Launch spring", "plunger": "Plunger", "rocket": "Rocket booty", "armor": "Reactive armor", "propeller": "Boat propeller", "speaker": "Bass box", "kit": "Last-gasp tin", "brew": "Energy drink", "glue": "Superglue", "espresso": "Espresso"}
 const SHORT := {"saw": "Saw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
-	"magnet": "Magnet", "bubble": "Bubbler", "hammer": "Hammer", "torch": "Torch", "eel": "Eel", "mortar": "Mortar", "catapult": "Spring", "plunger": "Plunger", "rocket": "Rocket", "armor": "Armor", "propeller": "Propeller", "speaker": "Bass", "kit": "Tin", "brew": "Drink", "glue": "Glue"}
+	"magnet": "Magnet", "bubble": "Bubbler", "hammer": "Hammer", "torch": "Torch", "eel": "Eel", "mortar": "Mortar", "catapult": "Spring", "plunger": "Plunger", "rocket": "Rocket", "armor": "Armor", "propeller": "Propeller", "speaker": "Bass", "kit": "Tin", "brew": "Drink", "glue": "Glue", "espresso": "Espresso"}
 const NICKS := {"crab": "Digger", "shrimp": "Bang", "lobster": "Snips", "hermit": "Tin Can", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Reverse", "isopod": "Cuddles", "spiny": "Antenna"}
 const TRAITS := {"hermit": "Tin can: the first hit each round hurts 1 less.", "isopod": "Heavyweight: walks only 2 cells a turn.", "spiny": "No claws: its own attack can’t reach a neighbor."}
 const STATES := {"bubbled": "In a bubble: a push sends it flying until it hits something.", "stuck": "Stuck: it can’t walk this turn, but it can still attack."}
@@ -129,6 +129,7 @@ const MODULES := {
 	"kit": "Step on it to get back up to 2 lives.",
 	"brew": "Step on it for 2 extra steps right away.",
 	"glue": "Step on it to be braced until your next turn. You can still walk and attack.",
+	"espresso": "Step on it and your team is 2 points closer to a tantrum.",
 }
 const NO_CLAW := ["Empty", "A claw weapon snaps on here."]
 const CHARGER := "Lose both and you lose the match."
@@ -175,7 +176,7 @@ const GAMES := [
 	["King of the Heap", "Hold the middle. Whoever stands there, rules."],
 ]
 const BATTLE := {"end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
-	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "spin": "Gotta go!", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
+	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "spin": "Gotta go!", "espresso": "+%d to tantrum", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
 	"steps": ["%d steps", "%d step", "%d steps"], "hits": ["%d attacks", "%d attack", "%d attacks"], "wasted": ["%d steps lost", "%d step lost", "%d steps lost"], "rest": ["%d left", "%d left", "%d left"], "other": "next target (%d/%d)", "side": "direction", "choose": "pick direction", "yes": "confirm", "no": "cancel", "aim": "click: confirm · right button: cancel", "can_hit": "Can still attack: %s", "can_walk": "Can still walk: %s", "nobody": "Nobody in reach", "target": "target",
 	"boss": "The Manager", "pocket": "From the pocket!", "belt": "pocket", "no_belt": "pocket empty", "exit": "Filed!", "boil": "It’s boiling!", "thinks": "Computer’s turn", "plans": "Plotting something shellfish."}
 const LEGEND := {"rounds": "%d more rounds, then remaining lives decide.", "last": "The last round. Remaining lives decide.", "score": "The numbers are points. First to %d wins.", "chargers": "The bolts are chargers still standing. Lose both and you lose the match."}
@@ -308,7 +309,7 @@ const QUIPS := {
 		"lobster": ["That was my right-claw man!"], "crab": ["Now I can’t even scoop sand!"], "shrimp": ["Thieves!"], "hermit": ["Me too? All I have is a can!"], "boxer": ["Below the belt!"], "fiddler": ["Who cut my bass?"], "crayfish": ["Who parked in my claw?"], "isopod": ["How do I hug now?"], "spiny": ["That was my only claw!"]},
 	"snap": {"any": ["Fits like a claw!", "Finders keepers.", "Still warm.", "Exactly my size.", "No need to wrap it, thanks."],
 		"lobster": ["Proper cutlery at last."], "crab": ["I can carry that. That too."], "shrimp": ["Now it’ll REALLY go bang!"], "hermit": ["There’s always room in the can."], "boxer": ["Moving up a weight class!"], "fiddler": ["Finally, a proper instrument."], "crayfish": ["I can tow this. And that."], "isopod": ["Let’s squeeze it and see."], "spiny": ["A claw at last! Sort of."]},
-	"use": {"any": ["Expired? So is everything down here.", "I can feel all ten legs again.", "I ate the instructions too.", "Tasty. Is there another one?"]},
+	"use": {"any": ["Expired? So is everything down here.", "I can feel all ten legs again.", "I ate the instructions too.", "Tasty. Is there another one?"], "espresso": ["I can hear colors.", "Why is everybody talking so slowly?", "One more and I can see tomorrow.", "I am calm. Perfectly calm. CALM."]},
 	"refit": {"any": ["I’ve got a spare!", "Always pack a spare.", "Pockets aren’t just for keys."]},
 	"bump": {"any": ["Who put a rock here?", "It’s nothing, I’ve always had that dent.", "Ow, my back!", "I’m better at parking, honest."], "hermit": ["Another dent for the collection."]},
 	"held": {"any": ["Not budging.", "Is that all?", "That tickles.", "Try again, I’ll wait."]},
@@ -354,7 +355,7 @@ const LOADING := {"start": "Taking photos for the staff passes…", "secret": "C
 		"saw": ["Hand luggage."], "harpoon": ["An extension cord for fish."], "battery": ["Charged. Please don't lick."], "weight": ["We start on Monday."],
 		"magnet": ["It wiped our memory card."], "bubble": ["Ages three and up."], "hammer": ["For delicate mechanisms."], "torch": ["Burns underwater. Don't ask."],
 		"eel": ["230 volts, pedigree enclosed."], "mortar": ["Mail. Delivered from above."], "catapult": ["All right, who sat on it?"], "plunger": ["Used only once. Don’t ask."], "rocket": ["No sitting down in this one."], "armor": ["Single use. Literally."], "propeller": ["Posed for one picture. Then left."], "speaker": ["The neighbors complained. Not anymore."],
-		"kit": ["Only slightly expired."], "brew": ["Gives you fins."], "glue": ["The pass is stuck to the desk."],
+		"kit": ["Only slightly expired."], "brew": ["Gives you fins."], "glue": ["The pass is stuck to the desk."], "espresso": ["Sleep is for fish."],
 		"reef": ["Sunny flat, running water everywhere."], "vents": ["Flat with underfloor heating."], "garden": ["A clingy neighbourhood."], "wreck": ["Needs a little work."]},
 	"dive": ["Are we there yet? How about now?", "Who had the submarine keys last?", "No seat belts. The shell will do.", "Back in a moment. Sideways.", "Did I leave the oven on?", "I read the manual. Nice pictures.",
 		"Complaints in writing only.", "If you have no claw, raise a claw.", "Just try to look expensive.", "Pressure in your ears? Performance pressure."]}

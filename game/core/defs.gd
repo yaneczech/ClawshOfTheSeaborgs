@@ -83,8 +83,9 @@ const MODULES := {
 }
 
 ## Lies about like a module, but is used up by whoever steps on it and can use it. Nothing to carry, nothing to tear off.
-const SUPPLIES := ["kit", "brew", "glue"]
+const SUPPLIES := ["kit", "brew", "glue", "espresso"]
 const KIT_HEAL := 2
+const ESPRESSO := 2         # of FURY, for the whole team
 const BREW_STEPS := 2
 const SUPPLY_SHARE := 0.45   # how many crates bring one of them
 const CLUTTER := 5           # with this many modules on the floor no crate brings another

@@ -294,6 +294,18 @@ func supplies() -> void:
 	b.lay(b.add_module("kit"), c(0, 1))
 	a.set("claw", b.add_module("magnet"))
 	expect(c(0, 1) not in b.targets(a, "claw"), "the magnet leaves supplies alone")
+	b = board(2); a = b.add_unit("lobster", 0, c(0, 0)); b.add_unit("shrimp", 1, c(3, 0)); b.start(); b.crate = {}; b.fury_full = Defs.FURY
+	b.fury = [3, 0]
+	b.lay(b.add_module("espresso"), c(1, 0)); b.take_log()
+	b.do_move(a, c(1, 0))
+	expect(b.fury[0] == 3 + Defs.ESPRESSO and b.fury[1] == 0 and b.loose.is_empty() and "fury" in types(b), "an espresso brings the whole team closer to a tantrum: %s" % [b.fury])
+	b.fury = [Defs.FURY - 1, 0]; b.lay(b.add_module("espresso"), c(1, -1))
+	b.do_move(a, c(1, -1))
+	expect(b.furious(0) and b.can_attack(a, "bang"), "and the last sip may be enough right away")
+	a.steps = 1; b.lay(b.add_module("espresso"), c(0, 0)); b.do_move(a, c(0, 0))
+	expect(b.loose.has(c(0, 0)), "whoever is furious already leaves it")
+	b = board(1); a = b.add_unit("lobster", 0, c(0, 0)); b.add_unit("shrimp", 1, c(3, 0)); b.start(); b.crate = {}; b.lay(b.add_module("espresso"), c(1, 0)); b.do_move(a, c(1, 0))
+	expect(b.loose.has(c(1, 0)) and range(60).all(func(_i): return b.next_drop() != "espresso"), "without tantrums nobody makes any coffee")
 	b = board(2)
 	b.start()
 	for i in Defs.CLUTTER: b.lay(b.add_module("saw"), c(i - 2, 3 if i < 2 else -2))

@@ -53,6 +53,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | KPZ | vrátí až 2 životy; kdo je zdravý, nechá ji ležet |
 | Energeťák | o 2 kroky víc v tomhle tahu |
 | Lepidlo | korýš je zapřený do svého dalšího tahu, chodit a útočit může dál |
+| Espresso | celý tým má o 2 body blíž k Třesku; v první a druhé hře, kde Třesk není, nepadá, a kdo už má plno, nechá ho ležet |
 
 Zásoby (`Defs.SUPPLIES`) leží v `Battle.loose` jako moduly, ale nikdo je nenosí, magnet je nebere a do skladu kampaně nejdou. Kdo na nich stojí, dostane je na začátku svého tahu.
 
@@ -70,6 +71,7 @@ Vyvážení na 303 zápasech dvou botů s náhodnými posádkami: korýši vyhr�
 Třesk na 1000 zápasech: 1,7 použití za zápas, korýši vyhrávají 46 až 53 % (nejméně humr, nejvíc kreveta). Kdo po třech kolech vede na životy, vyhraje 69 %, bez Třesku 71 %. **Na obraty tedy skoro nemá vliv**, přidává hlavně velké okamžiky. Úspěšnost misí se na 60 pokusech nezměnila (měřené Fronta na čísla, Podatelna a Záruční podmínky).
 
 Lodní vrtule na 800 zápasech: vyhrává 49 %, ostatní moduly 45 až 57 % (nejméně pancíř, nejvíc harpuna). Po útoku ji boti použijí jen asi každý druhý zápas.
+
 Odpalovací pružina hází jen hned za záda: ve dvou měřeních po 800 zápasech vyhrává 53 a 56 %, patří tedy k silnějším.
 
 Přísavka na 640 zápasech: vyhrává 47 %. Boti s ní útočí ze všech klepet nejčastěji, zhruba ve čtvrtině případů se přitáhnou ke skále.
