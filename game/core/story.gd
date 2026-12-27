@@ -1,7 +1,7 @@
 class_name Story
 ## The campaign in words, in the language that is spoken just now; see Words.
 
-const PERK_ICONS := {"tank": "charger", "coffee": "undo", "grip": "stuck", "crowbar": "snip", "spring": "shove", "tape": "brace", "pocket": "swap"}
+const PERK_ICONS := {"tank": "charger", "coffee": "coffee", "grip": "stuck", "crowbar": "snip", "spring": "shove", "tape": "brace", "pocket": "swap"}
 
 static var PEOPLE: Dictionary = StoryCs.PEOPLE
 static var UI: Dictionary = StoryCs.UI

@@ -90,6 +90,7 @@ func outline(label: String, cells: Array, inset: float, width: float, color: Col
 ## The way of a walk, lying on the ground so that everybody stands on it: a dark band with a light one inside,
 ## a dot for every step and an arrow at the end. Corners are rounded.
 const BEND := 0.5
+const CHALK := Color(1.0, 0.98, 0.92)      # also of the arrows in the air, see BattleHud.stroke()
 func way(cells: Array) -> void:
 	var on := cells.size() > 1
 	for label in ["way_rim", "way"]:
@@ -110,7 +111,7 @@ func way(cells: Array) -> void:
 	var last: Vector2 = stops[-1]
 	var ahead: Vector2 = (last - stops[-2]).normalized()
 	line.append(last - ahead * 0.1)
-	for one in [["way_rim", Ui.INK, 0.22, 0.20, 0.05], ["way", Color(1.0, 0.98, 0.92), 0.10, 0.13, 0.0]]:
+	for one in [["way_rim", Ui.INK, 0.22, 0.20, 0.05], ["way", CHALK, 0.10, 0.13, 0.0]]:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		band(tool, line, one[2])

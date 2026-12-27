@@ -646,6 +646,11 @@ func strike(style: String, turn := 1) -> Tween:
 			tween.tween_property(self, "thrust", 0.45, 0.20)
 			tween.parallel().tween_property(self, "lunge", 0.12, 0.20)
 			tween.tween_interval(0.22)
+		"catapult":  # low and under
+			tween.tween_property(self, "thrust", -0.42, 0.18).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "lunge", 0.24, 0.20)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.06, -0.20), 0.02)
+			tween.tween_interval(1.2)      # until heave()
 		"hammer":    # over the head and down
 			tween.tween_property(self, "thrust", 1.25, 0.24).set_ease(Tween.EASE_OUT)
 			tween.parallel().tween_property(self, "lunge", -0.18, 0.22)
@@ -681,6 +686,17 @@ func strike(style: String, turn := 1) -> Tween:
 	for one in ["swing", "thrust", "jaw", "curl"]: tween.parallel().tween_property(self, one, 0.0, 0.28)
 	tween.parallel().tween_property(self, "lean_target", Vector3.ZERO, 0.04)
 	return tween
+
+## The throw itself: the arm of the catapult does the work, the body goes along with it.
+func heave() -> void:
+	var tween := moving()
+	tween.tween_property(self, "thrust", 0.70, 0.14).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(self, "lunge", -0.24, 0.14)
+	tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.10, 0.34), 0.02)
+	tween.tween_interval(0.26)
+	tween.tween_property(self, "lunge", 0.0, 0.28).set_trans(Tween.TRANS_BACK)
+	tween.parallel().tween_property(self, "thrust", 0.0, 0.28)
+	tween.parallel().tween_property(self, "lean_target", Vector3.ZERO, 0.04)
 
 func recoil(direction: Vector3) -> void:
 	var local := Basis(Vector3.UP, -yaw) * direction

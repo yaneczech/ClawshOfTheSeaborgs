@@ -77,7 +77,7 @@ static func make(setup: Dictionary) -> Battle:
 	var claws := Defs.MODULES.keys().filter(func(k): return Defs.slot(k) == "claw" and (b.rule("all") or k in Defs.BASIC))
 	if b.rule("crates"): found = claws[rng.randi_range(0, claws.size() - 1)]
 	for cell in orbit(spot, b.teams): b.lay(b.add_module(found), cell)
-	var fresh := Defs.MODULES.keys().filter(func(k): return k != found)
+	var fresh := Defs.MODULES.keys().filter(func(k): return k != found and (k != "speaker" or crews[0].size() > 1))
 	for i in Defs.BIOMES[biome].loot + mode.get("loot", 0):
 		spots = b.cells.keys().filter(func(c): return b.free_floor(c) and b.cells[c].flow < 0 and absi(c.x) <= 1 + near and c != Vector2i.ZERO and c not in b.exits)
 		if spots.is_empty(): break
@@ -107,7 +107,7 @@ static func usual(kinds: Array) -> Array: return kinds.map(func(k): return {"kin
 ## Different animals with different modules; `spares` more of them in the pocket of each.
 static func random_crew(rng: RandomNumberGenerator, count := 3, spares := 0) -> Array:
 	var kinds := Defs.BORGS.keys()
-	var modules := Defs.MODULES.keys()
+	var modules := Defs.MODULES.keys().filter(func(k): return k != "speaker" or count > 1)      # it plays for others
 	var crew := []
 	for i in count: crew.append({"kind": kinds.pop_at(rng.randi_range(0, kinds.size() - 1)), "module": modules.pop_at(rng.randi_range(0, modules.size() - 1))})
 	if spares > 0:

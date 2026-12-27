@@ -460,6 +460,8 @@ func paint() -> void:
 	if busy or over or selected == null: return
 	var lines := terrain.lines
 	lines.outline("move", routes.keys(), 0.10, 0.07, Ui.SIDES[battle.side])
+	# Where a friend with a bass box makes the next blow harder.
+	lines.outline("bass", louder(), 0.22, 0.10, LOUD)
 	lines.outline("aim", targets_now(), 0.08, 0.10, Ui.RED)
 	lines.outline("reach", reach, 0.12, 0.06, Color("ff9a80"), 0.9)
 	lines.way(([selected.pos] + routes[plan.to].filter(func(c): return c != selected.pos)) if plan.get("t") == "move" else [])
@@ -469,6 +471,15 @@ func paint() -> void:
 	lines.layer("rim").material_override.render_priority = 3
 	lines.layer("hover").material_override.render_priority = 4
 	lines.outline("hover", under, 0.20, 0.09, Color(1.0, 0.98, 0.92), 1.0 if not plan.is_empty() else 0.6)
+
+var cheered := 0      # until when the bass box plays
+const LOUD := Color(1.0, 0.16, 0.62)
+
+func louder() -> Array:
+	if selected == null or busy or over or selected.used.size() >= selected.strikes: return []
+	var boxes := battle.units.filter(func(u): return u.alive and u != selected and u.team == selected.team and battle.wears(u, "speaker"))
+	if boxes.is_empty(): return []
+	return routes.keys().filter(func(cell): return boxes.any(func(u): return Hex.distance(u.pos, cell) == 1))
 
 func click(cell: Vector2i) -> void:
 	if busy or over or selected == null: return
@@ -815,6 +826,17 @@ func beside(way: int) -> Borg:
 
 # --- playback ------------------------------------------------------------------------
 
+var sling: BorgActor       # has its shovel under somebody
+
+func fling() -> void:
+	if sling == null or not is_instance_valid(sling): return
+	var spring: Gadget = sling.gadgets.get("claw")
+	sound("catapult", 0.04, 0.0)
+	stage.shake(0.45)
+	if spring != null and spring.coil != null: spring.release()
+	sling.heave()
+	sling = null
+
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds * pace).timeout
 
@@ -1071,6 +1093,25 @@ func play(event: Dictionary) -> void:
 			stage.shake(0.12 + event.amount * 0.08)
 			feel("hit")
 			await freeze(0.05 + event.amount * 0.015)
+		"loud":      # whoever plays for it, plays now
+			# The whole cheer takes two bars and nobody waits for it. A blow in the middle of it gets only a beat.
+			var free := Time.get_ticks_msec() >= cheered and Sfx.stream("cheer") != null
+			if free:
+				cheered = Time.get_ticks_msec() + 3700
+				Sfx.hush(3.4)
+			sound("cheer" if free else "bass", 0.0)
+			for id in event.from:
+				var box: Gadget = node_of(id).gadgets.get("back")
+				if box == null: continue
+				var wave := func(): fx.wave(box.global_position, Color(1.0, 0.30, 0.75, 0.9), 1.9, 0.35)
+				wave.call()
+				box.running = 1.0
+				if free: box.cheer(wave)
+		"dug":       # scooped up with everything it was holding on to
+			node.bracing = false
+			shown[event.id].braced = false
+			fx.dust(node.position, 18, 1.5)
+			await wait(0.05)
 		"held":
 			if node == null: return
 			fx.bubble(node.position, Color(1.0, 0.86, 0.5))
@@ -1147,6 +1188,7 @@ func play(event: Dictionary) -> void:
 			await wait(0.35)
 		"slide":
 			var points := points_of(event.path)
+			fling()
 			fx.dust(node.position, 8)
 			fx.wake(node, points.size() * 0.13)
 			sound("whoosh", 0.08, -4.0, 0.9)
@@ -1289,7 +1331,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			shown[id].braced = false
 			if node_of(id) is BorgActor: node_of(id).bracing = false
 	await wait(0.12)
-	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer"]: node.strike(event.how, event.turn)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "catapult", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer"]: node.strike(event.how, event.turn)
 	match event.how:
 		"shove":
 			await wait(0.27)
@@ -1440,6 +1482,14 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			sound("bubble", 0.03, 0.0)
 			fx.jet(node.muzzle(), prey.position + Vector3(0, 0.5, 0), 0.30 * pace)
 			await wait(0.30)
+		"catapult":     # gets under it; the catch snaps when it flies, see fling()
+			var spring: Gadget = node.gadgets.get("claw")
+			if spring != null: spring.press(0.20 * pace)
+			await wait(0.26)
+			fx.hit(prey.position - way * 0.25 + Vector3(0, 0.25, 0), 3)
+			fx.dust(prey.position, 10, 1.1)
+			sling = node
+			get_tree().create_timer(0.9 * pace).timeout.connect(fling)      # whoever cannot be thrown
 		"hammer":
 			await wait(0.36)
 			sound("thud", 0.03, 2.0, 0.8)

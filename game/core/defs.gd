@@ -31,6 +31,7 @@ const ATTACKS := {
 	"saw": {"range": 1, "damage": 3, "push": 0, "friends": false, "chargers": true},
 	"harpoon": {"range": 3, "damage": 1, "push": 0, "friends": true, "chargers": true},
 	"hammer": {"range": 1, "damage": 1, "push": 2, "friends": true, "chargers": true},
+	"catapult": {"range": 1, "damage": 1, "push": 1, "friends": true, "chargers": false},      # over its own back, braced or not; friends are not hurt
 	"torch": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},
 	"eel": {"range": 2, "damage": 1, "push": 0, "friends": false, "chargers": true},
 	"mortar": {"range": 3, "damage": 2, "push": 0, "friends": false, "chargers": true},
@@ -70,11 +71,13 @@ const MODULES := {
 	"torch": {"slot": "claw"},
 	"eel": {"slot": "claw"},
 	"mortar": {"slot": "claw"},
+	"catapult": {"slot": "claw"},
 	"battery": {"slot": "back"},
 	"weight": {"slot": "back"},
 	"rocket": {"slot": "back"},
 	"armor": {"slot": "back"},
 	"propeller": {"slot": "back"},
+	"speaker": {"slot": "back"},
 }
 
 ## Lies about like a module, but is used up by whoever steps on it and can use it. Nothing to carry, nothing to tear off.
@@ -90,6 +93,7 @@ const GAMES := [
 	{"crates": true, "brace": true, "all": false, "bang": false},
 	{"crates": true, "brace": true, "all": true, "bang": true},
 ]
+const BASS := 1              # how much harder friends beside a bass box hit
 const BASIC := ["saw", "harpoon", "hammer", "torch", "battery", "weight"]     # what falls from above until "all" is allowed, and the kit
 
 ## Ways to play. "crew": how many everybody brings, "strikes": attacks per turn, "spares": modules in the pocket.

@@ -1,7 +1,9 @@
 """What the animals snap on: dark works, plates of acid lime (Module) that belong to neither faction,
 and a magenta glow (Pulse) wherever the thing does its work. Each has to be told by its outline from above.
 A claw module points along +X from its mount, a back module stands on it.
-Nodes the game animates: Body > Chain (saw), Spear (harpoon), Blades (propeller, around Gadget.SHAFT).
+Nodes the game animates: Body > Chain (saw), Spear (harpoon), Blades (propeller, around Gadget.SHAFT),
+Coil and Scoop (spring: the coil stretches along X from its pivot, the scoop rides on its end),
+Cones (bass box, along Gadget.BEAT).
 """
 import math
 from mathutils import Vector, Matrix
@@ -203,6 +205,36 @@ def mortar():
         b.lathe([(-0.10, 0), (-0.10, 0.045), (0.04, 0.050), (0.12, 0.022), (0.14, 0)], "Alloy", move(0.24, s * 0.245, -0.01), 18, 0.004); b.lathe([(-0.055, 0.046), (-0.055, 0.053), (-0.025, 0.053), (-0.025, 0.046)], "Pulse", move(0.24, s * 0.245, -0.01), 18, 0.002)
     return [b]
 
+def catapult():
+    """A mousetrap for lobsters: an arm with a shovel turns on a shaft at the wrist, two wound springs throw it up and back over the head."""
+    b = Part("Body"); collar(b); y = Vector((0, 1, 0)); hinge = Vector((0.40, 0, 0.075))
+    house = Hull([(0.08, 0, 0, 0.095, 0.095), (0.14, 0, 0, 0.150, 0.135), (0.24, 0, -0.01, 0.170, 0.125), (0.29, 0, -0.02, 0.150, 0.095)], 3.2)
+    shroud(b, house, [
+        ([(0.10, 40), (0.92, 40), (0.92, 140), (0.10, 140)], "Module", {"thick": 0.024, "lift": 0, "crown": 0.006}),
+        ([(0.12, 220), (0.90, 220), (0.90, 320), (0.12, 320)], "Limb", {"thick": 0.018, "lift": 0})], 9)
+    for s in (-1, 1):
+        # Two cheeks carry the shaft and go on as the rails of the bed.
+        b.plate([(0.16, -0.10), (0.16, 0.05), (0.32, 0.185), (0.47, 0.185), (0.53, 0.06), (0.60, -0.095), (0.86, -0.115), (0.86, -0.165), (0.30, -0.165)], 0.036, "Module", move(0, s * 0.262, 0) @ turn("X", 90))
+        b.lathe([(0, 0), (0, 0.070), (0.030, 0.062), (0.030, 0)], "Chrome", aim(hinge + y * s * 0.278, y * s), 28, 0.006); b.lathe([(0.026, 0), (0.026, 0.028), (0.040, 0.022), (0.040, 0)], "Pulse", aim(hinge + y * s * 0.278, y * s), 20, 0.004)
+        b.tube([hinge + Vector((-0.02, s * 0.215, -0.115)), hinge + Vector((0.12, s * 0.215, -0.170)), (0.70, s * 0.215, -0.135)], [0.022] * 3, "Chrome", 10, 5)      # the leg of the spring that stays
+    b.box((0.84, 0, -0.150), (0.055, 0.52, 0.036), "Dark", 0.008); b.box((0.30, 0, -0.10), (0.10, 0.50, 0.09), "Dark", 0.012)
+    c = Part("Coil", tuple(hinge), "Body")
+    for s in (-1, 1):
+        n, laps = 60, 4.0
+        c.tube([hinge + Vector((math.cos(k / n * laps * math.tau) * 0.112, s * (0.082 + 0.140 * k / n), math.sin(k / n * laps * math.tau) * 0.112)) for k in range(n + 1)], [0.0205] * (n + 1), "Chrome", 10, 2)
+    q = Part("Scoop", tuple(hinge), "Body")
+    q.lathe([(-0.255, 0), (-0.255, 0.046), (0.255, 0.046), (0.255, 0)], "Alloy", aim(hinge, y), 26, 0.004)
+    q.lathe([(-0.058, 0), (-0.058, 0.135), (0.058, 0.135), (0.058, 0)], "Dark", aim(hinge, y), 32, 0.010); q.lathe([(-0.020, 0.136), (-0.020, 0.143), (0.020, 0.143), (0.020, 0.136)], "Pulse", aim(hinge, y), 32, 0.002)
+    slope = move(*hinge) @ turn("Y", 11)      # the arm goes down to the ground
+    q.box((0.29, 0, 0), (0.46, 0.096, 0.075), "Module", 0.016, slope); q.box((0.30, 0, 0.041), (0.30, 0.030, 0.010), "Pulse", 0.003, slope)
+    for s in (-1, 1): q.tube([hinge + Vector((0.05, s * 0.085, 0.112)), hinge + Vector((0.22, s * 0.080, 0.045)), hinge + Vector((0.42, s * 0.062, -0.035))], [0.021] * 3, "Chrome", 10, 5)      # the leg that pushes
+    q.box((0.86, 0, -0.035), (0.075, 0.44, 0.13), "Dark", 0.018)
+    q.plate([(0.84, -0.23), (1.10, -0.31), (1.27, -0.27), (1.27, 0.27), (1.10, 0.31), (0.84, 0.23)], 0.040, "Module", move(0, 0, -0.105))
+    q.box((1.272, 0, -0.085), (0.050, 0.56, 0.030), "Chrome", 0.008)
+    for s in (-1, 1): fin(q, [(0.84, 0.070, 0.018), (1.00, 0.045, 0.018), (1.17, -0.03, 0.014)], [(0.84, -0.09), (1.00, -0.09), (1.17, -0.09)], "Module", move(0, s * 0.262, 0) @ turn("X", 90), sharp=0.0)
+    for v in (-0.13, 0.0, 0.13): q.box((1.06, v, -0.078), (0.24, 0.034, 0.018), "Bone", 0.005)
+    return [b, c, q]
+
 def battery():
     """Three glowing cells in a cage."""
     b = Part("Body"); b.box((0, 0, 0.045), (0.52, 0.40, 0.09), "Dark", 0.020)
@@ -284,6 +316,41 @@ def propeller():
         fin(q, [(-0.050, 0.030, 0.012), (-0.110, 0.088, 0.013), (-0.190, 0.115, 0.011), (-0.250, 0.068, 0.006)], [(-0.050, -0.030), (-0.110, -0.072), (-0.195, -0.080), (-0.250, 0.010)], "Bone", w, sharp=0.5, tip=(0.80, 1.05))
     return [b, q]
 
+def speaker():
+    """A proper boombox lying on its back: woofers on the sides, a cassette deck between them, the tuner above, a handle and an aerial."""
+    b = Part("Body"); b.box((0, 0, 0.035), (0.38, 0.50, 0.07), "Dark", 0.016)
+    k = move(0, 0, 0.19) @ turn("Y", -14)       # leans back a little, so that its face catches the camera; X is its top
+    b.box((0, 0, -0.030), (0.44, 0.84, 0.16), "Dark", 0.024, k); b.box((0, 0, 0.052), (0.415, 0.80, 0.020), "Bone", 0.008, k)
+    for s in (-1, 1):
+        b.box((0, s * 0.425, -0.020), (0.47, 0.050, 0.20), "Module", 0.022, k); b.box((s * 0.224, 0, -0.030), (0.032, 0.80, 0.15), "Module", 0.012, k)
+        for t in (-1, 1): b.bolt(k @ Vector((t * 0.180, s * 0.425, 0.080)), k.to_3x3() @ Z, 0.018, "Chrome", 0.3)
+        w = k @ aim((-0.045, s * 0.265, 0.060), Z)      # the basket of a woofer
+        b.lathe([(-0.040, 0.130), (-0.040, 0.156), (0.036, 0.156), (0.046, 0.146), (0.042, 0.130), (-0.040, 0.130)], "Chrome", w, 40, 0.005)
+        for a in (45, 135, 225, 315): b.bolt(w @ Vector((0.045, math.cos(math.radians(a)) * 0.142, math.sin(math.radians(a)) * 0.142)), k.to_3x3() @ Z, 0.009, "Dark", 0.4)
+        w = k @ aim((0.158, s * 0.345, 0.060), Z)       # a tweeter in the corner and a knob beside it
+        b.lathe([(0, 0), (0, 0.044), (0.016, 0.044), (0.016, 0.034), (0.006, 0.026), (0.006, 0)], "Dark", w, 24, 0.003); b.lathe([(0.004, 0), (0.004, 0.020), (0.018, 0.012), (0.021, 0)], "Alloy", w, 18, 0.003)
+        w = k @ aim((0.158, s * 0.240, 0.060), Z); b.lathe([(0, 0), (0, 0.032), (0.036, 0.028), (0.036, 0)], "Chrome", w, 20, 0.005); b.box((0.040, 0.014, 0), (0.008, 0.024, 0.008), "Pulse", 0.002, w)
+        b.tube([k @ Vector(q) for q in [(0.215, s * 0.395, 0.00), (0.262, s * 0.385, 0.045), (0.285, s * 0.330, 0.080), (0.285, 0, 0.085)]], [0.017, 0.017, 0.019, 0.019], "Chrome", 14, 6)
+    b.box((0.158, 0, 0.064), (0.062, 0.360, 0.012), "Dark", 0.004, k); b.box((0.166, 0, 0.071), (0.020, 0.330, 0.008), "Pulse", 0.002, k)      # the scale and what it is tuned to
+    for n in range(9): b.box((0.143, -0.150 + n * 0.0375, 0.071), (0.014 if n % 2 else 0.022, 0.006, 0.006), "Bone", 0.001, k)
+    b.box((0.158, 0.060, 0.077), (0.056, 0.008, 0.008), "Wire", 0.002, k)
+    b.box((-0.012, 0, 0.066), (0.180, 0.206, 0.020), "Module", 0.010, k); b.box((-0.012, 0, 0.075), (0.140, 0.170, 0.012), "Dark", 0.005, k)      # the door and the cassette behind it
+    b.box((-0.006, 0, 0.082), (0.098, 0.146, 0.010), "Bone", 0.004, k); b.box((0.024, 0, 0.088), (0.022, 0.120, 0.004), "Pulse", 0.001, k)
+    for s in (-1, 1): b.lathe([(0, 0), (0, 0.021), (0.007, 0.021), (0.007, 0.010), (0.003, 0.009), (0.003, 0)], "Dark", k @ aim((-0.018, s * 0.038, 0.085), Z), 16, 0.002)
+    for n in range(5): b.box((-0.150, (n - 2) * 0.042, 0.072), (0.052, 0.034, 0.026), "Chrome" if n != 1 else "Wire", 0.005, k)      # play, stop and so on; one of them records
+    b.tube([k @ Vector(q) for q in [(0.215, -0.375, -0.045), (0.255, -0.400, 0.120), (0.290, -0.425, 0.285)]], [0.012, 0.009, 0.007], "Chrome", 10, 4); b.ball(k @ Vector((0.292, -0.427, 0.295)), (0.016, 0.016, 0.016), "Alloy", 12, 8)
+    cable(b, [(-0.17, 0.20, 0.10), (-0.26, 0.14, 0.09), (-0.27, -0.05, 0.08), (-0.17, -0.16, 0.07)], 0.015, "Wire", 12, 8)
+    q = Part("Cones", (0, 0, 0), "Body")
+    for s in (-1, 1):
+        w = k @ aim((-0.045, s * 0.265, 0.060), Z)
+        # A paper cone with pressed rings, hung on a roll of rubber; a small flat cap over the coil, a third of its width.
+        ridges = [(0.007 + 0.031 * n / 12 + (0.0022 if n % 2 else 0), 0.040 + 0.066 * n / 12) for n in range(13)]
+        q.lathe([(0.000, 0), (0.000, 0.106)] + ridges[::-1] + [(0.007, 0)], "Membrane", w, 48, 0.001)
+        q.lathe([(0.010, 0.104), (0.036, 0.104), (0.046, 0.110), (0.049, 0.117), (0.046, 0.124), (0.036, 0.130), (0.010, 0.130)], "Rubber", w, 48, 0.002)
+        q.lathe([(0.004, 0), (0.004, 0.037), (0.012, 0.036), (0.017, 0.026), (0.020, 0.012), (0.0205, 0)], "Membrane", w, 30, 0.003)
+        q.lathe([(0.004, 0.037), (0.0115, 0.037), (0.0115, 0.041), (0.004, 0.041)], "Pulse", w, 36, 0.001)
+    return [b, q]
+
 def kit():
     """A tin for the worst day: rounded, with a glowing cross on its lid and a strap around it."""
     b = Part("Body"); b.box((0, 0, 0.15), (0.70, 0.52, 0.24), "Supply", 0.075); b.box((0, 0, 0.285), (0.74, 0.56, 0.075), "Supply", 0.034)
@@ -317,4 +384,4 @@ def glue():
     return [b]
 
 SUPPLIES = {"kit": kit, "brew": brew, "glue": glue}
-MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor, "propeller": propeller}
+MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "catapult": catapult, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor, "propeller": propeller, "speaker": speaker}

@@ -74,3 +74,7 @@ Pro tyto nové efekty jsme použili jen nahrávky označené na Freesoundu jako 
 | [398937 – Metal Footsteps](https://freesound.org/people/SoftDistortionFX/sounds/398937/) | SoftDistortionFX | Došlapy, kovové údery, nacvaknutí a utržení |
 
 Skladby pro sluchátka vycházejí z původních hudebních souborů hry. Zpracování proběhlo přes [IEM Plug-in Suite](https://plugins.iem.at/) 1.16.0. Licence nahrávek CC0 se na hudbu nevztahuje.
+
+## Boombox
+
+`cheer.wav` je výřez 7,09 až 10,78 s (dva takty) ze skladby „Final Takedown“, kterou dodal autor hry s tím, že ji hra smí použít. Neplatí pro ni licence CC0 ostatních nahrávek.

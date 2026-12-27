@@ -226,16 +226,29 @@ def fence():
         with wave.open(os.path.join(OUT, f"walk_spiny{j}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out*loud*32767).astype("<i2").tobytes())
 
 def outboard():
-    """The propeller: a small motor winds up, whips the water and lets go."""
-    x = t(1.05); up = np.minimum(1, x/.16)*np.minimum(1, (1.05-x)/.42)**1.3; turns = 26+34*up; way = 2*np.pi*np.cumsum(turns)/SR
-    motor = band(np.sign(np.sin(way))+.6*np.sign(np.sin(2*way+.4)), 60, 1500)*.30
-    chop = .55+.45*np.maximum(0, np.sin(way*.75))**2                  # the blades cut the water into pieces
-    water = noise(1.05, 250, 2600)*chop*1.5+noise(1.05, 2500, 8000)*chop*.45
+    """The propeller: two blades gather speed, whip the water and let go."""
+    x = t(.76); up = np.minimum(1, x/.045)*np.clip((.70-x)/.18, 0, 1)**1.5
+    way = 2*np.pi*np.cumsum(20+48*(1-np.exp(-x/.065))*np.clip((.76-x)/.22, 0, 1))/SR
+    motor = .13*np.sin(way)+.20*np.sin(2*way)+.065*np.sin(4*way)      # sines, so that it bears being played higher
+    water = (.60+.40*np.cos(2*way))*(.95*noise(.76, 220, 1800)+.22*noise(.76, 1800, 4300))      # two blades, two pulses a turn
     bubbles = np.zeros(len(x))
-    for j in range(16): f = 380+700*rng.random(); y = t(.07); bubbles = at(bubbles, np.sin(2*np.pi*(f+f*5*y)*y)*np.exp(-y*55), .12+.75*rng.random(), .20)[:len(x)]
-    save("propeller", room((motor+water)*up+bubbles, .3, .15), .85)
+    for j in range(9): f = rng.uniform(450, 1050); bubbles = at(bubbles, sweep(.055, f, f*1.35)*env(t(.055), .002, .015), rng.uniform(.06, .53), .13)[:len(x)]
+    save("propeller", room((motor+water+bubbles)*up, .10, .07, 2200), .73)
 
-only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard").split(",")
+def recoil():
+    """The spring: a catch snaps, heavy steel lets go, shakes and hits its stop. It leaves room for the whoosh and for the landing."""
+    x = t(.45); catch = noise(.45, 1100, 4800)*env(x, .0008, .009)
+    ring = sum(g*np.sin(2*np.pi*f*x+1.2*np.exp(-x*24)*np.sin(2*np.pi*23*x))*env(x, .002, d) for f, g, d in ((148, .30, .080), (317, .40, .110), (583, .46, .100), (947, .42, .075), (1670, .34, .050), (2710, .22, .032)))
+    out = at(.95*catch+.60*thump(.45, 185, 75, .045)+ring, noise(.065, 450, 2400)*env(t(.065), .001, .012), .028, .65)[:len(x)]
+    save("catapult", room(out*np.minimum(1, (.45-x)/.05), .12, .08, 4200), .80)
+
+def subwoofer():
+    """The bass box: one note of something electric that drops, and a cone that rattles enough to be heard on a laptop."""
+    x = t(.36); way = 2*np.pi*np.cumsum(60+55*np.exp(-x/.025))/SR
+    cone = sum(g*np.sin(h*way)*env(x, .003, d) for h, g, d in ((2, .40, .075), (3, .28, .065), (5, .14, .045), (7, .24, .055), (9, .16, .035)))
+    save("bass", room((np.sin(way)*env(x, .004, .085)+cone)*np.minimum(1, (.36-x)/.04), .12, .05, 1400), .80)
+
+only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
@@ -244,4 +257,6 @@ if "yard" in only: yard()
 if "workshop" in only: workshop()
 if "fence" in only: fence()
 if "outboard" in only: outboard()
+if "recoil" in only: recoil()
+if "subwoofer" in only: subwoofer()
 print("AUDIO DONE", ",".join(only))

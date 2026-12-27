@@ -20,6 +20,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | Motorová pila | klepeto | Druhý útok: soused, 3 zranění |
 | Harpuna | klepeto | Druhý útok: do 3 polí zraní za 1 a přitáhne |
 | Kladivo | klepeto | Druhý útok: souseda zraní za 1 a odpálí ho rovně o 2 pole |
+| Odpalovací pružina | klepeto | Druhý útok: souseda zraní za 1 a přehodí ho přes sebe na pole hned za zády, i zapřeného. Kamaráda nezraní |
 | Hořák | klepeto | Druhý útok: plamen přes 2 pole v řadě, prvního zraní za 2, toho za ním za 1, i vlastního |
 | Úhoř | klepeto | Druhý útok: do 2 polí zraní za 1 a přeskočí na všechny vedle cíle, i na vlastní |
 | Minomet | klepeto | Druhý útok: přesně na 3 pole, i přes skály a mimo řadu, zraní za 2 |
@@ -30,6 +31,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | Raketový zadeček | záda | Přeletí skály, korýše i propast, přistát musí na volném poli |
 | Reaktivní pancíř | záda | Pohltí první přímou ránu; kdo ji dal ze sousedního pole, dostane 1 zpátky. Kdo do něj narazí, dostane navíc 2, nositel nic. Po prvním použití je pryč |
 | Lodní vrtule | záda | Útok nebere zbylé kroky, po něm se dá ještě dojít. Kdo o ni útokem přijde, končí jako ostatní |
+| Basová bedna | záda | Kamarádi vedle dávají první ránu útoku o 1 silnější. Sobě nepomůže, dvě bedny se nesčítají, u Třesku nehraje |
 
 **Třesk** (`Battle.fury`, zbraň `bang`) se plní tím, co tým ztratí: život nebo urvaný modul 1, pád do propasti 2. Plný je při 7 (`Defs.FURY`), v souboji a Posledním krabovi při 4. Smí ho použít jeden korýš místo útoku, ukazatel se tím vyprázdní a zapření proti němu neplatí. V první a druhé hře není.
 
@@ -67,6 +69,8 @@ Vyvážení na 303 zápasech dvou botů s náhodnými posádkami: korýši vyhr�
 Třesk na 1000 zápasech: 1,7 použití za zápas, korýši vyhrávají 46 až 53 % (nejméně humr, nejvíc kreveta). Kdo po třech kolech vede na životy, vyhraje 69 %, bez Třesku 71 %. **Na obraty tedy skoro nemá vliv**, přidává hlavně velké okamžiky. Úspěšnost misí se na 60 pokusech nezměnila (měřené Fronta na čísla, Podatelna a Záruční podmínky).
 
 Lodní vrtule na 800 zápasech: vyhrává 49 %, ostatní moduly 45 až 57 % (nejméně pancíř, nejvíc harpuna). Po útoku ji boti použijí jen asi každý druhý zápas.
+Odpalovací pružina hází jen hned za záda: ve dvou měřeních po 800 zápasech vyhrává 53 a 56 %, patří tedy k silnějším.
+Basová bedna na 800 zápasech: vyhrává 50 %. Boti ji využijí asi v každém třetím zápase, stavět se k ní cíleně moc neumějí.
 
 Houslista na 800 zápasech: vyhrává 52 %, ostatní 45 až 53 % (nejméně poustevníček). S Fackou o 2 pole to bylo 56 %, proto posouvá jen o 1. V kampani se přidá po Polední pauze.
 
@@ -229,7 +233,7 @@ V Nastavení a nápovědě na záložce Hra přepíná Hudební výstup tři mo�
 Pro běžné hraní i export stačí soubory v repozitáři. Generování běží mimo Godot v Pythonu 3.12 s numpy, scipy, soundfile a imageio-ffmpeg. Spouští se z kořene projektu.
 
 - `python game/source/sea_audio.py /cesta/ke/cc0` čte původní WAV a pět HQ náhledů pojmenovaných číslem nahrávky s příponou .mp3. Ověřené zdroje uvádí [seznam](assets/audio/zdroje.md). Každý typ korýše i vedoucí má čtyři varianty kroků. Nad původním mořem hraje podle skladby jedna ze šesti 72sekundových smyček a občasný detail v náhodném intervalu.
-- `IEM_VST="/Library/Audio/Plug-Ins/VST/IEM" python game/source/spatial_audio.py` vyžaduje navíc dawdreamer 0.9.0 a VST2 pluginy [IEM 1.16.0](https://plugins.iem.at/download/). StereoEncoder se šířkou 72° a RoomEncoder s vypnutou přímou cestou jdou odděleně přes BinauralDecoder. Skript změří odezvy obou cest, aplikuje je konvolucí na šest originálů a kontroluje délky. Žádné pluginy se nepřibalují.
+- `IEM_VST="/Library/Audio/Plug-Ins/VST/IEM" python game/source/spatial_audio.py` vyžaduje navíc dawdreamer 0.9.0 a VST2 pluginy [IEM 1.16.0](https://plugins.iem.at/download/). Skladba hraje ze dvou reproduktorů v úhlu ±45° s tichými odrazy místnosti (RoomEncoder bez přímé cesty), obojí přes BinauralDecoder. Nad 145 Hz se nepřimíchává žádné původní stereo: rušilo se s prostorovou složkou a hudba zněla zahuhlaně. Společný ekvalizér pro obě uši vrací, co model hlavy ubere, takže se směry nemění. Skript vyrobí šest skladeb, srovná hlasitost a vypíše rozdíl proti stereu po pásmech; od 300 Hz výš má být do 1 dB. Žádné pluginy se nepřibalují.
 - `godot --headless --path . -s res://game/tests/audio_test.gd` ověřuje varianty, výstupy, návaznost pozice, smyčky a vyvážení levého a pravého kanálu při otočení kamery o ±60°. Skutečné rozmístění kanálů se zkouší na vícekanálové sestavě.
 Každé dno má svou skladbu: `music_reef`, `music_vents`, `music_garden`, `music_wreck`; k nim `music_menu` a `music_boss` pro vedoucího a závěr kampaně. Jsou v OGG, protože hrají celé dvě až tři minuty. Skladba dohraje do konce, začátek dalšího kola nastupuje až pod posledním dozníváním a je už v souboru; odkud pak pokračovat, říká `AGAIN` v `core/sfx.gd`. Autorovy předlohy jsou přepracované generativním nástrojem Googlu.
 

@@ -2,7 +2,7 @@ class_name Brain
 ## The computer plays by the same rules as a person and sees nothing more. Pure data, so it may think in a thread.
 ## Levels: 0 leaves chances lying about, 1 takes the best thing at hand, 2 also asks what the others will do about it.
 
-const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "propeller": 3.0, "kit": 6.0, "brew": 0.8, "glue": 1.0}
+const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "catapult": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "propeller": 3.0, "speaker": 2.5, "kit": 6.0, "brew": 0.8, "glue": 1.0}
 const SLOPPY := [5.0, 0.6, 0.0]
 const LAZY := 0.30           # how often the easy one does not see a chance at all
 const REPLIES := 4           # how many of its best ideas the clever one thinks through
@@ -110,6 +110,7 @@ static func value(b: Battle, me: int) -> float:
 			if near == 99: near = 0
 			worth -= near * 0.35
 			if unit.bubbled: worth -= 1.5
+			if not b.backers(unit).is_empty(): worth += 0.8
 			if unit.stuck: worth -= 2.0
 			if b.rumbling():
 				for d in 6:

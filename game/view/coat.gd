@@ -43,6 +43,7 @@ const LOOK := {
 	"Gold": {"base": "f0b440", "second": "b87818", "mottle": 0.3, "metal": 0.75, "rough": 0.28, "wet": 0.5, "bump": 0.0, "dirt": 0.15, "glow_color": "c87818", "glow_power": 0.18},
 	"Paper": {"base": "e8482a", "second": "b8280f", "mottle": 0.3, "rough": 0.8, "wet": 0.0, "bump": 0.1, "bump_scale": 30.0, "dirt": 0.1, "glow_color": "ff5a20", "glow_power": 1.3},
 	"Guts": {"base": "8f949a", "works": true, "rough": 0.5, "wet": 0.35, "bump": 0.0, "dirt": 0.25},
+	"Membrane": {"base": "2b2b30", "second": "222226", "mottle": 0.5, "rough": 0.96, "wet": 0.0, "bump": 0.10, "bump_scale": 90.0},      # cones of loudspeakers
 	"Rubber": {"base": "191a1c", "second": "0c0d0e", "mottle": 0.4, "rough": 0.7, "wet": 0.35, "bump": 0.15, "bump_scale": 40.0},
 	"Lens": {"base": "06070a", "second": "101318", "rough": 0.03, "wet": 1.0, "bump": 0.0, "dirt": 0.0},
 	"Rope": {"base": "b89a66", "second": "6f5630", "mottle": 0.8, "rough": 0.9, "wet": 0.2, "bump": 0.8, "bump_scale": 50.0},

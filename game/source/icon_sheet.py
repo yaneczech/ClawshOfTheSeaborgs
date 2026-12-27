@@ -25,7 +25,7 @@ hit = lambda k: (k, attacks[k][0], (owner[k] + ". " if k in owner else "") + att
 SECTIONS = [
     ("Vlastní útoky korýšů", [hit(k) for k in ["shove", "blast", "snip", "roll", "punch", "slap", "kick", "press", "lunge"]]),
     ("Třesky (jednou za čas, zapření proti nim neplatí)", [("bang", "Třesk", "Ukazatel vzteku. Plní se tím, co tým ztratí.")] + [hit(k) for k in ["plow", "boom", "whirl", "trade", "uppercut", "clap", "tow", "hug", "skewer"]]),
-    ("Zbraně do klepeta", [hit(k) for k in ["saw", "harpoon", "hammer", "torch", "eel", "mortar", "magnet", "bubble"]]),
+    ("Zbraně do klepeta", [hit(k) for k in ["saw", "harpoon", "hammer", "torch", "eel", "mortar", "catapult", "magnet", "bubble"]]),
     ("Stavy a ovládání", [
         ("brace", "Zapření", "Nikdo ho neposune a rána ho bolí o 1 méně."),
         ("stuck", "Přilepený", "Tenhle tah nikam nedojde, útočit může."),
@@ -33,7 +33,8 @@ SECTIONS = [
         ("out", "Vyřazen", "Došly mu životy. Taky modul, který se ztratí."),
         ("fall", "Pád do propasti", "Tenhle útok ho shodí dolů."),
         ("swap", "Vyměnit modul", "Vezme modul ze země a svůj odloží."),
-        ("undo", "Krok zpět", "Vrátí poslední krok, klávesa Z.")]),
+        ("undo", "Krok zpět", "Vrátí poslední krok, klávesa Z."),
+        ("coffee", "Silné kafe", "Výhoda v kampani: v prvním kole mají všichni o krok víc.")]),
     ("Znaky frakcí", [("wreckers", "Vrakaři", "Ozubené kolo s klepetem."), ("abyss", "Hlubináři", "Tlama hlubinné ryby."), ("jelly", "Medúzáři", "Medúza."), ("kelp", "Řasnáči", "Chaluha.")]),
 ]
 known = {one[0] for _, items in SECTIONS for one in items}

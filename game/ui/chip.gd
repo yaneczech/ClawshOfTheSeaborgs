@@ -17,6 +17,7 @@ var sub := "":
 		sub = value
 		hug()
 var icon_name := ""
+var loud := false            # and whether somebody helps with it
 var number := ""             # damage, in the corner of a tile
 var key_hint := ""
 var pad := ""                # the button of a gamepad that does the same, shown only when one is used
@@ -139,7 +140,7 @@ func draw_tile(rect: Rect2) -> void:
 	hint(rect, ink)
 	if number != "":
 		var room := maxf(32.0, Ui.wide(number, 26, "head") + 14.0)
-		draw_rect(Rect2(rect.position + Vector2(rect.size.x - room, 0), Vector2(room, 34)), Color(Ui.RED, fade))
+		draw_rect(Rect2(rect.position + Vector2(rect.size.x - room, 0), Vector2(room, 34)), Color(BattleView.LOUD.darkened(0.25) if loud else Ui.RED, fade))
 		Ui.text(self, rect.position + Vector2(rect.size.x - room, 27), number, 26, Color(Ui.PAPER, fade), "head", HORIZONTAL_ALIGNMENT_CENTER, room)
 	Ui.text(self, rect.position + Vector2(0, rect.size.y - 14), sub, fit(sub, 26, rect.size.x - 16, "head"), ink, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 

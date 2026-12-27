@@ -162,7 +162,7 @@ func take(device: int) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	root = null
 	point(Vector2(-50, -50))
-	if board != null: board.wake()
+	if board != null and is_instance_valid(board.view): board.wake()
 
 func leave() -> void:
 	down = {}

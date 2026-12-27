@@ -21,6 +21,7 @@ var winner := -1             # a team, or DRAW
 var crate := {}              # {"at", "module"}: what is on its way down; its shadow is already visible
 var rng := RandomNumberGenerator.new()
 var torn := {}               # who already lost a module during this action
+var bass := 0                # who the first blow of this attack is for, when it is a louder one
 var chain := 0               # how many things went wrong for somebody in this action
 var best_chain := 0
 var tears := [0, 0]          # modules torn off by each side
@@ -344,6 +345,11 @@ func sides(unit: Borg, weapon: String, target: Vector2i) -> Array[int]:
 	if how == "clap" and units.any(func(u): return u.alive and u != unit and not u.is_charger() and Hex.distance(unit.pos, u.pos) == 1): return [0, 1]
 	return [0]
 
+## Friends beside it with a bass box: the first blow is one harder, however many there are. A bang is loud enough by itself.
+func backers(unit: Borg, weapon := "base") -> Array:
+	if weapon == "bang": return []
+	return units.filter(func(u): return u.alive and u != unit and u.team == unit.team and wears(u, "speaker") and Hex.distance(u.pos, unit.pos) == 1)
+
 ## Away and aside for the crab, sideways for the fiddler.
 func shove_dir(unit: Borg, target: Vector2i, turn: int, weapon := "base") -> int:
 	var far := 2 if attack_of(unit, weapon) in Defs.AROUND else 1
@@ -459,6 +465,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	var far: int = data.push + (1 if data.push > 0 and perk(side, "spring") else 0)
 	if weapon == "bang": emit("bang", {"id": unit.id, "how": how, "side": side})
 	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir, "turn": turn, "also": also.map(func(u): return u.id), "hard": how == "press" and pressed(dir, target)})
+	bass = victim.id if victim != null and not backers(unit, weapon).is_empty() else 0
 	match how:
 		"shove":
 			var way := shove_dir(unit, target, turn)
@@ -515,6 +522,12 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 		"skewer":
 			for other in [victim] + also: strike(unit, other, data.damage, dir)
 		"snip", "saw", "mortar", "lunge": strike(unit, victim, data.damage, dir)
+		"catapult":     # nobody is dug in deep enough
+			if victim.braced and not victim.boss:
+				victim.braced = false
+				emit("dug", {"id": victim.id})
+			if victim.team != side: strike(unit, victim, data.damage, dir)
+			push(victim, dir + 3, far, 0, true)
 		"hammer":
 			strike(unit, victim, data.damage, dir)
 			push(victim, dir, far)
@@ -539,6 +552,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 		"harpoon":
 			strike(unit, victim, data.damage, dir + 3)
 			pull(victim, dir + 3, Hex.distance(unit.pos, victim.pos) - 1)
+	bass = 0
 	rest(unit)      # the blow may have cost it the propeller, or the steps
 	# The boxer never stops at one.
 	if unit.kind == "boxer" and unit.alive and winner < 0 and foes(side).size() < before:
@@ -611,6 +625,10 @@ func close() -> void:
 
 ## A blow in an attack. Reactive armour swallows the first one whole, and whoever dealt it from beside gets some back.
 func strike(by: Borg, unit: Borg, damage: int, dir: int) -> void:
+	if bass == unit.id and unit.alive and unit.team != by.team and damage > 0:
+		bass = 0
+		damage += Defs.BASS
+		emit("loud", {"id": by.id, "from": backers(by).map(func(u): return u.id)})
 	if not unit.alive or not wears(unit, "armor"):
 		hit(unit, damage, dir)
 		return
@@ -1053,6 +1071,8 @@ func next_drop() -> String:
 	var kinds: Array = Defs.MODULES.keys() if rule("all") else Defs.BASIC
 	if rng.randf() < Defs.SUPPLY_SHARE or lying >= Defs.CLUTTER: kinds = ["kit", "kit", "brew", "glue"] if rule("all") else ["kit"]
 	var least: int = kinds.map(func(k): return there.get(k, 0)).min()
+	# Nobody has anybody to play for when all are alone.
+	if range(teams).all(func(who): return team(who).size() < 2): kinds = kinds.filter(func(k): return k != "speaker")
 	kinds = kinds.filter(func(k): return there.get(k, 0) == least)
 	return kinds[rng.randi_range(0, kinds.size() - 1)]
 

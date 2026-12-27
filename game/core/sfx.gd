@@ -12,7 +12,7 @@ const GAIN := {
 	"crate": -3, "current": -1, "danger": 8, "emerge": -2, "equip": -4, "erupt": -4,
 	"fall": -2, "flee": -2, "found": 6, "harpoon": -2, "hit": 2, "hover": -4,
 	"hug": -4, "ignite": -3, "joined": 7, "kick": 1, "left": 7, "lob": -6,
-	"lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -5,
+	"bass": -4, "catapult": -2, "cheer": -3, "lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -5,
 	"punch": -4, "ready": 6, "reward": -5, "roll": -3, "scrape": -1, "select": -9,
 	"shadow": 1, "shield": 4, "skewer": -2, "slap": 2, "slash": -4, "snap": -5, "snapclaw": -5,
 	"snip": -1, "spit": 3, "splash": -2, "squeak": -4, "steam": -5, "step": 6,
@@ -23,10 +23,11 @@ const GAIN := {
 # Offset measured loudness differences between the front and binaural renders.
 # Per-song trim: the same mixer position gives about -14.8 LUFS before game gain.
 const MUSIC_TRIM := {
-	"music_boss": [-0.7, 0.1], "music_garden": [0.2, 0.4], "music_menu": [-0.1, 0.6],
-	"music_reef": [0.1, 0.7], "music_vents": [-0.2, 0.5], "music_wreck": [-0.4, 0.2]
+	"music_boss": [-0.7, -0.7], "music_garden": [0.2, 0.2], "music_menu": [-0.1, -0.1],
+	"music_reef": [0.1, 0.1], "music_vents": [-0.2, -0.2], "music_wreck": [-0.4, -0.4]
 }
 const BED_DB := {"boss": -13.0, "garden": -15.5, "menu": -15.0, "reef": -17.0, "vents": -14.0, "wreck": -14.0}
+const ASIDE := -17.0          # how loud effects have to be to push the music back
 const PANNING := 1.35
 const PLACED := -3.0          # allow for a hit, armour and debris sounding together
 
@@ -43,6 +44,8 @@ var song := ""
 var song_db := -4.0
 var fade: Tween
 var wash: Tween
+var aside: AudioEffectCompressor      # effects push the music back with it
+var hushed: Tween
 var small_in := 6.0
 var distant_in := 26.0
 var dice := RandomNumberGenerator.new()
@@ -69,9 +72,9 @@ func _enter_tree() -> void:
 	var band := AudioServer.get_bus_index("Hudba")
 	if AudioServer.get_bus_effect_count(band) == 0:
 		# A big blow pushes the music aside for a moment.
-		var aside := AudioEffectCompressor.new()
+		aside = AudioEffectCompressor.new()
 		aside.sidechain = "Zvuky"
-		aside.threshold = -17.0
+		aside.threshold = ASIDE
 		aside.ratio = 2.0
 		aside.attack_us = 8000.0
 		aside.release_ms = 310.0
@@ -79,6 +82,7 @@ func _enter_tree() -> void:
 		var lid := AudioEffectHardLimiter.new()      # several bangs at once must not crackle
 		lid.ceiling_db = -1.5
 		AudioServer.add_bus_effect(0, lid)
+	else: aside = AudioServer.get_bus_effect(band, 0) as AudioEffectCompressor
 	for i in 16:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Zvuky"
@@ -139,6 +143,14 @@ static func play(label: String, vary := 0.08, volume := 0.0, pitch := 1.0, at :=
 	p.volume_db = volume + GAIN.get(label, 0)
 	p.pitch_scale = pitch * randf_range(1.0 - vary, 1.0 + vary)
 	p.play()
+
+## Two songs at once are a mess: while somebody plays their own, the soundtrack stays far behind the effects.
+static func hush(seconds: float) -> void:
+	if me == null or me.aside == null: return
+	if me.hushed != null: me.hushed.kill()
+	me.aside.threshold = -40.0
+	me.hushed = me.create_tween()
+	me.hushed.tween_property(me.aside, "threshold", ASIDE, 0.6).set_delay(seconds)
 
 func variant(label: String) -> String:
 	var count: int = 4 if label.begins_with("walk_") else VARIANTS.get(label, 1)

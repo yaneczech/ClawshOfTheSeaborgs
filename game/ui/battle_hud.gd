@@ -206,6 +206,10 @@ func _process(delta: float) -> void:
 		if how == "punch": chip.number = "2×1"
 		if how == "torch": chip.number = "2+1"
 		if how == "eel": chip.number = "1+"
+		# A friend with a bass box beside it, or beside the cell it is about to walk to.
+		var ghost: Battle = view.preview if view.preview != null and view.plan.get("t", "") == "move" else view.battle
+		chip.loud = chip.number != "" and not ghost.backers(ghost.by_id(unit.id), weapon).is_empty()
+		if chip.loud: chip.number = "2+1" if how == "punch" else str(int(chip.number[0]) + Defs.BASS) + chip.number.substr(1)
 		# Lit when a click would use it, so that nobody has to choose.
 		chip.active = view.armed == weapon or (view.armed == "" and view.plan.get("weapon", "") == weapon)
 		chip.disabled = not ready or not view.battle.can_attack(unit, weapon)
@@ -397,34 +401,53 @@ func draw_floor_signs() -> void:
 		Ui.icon(self, "swap", at, 17, ink)
 		if Pad.on and over_it: Glyph.draw(self, "a", Vector2(swap_spot.end.x, swap_spot.position.y))
 
-## Arc from a to b on the screen with an arrow at its end.
-func arc(a: Vector2, b: Vector2, color: Color, lift := 46.0, width := 5.0, pointed := true) -> void:
+## Arc from a to b on the screen with an arrow at its end, drawn as the way on the ground is.
+func arc(a: Vector2, b: Vector2, color: Color, lift := 46.0, thin := 1.0, pointed := true) -> void:
 	var mid := (a + b) * 0.5 - Vector2(0, lift)
 	var curve := PackedVector2Array()
-	for i in 21:
-		var t := i / 20.0
+	for i in 25:
+		var t := i / 24.0
 		curve.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
 		if i % 2 == 0: marks.append(Rect2(curve[i], Vector2.ZERO).grow(12))
-	draw_polyline(curve, Color(Ui.INK, 0.6), width + 5.0, true)
-	draw_polyline(curve, color, width, true)
-	if not pointed: return
-	var d := (curve[20] - curve[17]).normalized()
-	draw_colored_polygon(PackedVector2Array([b + d * 14, b - d * 16 + d.orthogonal() * 15, b - d * 16 - d.orthogonal() * 15]), color)
+	stroke(curve, color, thin, pointed)
 
-## A flat arrow lying on the sea floor.
-func ground_arrow(from: Vector2, to: Vector2, color: Color, width: float) -> void:
-	var d := (to - from).normalized()
-	var n := d.orthogonal()
-	var neck := to - d * width * 2.6
-	var shape := PackedVector2Array()
-	for p in [from + n * width * 0.7, neck + n * width, neck + n * width * 2.3, to, neck - n * width * 2.3, neck - n * width, from - n * width * 0.7]: shape.append(project(Vector3(p.x, 0.16, p.y)))
-	if Geometry2D.triangulate_polygon(shape).is_empty(): return
-	draw_colored_polygon(shape, color)
-	var around := Rect2(shape[0], Vector2.ZERO)
-	for p in shape: around = around.expand(p)
-	marks.append(around)
-	shape.append(shape[0])
-	draw_polyline(shape, Color(Ui.INK, 0.7 * color.a), 3.0, true)
+## How many pixels a step of one metre takes in the middle of the picture, so that lines in the air are as thick as the one on the ground.
+func metre() -> float:
+	var eye := view.stage.camera
+	var middle := view.stage.focus
+	return clampf(project(middle).distance_to(project(middle + eye.global_basis.x)), 40.0, 170.0)
+
+## A light line in a dark rim, a dot where it begins and a head where it ends. The numbers are those of BoardLines.way().
+func stroke(line: PackedVector2Array, color: Color, thin := 1.0, pointed := true) -> void:
+	var unit := metre() * thin
+	var tip := line[-1]
+	var ahead := Vector2.ZERO
+	if pointed:
+		# The line ends inside the head, and the head looks where the line was going.
+		while line.size() > 2 and line[-1].distance_to(tip) < unit * 0.30: line.remove_at(line.size() - 1)
+		ahead = (tip - line[-1]).normalized()
+		line.append(tip - ahead * unit * 0.30)
+	var beside := ahead.orthogonal()
+	for one in [[Color(Ui.INK, color.a), 0.22, 0.13, 0.05], [color, 0.10, 0.075, 0.0]]:
+		draw_polyline(line, one[0], one[1] * unit, true)
+		draw_circle(line[0], one[2] * unit, one[0], true, -1.0, true)
+		if not pointed: continue
+		var rim: float = one[3]
+		var foot := tip - ahead * (0.40 + rim) * unit
+		var wing := beside * (0.24 + rim * 1.7) * unit
+		var head := PackedVector2Array([foot + wing, tip + ahead * rim * 1.8 * unit, foot - wing])
+		draw_colored_polygon(head, one[0])
+		head.append(head[0])
+		draw_polyline(head, one[0], 1.0, true)
+
+## The same arrow lying on the sea floor.
+func ground_arrow(from: Vector2, to: Vector2, color: Color, thin: float) -> void:
+	var line := PackedVector2Array()
+	for i in 9:
+		var p := from.lerp(to, i / 8.0)
+		line.append(project(Vector3(p.x, 0.16, p.y)))
+	marks.append(Rect2(line[0], Vector2.ZERO).expand(line[-1]).grow(14))
+	stroke(line, color, thin)
 
 ## What the walk costs, under its end. The way itself lies on the ground, see BoardLines.way().
 func draw_walk() -> void:
@@ -505,21 +528,21 @@ func draw_preview() -> void:
 		for turn in 2:
 			var from := Hex.to_world(plan.at)
 			var way := Hex.to_world(Hex.DIRS[battle.shove_dir(view.selected, plan.at, turn, plan.weapon)])
-			ground_arrow(from + way * 0.42, from + way * 1.12, Ui.GOLD if turn == plan.turn else Color(Ui.PAPER, 0.45), 0.17 if turn == plan.turn else 0.12)
+			ground_arrow(from + way * 0.42, from + way * 1.12, Ui.GOLD if turn == plan.turn else Color("8f93a8"), 1.0 if turn == plan.turn else 0.75)
 	for slide in facts.slides:
 		if facts.gone.get(slide.id) == "fall" or plan.get("weapon") == "bang" or battle.sides(view.selected, plan.get("weapon", "base"), plan.get("at", Battle.NOWHERE)).size() < 2 or plan.get("t") != "attack":
-			arc(project(view.ground(slide.from) + Vector3(0, 0.35, 0)), project(view.ground(slide.to) + Vector3(0, 0.15, 0)), Ui.PAPER)
+			arc(project(view.ground(slide.from) + Vector3(0, 0.35, 0)), project(view.ground(slide.to) + Vector3(0, 0.15, 0)), BoardLines.CHALK)
 	for drop in facts.drops:
-		arc(project(view.ground(drop.from)), project(view.ground(drop.to)), Ui.PAPER, 26.0, 4.0)
+		arc(project(view.ground(drop.from)), project(view.ground(drop.to)), BoardLines.CHALK, 26.0, 0.8)
 	for deal in facts.trades:
-		for way in [[deal.from, deal.to, 90.0], [deal.to, deal.from, 40.0]]: arc(project(view.ground(way[0]) + Vector3(0, 0.7, 0)), project(view.ground(way[1]) + Vector3(0, 0.7, 0)), Ui.GOLD, way[2])
+		for way in [[deal.from, deal.to, 90.0], [deal.to, deal.from, 40.0]]: arc(project(view.ground(way[0]) + Vector3(0, 0.7, 0)), project(view.ground(way[1]) + Vector3(0, 0.7, 0)), Ui.GOLD, way[2], 0.8)
 	for pull in facts.pulls:
-		arc(project(view.ground(pull.from) + Vector3(0, 0.7, 0)), project(view.ground(pull.to) + Vector3(0, 0.9, 0)), Ui.GOLD, 80.0, 5.0)
+		arc(project(view.ground(pull.from) + Vector3(0, 0.7, 0)), project(view.ground(pull.to) + Vector3(0, 0.9, 0)), Ui.GOLD, 80.0)
 	for tear in facts.tears:
 		var from := project(view.ground(tear.from) + Vector3(0, 0.75, 0))
 		var to := project(view.ground(tear.to) + Vector3(0, 0.15, 0)) if tear.to != Battle.NOWHERE else from + Vector2(0, -60)
 		if from.distance_to(to) < 40: to = from + Vector2(70, 10)
-		arc(from, to, Ui.PAPER, 90.0, 4.0, false)
+		arc(from, to, BoardLines.CHALK, 90.0, 0.7, false)
 		porthole(to, 28, battle.kind_of(tear.module), Ui.RED if tear.lost else Ui.PAPER)
 		if tear.lost: Ui.icon(self, "out", to, 24, Ui.RED)
 	for snap in facts.snaps:
@@ -559,7 +582,7 @@ func draw_intent() -> void:
 	if node == null: return
 	var from := project(node.position + Vector3(0, 0.8, 0))
 	var to := project(view.ground(view.intent.at) + Vector3(0, 0.5, 0))
-	arc(from, to, Ui.RED, 60.0, 6.0)
+	arc(from, to, Ui.RED, 60.0)
 	var how := view.battle.attack_of(view.battle.by_id(view.intent.id), view.intent.weapon)
 	Ui.tag(self, from - Vector2(0, 92), Words.ATTACKS[how][0], 30, Ui.RED, Ui.PAPER, how)
 
@@ -819,7 +842,7 @@ func draw_call() -> void:
 		for i in 13:
 			var k := clampf(t * 1.35 - 0.35 + 0.35 * i / 12.0, 0.0, 1.0)
 			line.append(from.lerp(mid, k).lerp(mid.lerp(to, k), k))
-		draw_polyline(line, Color(Ui.INK, 0.55), 11.0, true)
+		draw_polyline(line, Ui.INK, 13.0, true)
 		draw_polyline(line, Ui.SIDES[unit.team], 6.0, true)
 
 ## Whom the bumpers lead to, right on their cards.
