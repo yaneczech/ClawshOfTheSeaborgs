@@ -13,7 +13,7 @@ const MISSIONS := {
 	"mail": {"at": Vector2(0.76, 1), "next": ["queue"], "crew": 3, "biome": "reef", "goal": "crew", "chargers": [1], "gain": "hermit", "perk": true,
 		"foes": [{"kind": "shrimp", "module": "bubble"}, {"kind": "shrimp", "module": "weight", "hp": 3}, {"kind": "lobster", "module": "battery"}]},
 	"queue": {"at": Vector2(0.5, 2), "next": ["lunch"], "crew": 3, "biome": "vents", "goal": "hill", "target": 4, "gain": "crayfish", "perk": true,
-		"foes": [{"kind": "crab", "module": "weight"}, {"kind": "hermit", "module": "bubble"}, {"kind": "boxer", "module": "rocket"}]},
+		"foes": [{"kind": "crab", "module": "weight"}, {"kind": "hermit", "module": "plunger"}, {"kind": "boxer", "module": "rocket"}]},
 	"lunch": {"at": Vector2(0.5, 3), "next": ["canteen", "nursery"], "crew": 3, "biome": "garden", "goal": "survive", "rounds": 6, "loot": 1, "gain": "fiddler",
 		"foes": [{"kind": "lobster", "module": "harpoon", "hp": 4}, {"kind": "crab", "module": "propeller"}],
 		"waves": [{"round": 3, "team": 1, "at": Vector2i(3, 0), "units": [{"kind": "shrimp", "module": "saw", "hp": 4}]}, {"round": 5, "team": 1, "at": Vector2i(0, -3), "units": [{"kind": "lobster", "module": "battery", "hp": 3}]}]},

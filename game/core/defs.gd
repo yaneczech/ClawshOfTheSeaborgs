@@ -32,6 +32,7 @@ const ATTACKS := {
 	"harpoon": {"range": 3, "damage": 1, "push": 0, "friends": true, "chargers": true},
 	"hammer": {"range": 1, "damage": 1, "push": 2, "friends": true, "chargers": true},
 	"catapult": {"range": 1, "damage": 1, "push": 1, "friends": true, "chargers": false},      # over its own back, braced or not; friends are not hurt
+	"plunger": {"range": 3, "damage": 1, "push": 0, "friends": true, "chargers": true},      # sticks to anybody or to a rock and pulls its owner there
 	"torch": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},
 	"eel": {"range": 2, "damage": 1, "push": 0, "friends": false, "chargers": true},
 	"mortar": {"range": 3, "damage": 2, "push": 0, "friends": false, "chargers": true},
@@ -72,6 +73,7 @@ const MODULES := {
 	"eel": {"slot": "claw"},
 	"mortar": {"slot": "claw"},
 	"catapult": {"slot": "claw"},
+	"plunger": {"slot": "claw"},
 	"battery": {"slot": "back"},
 	"weight": {"slot": "back"},
 	"rocket": {"slot": "back"},
@@ -81,8 +83,9 @@ const MODULES := {
 }
 
 ## Lies about like a module, but is used up by whoever steps on it and can use it. Nothing to carry, nothing to tear off.
-const SUPPLIES := ["kit", "brew", "glue"]
+const SUPPLIES := ["kit", "brew", "glue", "espresso"]
 const KIT_HEAL := 2
+const ESPRESSO := 2         # of FURY, for the whole team
 const BREW_STEPS := 2
 const SUPPLY_SHARE := 0.45   # how many crates bring one of them
 const CLUTTER := 5           # with this many modules on the floor no crate brings another

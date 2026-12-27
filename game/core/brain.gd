@@ -2,7 +2,7 @@ class_name Brain
 ## The computer plays by the same rules as a person and sees nothing more. Pure data, so it may think in a thread.
 ## Levels: 0 leaves chances lying about, 1 takes the best thing at hand, 2 also asks what the others will do about it.
 
-const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "catapult": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "propeller": 3.0, "speaker": 2.5, "kit": 6.0, "brew": 0.8, "glue": 1.0}
+const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "catapult": 3.0, "plunger": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "propeller": 3.0, "speaker": 2.5, "kit": 6.0, "brew": 0.8, "glue": 1.0, "espresso": 1.2}
 const SLOPPY := [5.0, 0.6, 0.0]
 const LAZY := 0.30           # how often the easy one does not see a chance at all
 const REPLIES := 4           # how many of its best ideas the clever one thinks through

@@ -70,6 +70,7 @@ const DRAWINGS := {
 const BALLOON := preload("res://game/assets/comics/say.svg")
 const BALLOON_PAPER := Color("f1f4ec")
 const BALLOON_INK := Color("0a1215")
+const BALLOON_LINE := 3.4
 const CAPITAL := 0.70                            # height of a capital letter
 const SWEARING := preload("res://game/assets/comics/swear.svg")
 
@@ -338,20 +339,22 @@ func beside(face: Vector2, room: float, top: float, half: Vector2) -> Vector2:
 			best = held
 	return best
 
-## The oval with a tail that points at the speaker.
-func draw_balloon(picture: Texture2D, at: Vector2, half: Vector2, tip: Vector2, fade: float) -> void:
-	draw_texture_rect(picture, Rect2(at - half, half * 2.0), false, Color(1, 1, 1, fade))
-	var oval := half * Vector2(261.0 / 267.0, 134.0 / 140.0)       # see build_comics.py
+## The oval with a tail that points at the speaker: one shape with one outline, so nothing has to be joined.
+static func balloon(on: CanvasItem, picture: Texture2D, at: Vector2, half: Vector2, tip: Vector2, fade: float) -> void:
+	var oval := half - Vector2.ONE * BALLOON_LINE * 0.5
 	var turn := ((tip - at) / oval).angle()
 	var wide := clampf(15.0 / (Vector2.from_angle(turn + PI * 0.5) * oval).length(), 0.05, 0.4)
-	var sides := PackedVector2Array([at + Vector2.from_angle(turn - wide) * oval, tip, at + Vector2.from_angle(turn + wide) * oval])
-	var thick := 7.0 * half.x / 267.0
-	var paper := Color(BALLOON_PAPER, fade)
-	# Its root reaches inside and covers the outline of the oval.
-	var root := (at - tip).normalized() * thick * 1.2
-	draw_colored_polygon(PackedVector2Array([sides[0] + root, sides[0], tip, sides[2], sides[2] + root]), paper)
-	draw_polyline(sides, Color(BALLOON_INK, fade), thick, true)
-	for corner in sides: draw_circle(corner, thick * 0.5, Color(BALLOON_INK, fade), true, -1.0, true)
+	var shape := PackedVector2Array()
+	for i in 97: shape.append(at + Vector2.from_angle(lerpf(turn + wide, turn + TAU - wide, i / 96.0)) * oval)
+	# The end is a little round, a line cannot turn that sharply.
+	var left := (shape[-1] - tip).normalized()
+	var right := (shape[0] - tip).normalized()
+	for i in 5: shape.append(tip + (left * (1.0 - i / 4.0) ** 2 + right * (i / 4.0) ** 2) * 5.0)
+	on.draw_colored_polygon(shape, Color(BALLOON_PAPER, fade))
+	on.draw_texture_rect(picture, Rect2(at - half, half * 2.0), false, Color(1, 1, 1, fade))
+	# It begins and ends on the far side of the oval, where the line is straight.
+	var line := shape.slice(48) + shape.slice(0, 49)
+	on.draw_polyline(line, Color(BALLOON_INK, fade), BALLOON_LINE, true)
 
 ## Is there a panel at this place of the window?
 func covers(at: Vector2) -> bool:
@@ -629,9 +632,18 @@ func pulse() -> Color: return Color(Ui.PAPER, 1.0 if Stage.calm else 0.75 + 0.25
 func draw_pops() -> void:
 	for pop in pops:
 		var t: float = pop.age
-		var at := project(pop.at) + Vector2(pop.side, -70.0 * (1.0 - pow(1.0 - minf(t * 1.6, 1.0), 3.0)))
+		var at := project(pop.at) + Vector2(pop.side, 0)
+		at.y = over_speech(at, pop.size) - 70.0 * (1.0 - pow(1.0 - minf(t * 1.6, 1.0), 3.0))
 		var grow := 1.0 + 0.7 * exp(-t * 14.0)
 		Ui.floating(self, at, pop.text, int(pop.size * grow), Color(pop.color, clampf((1.1 - t) * 3.0, 0, 1)))
+
+## Where a number that is about to rise from here has to start so that no balloon covers it.
+func over_speech(at: Vector2, high: float) -> float:
+	for one in speeches:
+		if not one.has("place"): continue
+		var rect := Rect2(one.place - one.half, one.half * 2.0)
+		if rect.grow_individual(90, high * 0.3, 90, 70 + high).has_point(at) and rect.position.y > RIM + 130: return rect.position.y + 60.0 - high * 0.2
+	return at.y
 
 func inside(at: Vector2, half: Vector2) -> Vector2:
 	return at.clamp(half + Vector2(RIM + COLUMN * 0.6, RIM + 132), size - half - Vector2(RIM + COLUMN * 0.6, RIM))
@@ -677,7 +689,7 @@ func draw_comics() -> void:
 		var tip := face + way * clampf(stop, far - 60.0, maxf(far - 14.0, far - 60.0))
 		draw_set_transform(tip, 0.0, Vector2.ONE * maxf(grow, 0.01))
 		var middle: Vector2 = one.place - tip
-		draw_balloon(BALLOON if one.line != "" else SWEARING, middle, half, Vector2.ZERO, fade)
+		balloon(self, BALLOON if one.line != "" else SWEARING, middle, half, Vector2.ZERO, fade)
 		if one.line == "": continue
 		# In the oval, the middle between the tops of the first capitals and the last baseline.
 		var letters := Ui.font("bold")

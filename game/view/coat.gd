@@ -44,6 +44,9 @@ const LOOK := {
 	"Paper": {"base": "e8482a", "second": "b8280f", "mottle": 0.3, "rough": 0.8, "wet": 0.0, "bump": 0.1, "bump_scale": 30.0, "dirt": 0.1, "glow_color": "ff5a20", "glow_power": 1.3},
 	"Guts": {"base": "8f949a", "works": true, "rough": 0.5, "wet": 0.35, "bump": 0.0, "dirt": 0.25},
 	"Membrane": {"base": "2b2b30", "second": "222226", "mottle": 0.5, "rough": 0.96, "wet": 0.0, "bump": 0.10, "bump_scale": 90.0},      # cones of loudspeakers
+	"Bell": {"base": "d3200c", "second": "a01406", "mottle": 0.35, "rough": 0.42, "wet": 0.5, "bump": 0.05, "bump_scale": 40.0, "dirt": 0.35},      # of the plunger
+	"China": {"base": "d8d2c6", "second": "c8c0b2", "mottle": 0.15, "rough": 0.12, "wet": 1.0, "bump": 0.0, "dirt": 0.12},      # of the espresso
+	"Crema": {"base": "6e3512", "second": "2e1204", "mottle": 0.9, "mottle_scale": 7.0, "rough": 0.45, "wet": 0.4, "bump": 0.05, "bump_scale": 60.0, "dirt": 0.0},
 	"Rubber": {"base": "191a1c", "second": "0c0d0e", "mottle": 0.4, "rough": 0.7, "wet": 0.35, "bump": 0.15, "bump_scale": 40.0},
 	"Lens": {"base": "06070a", "second": "101318", "rough": 0.03, "wet": 1.0, "bump": 0.0, "dirt": 0.0},
 	"Rope": {"base": "b89a66", "second": "6f5630", "mottle": 0.8, "rough": 0.9, "wet": 0.2, "bump": 0.8, "bump_scale": 50.0},

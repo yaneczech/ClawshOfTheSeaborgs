@@ -235,6 +235,34 @@ def catapult():
     for v in (-0.13, 0.0, 0.13): q.box((1.06, v, -0.078), (0.24, 0.034, 0.018), "Bone", 0.005)
     return [b, c, q]
 
+def plunger():
+    """A plumber's plunger with a compressor behind it: a big red rubber bell on a rod that comes out of its own sleeves."""
+    b = Part("Body"); collar(b)
+    house = Hull([(0.08, 0, 0, 0.095, 0.095), (0.15, 0, 0, 0.140, 0.135), (0.40, 0, 0, 0.140, 0.135), (0.50, 0, 0, 0.100, 0.100)], 3.0)
+    shroud(b, house, [
+        ([(0.10, 42), (0.62, 42), (0.90, 90), (0.62, 138), (0.10, 138)], "Module", {"thick": 0.026, "lift": 0, "crown": 0.006}),
+        ([(0.10, -36), (0.86, -30), (0.86, 30), (0.10, 36)], "Module", {"both": True, "thick": 0.022, "lift": 0}),
+        ([(0.12, 222), (0.88, 222), (0.88, 318), (0.12, 318)], "Limb", {"thick": 0.018, "lift": 0})], 12)
+    # The sleeves of the rod, each a bit thinner, each with a ring at its end.
+    for x0, x1, r in ((0.44, 0.60, 0.088), (0.58, 0.71, 0.068)):
+        b.lathe([(x0, 0), (x0, r), (x1, r), (x1, 0)], "Alloy", None, 28, 0.004)
+        b.lathe([(x1 - 0.030, r - 0.01), (x1 - 0.030, r + 0.016), (x1, r + 0.016), (x1, r - 0.01)], "Chrome", None, 28, 0.005)
+    b.lathe([(0.500, 0.085), (0.500, 0.093), (0.524, 0.093), (0.524, 0.085)], "Pulse", None, 28, 0.002)
+    for s in (-1, 1):       # a bottle of air on each side
+        k = move(0, s * 0.178, 0.085)
+        b.lathe([(0.12, 0), (0.12, 0.040), (0.15, 0.062), (0.38, 0.062), (0.42, 0.034), (0.45, 0.026), (0.45, 0)], "Bone", k, 24, 0.006)
+        for x in (0.19, 0.34): b.lathe([(x - 0.011, 0.055), (x - 0.011, 0.070), (x + 0.011, 0.070), (x + 0.011, 0.055)], "Alloy", k, 24, 0.003)
+        cable(b, [(0.44, s * 0.178, 0.085), (0.51, s * 0.175, 0.095), (0.56, s * 0.135, 0.075), (0.565, s * 0.080, 0.040)], 0.016, "Rubber", 12, 9)
+    g = aim((0.29, 0, 0.158), Z)       # how much there is left in them
+    b.lathe([(0, 0), (0, 0.058), (0.030, 0.058), (0.030, 0.046), (0.022, 0.044), (0.022, 0)], "Chrome", g, 26, 0.004); b.lathe([(0.018, 0), (0.018, 0.042), (0.024, 0.042), (0.024, 0)], "Pulse", g, 24, 0.001)
+    q = Part("Cup", (0.70, 0, 0), "Body")
+    q.lathe([(0.56, 0), (0.56, 0.050), (0.88, 0.050), (0.88, 0)], "Chrome", None, 22, 0.004)
+    q.lathe([(0.800, 0.04), (0.800, 0.084), (0.835, 0.092), (0.870, 0.084), (0.870, 0.04)], "Dark", None, 28, 0.006)
+    # Thick rubber: a neck, a step, the bell and a lip that bends out.
+    q.lathe([(0.850, 0), (0.850, 0.074), (0.890, 0.086), (0.915, 0.150), (0.955, 0.210), (1.020, 0.262), (1.100, 0.288), (1.165, 0.292), (1.190, 0.318), (1.222, 0.326), (1.236, 0.312),
+        (1.232, 0.276), (1.170, 0.258), (1.090, 0.248), (1.020, 0.220), (0.965, 0.165), (0.940, 0.080), (0.935, 0)], "Bell", None, 44, 0.008)
+    return [b, q]
+
 def battery():
     """Three glowing cells in a cage."""
     b = Part("Body"); b.box((0, 0, 0.045), (0.52, 0.40, 0.09), "Dark", 0.020)
@@ -383,5 +411,15 @@ def glue():
     b.ball((0.47, 0, 0.13), (0.060, 0.055, 0.060), "Pulse", 16, 10)
     return [b]
 
-SUPPLIES = {"kit": kit, "brew": brew, "glue": glue}
-MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "catapult": catapult, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor, "propeller": propeller, "speaker": speaker}
+def espresso():
+    """The cup of every Italian bar: thick white china, narrow at the foot, a small ear and hazelnut crema."""
+    b = Part("Body"); m = aim((0, 0, 0), Z)
+    b.lathe([(0.0, 0), (0.0, 0.195), (0.022, 0.215), (0.045, 0.310), (0.078, 0.395), (0.098, 0.410), (0.108, 0.400), (0.102, 0.375), (0.070, 0.285), (0.052, 0.205), (0.050, 0)], "China", m, 64, 0.008)
+    b.lathe([(0.046, 0), (0.046, 0.125), (0.085, 0.137), (0.110, 0.150), (0.170, 0.205), (0.260, 0.240), (0.400, 0.262), (0.540, 0.275), (0.610, 0.281), (0.630, 0.268), (0.630, 0.248), (0.610, 0.232), (0.540, 0.226), (0.500, 0.222), (0.500, 0)], "China", m, 64, 0.010)
+    b.lathe([(0.490, 0.266), (0.490, 0.2745), (0.512, 0.2765), (0.512, 0.266)], "Pulse", m, 64, 0.002)      # one line, as every supply has; its lids stay under the coffee
+    b.lathe([(0.540, 0), (0.542, 0.10), (0.546, 0.200), (0.553, 0.222), (0.553, 0.235), (0.520, 0.235)], "Crema", m, 56, 0.003)
+    b.tube([(0.250, 0, 0.500), (0.335, 0, 0.525), (0.398, 0, 0.475), (0.390, 0, 0.375), (0.320, 0, 0.285), (0.225, 0, 0.250)], [0.034, 0.032, 0.032, 0.031, 0.030, 0.032], "China", 18, 8)
+    return [b]
+
+SUPPLIES = {"kit": kit, "brew": brew, "glue": glue, "espresso": espresso}
+MODULES = {"saw": saw, "harpoon": harpoon, "magnet": magnet, "bubble": bubble, "hammer": hammer, "torch": torch, "eel": eel, "mortar": mortar, "catapult": catapult, "plunger": plunger, "battery": battery, "weight": weight, "rocket": rocket, "armor": armor, "propeller": propeller, "speaker": speaker}

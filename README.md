@@ -12,7 +12,7 @@
 
 [![Přehrát teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/)
 
-- **Devět korýšů, patnáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
+- **Devět korýšů, šestnáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
 - **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
 - **Myší i gamepadem,** Xbox nebo PlayStation. Nabídky projdeš i šipkami.
@@ -41,7 +41,7 @@ První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**
 - Každý má tři korýše a dvě nabíječky. V tahu dojde každý korýš až 3 pole a pak jednou zaútočí.
 - **Rána za 2 a víc bere klepeto, náraz bere záda.** Urvaný modul ránu ztlumí, ubere jen 1 život, a dopadne na zem.
 - Na modul na zemi stačí šlápnout. Kdo má plno, klikne na svého korýše a vymění ho.
-- Z beden padají i bílé zásoby, které pomůžou hned po šlápnutí: **KPZ** vrátí až 2 životy, **energeťák** přidá 2 kroky a **lepidlo** korýše zapře.
+- Z beden padají i bílé zásoby, které pomůžou hned po šlápnutí: **KPZ** vrátí až 2 životy, **energeťák** přidá 2 kroky, **lepidlo** korýše zapře a **espresso** přiblíží celý tým k Třesku.
 - **Třesk:** za každý ztracený život a urvaný modul má tým dílek vzteku, za pád do propasti dva. Se sedmi (v souboji a Posledním krabovi se čtyřmi) smí jeden korýš předvést svou největší ránu. Je od volné hry dál, ve všech režimech i v kampani.
 - Vyhrává, kdo vyřadí tři korýše, nebo zničí obě nabíječky. Po 12 kolech rozhodnou zbylé životy.
 - **První hra** učí chodit, praštit, urvat a nacvaknout. **Druhá hra** přidá bedny a zapření: kdo neútočil, toho nikdo neposune a rána ho bolí o 1 méně. **Volná hra** otevře všechno: každý si sestaví posádku, dá jí moduly a společně vyberete dno. „Zamíchat“ vylosuje všechno znovu.

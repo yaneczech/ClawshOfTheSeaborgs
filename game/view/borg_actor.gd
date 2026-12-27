@@ -629,6 +629,11 @@ func strike(style: String, turn := 1) -> Tween:
 			tween.tween_property(self, "lunge", -0.28, 0.05)
 			tween.parallel().tween_property(self, "thrust", 0.5, 0.05)
 			tween.tween_interval(0.16)
+		"plunger":   # leans into it and holds on tight
+			tween.tween_property(self, "thrust", 0.10, 0.16)
+			tween.parallel().tween_property(self, "lunge", -0.16, 0.16).set_ease(Tween.EASE_OUT)
+			tween.tween_property(self, "lunge", 0.12, 0.05)
+			tween.tween_interval(0.30)
 		"punch":     # the piston: back, and through
 			tween.tween_property(self, "jaw", 0.75, 0.16).set_ease(Tween.EASE_OUT)
 			tween.parallel().tween_property(self, "lunge", -0.16, 0.16)

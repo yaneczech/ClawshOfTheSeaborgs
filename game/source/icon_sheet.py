@@ -25,7 +25,7 @@ hit = lambda k: (k, attacks[k][0], (owner[k] + ". " if k in owner else "") + att
 SECTIONS = [
     ("Vlastní útoky korýšů", [hit(k) for k in ["shove", "blast", "snip", "roll", "punch", "slap", "kick", "press", "lunge"]]),
     ("Třesky (jednou za čas, zapření proti nim neplatí)", [("bang", "Třesk", "Ukazatel vzteku. Plní se tím, co tým ztratí.")] + [hit(k) for k in ["plow", "boom", "whirl", "trade", "uppercut", "clap", "tow", "hug", "skewer"]]),
-    ("Zbraně do klepeta", [hit(k) for k in ["saw", "harpoon", "hammer", "torch", "eel", "mortar", "catapult", "magnet", "bubble"]]),
+    ("Zbraně do klepeta", [hit(k) for k in ["saw", "harpoon", "hammer", "torch", "eel", "mortar", "catapult", "plunger", "magnet", "bubble"]]),
     ("Stavy a ovládání", [
         ("brace", "Zapření", "Nikdo ho neposune a rána ho bolí o 1 méně."),
         ("stuck", "Přilepený", "Tenhle tah nikam nedojde, útočit může."),
