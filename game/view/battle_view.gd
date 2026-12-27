@@ -1276,7 +1276,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			shown[id].braced = false
 			if node_of(id) is BorgActor: node_of(id).bracing = false
 	await wait(0.12)
-	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug"]: node.strike(event.how, event.turn)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer"]: node.strike(event.how, event.turn)
 	match event.how:
 		"shove":
 			await wait(0.27)
@@ -1363,6 +1363,25 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 				stage.shake(0.65, way)
 				await freeze(0.07)
 			else: stage.shake(0.2, way)
+		"lunge":
+			sound("lunge", 0.04, 0.0)
+			await wait(0.28)
+			fx.sparks(prey.position - way * 0.25 + Vector3(0, 0.55, 0), (way + Vector3.UP).normalized(), 30)
+			fx.hit(prey.position - way * 0.3 + Vector3(0, 0.5, 0), 3)
+			stage.shake(0.4, way)
+			await freeze(0.06)
+		"skewer":
+			sound("skewer", 0.0, 0.0)
+			await wait(0.50)
+			for id in [event.victim] + event.also:
+				var next := node_of(id)
+				fx.sparks(next.position + Vector3(0, 0.45, 0), (way + Vector3.UP).normalized(), 40)
+				fx.hit(next.position + Vector3(0, 0.45, 0), 4)
+				if next is BorgActor: next.recoil(way)
+			fx.dust(node.position, 16, 1.4)
+			stage.shake(0.9, way)
+			await freeze(0.10)
+			await wait(0.10)
 		"hug":
 			sound("hug", 0.0, 0.0)
 			var chest := node.position + Vector3(0, 0.25, 0)
@@ -1429,15 +1448,20 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 		"eel":
 			await wait(0.24)
 			sound("buzz", 0.03, 3.0, 1.3)
-			var heart := prey.position + Vector3(0, 0.5, 0)
-			fx.bolt(node.muzzle(), heart, 0.35 * pace)
+			var last := {}      # whoever falls apart meanwhile still has a place where the lightning ends
+			var chest := func(id: int) -> Vector3:
+				var there := node_of(id)
+				if is_instance_valid(there): last[id] = there.position + Vector3(0, 0.55, 0)
+				return last.get(id, prey.position)
+			var struck: int = event.victim
+			fx.bolt(node.muzzle, chest.bind(struck), 0.50 * pace, true)
 			await wait(0.10)
-			heard = heart
+			heard = chest.call(struck)
 			sound("snapclaw", 0.05, -8.0, 1.5)
 			prey.recoil(way)
 			for id in event.also:
 				var next := node_of(id)
-				fx.bolt(heart, next.position + Vector3(0, 0.5, 0), 0.30 * pace)
+				fx.bolt(chest.bind(struck), chest.bind(id), 0.46 * pace, true)
 				if next is BorgActor: next.recoil((next.position - prey.position).normalized())
 			stage.shake(0.3)
 			await wait(0.22)

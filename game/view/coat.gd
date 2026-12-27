@@ -22,6 +22,7 @@ const NATURE := {
 	"fiddler": {"base": "2b2438", "second": "14111c"},
 	"crayfish": {"base": "33291c", "second": "18130c"},
 	"isopod": {"base": "35303c", "second": "19161e"},
+	"spiny": {"base": "3a1f26", "second": "1a0e14"},
 	"giant": {"base": "3a1a1e", "second": "180a10"},
 }
 const LOOK := {
@@ -129,6 +130,7 @@ const MARK := {
 	"fiddler": [4, Vector4(-0.03, 0.29, 0.30, 0.0), 0.0],
 	"crayfish": [2, Vector4(-0.12, 0.98, 0.32, 0.30), 0.46],
 	"isopod": [4, Vector4(-0.06, 0.27, 0.23, 0.0), 0.0],
+	"spiny": [2, Vector4(-0.20, 0.98, 0.32, 0.30), 0.45],
 	"charger": [3, Vector4(0.66, 0.0, 0.23, 0.34), -0.16],
 }
 

@@ -3,7 +3,7 @@ class_name StoryEn
 
 const PEOPLE := {
 	"ship": ["WARRANTY", "", 0],
-	"crab": ["Digger", "crab", 0], "shrimp": ["Bang", "shrimp", 0], "lobster": ["Snips", "lobster", 0], "hermit": ["Tin Can", "hermit", 0], "boxer": ["Mantis, Esq.", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Reverse", "crayfish", 0], "isopod": ["Cuddles", "isopod", 0],
+	"crab": ["Digger", "crab", 0], "shrimp": ["Bang", "shrimp", 0], "lobster": ["Snips", "lobster", 0], "hermit": ["Tin Can", "hermit", 0], "boxer": ["Mantis, Esq.", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Reverse", "crayfish", 0], "isopod": ["Cuddles", "isopod", 0], "spiny": ["Antenna", "spiny", 0],
 	"porter": ["Nipper the doorman", "crab", 1], "keeper": ["Chip from Stores", "hermit", 1], "clerk": ["Mailroom lady", "shrimp", 1], "guard": ["Line warden", "boxer", 1],
 	"diner": ["Hungry clerk", "lobster", 1], "cook": ["Chef Bouillon", "lobster", 1], "teacher": ["Teacher", "crab", 1], "lawyer": ["Mantis, Esq.", "boxer", 1],
 	"desk": ["Counter 7", "crab", 1], "boss": ["Dr. Bisque, PhD", "giant", 1],
@@ -157,6 +157,7 @@ const TALES := {
 		["desk", "Everything’s in order. Stamp… signature… and done."],
 		["shrimp", "So we get the screw?"],
 		["desk", "So you may file a complaint with the Manager. The door behind me. Knock first. And last."],
+		["spiny", "I can’t knock, I have nothing to knock with. But I can ring any doorbell from two steps away. I’m coming with you."],
 	]],
 	"boss": [[
 		["boss", "Bisque. Doctor Bisque. You’re the ones with the screw."],

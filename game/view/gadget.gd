@@ -6,7 +6,7 @@ const WORN := {"claw": 1.10, "back": 0.90}      # a bit too big for their owners
 const LYING := 0.98          # on the floor and in flight they are a bit bigger, so that they can be told apart
 ## Where it works: fire, sparks, bubbles and the shell leave from here, and the rocket burns there.
 const MUZZLE := {"saw": Vector3(1.28, 0, 0), "harpoon": Vector3(1.02, 0, 0), "magnet": Vector3(1.04, 0, 0), "bubble": Vector3(1.22, 0.24, 0), "hammer": Vector3(0.90, 0, 0),
-	"torch": Vector3(1.22, 0, 0), "eel": Vector3(1.17, 0, 0), "mortar": Vector3(0.86, 0.42, 0), "rocket": Vector3(-0.42, 0.14, 0)}
+	"torch": Vector3(1.22, 0, 0), "eel": Vector3(1.28, 0, 0), "mortar": Vector3(0.86, 0.42, 0), "rocket": Vector3(-0.42, 0.14, 0)}
 const SPEAR := Vector2(0.45, 1.46)              # tail and tip of the spear in the harpoon
 var kind := ""
 var number := 0

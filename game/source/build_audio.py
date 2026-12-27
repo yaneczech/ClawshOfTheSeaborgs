@@ -203,11 +203,34 @@ def workshop():
     hum = band(np.sign(np.sin(2*np.pi*(60+50*x)*x)), 60, 700)*.25*np.minimum(1, x/.1)*np.minimum(1, (.75-x)/.05)
     save("hug", room(at(breath, hum, 0, 1.0), .4, .25), .8)
 
-only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop").split(",")
+def fence():
+    """The spiny lobster: it rasps with the root of its feeler, as the real one does, and then the lance slides out."""
+    def rasp(sec, slow, fast):                # a pick over a file: every tooth is a click that rings in the shell
+        out = np.zeros(int((sec+.08)*SR)); when = 0.0
+        while when < sec:
+            k = when/sec; tooth = noise(.014, 700, 5200)*env(t(.014), .0003, .0030)+.5*tin(520+60*rng.random(), .014)
+            out = at(out, tooth, when, .35+.65*k); when += 1/(slow+(fast-slow)*k)*(1+.12*rng.standard_normal())
+        return out
+    def slide(sec): x = t(sec); return (noise(sec, 1800, 9500)*.5+sweep(sec, 900, 3400)*.20)*(x/sec)**1.5*np.minimum(1, (sec-x)/.012)
+    def ring(sec, f): x = t(sec); return sum(np.sin(2*np.pi*f*k*x)*np.exp(-x*d)*g for k, d, g in ((1, 9, .5), (2.76, 13, .32), (5.4, 20, .2)))
+    def stab(high): return at(at(1.5*thump(.30, 210, 60, .06), noise(.05, 1200, 9000)*env(t(.05), .0004, .010), 0, .9), ring(.45, high), .004, .5)
+    save("lunge", room(at(at(rasp(.13, 60, 120)*.6, slide(.10), .15, .9), stab(1240), .25, 1.0), .35, .2), .9)
+    save("skewer", room(at(at(at(rasp(.40, 34, 150), slide(.09), .40, 1.0), stab(1130), .47, 1.0), stab(860), .55, .9), .45, .22), .95)
+    # It has long thin legs and no claws: the steps of the shrimp, lower, and over them those of the lobster from afar.
+    def heard(name):
+        with wave.open(os.path.join(OUT, name + ".wav")) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2")/32768.0
+    def slower(x, k): return np.interp(np.arange(0, len(x)-1, k), np.arange(len(x)), x)
+    for j in range(4):
+        out = at(slower(heard(f"walk_shrimp{j}"), .84), slower(heard(f"walk_lobster{(j+1) % 4}"), 1.3), .026, .38)
+        loud = min(.93/np.abs(out).max(), .86*np.linalg.norm(heard("step"))/np.linalg.norm(out)); cut = 300; out[-cut:] *= np.linspace(1, 0, cut)
+        with wave.open(os.path.join(OUT, f"walk_spiny{j}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out*loud*32767).astype("<i2").tobytes())
+
+only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
 if "stage" in only: stage()
 if "yard" in only: yard()
 if "workshop" in only: workshop()
+if "fence" in only: fence()
 print("AUDIO DONE", ",".join(only))

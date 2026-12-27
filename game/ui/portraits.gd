@@ -18,6 +18,7 @@ const FACES := {
 	"fiddler": [-34.0, 46.0, Vector3(0.36, 0.46, 0.05), 4.0, 0.25, 0.9],           # eyes on masts and a wall of loudspeakers
 	"crayfish": [-52.0, 24.0, Vector3(-0.02, 0.62, 0.0), 3.7, 0.4, 0.7],          # the tail up like a crane
 	"isopod": [-46.0, 40.0, Vector3(0.02, 0.36, 0.02), 3.4, 0.4, 0.7],              # a dome of rings and three-cornered eyes
+	"spiny": [-50.0, 38.0, Vector3(0.34, 0.46, 0.02), 3.6, 0.25, 0.0],            # horns, thorns and a lance
 	"giant": [-28.0, 50.0, Vector3(0.10, 0.80, 0.0), 2.75, 0.5, 0.8],              # horns, lanterns and the name on his back
 }
 

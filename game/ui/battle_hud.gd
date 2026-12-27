@@ -464,14 +464,21 @@ func draw_question() -> void:
 	if not Pad.on:
 		Ui.tag(self, clear_spot(target, Vector2(Ui.wide(Words.BATTLE.aim, 24, "head") * 0.5 + 12, 19)), Words.BATTLE.aim, 24)
 		return
-	draw_buttons(target, [["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
+	draw_buttons(target, [["dpad", Words.BATTLE.side], ["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
 
-## An attack in hand that reaches more of them: its button goes from one to the next.
+## An attack in hand that reaches more of them: its button goes from one to the next. One that goes two ways first asks which.
 func draw_choice() -> void:
-	var list := PadBoard.aims(view)
-	var now := list.find(view.hover)
-	if now < 0 or list.size() < 2: return
-	draw_buttons(project(view.ground(view.hover) + Vector3(0, 0.3, 0)), [[{"base": "x", "claw": "y", "bang": "rt"}[view.armed], Words.BATTLE.other % [now + 1, list.size()]], ["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
+	var all := []
+	var two: bool = view.plan.get("t") == "attack" and view.battle.sides(view.selected, view.plan.weapon, view.plan.at).size() > 1
+	if view.armed != "":
+		var list := PadBoard.aims(view)
+		var now := list.find(view.hover)
+		if now < 0: return
+		if list.size() > 1: all.append([{"base": "x", "claw": "y", "bang": "rt"}[view.armed], Words.BATTLE.other % [now + 1, list.size()]])
+	if all.is_empty() and not two: return
+	all.append(["a", Words.BATTLE.choose if two else Words.BATTLE.yes])
+	if view.armed != "": all.append(["b", Words.BATTLE.no])
+	draw_buttons(project(view.ground(view.hover) + Vector3(0, 0.3, 0)), all)
 
 ## What the buttons do just now, in one strip near `target`: [[button, words]].
 func draw_buttons(target: Vector2, all: Array) -> void:
@@ -544,7 +551,7 @@ func draw_preview() -> void:
 		Ui.stamp(self, at, "brace")
 	# Last, when it is known what must stay free.
 	if not view.aim.is_empty(): draw_question()
-	elif Pad.on and view.armed != "": draw_choice()
+	elif Pad.on: draw_choice()
 
 ## What the computer is just about to do.
 func draw_intent() -> void:
@@ -555,6 +562,8 @@ func draw_intent() -> void:
 	arc(from, to, Ui.RED, 60.0, 6.0)
 	var how := view.battle.attack_of(view.battle.by_id(view.intent.id), view.intent.weapon)
 	Ui.tag(self, from - Vector2(0, 92), Words.ATTACKS[how][0], 30, Ui.RED, Ui.PAPER, how)
+
+const SIGN := 26.0          # the sign of the team in front of the lives
 
 func draw_units() -> void:
 	for unit in view.battle.units:
@@ -575,12 +584,17 @@ func draw_units() -> void:
 		# A charger behind the upper sign shows its lives under it.
 		if unit.is_charger() and absf(at.x - size.x * 0.5) < 270.0: top = maxf(top, RIM + (56.0 if Words.goal(view.battle) == "" else 136.0))
 		var chosen := unit == view.selected and not view.busy and not view.over
-		marks.append(Rect2(left - 7, top - 7, total + 14, 22))
+		marks.append(Rect2(left - 7 - SIGN, top - 7, total + 14 + SIGN, 22))
 		marks.append(Rect2(project(node.position + Vector3(0, 0.3, 0)) - Vector2(48, 36), Vector2(96, 72)))
-		if chosen: draw_rect(Rect2(left - 7, top - 7, total + 14, 22), Ui.PAPER)
+		if chosen: draw_rect(Rect2(left - 7 - SIGN, top - 7, total + 14 + SIGN, 22), Ui.PAPER)
+		# Whose it is, for those who cannot tell the colours apart.
+		var badge := Rect2(left - 4 - SIGN, top - 4 - (SIGN - 16) * 0.5, SIGN, SIGN)
+		if chosen: draw_rect(badge.grow(3), Ui.PAPER)
+		draw_rect(badge, Ui.PANEL)
+		Ui.icon(self, Ui.MARKS[unit.team], badge.get_center().round(), SIGN * 0.36, color)
 		draw_rect(Rect2(left - 4, top - 4, total + 8, 16), Ui.PANEL)
 		Ui.pips(self, Vector2(left, top), hp, unit.max_hp, color, Color(Ui.PAPER, 0.18), w, 8, 3, hp - after, pulse())
-		if now.braced: Ui.stamp(self, Vector2(left - 18, top + 4), "brace", 28)
+		if now.braced: Ui.stamp(self, Vector2(left - 20 - SIGN, top + 4), "brace", 28)
 		if now.stuck: Ui.stamp(self, Vector2(left + total + 18, top + 4), "stuck", 28)
 		# What it is all about, for the first round only.
 		if unit.is_charger() and view.battle.round_no == 1 and view.drill < 0 and unit.team != view.battle.side and not view.busy and not view.away() and view.aim.is_empty() and said_time <= 0.0 and not view.facts.get("loss", {}).has(unit.id):
@@ -900,24 +914,21 @@ func draw_points() -> void:
 	var left := str(now)
 	Ui.text(self, rect.position + Vector2(16, 66), left, 68, Ui.PAPER, "name")
 	var x := 16.0 + Ui.wide(left, 68, "name") + 14.0
-	var rest := str(now - takes)
-	var room := Ui.wide(rest, 32, "head") + 56.0
 	var name: String = Words.BATTLE.boss if unit.boss else Words.NAMES[unit.kind]
-	Ui.text(self, rect.position + Vector2(x, 38), name, Chip.fit(name, 30, COLUMN - 16 - x - (room + 8 if takes > 0 else 0.0), "head"), tone, "head")
-	Ui.text(self, rect.position + Vector2(x, 66), Words.count(now, Words.BATTLE.points), 24, Ui.QUIET, "bold")
-	if takes > 0:
-		draw_rect(Rect2(rect.end.x - 16 - room, rect.position.y + 20, room, 44), Ui.PAPER)
-		var from := Vector2(rect.end.x - 16 - room + 10, rect.position.y + 42)
-		draw_line(from, from + Vector2(20, 0), Ui.INK, 3.0, true)
-		draw_polyline(PackedVector2Array([from + Vector2(13, -8), from + Vector2(21, 0), from + Vector2(13, 8)]), Ui.INK, 3.0, true)
-		Ui.text(self, Vector2(from.x + 34, rect.position.y + 53), rest, 32, Ui.INK, "head")
+	Ui.text(self, rect.position + Vector2(x, 38), name, Chip.fit(name, 30, COLUMN - 16 - x, "head"), tone, "head")
+	if takes == 0: Ui.text(self, rect.position + Vector2(x, 66), Words.count(now, Words.BATTLE.points), 24, Ui.QUIET, "bold")
+	else:
+		var rest: String = Words.count(now - takes, Words.BATTLE.rest) % (now - takes)
+		draw_rect(Rect2(rect.position + Vector2(x, 45), Vector2(Ui.wide(rest, 26, "head") + 20, 31)), Ui.PAPER)
+		Ui.text(self, rect.position + Vector2(x + 10, 70), rest, 26, Ui.INK, "head")
 	draw_budget(Rect2(rect.position + Vector2(16, 82), Vector2(COLUMN - 32, 14)), unit)
-	# An attack takes the steps too, and that has to be said before it is done.
+	# The price in words. An attack takes the steps too, and that has to be said before it is done.
 	var had := unit.budget()
 	var kept := after(unit)
-	if had.y <= kept.y: return
-	var line: String = Words.count(had.y - kept.y, Words.BATTLE.hits) % (had.y - kept.y)
-	if had.x > kept.x: line += " · " + Words.count(had.x - kept.x, Words.BATTLE.wasted) % (had.x - kept.x)
+	if takes == 0: return
+	var hits := had.y > kept.y
+	var line: String = Words.count(had.y - kept.y, Words.BATTLE.hits) % (had.y - kept.y) if hits else Words.count(takes, Words.BATTLE.steps) % takes
+	if hits and had.x > kept.x: line += " · " + Words.count(had.x - kept.x, Words.BATTLE.wasted) % (had.x - kept.x)
 	var strip := Rect2(rect.position - Vector2(0, 40), Vector2(COLUMN, 40))
 	draw_rect(strip, Ui.PAPER)
 	Ui.text(self, strip.position + Vector2(16, 28), line, Chip.fit(line, 24, COLUMN - 32), Ui.INK, "bold")

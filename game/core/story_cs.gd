@@ -4,7 +4,7 @@ class_name StoryCs
 ## Who speaks: [name, animal, side]; the ship has a face of its own.
 const PEOPLE := {
 	"ship": ["ZÁRUKA", "", 0],
-	"crab": ["Bagr", "crab", 0], "shrimp": ["Prásk", "shrimp", 0], "lobster": ["Kudla", "lobster", 0], "hermit": ["Plechovka", "hermit", 0], "boxer": ["JUDr. Strašek", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Couvák", "crayfish", 0], "isopod": ["Mazel", "isopod", 0],
+	"crab": ["Bagr", "crab", 0], "shrimp": ["Prásk", "shrimp", 0], "lobster": ["Kudla", "lobster", 0], "hermit": ["Plechovka", "hermit", 0], "boxer": ["JUDr. Strašek", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Couvák", "crayfish", 0], "isopod": ["Mazel", "isopod", 0], "spiny": ["Anténa", "spiny", 0],
 	"porter": ["Vrátný Klepítko", "crab", 1], "keeper": ["Skladník Úlomek", "hermit", 1], "clerk": ["Paní z podatelny", "shrimp", 1], "guard": ["Dozorce fronty", "boxer", 1],
 	"diner": ["Hladový referent", "lobster", 1], "cook": ["Šéfkuchař Bujón", "lobster", 1], "teacher": ["Paní učitelka", "crab", 1], "lawyer": ["JUDr. Strašek", "boxer", 1],
 	"desk": ["Přepážka číslo 7", "crab", 1], "boss": ["Ing. Bisque, CSc.", "giant", 1],
@@ -160,6 +160,7 @@ const TALES := {
 		["desk", "Všechno v pořádku. Razítko… podpis… a hotovo."],
 		["shrimp", "Takže dostaneme šroubek?"],
 		["desk", "Takže smíte podat stížnost vedoucímu. Dveře za mnou. Klepejte. Naposledy."],
+		["spiny", "Já klepat nemůžu, nemám čím. Ale na dva kroky trefím každý zvonek. Jdu s vámi."],
 	]],
 	"boss": [[
 		["boss", "Inženýr Bisque, kandidát věd. Vy jste ti s tím šroubkem."],

@@ -37,7 +37,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
 	attacks(); refusals(); batteries(); endings(); boards()
-	hermits(); boxers(); fiddlers(); crayfish(); isopods(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes(); audited()
+	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes(); audited()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
 	print("RULES PASS" if bad == 0 else "RULES FAILED")
@@ -595,6 +595,32 @@ func isopods() -> void:
 	b.start()
 	same(a.steps, 3, "a battery helps the slow one, too")
 
+func spinies() -> void:
+	var b := board()
+	var a := b.add_unit("spiny", 0, c(0, 0))
+	var close := b.add_unit("lobster", 1, c(1, 0))
+	var foe := b.add_unit("lobster", 1, c(2, 0), "saw")
+	b.add_unit("lobster", 0, c(-2, 0)); b.add_unit("lobster", 1, c(1, 1)); var post := b.add_unit("charger", 1, c(0, 2))
+	b.cells[c(0, 1)].t = "abyss"
+	go(b)
+	var list := b.targets(a, "base")
+	expect(list.size() == 2 and foe.pos in list and post.pos in list, "the lance reaches exactly two cells, over animals and the abyss: %s" % [list])
+	same(b.refusal(a, ["base"], close.pos), "near", "a neighbour is too close")
+	same(b.refusal(a, ["base"], c(1, 1)), "line", "and only in line")
+	expect(not b.do_attack(a, "base", close.pos), "so nothing happens to it")
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.hp == 4 and foe.claw == 0 and close.hp == 5 and foe.pos == c(2, 0) and a.pos == c(0, 0), "it tears a claw off and touches nobody on the way")
+	b = board()
+	a = b.add_unit("spiny", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(2, 0)); b.cells[c(1, 0)].t = "rock"
+	go(b)
+	expect(b.targets(a, "base").is_empty(), "not through a rock")
+	same(b.refusal(a, ["base"], foe.pos), "blocked", "and it says so")
+	b = board()
+	a = b.add_unit("spiny", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(2, 0), "armor")
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.hp == 5 and foe.back == 0 and a.hp == 4, "armor does not reach back that far")
+
 func boxers() -> void:
 	var b := board()
 	var a := b.add_unit("boxer", 0, c(0, 0))
@@ -856,6 +882,17 @@ func bangs() -> void:
 	set = angry("isopod"); b = set[0]; a = set[1]
 	b.add_unit("charger", 1, c(2, 0)); near = b.add_unit("charger", 1, c(0, 1))
 	expect(b.targets(a, "bang") == ([near.pos] as Array[Vector2i]), "a charger is only hit from beside")
+
+	# The spiny lobster: either of the two may be pointed at.
+	for at in [1, 2]:
+		set = angry("spiny"); b = set[0]; a = set[1]
+		foe = b.add_unit("lobster", 1, c(1, 0)); foe.braced = true; near = b.add_unit("lobster", 1, c(2, 0)); aside = b.add_unit("lobster", 1, c(3, 0))
+		expect(b.do_attack(a, "bang", c(at, 0)) and foe.hp == 2 and near.hp == 2 and aside.hp == 5, "both on one skewer, pointed at %d" % at)
+	set = angry("spiny"); b = set[0]; a = set[1]
+	mate = b.add_unit("lobster", 0, c(1, 0)); near = b.add_unit("lobster", 1, c(2, 0)); b.cells[c(-1, 0)].t = "rock"; b.add_unit("lobster", 1, c(-2, 0))
+	expect(b.targets(a, "bang") == ([near.pos] as Array[Vector2i]), "neither a friend nor anybody behind a rock")
+	b.do_attack(a, "bang", near.pos)
+	expect(mate.hp == 5 and near.hp == 2, "it goes past a friend")
 
 func vents() -> void:
 	var b := board()

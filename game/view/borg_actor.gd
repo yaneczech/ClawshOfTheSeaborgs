@@ -3,9 +3,11 @@ extends Node3D
 ## A living crustacean: planted feet, legs solved from the ground up, and a body
 ## whose every joint keeps moving a little on its own.
 
-const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "fiddler": 0.78, "crayfish": 0.74, "isopod": 0.84, "giant": 0.70}
+const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "fiddler": 0.78, "crayfish": 0.74, "isopod": 0.84, "spiny": 0.68, "giant": 0.70}
 ## How the big claw is turned (yaw, roll) in source/build_models.py; the thumb swings in that plane.
-const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "fiddler": Vector2(-24, 38), "crayfish": Vector2(-12, 24), "isopod": Vector2(-10, 18), "giant": Vector2(-14, 20)}
+const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "fiddler": Vector2(-24, 38), "crayfish": Vector2(-12, 24), "isopod": Vector2(-10, 18), "spiny": Vector2.ZERO, "giant": Vector2(-14, 20)}
+
+const LANCE := Vector3(0.993, 0.099, -0.070)      # the same way as LANCE in source/crew.py; the point slides along it
 
 const SOAP := preload("res://game/shaders/soap.gdshader")
 
@@ -83,7 +85,7 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 	if kind == "giant":      # he has the name of the company there
 		for label in ["Paint", "Guard"]: Coat.spray(parts["Shell"], label, Coat.inked(Coat.surface(label, kind, side), side))
 	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2], flag, left))
-	if kind not in ["boxer", "fiddler", "isopod"]:       # a club, a wall of loudspeakers and a vice
+	if kind not in ["boxer", "fiddler", "isopod", "spiny"]:       # a club, a wall of loudspeakers, a vice and a lance
 		var lid := lid_middle()
 		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 5, Vector4(lid.x, lid.z, lid.y, 0.0), 0.5, flag, left))
 	parts["Shorts"].visible = false
@@ -236,6 +238,7 @@ func pose_details(delta: float) -> void:
 	twist("ClawL", Basis.from_euler(Vector3(0, -cover * 0.8 - guard * 0.5 + sin(time * 1.1) * 0.03, swing * 0.35 + sin(time * 1.7) * 0.02)))
 	# The boxer holds its forearm folded up in a guard; a punch throws the club forward and down.
 	if kind == "boxer": twist("ThumbL", Basis(Vector3.BACK, jaw * (0.45 if jaw > 0.0 else 1.45) + sin(time * 2.3) * 0.05 + idle * 0.12))
+	elif kind == "spiny": parts["ThumbL"].transform = rest_pose["ThumbL"].translated_local(LANCE * (jaw * 0.50 + sin(time * 1.9) * 0.012 + idle * 0.10))
 	else: twist("ThumbL", Basis(thumb_axis, -(0.10 + jaw * 0.62 + idle * 0.5)))
 	twist("ArmR", Basis.from_euler(Vector3(0, cover * 1.1 + guard * 0.7 + sin(time * 0.9) * 0.02, sin(time * 1.2 + 1.0) * 0.025 + thrust * 0.45 + guard * 0.2)))
 	for i in 5:
@@ -532,6 +535,30 @@ func strike(style: String, turn := 1) -> Tween:
 			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.04, -0.12), 0.02)
 			tween.tween_interval(0.20)
 			tween.tween_property(self, "tremble", 0.0, 0.08)
+		"lunge":     # a fencer: back, and then everything forward, the lance last
+			tween.tween_property(self, "lunge", -0.34, 0.20).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "jaw", -0.5, 0.20)
+			tween.parallel().tween_property(self, "swing", 0.45, 0.20)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.30, 0.10), 0.02)
+			tween.tween_property(self, "lunge", 1.75, 0.09).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "jaw", 1.0, 0.09)
+			tween.parallel().tween_property(self, "swing", -0.05, 0.07)
+			tween.parallel().tween_property(self, "curl", -0.3, 0.08)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.55, -0.14), 0.02)
+			tween.tween_interval(0.12)
+		"skewer":    # rattles, which is a warning, and then goes through all of them
+			tween.tween_property(self, "lunge", -0.55, 0.36).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "jaw", -0.7, 0.30)
+			tween.parallel().tween_property(self, "tremble", 1.0, 0.20)
+			tween.parallel().tween_property(self, "curl", 0.6, 0.30)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.02, 0.06), 0.02)
+			tween.tween_interval(0.06)
+			tween.tween_property(self, "lunge", 1.85, 0.08).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "tremble", 0.0, 0.05)
+			tween.parallel().tween_property(self, "jaw", 1.05, 0.07)
+			tween.parallel().tween_property(self, "curl", -0.5, 0.07)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.52, -0.16), 0.02)
+			tween.tween_interval(0.30)
 		"hug":       # rises with both arms open
 			tween.tween_property(self, "swing", 0.9, 0.24).set_ease(Tween.EASE_OUT)
 			tween.parallel().tween_property(self, "thrust", 0.9, 0.24)
@@ -634,9 +661,12 @@ func strike(style: String, turn := 1) -> Tween:
 			tween.tween_interval(0.42)
 			tween.tween_property(self, "tremble", 0.0, 0.08)
 		"eel":
-			tween.tween_property(self, "thrust", 0.30, 0.16)
+			# Draws back first, so that the spark has something to leap over; then it is kicked itself.
+			tween.tween_property(self, "thrust", 0.20, 0.16)
+			tween.parallel().tween_property(self, "lunge", -0.42, 0.18).set_ease(Tween.EASE_OUT)
 			tween.parallel().tween_property(self, "tremble", 1.0, 0.20)
-			tween.tween_property(self, "lunge", 0.16, 0.05)
+			tween.tween_interval(0.12)
+			tween.tween_property(self, "lunge", -0.54, 0.05)
 			tween.tween_property(self, "tremble", 0.0, 0.25)
 		"mortar":    # looks up, and the kick sits it down
 			tween.tween_property(self, "thrust", 0.95, 0.20).set_ease(Tween.EASE_OUT)

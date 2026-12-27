@@ -3,13 +3,13 @@ class_name WordsEn
 ## The keys and the shape of every table are those of WordsCs; tests/words_test.gd keeps watch over that.
 
 const SIDES := ["wreckers", "trenchers", "jellies", "kelpers"]
-const NAMES := {"crab": "Crab", "shrimp": "Shrimp", "lobster": "Lobster", "hermit": "Hermit", "boxer": "Mantis", "fiddler": "Fiddler", "crayfish": "Crayfish", "isopod": "Isopod", "charger": "Charger",
+const NAMES := {"crab": "Crab", "shrimp": "Shrimp", "lobster": "Lobster", "hermit": "Hermit", "boxer": "Mantis", "fiddler": "Fiddler", "crayfish": "Crayfish", "isopod": "Isopod", "spiny": "Langouste", "charger": "Charger",
 	"saw": "Chainsaw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
 	"magnet": "Magnet", "bubble": "Bubble gun", "hammer": "Sledgehammer", "torch": "Blowtorch", "eel": "Electric eel", "mortar": "Mortar", "rocket": "Rocket booty", "armor": "Reactive armor", "kit": "Last-gasp tin", "brew": "Energy drink", "glue": "Superglue"}
 const SHORT := {"saw": "Saw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
 	"magnet": "Magnet", "bubble": "Bubbler", "hammer": "Hammer", "torch": "Torch", "eel": "Eel", "mortar": "Mortar", "rocket": "Rocket", "armor": "Armor", "kit": "Tin", "brew": "Drink", "glue": "Glue"}
-const NICKS := {"crab": "Digger", "shrimp": "Bang", "lobster": "Snips", "hermit": "Tin Can", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Reverse", "isopod": "Cuddles"}
-const TRAITS := {"hermit": "Tin can: the first hit each round hurts 1 less.", "isopod": "Heavyweight: walks only 2 cells a turn."}
+const NICKS := {"crab": "Digger", "shrimp": "Bang", "lobster": "Snips", "hermit": "Tin Can", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Reverse", "isopod": "Cuddles", "spiny": "Antenna"}
+const TRAITS := {"hermit": "Tin can: the first hit each round hurts 1 less.", "isopod": "Heavyweight: walks only 2 cells a turn.", "spiny": "No claws: its own attack can’t reach a neighbor."}
 const STATES := {"bubbled": "In a bubble: a push sends it flying until it hits something.", "stuck": "Stuck: it can’t walk this turn, but it can still attack."}
 const BIOMES := {
 	"reef": ["Reef", "Sea currents and chasms."],
@@ -29,6 +29,7 @@ const ATTACKS := {
 	"slap": ["Slap", "Hits a neighbor for 1 and moves it 1 cell around the fiddler. You pick the side."],
 	"kick": ["Kick", "Hits a neighbor for 2 and hops back 1 cell. With nowhere to hop it only hits for 1."],
 	"press": ["Press", "Hits a neighbor for 1. With a rock, the rim or anybody behind it, for 3."],
+	"lunge": ["Lunge", "Hits for 2 at exactly 2 cells in line, over creatures and chasms. Not over rocks."],
 	"magnet": ["Magnet", "Steals a rival’s back module within 3 cells. Pulls in loose modules from up to 4."],
 	"bubble": ["Bubble", "Seals the first one in line within 3 cells in a bubble. One push and it flies until it hits something."],
 	"hammer": ["Hammer", "Hits a neighbor for 1 and knocks it 2 cells straight back."],
@@ -43,6 +44,7 @@ const ATTACKS := {
 	"clap": ["Applause", "Spins all neighbors 2 cells around the fiddler, friends too. Rivals also lose 2 lives."],
 	"tow": ["Tow Away", "Hits a neighbor for 3 and throws it over its back, up to 3 cells."],
 	"hug": ["Group Hug", "Pulls the first rival in every line within 2 cells close and hits each for 2."],
+	"skewer": ["Kebab", "Skewers every rival on the 2 cells ahead and hits each for 3."],
 }
 const TIPS := {
 	"shove": "Look for a rock or a chasm diagonally behind your rival.",
@@ -59,6 +61,7 @@ const TIPS := {
 	"slap": "Stand so that a rock or a chasm is next to both of you.",
 	"kick": "Keep the cell behind you free. The hop also picks up what lies there.",
 	"press": "Against a rock. A friend makes a good wall, too.",
+	"lunge": "From behind a friend or across a chasm. Don’t get too close.",
 	"magnet": "Steal the armor or the dumbbell first, then let a friend hit.",
 	"bubble": "On somebody braced. Then have a friend push.",
 	"plow": "When there is a long clear run behind your rival, ending in a chasm.",
@@ -69,6 +72,7 @@ const TIPS := {
 	"clap": "In the middle of a crowd, ideally close to a chasm.",
 	"tow": "Keep the chasm behind you, not in front.",
 	"hug": "With a chasm between you, they fall in on the way.",
+	"skewer": "When two rivals stand one right behind the other.",
 }
 const TIP := "When: %s"
 const DRILLS := {
@@ -80,6 +84,7 @@ const DRILLS := {
 	"slap": ["Round we go", "Send the crab into the chasm. The fiddler moves it around himself; pick the side with the {mouse|stick}.", "A slap doesn’t push away, it turns. Find the spot where the chasm is next to you and next to your victim."],
 	"kick": ["Back it up", "Knock out the crab. The crayfish only kicks for 2 with a free cell behind it.", "The crayfish hops back after a kick. With a rock behind it, the kick is half as strong."],
 	"press": ["Under pressure", "Knock out the lobster in one go. The press only hits for 3 with a rock behind the lobster.", "The wall need not be a rock. The rim or anybody will do, even a friend."],
+	"lunge": ["Keep your distance", "Knock out the mantis. The langouste stabs at exactly 2 cells, so don’t walk right up to it.", "A lunge goes over chasms and over anybody at all. Only a rock stops it."],
 	"harpoon": ["Mind the gap", "Stand opposite the mantis with the chasm between you. Now pull.", "The harpoon reels them in. Whatever lies between you, they will find it."],
 	"hammer": ["Straight and far", "The chasm is two cells behind the hermit. Find the spot from which the hammer sends it there.", "The hammer knocks a target 2 cells straight away from you. A shove would fall short."],
 	"torch": ["Two in a row", "Toast both with a single flame.", "The flame goes right through the first one. Stand next to it, with the second exactly behind."],
@@ -157,9 +162,9 @@ const GAMES := [
 	["Scrap Value", "Points for anything you rip off. More crates."],
 	["King of the Heap", "Hold the middle. Whoever stands there, rules."],
 ]
-const BATTLE := {"end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
+const BATTLE := {"end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
 	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
-	"steps": ["%d steps", "%d step", "%d steps"], "hits": ["%d attacks", "%d attack", "%d attacks"], "wasted": ["%d steps lost", "%d step lost", "%d steps lost"], "other": "next target (%d/%d)", "yes": "confirm", "no": "cancel", "aim": "click: confirm · right button: cancel", "can_hit": "Can still attack: %s", "can_walk": "Can still walk: %s", "nobody": "Nobody in reach", "target": "target",
+	"steps": ["%d steps", "%d step", "%d steps"], "hits": ["%d attacks", "%d attack", "%d attacks"], "wasted": ["%d steps lost", "%d step lost", "%d steps lost"], "rest": ["%d left", "%d left", "%d left"], "other": "next target (%d/%d)", "side": "direction", "choose": "pick direction", "yes": "confirm", "no": "cancel", "aim": "click: confirm · right button: cancel", "can_hit": "Can still attack: %s", "can_walk": "Can still walk: %s", "nobody": "Nobody in reach", "target": "target",
 	"boss": "The Manager", "pocket": "From the pocket!", "belt": "pocket", "no_belt": "pocket empty", "exit": "Filed!", "boil": "It’s boiling!", "thinks": "Computer’s turn", "plans": "Plotting something shellfish."}
 const LEGEND := {"rounds": "%d more rounds, then remaining lives decide.", "last": "The last round. Remaining lives decide.", "score": "The numbers are points. First to %d wins.", "chargers": "The bolts are chargers still standing. Lose both and you lose the match."}
 const GOALS := {
@@ -210,7 +215,7 @@ const TOYS := {
 		["Pfffffffff!", "Blow me up again. Please."]]},
 }
 const FINDS := {"title": "Finds", "count": "%d of %d", "link": "Finds %d of %d", "pop": "Find %d of %d!", "back": "Back", "unknown": "Not found yet", "hint": "Now and then something moves in the reef around the board."}
-const PAUSE := {"title": "Paused", "help": "Settings and help", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_host": "It stays saved, reopen it in Network game", "leave_guest": "You can return while it’s being played", "leave_kept": "It stays saved, finish it later",
+const PAUSE := {"percent": "%d%%", "title": "Paused", "help": "Settings and help", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_host": "It stays saved, reopen it in Network game", "leave_guest": "You can return while it’s being played", "leave_kept": "It stays saved, finish it later",
 	"tabs": ["Game", "Controls", "Gamepad", "Rules", "Graphics"], "goal": "What this match is about", "keyboard": "Keyboard and mouse",
 	"outputs": ["Stereo", "3D headphones", "Home cinema"],
 	"names": {"output": "Music output", "language": "Language / Jazyk", "music": "Music", "sound": "Sounds", "tempo": "Speed", "voice": "Ship computer", "comics": "Comics", "large": "Text in a match", "calm": "Camera motion", "updates": "New versions",
@@ -285,12 +290,12 @@ const SHOUTS := {
 }
 const QUIPS := {
 	"out": {"any": ["Mommy, I want to go home!", "Don’t look, I’m naked!", "That was a company shell!", "Call my insurance!", "I was only filling in anyway.", "Let me know how it ends!"],
-		"lobster": ["Fine, but NOT the hot tub!"], "hermit": ["That can was a rental!"], "shrimp": ["Bang… and it was me."], "crab": ["I’m leaving. Sideways, but leaving."], "boxer": ["Who threw in the towel?"], "fiddler": ["No encore, then."], "crayfish": ["I’m leaving. Backwards, so I can watch you."], "isopod": ["I’m leaving. And nobody hugged me."]},
+		"lobster": ["Fine, but NOT the hot tub!"], "hermit": ["That can was a rental!"], "shrimp": ["Bang… and it was me."], "crab": ["I’m leaving. Sideways, but leaving."], "boxer": ["Who threw in the towel?"], "fiddler": ["No encore, then."], "crayfish": ["I’m leaving. Backwards, so I can watch you."], "isopod": ["I’m leaving. And nobody hugged me."], "spiny": ["Losing signal!"]},
 	"fall": {"any": ["I’m in over my head…", "This wasn’t on the maaaap!", "I’ll send a postcard!"]},
 	"tear": {"any": ["Hey! That was screwed on!", "Give it back, I have the receipt!", "That was a gift from Grandma!", "I’m still paying that off!", "Ow. And also ow."],
-		"lobster": ["That was my right-claw man!"], "crab": ["Now I can’t even scoop sand!"], "shrimp": ["Thieves!"], "hermit": ["Me too? All I have is a can!"], "boxer": ["Below the belt!"], "fiddler": ["Who cut my bass?"], "crayfish": ["Who parked in my claw?"], "isopod": ["How do I hug now?"]},
+		"lobster": ["That was my right-claw man!"], "crab": ["Now I can’t even scoop sand!"], "shrimp": ["Thieves!"], "hermit": ["Me too? All I have is a can!"], "boxer": ["Below the belt!"], "fiddler": ["Who cut my bass?"], "crayfish": ["Who parked in my claw?"], "isopod": ["How do I hug now?"], "spiny": ["That was my only claw!"]},
 	"snap": {"any": ["Fits like a claw!", "Finders keepers.", "Still warm.", "Exactly my size.", "No need to wrap it, thanks."],
-		"lobster": ["Proper cutlery at last."], "crab": ["I can carry that. That too."], "shrimp": ["Now it’ll REALLY go bang!"], "hermit": ["There’s always room in the can."], "boxer": ["Moving up a weight class!"], "fiddler": ["Finally, a proper instrument."], "crayfish": ["I can tow this. And that."], "isopod": ["Let’s squeeze it and see."]},
+		"lobster": ["Proper cutlery at last."], "crab": ["I can carry that. That too."], "shrimp": ["Now it’ll REALLY go bang!"], "hermit": ["There’s always room in the can."], "boxer": ["Moving up a weight class!"], "fiddler": ["Finally, a proper instrument."], "crayfish": ["I can tow this. And that."], "isopod": ["Let’s squeeze it and see."], "spiny": ["A claw at last! Sort of."]},
 	"use": {"any": ["Expired? So is everything down here.", "I can feel all ten legs again.", "I ate the instructions too.", "Tasty. Is there another one?"]},
 	"refit": {"any": ["I’ve got a spare!", "Always pack a spare.", "Pockets aren’t just for keys."]},
 	"bump": {"any": ["Who put a rock here?", "It’s nothing, I’ve always had that dent.", "Ow, my back!", "I’m better at parking, honest."], "hermit": ["Another dent for the collection."]},
@@ -302,7 +307,7 @@ const QUIPS := {
 	"exit": {"any": ["Hi, this will only take a minute!"]},
 	"win": {"any": ["And now, lunch!", "Who’s next?", "I’m keeping the screws.", "Told you it’d work. Sideways.", "Claws down, losers!"]},
 	"turn": {"any": ["Shell we?", "I’m hungry and I have a harpoon.", "Play with fire, get steamed.", "I feel like ripping something off today.", "An eye for an eye, a claw for a claw."],
-		"lobster": ["Freshly sharpened."], "crab": ["Move it, wide load!"], "shrimp": ["Cover your ears."], "hermit": ["I’d rather stay home. Oh wait, I am home."], "boxer": ["Left, right, form a line, please."], "fiddler": ["And here comes the chorus!"], "crayfish": ["Beep. Beep. Beep."], "isopod": ["Who needs a hug?"]},
+		"lobster": ["Freshly sharpened."], "crab": ["Move it, wide load!"], "shrimp": ["Cover your ears."], "hermit": ["I’d rather stay home. Oh wait, I am home."], "boxer": ["Left, right, form a line, please."], "fiddler": ["And here comes the chorus!"], "crayfish": ["Beep. Beep. Beep."], "isopod": ["Who needs a hug?"], "spiny": ["Two steps back, please."]},
 }
 
 const COMPUTER := {
@@ -333,7 +338,7 @@ const LOADING := {"start": "Taking photos for the staff passes…", "secret": "C
 	"lines": {"any": ["Please do not smile.", "Valid until caught.", "Any likeness is accidental."],
 		"crab": ["Won't face forward. Only sideways.", "Licensed to drive: diggers."], "lobster": ["Claws out of the frame, please.", "Allergies: boiling water."],
 		"shrimp": ["The lens cracked. Once more.", "Distinguishing marks: loud."], "hermit": ["Permanent address: his back.", "Take the can off, please. No?"],
-		"boxer": ["The photographer is back next week.", "Sees us. All of us. At once."], "fiddler": ["He waved. Blurry again.", "The eyes did not fit in the frame."], "crayfish": ["Freshwater only. Brings his own.", "Came in last. Says he was reversing first."], "isopod": ["Has not eaten in five years. Not hungry, he says.", "Came for a hug. The photographer is lying down."], "giant": ["Does not fit in the picture."], "toy": ["Lost property. No peeking."],
+		"boxer": ["The photographer is back next week.", "Sees us. All of us. At once."], "fiddler": ["He waved. Blurry again.", "The eyes did not fit in the frame."], "crayfish": ["Freshwater only. Brings his own.", "Came in last. Says he was reversing first."], "isopod": ["Has not eaten in five years. Not hungry, he says.", "Came for a hug. The photographer is lying down."], "spiny": ["The antennae did not fit. Neither did the rest.", "Gets seventy channels. Nothing on."], "giant": ["Does not fit in the picture."], "toy": ["Lost property. No peeking."],
 		"saw": ["Hand luggage."], "harpoon": ["An extension cord for fish."], "battery": ["Charged. Please don't lick."], "weight": ["We start on Monday."],
 		"magnet": ["It wiped our memory card."], "bubble": ["Ages three and up."], "hammer": ["For delicate mechanisms."], "torch": ["Burns underwater. Don't ask."],
 		"eel": ["230 volts, pedigree enclosed."], "mortar": ["Mail. Delivered from above."], "rocket": ["No sitting down in this one."], "armor": ["Single use. Literally."],

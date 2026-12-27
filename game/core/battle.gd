@@ -231,6 +231,16 @@ func ray(from: Vector2i, dir: int, reach: int) -> Borg:
 		if other != null: return other
 	return null
 
+## The cells a lance goes through: over animals and the abyss, as far as the first rock.
+func lance(from: Vector2i, dir: int, reach: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var cell := from
+	for step in reach:
+		cell = Hex.neighbor(cell, dir)
+		if ground(cell) == "rock": break
+		result.append(cell)
+	return result
+
 func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	if not can_attack(unit, weapon): return result
@@ -252,6 +262,12 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 			if (other.team == side and (not data.friends or other.is_charger())) or (other.is_charger() and not data.chargers): continue
 			if how != "trade" or not other.boss: result.append(other.pos)
 		return result
+	if how in ["lunge", "skewer"]:     # only a rock stops the lance; the skewer may be aimed at either of the two
+		for dir in 6:
+			for cell in lance(unit.pos, dir, data.range):
+				var other := at(cell)
+				if other != null and other.team != side and (how == "skewer" or Hex.distance(unit.pos, cell) == data.range): result.append(cell)
+		return result
 	for dir in 6:
 		var other := ray(unit.pos, dir, data.range)
 		if other == null: continue
@@ -263,7 +279,7 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 	return result
 
 ## Why a click on somebody hits nobody: "done", "line" when only the direction is wrong, "blocked" when something stands
-## in the way, otherwise "far". A key of Words.BATTLE.
+## in the way, "near" when it is too close for a lance, otherwise "far". A key of Words.BATTLE.
 func refusal(unit: Borg, weapons: Array, cell: Vector2i) -> String:
 	if unit.acted: return "done"
 	var why := "far"
@@ -273,6 +289,9 @@ func refusal(unit: Borg, weapons: Array, cell: Vector2i) -> String:
 		if how in ["magnet", "mortar", "trade"] or how in Defs.ROUND or Hex.distance(unit.pos, cell) > Defs.ATTACKS[how].range: continue
 		var dir := Hex.line_dir(unit.pos, cell)
 		if dir < 0: why = "line"
+		elif how in ["lunge", "skewer"]:
+			if cell not in lance(unit.pos, dir, Defs.ATTACKS[how].range): return "blocked"
+			why = "near"
 		else:
 			var first := ray(unit.pos, dir, Defs.ATTACKS[how].range)
 			if first == null or first.pos != cell: return "blocked"
@@ -299,6 +318,8 @@ func splash(unit: Borg, how: String, target: Vector2i, dir: int) -> Array[Borg]:
 		return result
 	var cells_hit: Array[Vector2i] = []
 	if how == "torch" and Hex.distance(unit.pos, target) == 1: cells_hit = [Hex.neighbor(target, dir)]
+	elif how == "skewer":
+		cells_hit = lance(unit.pos, dir, Defs.ATTACKS[how].range).filter(func(c): return c != target and at(c) != null and at(c).team != side)
 	elif how == "eel":
 		for d in 6: cells_hit.append(Hex.neighbor(target, d))
 	for cell in cells_hit:
@@ -485,7 +506,9 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			var held: Array = ([victim] + also).filter(func(u): return u.alive and Hex.distance(unit.pos, u.pos) == 1)
 			emit("squeeze", {"id": unit.id, "all": held.map(func(u): return u.id)})
 			for other in held: strike(unit, other, data.damage, Hex.toward(unit.pos, other.pos))
-		"snip", "saw", "mortar": strike(unit, victim, data.damage, dir)
+		"skewer":
+			for other in [victim] + also: strike(unit, other, data.damage, dir)
+		"snip", "saw", "mortar", "lunge": strike(unit, victim, data.damage, dir)
 		"hammer":
 			strike(unit, victim, data.damage, dir)
 			push(victim, dir, far)

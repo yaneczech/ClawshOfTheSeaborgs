@@ -11,6 +11,7 @@ const TABS := ["game", "keys", "pad", "rules", "picture"]      # the last one op
 const TAB := Vector2(256, 56)
 const LABEL := 264.0         # from the name of a setting to the setting
 const ROW := 58.0
+const NUMBER := 96.0         # for the number behind a slider
 const FACES := [["crab", "roll"], ["lobster", "snip"], ["saw", "swap"], ["hermit", "brace"], ["shrimp", "boom"], ["charger", "out"]]      # beside the rules
 var app: Node
 var in_menu := false
@@ -93,7 +94,7 @@ func _ready() -> void:
 			if one[1] is Slider: sliders[one[0]] = one[1]
 			add_child(one[1])
 	marks.stepped.connect(func(way: int):
-		app.settings.pad = posmod(app.settings.pad + way, 3)
+		app.settings.pad = posmod(app.settings.pad + way, Words.PAUSE.marks.size())
 		app.apply_settings()
 		name_all())
 	pads.font_size = 32
@@ -150,7 +151,7 @@ func arrange() -> void:
 			one.visible = open == which
 			var tall := 28.0 if one is Slider else one.size.y
 			one.position = Vector2(area.position.x + LABEL, top() + i * ROW + (ROW - tall) * 0.5)
-			one.size = Vector2(left() - LABEL, tall)
+			one.size = Vector2(left() - LABEL - (NUMBER if one is Slider else 0.0), tall)
 	pads.visible = open == "pad"
 	pads.position = Vector2(area.position.x, top() + lists.pad.size() * ROW + 32)
 	anew.visible = open == "pad"
@@ -205,6 +206,7 @@ func draw_settings() -> void:
 		var y := top() + i * ROW
 		if i > 0: Ui.rule(self, Vector2(from, y), left(), Color(Ui.PAPER, 0.12), 1.0)
 		Ui.text(self, Vector2(from, y + ROW * 0.5 + 9), Words.PAUSE.names[rows[i][0]], 28, Ui.GOLD if about == rows[i][0] else Ui.PAPER)
+		if rows[i][1] is Slider: Ui.text(self, Vector2(from + left() - NUMBER, y + ROW * 0.5 + 9), Words.PAUSE.percent % roundi(rows[i][1].value * 100.0), 26, Ui.PAPER, "bold", HORIZONTAL_ALIGNMENT_RIGHT, NUMBER)
 	var wide := frame().end.x - right()
 	var y := top()
 	if lost: y += draw_lost(Vector2(right(), y), wide) + 24
@@ -215,6 +217,15 @@ func draw_settings() -> void:
 	if line == "": return
 	Ui.text(self, Vector2(right(), y + 34), Words.PAUSE.names[about], 34, Ui.GOLD, "head")
 	Ui.block(self, Vector2(right(), y + 76), line, wide, 28, Ui.PAPER)
+	if about == "dead" and Pad.on: draw_stick(Vector2(right() + 90, y + 230))
+
+## The right stick as it is now: while the dot stays in the grey middle, the camera stays too.
+func draw_stick(at: Vector2) -> void:
+	var lean: Vector2 = app.pad.stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y).limit_length(1.0)
+	var moves := maxf(absf(lean.x), absf(lean.y)) > Pad.dead
+	draw_circle(at, 80.0, Color(Ui.PAPER, 0.4), false, 2.0, true)
+	draw_rect(Rect2(at - Vector2.ONE * 80.0 * Pad.dead, Vector2.ONE * 160.0 * Pad.dead), Color(Ui.PAPER, 0.22))
+	draw_circle(at + lean * 80.0, 9.0, Ui.GOLD if moves else Ui.PAPER, true, -1.0, true)
 
 ## Why the match has stopped by itself. Returns its height.
 func draw_lost(at: Vector2, wide: float) -> float:

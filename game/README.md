@@ -12,6 +12,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | Strašek | 4 | Raz dva: souseda zraní dvakrát za 1. Koho vyřadí, po tom smí o krok dál a znovu útočit | podle výběru |
 | Houslista | 5 | Facka: souseda (i vlastního) zraní za 1 a posune o 1 pole kolem sebe, stranu si vybere | podle výběru |
 | Rak | 5 | Kopanec: souseda zraní za 2 a odskočí o pole dozadu; když nemá kam, zraní jen za 1. Do propasti nikdy neskočí | podle výběru |
+| Langusta | 4 | Výpad: zraní za 2 přesně na 2 pole v řadě, i přes korýše, nabíječku a propast. Skála ho zastaví a na souseda nedosáhne | podle výběru |
 | Stejnonožec | 6 | Lis: souseda zraní za 1, a když má přímo za sebou skálu, okraj, korýše nebo nabíječku, za 3. Nikým nehne. Za tah ujde jen 2 pole (Baterie a káva přidávají i jemu) | podle výběru |
 
 | Modul | Kam | Co dělá |
@@ -40,6 +41,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | Strašek | Zvedák | Souseda zraní za 4 a odhodí o 3 |
 | Houslista | Potlesk | Všechny sousedy otočí kolem sebe o 2 pole, i vlastní; soupeře a jejich nabíječky zraní za 2 |
 | Rak | Odtah | Souseda zraní za 3 a přehodí ho přes záda až o 3 pole za sebe |
+| Langusta | Špíz | Každého soupeře (i nabíječku) na prvních dvou polích v řadě zraní za 3, svoje mine. Skála ho zastaví |
 | Stejnonožec | Objetí | V každém ze šesti směrů vezme prvního soupeře do 2 polí, přitáhne ho vedle sebe (cestou může spadnout do propasti) a pak všechny vedle sebe zraní za 2. Nabíječku jen když stojí hned vedle |
 
 | Zásoba | Co udělá hned po šlápnutí |
@@ -68,6 +70,8 @@ Houslista na 800 zápasech: vyhrává 52 %, ostatní 45 až 53 % (nejméně pous
 Rak na 480 zápasech: vyhrává 46 %, ostatní 45 až 55 %. V kampani se přidá po Frontě na čísla.
 
 Stejnonožec na 400 zápasech botů: vyhrává 43 %, ostatní 45 až 56 %, je tedy nejslabší. Objetí za 3 místo za 2 na tom nic nezměnilo (43 %). V kampani se přidá po Závodní jídelně nebo Podnikové školce.
+
+Langusta na 240 zápasech botů: vyhrává 49 %, ostatní 46 až 58 %. V kampani se přidá po Přepážce číslo 7.
 
 ## Režimy
 Čísla jsou v `Defs.MODES`, cíle vyhodnocuje `Battle.beaten()` a `settle()`.
@@ -123,7 +127,7 @@ Nabídky jdou projít i bez myši: šipky vedou rámeček, `Enter` potvrdí, `Q`
 - Ikonky tlačítek (`ui/glyph.gd`) jsou vidět, jen když se na gamepad sahá, a jen u toho, co dělají. Jsou jednobarevné, protože barvy patří hráčům, a nikdy větší než text vedle. Pohyb myší nebo klávesa je hned schová.
 - Xbox nebo PlayStation pozná podle ovladače, změnit to jde v nastavení na záložce Ovladač (Značky tlačítek). DualShock 4 a 3 mají na malých tlačítkách slova, takže je má i hra (`Pad.words`).
 - Konec tahu platí jen z nového stisku na desce: co se drželo z pauzy, při změně hráče nebo při ztrátě okna, se zapomene (`PadBoard.calm()`), a B ho vždy zastaví. V nastavení ho jde změnit na dva stisky.
-- LB a RB přeskakují, kdo už nic nezmůže (`BattleView.beside()`), stejně tak Tab. Když útok dosáhne na víc cílů, stojí u nich, které tlačítko vede na další.
+- LB a RB přeskakují, kdo už nic nezmůže (`BattleView.beside()`), stejně tak Tab. Když útok dosáhne na víc cílů, stojí u nich, které tlačítko vede na další. Útok na dvě strany (Strk, Facka, Potlesk) se po A zeptá na směr: vybere ho kříž nebo levá páčka, další A potvrdí.
 - Vibrace (`Pad.feel()`): výběr, zásah, náraz, utržení, nacvaknutí, pád, Třesk. Sílu, rychlost kamery, mrtvou zónu a směr přiblížení má záložka Ovladač.
 - Odpojí se ovladač, který držíš? Zápas u jednoho počítače se zastaví a řekne proč. Po síti se hraje dál.
 - Stránka Ovladač (`ui/pad_screen.gd`, ze záložky Ovladač, tlačítko Rozložení) kreslí jeho siluetu s popsaným mapováním. Co držíš, se rozsvítí, takže poslouží i jako zkouška ovladače. Popisky jsou v `Words.PAD_MAP`.

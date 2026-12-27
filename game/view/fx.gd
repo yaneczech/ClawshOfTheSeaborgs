@@ -401,32 +401,121 @@ func flame(from: Vector3, to: Vector3, time: float) -> void:
 	bubbles(from.lerp(to, 0.6), 24, 1.3)
 	light(from.lerp(to, 0.5), Color(1.0, 0.5, 0.2), 8, 5, time)
 
-## Lightning from one place to another; it changes its mind a few times before it goes out.
-func bolt(from: Vector3, to: Vector3, time: float) -> void:
-	var piece := BoxMesh.new()
-	piece.size = Vector3(0.085, 1.0, 0.085)
-	var m := flat(Color(0.30, 0.80, 1.0), 6.0)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var parts: Array[MeshInstance3D] = []
-	for i in 7: parts.append(solid(piece, m))
-	var pose := func(_t: float):
-		var last := from
-		for i in parts.size():
-			var next := from.lerp(to, float(i + 1) / parts.size())
-			if i < parts.size() - 1: next += Vector3(randf_range(-0.16, 0.16), randf_range(-0.16, 0.16), randf_range(-0.16, 0.16))
-			var leg := next - last
-			var y := leg if leg.length() > 0.001 else Vector3.UP * 0.001
-			var x := y.normalized().cross(Vector3(0.3, 0.9, 0.2)).normalized()
-			parts[i].transform = Transform3D(Basis(x, y, x.cross(y.normalized())), last + leg * 0.5)
-			last = next
+## Pale inside and magenta around, like the arc in the mouth of the eel: it has to be seen on sand and on every colour of a crew.
+const VOLT := Color("ff2f86")
+const BOLT := "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled, shadows_disabled;
+void fragment() {
+	float d = abs(UV.y * 2.0 - 1.0);
+	float heat = COLOR.r;      // white hot while the current runs, magenta as it cools
+	float core = (1.0 - smoothstep(0.10, 0.26, d)) * smoothstep(0.15, 0.6, heat);
+	ALBEDO = mix(vec3(1.0, 0.03, 0.24) * (0.7 + heat), vec3(1.9, 1.6, 1.8), core);
+	ALPHA = max(core, pow(1.0 - d, 2.4) * 0.8) * COLOR.a;
+}"
+static var bolt_paint: ShaderMaterial
+
+## A discharge the way it really goes: a thin channel feels its way over, and only when it touches does the current
+## rush through, two more times along the same way, and the channel glows out. No more than three flashes, and never quite dark between them.
+## Either end may be a Callable that tells where it is now: the lightning keeps hold of what moves.
+func bolt(from: Variant, to: Variant, time: float, crawl := false) -> void:
+	if bolt_paint == null:
+		bolt_paint = ShaderMaterial.new()
+		bolt_paint.shader = Shader.new()
+		bolt_paint.shader.code = BOLT
+	var ends := [from, to].map(func(one): return one.call() if one is Callable else one)
+	var mesh := ImmediateMesh.new()
+	var node := solid(mesh, bolt_paint)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 3.0
+	# The whole tree is grown once, for a way one long along X; every picture only stretches it between the ends.
+	var trunk := jagged(Vector3.ZERO, Vector3.RIGHT, 0.17, 5)
+	var twigs := []            # [where on the trunk, its line, how wide]
+	for i in 5:
+		var at := randi_range(4, trunk.size() - 6)
+		var tip := trunk[at] + Vector3(randf_range(0.12, 0.30), randf_range(-0.24, 0.24), randf_range(-0.36, 0.36))
+		var twig := jagged(trunk[at], tip, 0.20, 3)
+		twigs.append([at, twig, 0.085])
+		var knot := randi_range(3, 5)
+		twigs.append([at, jagged(twig[knot], twig[knot] + (tip - trunk[at]).rotated(Vector3.UP, randf_range(-1.1, 1.1)) * 0.5, 0.22, 2), 0.05])
+	var webs := []             # what runs over the shell
+	if crawl:
+		for i in 4:
+			var spot := scatter()
+			var flat_shell := Vector3(0.50, 0.20, 0.42)
+			webs.append(jagged(spot * flat_shell, (spot + scatter() * 0.8).normalized() * flat_shell, 0.16, 3))
+	var hit_yet := [false]
+	var pose := func(t: float):
+		for i in 2:
+			var one = [from, to][i]
+			if one is Callable and one.is_valid(): ends[i] = one.call()
+		var start: Vector3 = ends[0]
+		var way: Vector3 = ends[1] - start
+		var grown := clampf(t / 0.14, 0.0, 1.0)
+		if grown >= 1.0 and not hit_yet[0]:
+			hit_yet[0] = true
+			light(ends[1], VOLT.lerp(Color.WHITE, 0.35), 3.5, 3.0, time * 0.8)
+			burst(ends[1], {"amount": 16, "life": 0.55, "speed": 4.5, "spread": 180.0, "gravity": Vector3(0, -5, 0), "size": 0.055, "add": true, "color": Color(1.0, 0.6, 0.8), "damp": 2.0})
+			if crawl: bubbles(ends[1], 8)
+		var heat := 0.35
+		if grown >= 1.0:
+			heat = 0.0
+			for stroke: Array in [[0.14, 1.0], [0.38, 0.75], [0.58, 0.55]]:
+				if t >= stroke[0]: heat = maxf(heat, stroke[1] * exp(-(t - stroke[0]) * 9.0))
+			heat = maxf(heat, 0.30 * (1.0 - smoothstep(0.70, 1.0, t)))
+		var fade := 1.0 - smoothstep(0.72, 1.0, t)
+		var side := way.cross(Vector3.UP)
+		side = (side.normalized() if side.length() > 0.001 else Vector3.BACK) * clampf(way.length(), 0.45, 1.4)
+		var frame := Transform3D(Basis(way, side.cross(way.normalized()), side), start)
+		var camera := get_viewport().get_camera_3d()
+		if camera == null: return
+		var eye := to_local(camera.global_position)
+		mesh.clear_surfaces()
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		ribbon(mesh, frame, trunk.slice(0, maxi(2, ceili(trunk.size() * grown))), eye, lerpf(0.13, 0.42, heat), 0.7, heat, fade)
+		for twig: Array in twigs:
+			if twig[0] < trunk.size() * grown: ribbon(mesh, frame, twig[1], eye, twig[2] * (0.8 + heat), 0.1, heat * 0.8, fade * minf(1.0, 0.25 + heat * 1.4))
+		if grown >= 1.0:
+			var shell := Transform3D(Basis.IDENTITY, ends[1])
+			for web: PackedVector3Array in webs: ribbon(mesh, shell, web, eye, 0.10, 0.2, heat, fade * minf(1.0, 0.2 + heat * 1.5))
+		mesh.surface_end()
 	pose.call(0.0)
 	var tween := create_tween()
-	for i in 5:
-		tween.tween_interval(time / 5.0)
-		tween.tween_callback(pose.bind(0.0))
-	tween.tween_callback(func(): for part in parts: part.queue_free())
-	light(to, Color(0.5, 0.85, 1.0), 7, 4, time)
-	burst(to, {"amount": 22, "life": 0.35, "speed": 4.5, "spread": 180.0, "gravity": Vector3.ZERO, "size": 0.10, "add": true, "color": Color(0.7, 0.95, 1.0), "damp": 5.0})
+	tween.tween_method(pose, 0.0, 1.0, time)
+	tween.tween_callback(node.queue_free)
+
+static func scatter() -> Vector3: return Vector3(randf_range(-1, 1), randf_range(-0.1, 0.8), randf_range(-1, 1)).normalized()
+
+## A line broken in the middle again and again, each time by half as much: big bends with small ones on them.
+static func jagged(from: Vector3, to: Vector3, wild: float, times: int) -> PackedVector3Array:
+	var line := PackedVector3Array([from, to])
+	var stray := from.distance_to(to) * wild
+	for round_ in times:
+		var finer := PackedVector3Array()
+		for i in line.size() - 1:
+			finer.append(line[i])
+			finer.append((line[i] + line[i + 1]) * 0.5 + Vector3(randf_range(-0.4, 0.4), randf_range(-1, 1), randf_range(-1, 1)) * stray)
+		finer.append(line[-1])
+		line = finer
+		stray *= 0.52
+	return line
+
+## A strip that always faces the camera, without gaps in the bends. `thin`: what is left of the width at its end.
+static func ribbon(mesh: ImmediateMesh, frame: Transform3D, line: PackedVector3Array, eye: Vector3, wide: float, thin: float, heat: float, fade: float) -> void:
+	line = frame * line
+	var last := line.size() - 1
+	var left := Vector3.ZERO
+	var right := Vector3.ZERO
+	mesh.surface_set_color(Color(clampf(heat, 0.0, 1.0), 0, 0, fade))
+	for i in line.size():
+		var side := (line[mini(i + 1, last)] - line[maxi(i - 1, 0)]).cross(eye - line[i]).normalized() * wide * 0.5 * lerpf(1.0, thin, float(i) / last)
+		var a := line[i] + side
+		var b := line[i] - side
+		if i > 0:
+			for one: Array in [[left, 0], [right, 1], [a, 0], [a, 0], [right, 1], [b, 1]]:
+				mesh.surface_set_uv(Vector2(0, one[1]))
+				mesh.surface_add_vertex(one[0])
+		left = a
+		right = b
 
 ## A shell in a high arc; whoever called this waits until it lands.
 func shell(from: Vector3, to: Vector3, time: float) -> void:

@@ -146,23 +146,46 @@ def torch():
     return [b]
 
 def eel():
-    """Something between a cattle prod and an eel: a bent neck of rings that ends in two prongs and a spark."""
+    """An electric eel (Electrophorus) out of a workshop: a smooth winding body with a pale belly, a broad flat head with a heavy lower lip, tiny eyes,
+    rows of pits, a little fin behind each cheek and none on the back. It bites on two electrodes with an arc between them."""
     b = Part("Body"); collar(b)
-    b.lathe([(0.10, 0), (0.10, 0.110), (0.15, 0.135), (0.26, 0.135), (0.31, 0.105), (0.31, 0)], "Module", None, 30, 0.010)
-    b.lathe([(0.19, 0.130), (0.19, 0.145), (0.22, 0.145), (0.22, 0.130)], "Pulse", None, 30, 0.003)
-    spine = [Vector((0.28 + 0.42 * t, 0.095 * math.sin(t * math.tau), 0.02 * math.sin(t * math.pi))) for t in [i / 24 for i in range(25)]]
-    b.tube([tuple(q) for q in spine[::4]], [0.062] * 7, "Guts", 16, 4)
-    for i in range(1, 24, 2):
-        way = spine[min(i + 1, 24)] - spine[i - 1]; r = 0.100 - 0.0012 * i
-        b.lathe([(-0.014, 0.05), (-0.014, r), (0.014, r), (0.014, 0.05)], "Module" if i % 4 == 1 else "Bone", aim(spine[i], way), 26, 0.005)
-    b.lathe([(0.68, 0), (0.68, 0.085), (0.74, 0.120), (0.84, 0.110), (0.88, 0.070), (0.88, 0)], "Module", None, 30, 0.008)
-    for s in (-1, 1):       # the jaws, the eyes and coils on the prongs
-        b.tube([(0.82, s * 0.07, 0), (0.93, s * 0.175, 0), (1.06, s * 0.170, 0), (1.17, s * 0.085, 0)], [0.036, 0.034, 0.028, 0.010], "Chrome", 16, 6)
-        for x, y in ((0.90, 0.145), (0.95, 0.178), (1.00, 0.184)): b.lathe([(-0.012, 0.030), (-0.012, 0.050), (0.012, 0.050), (0.012, 0.030)], "Alloy", aim((x, s * y, 0), (1, s * 0.5 if x < 0.97 else 0, 0)), 18, 0.004)
-        b.ball((0.77, s * 0.075, 0.085), (0.030, 0.030, 0.024), "Pulse", 14, 10)
-    b.ball((1.04, 0, 0), (0.060, 0.060, 0.060), "Pulse", 18, 12)
-    for a in range(0, 360, 60):
-        d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0)); b.lathe([(0.04, 0.014), (0.115, 0.001)], "Pulse", aim((1.04, 0, 0), d), 8, 0.001)
+    b.lathe([(0.10, 0), (0.10, 0.105), (0.14, 0.128), (0.21, 0.128), (0.24, 0.105), (0.24, 0)], "Dark", None, 30, 0.010)
+    b.lathe([(0.155, 0.124), (0.155, 0.139), (0.185, 0.139), (0.185, 0.124)], "Pulse", None, 30, 0.003)
+    way = lambda t: Vector((0.20 + 0.58 * t, 0.105 * math.sin(t * math.tau) * (1 - 0.45 * t), 0.0))
+    thick = lambda t: 0.094 + 0.016 * math.sin(t * math.pi)
+    def spot(t, a, lift=0.0):
+        c = way(t); d = (way(min(t + 0.01, 1)) - way(max(t - 0.01, 0))).normalized(); side = Z.cross(d).normalized(); out = side * math.cos(math.radians(a)) + d.cross(side) * math.sin(math.radians(a))
+        return c + out * (thick(t) + lift), out
+    b.tube([tuple(way(i / 10)) for i in range(11)], [thick(i / 10) - 0.018 for i in range(11)], "Guts", 20, 3)
+    for t0, t1 in ((0.04, 0.33), (0.36, 0.65), (0.68, 1.0)):      # three long sleeves, so that the body stays smooth
+        steps = [(t0, -0.022), (t0 + 0.008, 0.0)] + [(t0 + (t1 - t0) * i / 8, 0.004) for i in range(1, 8)] + [(t1 - 0.008, 0.0), (t1, -0.022)]
+        b.rings([[spot(t, a * 360 / 28, lift)[0] for a in range(28)] for t, lift in steps], "Module")
+        b.rings([[spot(t, a, lift + 0.007)[0] for a in range(212, 329, 9)] + [spot(t, a, lift - 0.012)[0] for a in range(328, 211, -9)] for t, lift in steps[1:-1]], "Bone")
+    for s in (-1, 1):       # a line of organs along each side: that is where the current comes from; evenly spaced, also inside a bend
+        last = None
+        for i in range(80):
+            t = 0.08 + i * 0.0088; p, out = spot(t, 90 - s * 62, 0.004)
+            if (last and (p - last).length < 0.062) or min(abs(t - 0.345), abs(t - 0.665)) < 0.035: continue
+            last = p; b.lathe([(-0.01, 0), (-0.01, 0.013), (0.009, 0.010), (0.009, 0)], "Pulse", aim(p, out), 12, 0.002)
+    neck = lambda x: way((x - 0.20) / 0.58).y       # the head begins inside the last sleeve and follows its bend
+    skull = Hull([(0.62, neck(0.62), 0, 0.050, 0.050), (0.68, neck(0.68), 0.002, 0.088, 0.086), (0.76, neck(0.76), 0.010, 0.124, 0.098), (0.86, 0, 0.014, 0.152, 0.094), (0.95, 0, 0.012, 0.146, 0.076), (1.03, 0, 0.008, 0.116, 0.052), (1.085, 0, 0.004, 0.062, 0.024)], 2.2)
+    chin = Hull([(0.64, neck(0.64), -0.010, 0.050, 0.050), (0.70, neck(0.70), -0.022, 0.084, 0.070), (0.78, 0, -0.034, 0.130, 0.072), (0.88, 0, -0.036, 0.170, 0.062), (0.97, 0, -0.030, 0.170, 0.052), (1.07, 0, -0.022, 0.140, 0.042), (1.135, 0, -0.018, 0.078, 0.026)], 2.2)
+    core(b, skull, 0.0, "Module", 28, 36); core(b, chin, 0.0, "Bone", 28, 36)
+    mouth = [(0.90, 0.161), (0.97, 0.156), (1.04, 0.131), (1.090, 0.078), (1.108, 0.0)]
+    b.tube([(x, y, 0.004) for x, y in mouth] + [(x, -y, 0.004) for x, y in mouth[-2::-1]], [0.010] * 9, "Dark", 10, 6)
+    for s in (-1, 1):
+        at = lambda u, v, lift=0.0: skull.at(u, 90 - s * v, lift)
+        p = at(0.70, 44, 0.004); m = aim(p, skull.n); b.lathe([(-0.02, 0), (-0.02, 0.026), (0.006, 0.024), (0.006, 0)], "Dark", m, 20, 0.003); b.ball(p + skull.n * 0.008, (0.017, 0.017, 0.017), "Pulse", 16, 10)
+        p = at(0.86, 48, -0.004); b.lathe([(-0.01, 0.004), (-0.01, 0.015), (0.024, 0.012), (0.024, 0.005)], "Bone", aim(p, skull.n), 14, 0.002)
+        for u, v in ((0.20, 54), (0.31, 60), (0.42, 64), (0.53, 66), (0.36, 26), (0.52, 24)):      # pits that feel the current of others
+            p = at(u, v, 0.0); b.lathe([(-0.01, 0), (-0.01, 0.0085), (0.002, 0.0075), (0.002, 0)], "Dark", aim(p, skull.n), 12, 0.002)
+        m = move(0.80, s * 0.122, 0.004) @ turn("Z", s * 4) @ turn("X", s * 10)       # the little fin
+        fin(b, [(0.0, s * 0.030, 0.013), (-0.030, s * 0.115, 0.011), (-0.100, s * 0.150, 0.009), (-0.165, s * 0.090, 0.006)], [(0.010, s * -0.020), (-0.030, s * -0.022), (-0.080, s * -0.010), (-0.150, s * 0.040)], "Bone", m, sharp=0.5)
+        b.tube([(0.98, s * 0.050, 0.004), (1.10, s * 0.062, 0.006), (1.19, s * 0.108, 0.008), (1.255, s * 0.106, 0.008), (1.285, s * 0.082, 0.008)], [0.021, 0.021, 0.019, 0.017, 0.012], "Chrome", 14, 6)
+        for x, y in ((1.125, 0.069), (1.160, 0.090)): b.lathe([(-0.010, 0.012), (-0.010, 0.032), (0.010, 0.032), (0.010, 0.012)], "Dark", aim((x, s * y, 0.007), (1, s * 0.5, 0)), 18, 0.003)
+        b.ball((1.275, s * 0.088, 0.008), (0.024, 0.024, 0.024), "Alloy", 14, 10)
+    arc = [(1.275, 0.080), (1.312, 0.046), (1.255, 0.026), (1.305, -0.010), (1.248, -0.034), (1.275, -0.080)]
+    for (x0, y0), (x1, y1) in zip(arc, arc[1:]): b.tube([(x0, y0, 0.008), ((x0 + x1) / 2, (y0 + y1) / 2, 0.008), (x1, y1, 0.008)], [0.0135] * 3, "Pulse", 8, 2)
     return [b]
 
 def mortar():

@@ -21,6 +21,8 @@ const LIST := [
 		"want": {"out": 1}, "way": [[0, "move", Vector2i(0, 1)], [0, "base", Vector2i(1, 0)]]},
 	{"key": "press", "icon": "press", "cells": {Vector2i(2, -1): "rock", Vector2i(3, -1): "rock"}, "ours": [["isopod", Vector2i(-2, 2)]], "theirs": [["lobster", Vector2i(1, 0), "", {"hp": 3}]],
 		"want": {"out": 1}, "way": [[0, "move", Vector2i(0, 1)], [0, "base", Vector2i(1, 0)]]},
+	{"key": "lunge", "icon": "lunge", "cells": {Vector2i(0, 0): "abyss", Vector2i(0, 1): "abyss", Vector2i(1, -1): "abyss"}, "ours": [["spiny", Vector2i(-3, 1)]], "theirs": [["boxer", Vector2i(1, 0), "", {"hp": 2}]],
+		"want": {"out": 1}, "way": [[0, "move", Vector2i(-1, 0)], [0, "base", Vector2i(1, 0)]]},
 
 	{"key": "harpoon", "icon": "harpoon", "cells": {Vector2i(0, 0): "abyss", Vector2i(0, 1): "abyss", Vector2i(1, -1): "abyss"}, "ours": [["lobster", Vector2i(-3, 1), "harpoon"]], "theirs": [["boxer", Vector2i(1, 0)]],
 		"want": {"fall": 1}, "way": [[0, "move", Vector2i(-2, 0)], [0, "claw", Vector2i(1, 0)]]},
@@ -45,7 +47,7 @@ const LIST := [
 		"theirs": [["crab", Vector2i(1, 0), "", {"braced": true}], ["lobster", Vector2i(0, 1), "", {"braced": true}], ["boxer", Vector2i(0, -1), "", {"braced": true}]], "fury": true,
 		"want": {"fall": 3}, "way": [[0, "move", Vector2i(0, 0)], [0, "bang", Vector2i(1, 0)]]},
 ]
-const ROWS := [8, 5, 5]      # own attacks, modules, all together
+const ROWS := [9, 5, 5]      # own attacks, modules, all together
 const PLAYER := 0
 
 ## Which row an exercise is in, and which one of it.

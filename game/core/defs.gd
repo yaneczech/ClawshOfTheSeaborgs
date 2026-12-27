@@ -19,6 +19,7 @@ const BORGS := {
 	"fiddler": {"hp": 5, "attack": "slap", "bang": "clap", "module": "bubble"},
 	"crayfish": {"hp": 5, "attack": "kick", "bang": "tow", "module": "hammer"},
 	"isopod": {"hp": 6, "attack": "press", "bang": "hug", "module": "weight", "steps": 2},       # a heavy one never walks farther
+	"spiny": {"hp": 4, "attack": "lunge", "bang": "skewer", "module": "battery"},
 }
 
 ## `range` counts cells in a straight line. `friends`: may also be used on your own.
@@ -38,6 +39,7 @@ const ATTACKS := {
 	"slap": {"range": 1, "damage": 1, "push": 1, "friends": true, "chargers": true},      # around the one who slaps, not away
 	"kick": {"range": 1, "damage": 2, "push": 0, "friends": false, "chargers": true},      # and jumps back; with nowhere to jump it is one less
 	"press": {"range": 1, "damage": 1, "push": 0, "friends": false, "chargers": true},      # PRESSED when something hard stands behind
+	"lunge": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},      # exactly that far in a line, over anything but a rock
 	"magnet": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
 	"bubble": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
 	# The bangs, one for each animal. Nobody braces against them; see Battle.fury.
@@ -49,6 +51,7 @@ const ATTACKS := {
 	"clap": {"range": 1, "damage": 2, "push": 2, "friends": true, "chargers": true},
 	"tow": {"range": 1, "damage": 3, "push": 3, "friends": false, "chargers": true},      # over its own back
 	"hug": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},      # pulls the first one in every direction closer, then hits all around
+	"skewer": {"range": 2, "damage": 3, "push": 0, "friends": false, "chargers": true},      # every rival in one line
 }
 const PRESSED := 3           # what the press does against a rock or somebody else
 const ROUND := ["boom", "whirl", "clap", "hug"]     # these hit everybody within reach at once

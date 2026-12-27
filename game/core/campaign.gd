@@ -23,7 +23,7 @@ const MISSIONS := {
 		"foes": [{"kind": "shrimp", "module": "bubble", "hp": 2}, {"kind": "shrimp", "module": "rocket", "hp": 2}, {"kind": "shrimp", "module": "eel", "hp": 2}, {"kind": "shrimp", "module": "battery", "hp": 2}, {"kind": "crab", "module": "magnet", "hp": 5}]},
 	"lawyer": {"at": Vector2(0.5, 5), "next": ["stamp"], "crew": 1, "strikes": 2, "more": 4, "crates": 1, "loot": 1, "biome": "reef", "goal": "crew", "gain": "boxer",
 		"foes": [{"kind": "boxer", "module": "saw", "spares": ["armor", "hammer", "weight"], "hp": 9}]},
-	"stamp": {"at": Vector2(0.5, 6), "next": ["boss"], "crew": 3, "biome": "wreck", "goal": "reach", "rounds": 8, "exits": [Vector2i(4, 0), Vector2i(4, -4)], "perk": true,
+	"stamp": {"at": Vector2(0.5, 6), "next": ["boss"], "crew": 3, "biome": "wreck", "goal": "reach", "rounds": 8, "exits": [Vector2i(4, 0), Vector2i(4, -4)], "gain": "spiny", "perk": true,
 		"foes": [{"kind": "crab", "module": "mortar", "spares": ["weight"]}, {"kind": "lobster", "module": "bubble"}, {"kind": "hermit", "module": "hammer"}, {"kind": "shrimp", "module": "battery"}]},
 	"boss": {"at": Vector2(0.5, 7), "next": ["self"], "crew": 3, "biome": "vents", "goal": "boss", "rounds": 12, "crates": 1,
 		"foes": [{"kind": "lobster", "module": "saw", "spares": ["armor", "harpoon", "weight", "magnet"], "hp": 10, "strikes": 2, "boss": true}, {"kind": "shrimp", "module": "bubble", "hp": 3}, {"kind": "shrimp", "module": "weight", "hp": 3}]},
