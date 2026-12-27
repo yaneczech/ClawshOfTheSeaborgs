@@ -1,9 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <path fill="#ffffff" fill-rule="evenodd" d="M48 68L30 50L27 41L31 33L39 31L48 39L57 31L65 33L69 41L66 50Z"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M63.9 6.4L76.1 13.4L73.1 18.6L79.1 22.1L60 27.2L54.9 8.1L60.9 11.6Z"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M92 41L92 55L86 55L86 62L72 48L86 34L86 41Z"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M76.1 82.6L63.9 89.6L60.9 84.4L54.9 87.9L60 68.8L79.1 73.9L73.1 77.4Z"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M32.1 89.6L19.9 82.6L22.9 77.4L16.9 73.9L36 68.8L41.1 87.9L35.1 84.4Z"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M4 55L4 41L10 41L10 34L24 48L10 62L10 55Z"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M19.9 13.4L32.1 6.4L35.1 11.6L41.1 8.1L36 27.2L16.9 22.1L22.9 18.6Z"/>
+  <path fill="#ffffff" d="M66 53.1L69 42.1L65 34.1L56 32.1L48 40.1L40 32.1L31 34.1L27 42.1L30 53.1L48 69.1ZM60.9 11.6L54.9 8.1L60 27.2L79.1 22.1L73.1 18.6L76.1 13.4L63.9 6.4ZM86 41L86 34L72 48L86 62L86 55L92 55L92 41ZM73.1 77.4L79.1 73.9L60 68.8L54.9 87.9L60.9 84.4L63.9 89.6L76.1 82.6ZM35.1 84.4L41.1 87.9L36 68.8L16.9 73.9L22.9 77.4L19.9 82.6L32.1 89.6ZM10 55L10 62L24 48L10 34L10 41L4 41L4 55ZM22.9 18.6L16.9 22.1L36 27.2L41.1 8.1L35.1 11.6L32.1 6.4L19.9 13.4Z"/>
 </svg>
