@@ -17,7 +17,7 @@ const BIOMES := {
 	"garden": ["Anemones", "Push somebody into one and they stick."],
 	"wreck": ["Wreckage", "Plenty of walls, and more modules on the ground."],
 }
-const CREW := {"title": "Build your crew", "solo": "Pick your shell", "hint": "Use the arrows to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction. Changes the color, sign and name; they all play the same.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
+const CREW := {"title": "Build your crew", "solo": "Pick your shell", "hint": "Use the arrows to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction: a sign and a name, they all play the same. Pick the color beside it.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
 const ATTACKS := {
 	"shove": ["Shove", "Hits a neighbor for 1 and pushes it to the side you choose."],
 	"blast": ["Blast", "The first one in line within 3 cells flies back 2. Does no damage by itself."],
@@ -113,7 +113,8 @@ const GROUND := {
 
 const MOTTO := "Rip off your rival’s claw. Then hit them with it."
 const MENU := {"campaign": "Campaign", "campaign_sub": "A warranty claim on the sea bed", "campaign_on": "Continue: %s", "play": "Match", "play_sub": "against friends or the computer", "net": "Network game", "help": "Settings and help", "quit": "Quit", "lift": "On the lift", "fresh": "Version %s is out", "fresh_sub": "Download from GitHub"}
-const PICK := {"title": "Which game?", "back": "Back", "tip": "Start here", "tip_next": "Try this next", "against": "Second player", "side": "You play", "learn": "Basics", "wild": "Gone wild"}
+const PICK := {"title": "Which game?", "back": "Back", "tip": "Start here", "tip_next": "Try this next", "against": "Second player", "side": "You play", "learn": "Basics", "wild": "Gone wild",
+	"facts": ["3 on 3", "3 on 3", "3 on 3", "1 on 1", "2 to 4 players", "first to 7", "first to 4"]}
 const DRIVERS := ["nobody", "human", "computer: easy", "computer: medium", "computer: hard"]
 const NET := {"title": "Network game", "host_title": "Host a game", "host_about": "The others connect to you. You pick the game, the sea bed and the rounds.", "host": "Host",
 	"join_title": "Join a game", "join_about": "Type in the address of whoever is hosting.", "join": "Join",
@@ -185,13 +186,13 @@ const TOYS := {
 		["Pfffffffff!", "Blow me up again. Please."]]},
 }
 const FINDS := {"title": "Finds", "count": "%d of %d", "link": "Finds %d of %d", "pop": "Find %d of %d!", "back": "Back", "unknown": "Not found yet", "hint": "Now and then something moves in the reef around the board."}
-const PAUSE := {"title": "Paused", "help": "How to play", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_sub": "The match will not be saved",
+const PAUSE := {"title": "Paused", "help": "Settings and help", "language": "Language / Jazyk", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_sub": "The match will not be saved",
 	"music": "Music", "sound": "Sounds", "tempo": "Speed", "voice": "Ship computer", "on": "talks", "off": "keeps quiet", "comics": "Comics", "drawn": "drawings and banter", "plain": "off",
 	"updates": "New versions", "watch": "keeps an eye out", "ignore": "doesn’t check", "version": "Version %s"}
 const PICTURE := {"title": "Graphics", "open": "Graphics", "own": "Custom", "on": "on", "off": "off", "speed": "frames per second",
-	"names": {"window": "Display", "vsync": "VSync", "fps": "Frame rate limit", "preset": "Quality", "scale": "Scene resolution", "edges": "Anti-aliasing", "shadows": "Shadows", "ao": "Ambient occlusion", "glow": "Glow", "blur": "Distance blur"},
+	"names": {"window": "Display", "vsync": "VSync", "fps": "Frame rate limit", "preset": "Quality", "scale": "Scene resolution", "edges": "Anti-aliasing", "shadows": "Shadows", "ao": "Ambient occlusion", "glow": "Glow", "blur": "Distance blur", "fans": "Fans on the reef"},
 	"window": ["Window", "Borderless", "Full screen"], "fps": ["Unlimited", "30", "60", "120", "144"], "preset": ["Low", "Medium", "High", "Ultra"],
-	"scale": ["Automatic", "100%", "85%", "70%", "55%"], "edges": ["Off", "2×", "4×", "8×"], "shadows": ["Off", "Rough", "Fine", "Finest"], "vsync": "", "ao": "", "glow": "", "blur": ""}
+	"scale": ["Automatic", "100%", "85%", "70%", "55%"], "edges": ["Off", "2×", "4×", "8×"], "shadows": ["Off", "Rough", "Fine", "Finest"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
 	["Turn", "Every creature has its own action points: 3 for steps and 1 for an attack. No lending. Attacking ends its turn: any steps left are gone."],
 	["Ripping", "A hit for 2 or more takes the claw; a crash into a rock or a creature takes the back module. A ripped module softens the blow to just 1 life."],
@@ -234,6 +235,11 @@ const NEXT := "Next"
 const SKIP := "Skip"
 const GOT_IT := "Got it"
 
+## What comes from the stands: when it goes well for theirs, and when it does not.
+const CROWD := {
+	"joy": ["Rip it off!", "Do it again!", "I'm recording this!", "Claws up!", "That's MY crustacean!", "That's how it's done!", "Turn up the volts!"],
+	"woe": ["I want a refund!", "The ref is a blobfish!", "Nothing some wire can't fix.", "Don't look, kid.", "It's fine, it has eight of them.", "I left my kids with a squid for this."],
+}
 const SHOUTS := {
 	"tear": ["Crunch!", "Rrrip!", "Yoink!", "Snap!", "Mine!"],
 	"bump": ["Wham!", "Bonk!", "Thud!", "Crash!", "Clonk!"],

@@ -8,7 +8,6 @@ signal settings
 signal net
 signal finds
 signal train
-signal speak(language: String)
 var found := 0            # how many toys of the reef were poked
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
@@ -195,8 +194,6 @@ func tune() -> void:
 class MenuFace extends Control:
 	var menu: MenuScreen
 	var news: Chip           # a newer version is out
-	var finds: Chip
-	var tongue: Chip         # the other language, in its own words
 	func _process(_delta: float) -> void:
 		if news != null or Updates.fresh == "": return
 		news = Chip.new(Words.MENU.fresh % Updates.fresh, Vector2.ZERO, Vector2(400, 88), "solid")
@@ -207,12 +204,12 @@ class MenuFace extends Control:
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		var y := [24.0]          # from the middle of the window down
-		var add := func(label: String, sub: String, primary: bool, action: Callable):
-			var chip := Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(460, 104) if primary else Vector2(300, 56), "solid" if primary else "link")
+		var add := func(label: String, sub: String, action: Callable):
+			var chip := Chip.new(label, Vector2(Ui.EDGE, y[0]), Vector2(460, 104), "solid")
 			chip.sub = sub
-			chip.hot = primary and get_child_count() == 0
-			if primary: chip.font_size = 48
-			y[0] += 116.0 if primary else 54.0
+			chip.hot = get_child_count() == 0
+			chip.font_size = 48
+			y[0] += 116.0
 			chip.pressed.connect(action)
 			chip.set_meta("drop", chip.position.y)
 			add_child(chip)
@@ -220,35 +217,32 @@ class MenuFace extends Control:
 		if Campaign.exists():
 			var begun := Campaign.restore()
 			if not begun.done.is_empty() and not begun.open().is_empty(): sub = Words.MENU.campaign_on % Story.MISSIONS[begun.open()[0]][0]
-		add.call(Words.MENU.campaign, sub, true, func(): menu.campaign.emit())
-		add.call(Words.MENU.play, Words.MENU.play_sub, true, func(): menu.play.emit())
-		add.call(Words.DRILL.menu, "", false, func(): menu.train.emit())
-		add.call(Words.MENU.net, "", false, func(): menu.net.emit())
-		add.call(Words.MENU.help, "", false, func(): menu.settings.emit())
-		add.call(Words.MENU.quit, "", false, func(): get_tree().quit())
-		finds = Chip.new(Words.FINDS.link % [menu.found, Toy.KINDS.size()], Vector2.ZERO, Vector2(200, 56), "link")
-		finds.caption = finds.caption
-		finds.pressed.connect(func(): menu.finds.emit())
-		add_child(finds)
-		var other: String = Words.LANGUAGES.keys()[1 - Words.LANGUAGES.keys().find(Words.language)]
-		tongue = Chip.new(Words.LANGUAGES[other], Vector2.ZERO, Vector2(120, 56), "link")
-		tongue.caption = tongue.caption
-		tongue.pressed.connect(func(): menu.speak.emit(other))
-		add_child(tongue)
+		add.call(Words.MENU.campaign, sub, func(): menu.campaign.emit())
+		add.call(Words.MENU.play, Words.MENU.play_sub, func(): menu.play.emit())
+		# The rest in pairs; what is long has a row of its own.
+		var rows := [[[Words.DRILL.menu, func(): menu.train.emit()], [Words.MENU.net, func(): menu.net.emit()]],
+			[[Words.MENU.help, func(): menu.settings.emit()]],
+			[[Words.FINDS.link % [menu.found, Toy.KINDS.size()], func(): menu.finds.emit()], [Words.MENU.quit, func(): get_tree().quit()]]]
+		for row in rows:
+			for i in row.size():
+				var wide: float = (460.0 - 12.0 * (row.size() - 1)) / row.size()
+				var chip := Chip.new(row[i][0], Vector2(Ui.EDGE + i * (wide + 12.0), y[0]), Vector2(wide, 56), "quiet")
+				chip.font_size = 28
+				chip.pressed.connect(row[i][1])
+				chip.set_meta("drop", chip.position.y)
+				add_child(chip)
+			y[0] += 68.0
 		arrange()
 		resized.connect(arrange)
 	func arrange() -> void:
 		if news != null: news.position = Vector2(size.x - Ui.EDGE - news.size.x, 56)
-		finds.position = Vector2(size.x - Ui.EDGE - finds.size.x, 56 if news == null else 160)
-		tongue.position = finds.position - Vector2(tongue.size.x + 48, 0)
-		for chip in get_children().filter(func(c): return c not in [news, finds, tongue]): chip.position.y = roundf(size.y * 0.5) + chip.get_meta("drop")
+		for chip in get_children().filter(func(c): return c != news): chip.position.y = roundf(size.y * 0.5) + chip.get_meta("drop")
 		queue_redraw()
 	func _draw() -> void:
 		Ui.shade(self, Vector2(120, size.y * 0.5), Vector2(980, size.y * 0.95), 0.9)
 		var base := roundf(size.y * 0.5) - 62.0
 		Ui.logo(self, Vector2(Ui.EDGE - 52, base - 440), 880)
 		Ui.text(self, Vector2(Ui.EDGE, base + 40), Words.MOTTO, 28, Ui.PAPER)
-		Ui.shade(self, (tongue.position + finds.position + finds.size) * 0.5, Vector2(340, 80), 0.8)
 		# Who is being worked on, and what they have on right now.
 		var x := size.x - Ui.EDGE
 		var y := size.y - 70.0

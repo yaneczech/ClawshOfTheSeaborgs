@@ -16,8 +16,9 @@ const RED := Color("ff3038")
 const SKY := Color("3fb4ff")        # the second player of a duel
 const FACTIONS := [GOLD, SKY, Color("cf7cff"), Color("45f08f")]
 const SIGNS := ["wreckers", "abyss", "jelly", "kelp"]      # the sign of each faction, also sprayed on its shells
-## Which faction each team wears; colour, sign and name only, the rules know nothing about it.
+## Which faction each team is (its sign and name) and which colour it wears; the rules know nothing about either.
 static var flags := [0, 1, 2, 3]
+static var tones := [0, 1, 2, 3]
 static var SIDES := FACTIONS.duplicate()       # the colour and the sign of each team
 static var MARKS := SIGNS.duplicate()
 const AQUA := Color("2ff2dc")       # the edge of whatever can be clicked
@@ -31,12 +32,13 @@ const PANEL := Color("0f0e27")      # every surface
 const RAISED := Color("28265c")     # a surface that can be clicked
 const CUT := Vector2(28, 16)        # the angle of a cell
 
-static func wear(order := [0, 1, 2, 3]) -> void:
+static func wear(order := [0, 1, 2, 3], colours := [0, 1, 2, 3]) -> void:
 	flags = order.duplicate()
-	SIDES = flags.map(func(f): return FACTIONS[f])
+	tones = colours.duplicate()
+	SIDES = tones.map(func(f): return FACTIONS[f])
 	MARKS = flags.map(func(f): return SIGNS[f])
 
-## Every faction once, whoever wears it.
+## Every faction or every colour once, whoever wears it.
 static func fair_flags(order: Variant) -> bool:
 	return order is Array and order.size() == 4 and order.all(func(f): return f is int) and range(4).all(func(f): return f in order)
 
@@ -170,8 +172,14 @@ static func key(c: CanvasItem, at: Vector2, label: String, size := 24) -> float:
 static func badge(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0) -> void:
 	c.draw_rect(rect, Color(SIDES[side].lerp(INK, 0.80), fade))
 	c.draw_texture_rect(glare(), rect, false, Color(SIDES[side].lerp(HOT, 0.25), 0.42 * fade))
-	var face := Portraits.of(kind, flags[side])
-	if face != null: c.draw_texture_rect(face, rect, false, Color(1, 1, 1, fade))
+	face(c, kind, rect, side, fade)
+
+## The portrait alone. Whoever sits on the right looks to the left.
+static func face(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0) -> void:
+	var left := side % 2 == 1
+	var shot := Portraits.of(kind, tones[side], flags[side], left)
+	if left and kind != "giant" and Portraits.FACES.has(kind): rect.size.x = -rect.size.x      # mirrored
+	if shot != null: c.draw_texture_rect(shot, rect, false, Color(1, 1, 1, fade))
 
 ## A module, or the empty place for one.
 static func slot(c: CanvasItem, kind: String, rect: Rect2, fade := 1.0) -> void:

@@ -36,6 +36,7 @@ func run() -> void:
 	await portraits.build()
 	print("portraits %d ms" % (Time.get_ticks_msec() - from))
 	if OS.has_environment("PRESET"): Picture.now.merge(Picture.PRESETS[int(OS.get_environment("PRESET"))], true)
+	if OS.has_environment("FANS"): Picture.now.fans = int(OS.get_environment("FANS"))
 	Picture.now.vsync = 0
 	Picture.apply(root)
 	root.size = Vector2i(int(size[0]), int(size[1]))

@@ -104,9 +104,12 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 ### Hra po síti
 `core/link.gd` spojuje počítače přes TCP, hostitel přeposílá. Každý počítač hraje stejná pravidla ze stejného `seed`, takže se posílají jen příkazy z `BattleView.issue()` a k nim `Battle.checksum()`. Když součet nesedí, zápas skončí hláškou. Při změně pravidel nebo zpráv zvyš `Link.PROTOCOL`, jinak se potkají verze, které si nerozumí. Všechno přijaté se před použitím kontroluje (`Link.fair_*`).
 
+### Fanoušci
+Na útesu za hřištěm a po stranách sedí publikum (`view/crowd.gd`), každý v barvě nejbližšího týmu. Místa vybírá `BoardTerrain.pick_benches()`: ne na hřišti, ne na svahu a ne před drobností; porost jim ustoupí. Skákání, kývání a schovaná hlava jsou v `shaders/crowd.gdshader`, takže stojí jen pár vykreslení. Pravidel se nedotýkají, na cvičišti nejsou a v Grafice se dají vypnout. Jeden z nich občas něco vykřikne (`Words.CROWD`), když jsou zapnuté bubliny.
+
 ### Drobnosti v útesu
 
-Kolem hřiště žije sedm věcí, které se ozvou, když se na ně klikne: hřebenatka, plechovka s nájemníkem, hvězdice, kotva, pneumatika s rybkou, ježek a občas proplouvající gumová kachnička (`view/toy.gd` každá zvlášť, `view/toys.gd` všechny dohromady). Platí pro ně:
+Kolem hřiště žije sedm věcí, které se ozvou, když se na ně klikne: hřebenatka, plechovka s nájemníkem, hvězdice, kotva, pneumatika s rybkou, ježek a občas proplouvající gumová kachnička (`view/toy.gd` každá zvlášť, `view/toys.gd` všechny dohromady). Místo očí mají čočky a část těla vyměněnou; díly staví `source/toys.py`. Platí pro ně:
 
 - **Neruší.** Samy se skoro nehýbou, prozradí je jen zavrtění pod myší. Hřiště a panely mají vždycky přednost.
 - **Neovlivní zápas.** Nesahají na `Battle` a nic neposílají po síti, každý je vidí jen u sebe. Dají se zkoušet i během cizího tahu.
@@ -127,9 +130,9 @@ Co už hráč našel, se ukládá do nastavení (`found`) a ukazuje na stránce 
 - V zápase jsou dva sloupce široké 320 bodů (`BattleHud.COLUMN`) a mezi nimi volná plocha.
 - Barva ovládání je barva hráče na tahu. Červená znamená zranění, bliká to, co akce spotřebuje nebo ubere.
 - Akční body: krok 1, útok 1 a zbylé kroky útočníka propadnou (`Borg.points()`). Body patří jednomu korýši a půjčit je nejde, proto se nikde nesčítají: ukazatel vlevo dole patří vybranému, linka na kartě každému zvlášť. Krátké dílky jsou kroky, dlouhé útoky (`Borg.budget()`).
-- Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Útoky, stavy, ovládání a znak Vrakařů kreslí `source/build_icons.py`, tvary vycházejí z návrhu uživatele. Znaky ostatních frakcí jsou samostatné kresby.
+- Ikony jsou bílé SVG v `assets/icons/`, barví je `Ui.icon()`. Kreslí se v Glyphs, v `source/clawsh-ikony.glyphs`: čtverec 96 bodů je 960 jednotek. Po uložení `python3 game/source/icon_font.py` přepíše jen ta SVG, která se změnila; hra čte dál SVG. `build_icons.py` je předchůdce a bez `--force` už nic nepřepíše. Přehled všech s popisky vyrobí `python3 game/source/icon_sheet.py` do `dist/clawsh-ikony.svg`. Útoky, stavy, ovládání a znak Vrakařů kreslí `source/build_icons.py`, tvary vycházejí z návrhu uživatele. Znaky ostatních frakcí jsou samostatné kresby.
 
-Frakci si hráč vybírá; pravidla znají jen čísla týmů. Kdo kterou nosí, drží `Ui.flags` a podle ní `Ui.SIDES` a `Ui.MARKS`, nastavuje to `Ui.wear()`. Kampaň, cvičiště a menu mají pevné pořadí.
+Znak se jménem a barvu si hráč vybírá zvlášť; pravidla znají jen čísla týmů. Kdo co nosí, drží `Ui.flags` (znak) a `Ui.tones` (barva), z nich jsou `Ui.MARKS` a `Ui.SIDES`, nastavuje to `Ui.wear()`. Barvu vybírají čtverečky `ui/dyes.gd`. Portrét v jiné než obvyklé kombinaci vyfotí `Portraits` až ve chvíli, kdy je potřeba. Kampaň, cvičiště a menu mají pevné pořadí.
 
 Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúzáři jsou fialoví a Řasnáči zelení. Do laku je kreslí `borg.gdshaderinc` (kde a jak velké: `Coat.MARK`), takže se odírají spolu s ním. Stačí vyměnit SVG a změní se všude.
 
@@ -142,10 +145,12 @@ Při startu se hra jednou zeptá GitHubu na poslední vydání (`core/updates.gd
 ### Grafika
 Nastavení je v `view/picture.gd` (volby, čtyři stupně kvality, použití) a `ui/picture_screen.gd` (stránka, otevírá se z pauzy i z nastavení v menu). Ukládá se s ostatním nastavením. „Vysoká“ je výchozí vzhled hry. „Bez okrajů“ je jen na Windows a Linuxu, „Celá obrazovka“ tam zabere monitor výhradně pro hru. Světlo se stínem zakládej přes `Picture.shadow()`, jinak ho nastavení nevypne.
 
-Při rozlišení scény „Automaticky“ si hra sama ubere, když nestíhá 40 snímků za sekundu (`Picture.tire()`). Zkouší to `tests/picture_test.gd`.
+Při rozlišení scény „Automaticky“ si hra sama ubere, když nestíhá 40 snímků za sekundu (`Picture.tire()`): nejdřív rozlišení až na 60 %, pak vyhlazení hran, nakonec stíny v koutech. Zkouší to `tests/picture_test.gd`.
+
+Co grafická karta kreslí poprvé, na tom se obraz na chvíli zastaví. Proto `Fx.rehearse()` odehraje za oponou každý efekt jednou pod dnem a od každého druhu materiálu si jeden nechá. Nový druh efektu tam připiš.
 
 ## Jazyky
-Hra mluví česky a anglicky. Napoprvé si vybere podle systému (čeština a slovenština dostanou češtinu, ostatní angličtinu), pak platí volba z menu vpravo nahoře (`language` v nastavení).
+Hra mluví česky a anglicky. Napoprvé si vybere podle systému (čeština a slovenština dostanou češtinu, ostatní angličtinu), pak platí volba v nastavení (`language`), přepíná se jen z menu, ne během zápasu.
 
 Kód čte texty jen přes `Words` a `Story`. Samotné věty jsou ve `words_cs.gd`, `words_en.gd`, `story_cs.gd` a `story_en.gd` a tabulky musí mít stejný tvar, hlídá to `tests/words_test.gd`. Vtipy se nepřekládají doslova, každý musí fungovat ve svém jazyce; hlášek může být v každém jazyce jiný počet. Další jazyk = dva nové soubory a řádek ve `Words.LANGUAGES`. Testy mluví česky, anglicky s `SEABORGS_LANG=en`.
 

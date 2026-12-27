@@ -6,9 +6,9 @@ signal closed
 signal changed
 const LABEL := 340.0
 const DIAL := Vector2(380, 48)
-const ROW := 58.0
+const ROW := 54.0
 const WIDE := LABEL + 380.0
-const ROWS := ["window", "vsync", "fps", "", "preset", "scale", "edges", "shadows", "ao", "glow", "blur"]
+const ROWS := ["window", "vsync", "fps", "", "preset", "scale", "edges", "shadows", "ao", "glow", "blur", "fans"]
 var chips := {}
 var frames := 60.0
 

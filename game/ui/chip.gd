@@ -1,7 +1,7 @@
 class_name Chip
 extends Button
 ## Every button in the game. `look`: solid (main action), quiet (outline-free
-## secondary), link (text only), tile (picture with a caption underneath),
+## secondary), link (a way out: an empty frame as wide as its words), tile (picture with a caption underneath),
 ## dial (one of several, turned by its arrows), switch (on and off) or meter
 ## (a tile lying down that fills up and only then can be used).
 
@@ -11,9 +11,11 @@ var look := "solid"
 var caption := "":
 	set(value):
 		caption = value
-		# A link is as wide as its words, also when they change later.
-		if look == "link": size.x = Ui.wide(value, font_size, "bold") + 8.0
-var sub := ""
+		hug()
+var sub := "":
+	set(value):
+		sub = value
+		hug()
 var icon_name := ""
 var number := ""             # damage, in the corner of a tile
 var key_hint := ""
@@ -38,6 +40,10 @@ func _init(label := "", at := Vector2.ZERO, dimensions := Vector2(200, 64), new_
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	mouse_entered.connect(func(): if not disabled: Sfx.play("hover", 0.0, -10.0))
 	pressed.connect(func(): Sfx.play("click", 0.05, -4.0); stepped.emit(way))
+
+## A link is as wide as its words, also when they change later.
+func hug() -> void:
+	if look == "link": size.x = roundf(maxf(Ui.wide(caption, font_size, "head"), Ui.wide(sub, 24) if sub != "" else 0.0) + 56.0)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse: way = -1 if look == "dial" and event.position.x < size.y else 1
@@ -82,16 +88,15 @@ func _draw() -> void:
 			if glow >= 0.5: ink = Ui.INK
 			if disabled: ink = Color(fore, 0.75 if icon_name == "" else 0.3)
 		"link":
-			ink = Color(fore, 0.3 if disabled else 1.0)
-			ink = ink.lerp(Ui.GOLD, glow)
-			Ui.rule(self, Vector2(0, size.y * 0.5 + font_size * 0.62), Ui.wide(caption, font_size, voice()) * glow, Ui.GOLD, 3)
+			Ui.plate(self, rect, Color(Ui.PANEL, 0.78).lerp(tint, glow), Color(Ui.LINE, 0.5) if disabled else edge(), false, 2.0)
+			ink = Color(fore, 0.4) if disabled else (Ui.INK if glow >= 0.5 else fore)
 	if icon_name != "" and caption == "":
 		Ui.icon(self, icon_name, rect.get_center(), size.y * 0.24, Color(ink, 0.3 if disabled else 1.0))
 		return
-	var align := HORIZONTAL_ALIGNMENT_LEFT if look == "link" else HORIZONTAL_ALIGNMENT_CENTER
-	Ui.text(self, rect.position + Vector2(0, size.y * (0.5 if sub == "" else 0.38) + font_size * 0.35), caption, font_size, ink, voice(), align, size.x)
-	if sub != "":
-		Ui.text(self, rect.position + Vector2(0, size.y * 0.5 + font_size * 0.36 + 24), sub, 24, Color(ink, 0.8), "body", align, -1.0 if look == "link" else size.x)
+	# Two lines are set as one block: the same air above and below, less between them.
+	var base := size.y * 0.5 + font_size * 0.35 - (0.0 if sub == "" else 16.0)
+	Ui.text(self, rect.position + Vector2(0, base), caption, fit(caption, font_size, size.x - 24.0, "head"), ink, "head", HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	if sub != "": Ui.text(self, rect.position + Vector2(0, base + 31.0), sub, 24, Color(ink, 0.8), "body", HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 func draw_tile(rect: Rect2) -> void:
 	var fade := 0.34 if disabled else 1.0
@@ -122,8 +127,6 @@ func draw_meter(rect: Rect2) -> void:
 
 ## Whatever can be clicked has a lit edge, and more of it under the mouse.
 func edge() -> Color: return Color(Ui.AQUA, 0.42 + 0.58 * glow)
-
-func voice() -> String: return "bold" if look == "link" else "head"
 
 static func fit(line: String, wish: int, room: float, voice_kind := "bold") -> int:
 	while wish > 14 and Ui.wide(line, wish, voice_kind) > room: wish -= 1

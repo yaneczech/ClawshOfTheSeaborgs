@@ -34,7 +34,7 @@ uniform vec3 cream : source_color = vec3(0.60, 0.585, 0.51);
 uniform vec2 waterline = vec2(0.50, 0.035);
 // The sign of the faction, sprayed over the coat and worn off together with it.
 uniform sampler2D mark : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_transparent;
-uniform int mark_way = 0;                            // 1 flat from above, 2 both flanks of a long body, 3 round a post, 4 from above on both sides
+uniform int mark_way = 0;                            // 1 flat from above, 2 both flanks of a long body, 3 round a post, 4 from above on both halves of a back, each a mirror of the other, 5 on a claw, its top to the tail
 uniform vec4 mark_at = vec4(0.0);                    // where along and across (radians on a flank), width, radius of the body
 uniform float mark_axis = 0.5;
 uniform float mark_up = 1.0;
@@ -113,7 +113,8 @@ Side side_of(vec3 p, vec3 n, float scale) {
 vec2 mark_uv(vec3 p) {
 	vec2 q = vec2(9.0);
 	if (mark_way == 1) q = vec2((p.x - mark_at.x) * mark_up, (p.z - mark_at.y) * mark_up);
-	else if (mark_way == 4) q = vec2((p.x - mark_at.x) * mark_up, (p.z - sign(p.z) * mark_at.y) * mark_up);
+	else if (mark_way == 4) q = vec2((p.x - mark_at.x) * mark_up, abs(p.z) - mark_at.y);
+	else if (mark_way == 5) q = vec2(mark_at.y - p.z, p.x - mark_at.x);
 	else if (mark_way == 2) {
 		float a = atan(abs(p.z), p.y - mark_axis);
 		q = vec2((p.x - mark_at.x) * sign(p.z), (a - mark_at.y) * mark_at.w);
@@ -179,7 +180,7 @@ void fragment() {
 			vec2 sea = -body.xz * waves_scale + vec2(0.5, 0.48);
 			paint = mix(paint, waves_color, texture(waves, sea).r * smoothstep(0.15, 0.45, n.y) * 0.85);
 		}
-		if (mark_way > 0 && ((mark_way != 1 && mark_way != 4) || n.y > 0.25)) {
+		if (mark_way > 0 && (mark_way == 2 || mark_way == 3 || n.y > 0.25)) {
 			vec2 at_mark = mark_uv(body);
 			fresh = 1.0 - smoothstep(0.52, 0.66, length(at_mark - 0.5) + (grain - 0.5) * 0.12);
 			// Only inside: elsewhere the coordinates jump and the smaller pictures of the texture would show.

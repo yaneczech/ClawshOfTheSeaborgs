@@ -43,6 +43,7 @@ var pockets := false
 var full := {}                      # id -> steps and attacks at the start of the turn
 var full_turn := -1
 var comics: Array[Dictionary] = []       # drawings over the board
+var columns := [RIM, RIM]                   # where the cards on both sides end
 var speeches: Array[Dictionary] = []     # what the crews say
 var points: Array = []              # shown score; the rules are ahead during playback
 var rage: Array = []                # and the shown fury
@@ -58,7 +59,8 @@ const DRAWINGS := {
 	"splash": [preload("res://game/assets/comics/splash.svg"), 200.0, Vector2(0.50, 0.24), 0.80, Ui.INK],
 }
 const BALLOON := preload("res://game/assets/comics/say.svg")
-const BALLOON_MIDDLE := 140.0 / 342.0 - 0.5      # of the oval without its tail; see build_comics.py
+const BALLOON_PAPER := Color("f1f4ec")
+const BALLOON_INK := Color("0a1215")
 const CAPITAL := 0.70                            # height of a capital letter
 const SWEARING := preload("res://game/assets/comics/swear.svg")
 
@@ -223,6 +225,7 @@ func _draw() -> void:
 		var x := RIM if who % 2 == 0 else size.x - RIM - COLUMN
 		below[who % 2] = draw_side(who, x, below[who % 2]) + (GAP * 2 if view.battle.teams > 2 else 0.0)
 	card_end = below[0]
+	columns = below
 	draw_call()
 	draw_points()
 	draw_info()
@@ -239,14 +242,60 @@ func _input(event: InputEvent) -> void:
 			view.select(card[1])
 			get_viewport().set_input_as_handled()
 
-## The same for whoever lives next to the board: over the columns too, as long as nothing is there.
-func outside(middle: Vector2, half: Vector2, low: bool) -> Vector2:
-	var at := middle.clamp(half + Vector2.ONE * RIM * 0.5, size - half - Vector2.ONE * RIM * 0.5)
-	# No room above: rather beside than over the face.
-	if low and at.y > middle.y + 20.0: at.x -= signf(middle.x - size.x * 0.5) * (half.x + 70.0)
-	for edge in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1)]:
-		if covers(at + half * edge): return Vector2(clampf(at.x, RIM + COLUMN + half.x, size.x - RIM - COLUMN - half.x), at.y)
-	return at
+## Everything a balloon must not lie on.
+func panels() -> Array[Rect2]:
+	var high := TILE + GAP + 112 + (METER + GAP if view.battle.fury_full > 0 else 0.0)
+	var list: Array[Rect2] = [
+		Rect2(size.x * 0.5 - 224, RIM, 448, 92 if Words.goal(view.battle) != "" else 56),
+		Rect2(RIM, size.y - RIM - high, COLUMN, high),
+		Rect2(size.x - RIM - COLUMN, size.y - RIM - BUTTON, COLUMN, BUTTON)]
+	if coach >= 0: list.append(coach_rect())
+	for k in 2:
+		if columns[k] > RIM: list.append(Rect2(RIM if k == 0 else size.x - RIM - COLUMN, RIM, COLUMN, columns[k] - RIM))
+	# The lit card sticks out of its column.
+	for card in cards:
+		if out.get(card[1].id, 0.0) > 0.0: list.append(card[0].grow_individual(REACH + 20 if card[1].team % 2 == 1 else 0.0, 0, REACH + 20 if card[1].team % 2 == 0 else 0.0, 0))
+	return list
+
+## The middle of a balloon near the speaker: over the head when there is room, else beside, else below.
+## `face` is the speaker on the screen, `room` how far it reaches, `top` how far up.
+func beside(face: Vector2, room: float, top: float, half: Vector2) -> Vector2:
+	var best := face
+	var least := INF
+	var taken := panels()
+	var edge := half + Vector2.ONE * RIM * 0.5
+	for turn in 72:
+		var way := Vector2.UP.rotated(PI / 12.0 * (turn % 24))
+		var more := turn / 24 * 45.0
+		var at := face + way * (lerpf(room, top, maxf(0.0, -way.y)) + 22.0 + more + 1.0 / (way / half).length())
+		var cost := (1.0 + way.y) * 40.0 + absf(way.x) * 12.0 + more
+		var held := at.clamp(edge, size - edge)
+		cost += at.distance_to(held) * 2.0
+		var rect := Rect2(held - half, half * 2.0).grow(GAP)
+		for panel in taken:
+			var both := rect.intersection(panel).size
+			cost += minf(both.x, both.y) * 20.0
+		var near := (face - held) / (half + Vector2.ONE * room)
+		if near.length() < 1.0: cost += (1.0 - near.length()) * 1000.0
+		if cost < least:
+			least = cost
+			best = held
+	return best
+
+## The oval with a tail that points at the speaker.
+func draw_balloon(picture: Texture2D, at: Vector2, half: Vector2, tip: Vector2, fade: float) -> void:
+	draw_texture_rect(picture, Rect2(at - half, half * 2.0), false, Color(1, 1, 1, fade))
+	var oval := half * Vector2(261.0 / 267.0, 134.0 / 140.0)       # see build_comics.py
+	var turn := ((tip - at) / oval).angle()
+	var wide := clampf(15.0 / (Vector2.from_angle(turn + PI * 0.5) * oval).length(), 0.05, 0.4)
+	var sides := PackedVector2Array([at + Vector2.from_angle(turn - wide) * oval, tip, at + Vector2.from_angle(turn + wide) * oval])
+	var thick := 7.0 * half.x / 267.0
+	var paper := Color(BALLOON_PAPER, fade)
+	# Its root reaches inside and covers the outline of the oval.
+	var root := (at - tip).normalized() * thick * 1.2
+	draw_colored_polygon(PackedVector2Array([sides[0] + root, sides[0], tip, sides[2], sides[2] + root]), paper)
+	draw_polyline(sides, Color(BALLOON_INK, fade), thick, true)
+	for corner in sides: draw_circle(corner, thick * 0.5, Color(BALLOON_INK, fade), true, -1.0, true)
 
 ## Is there a panel at this place?
 func covers(at: Vector2) -> bool:
@@ -439,18 +488,32 @@ func draw_comics() -> void:
 		var grow := 1.0 - exp(-t * 16.0) * cos(t * 20.0)
 		var line: String = one.line
 		var words: Vector2 = one.area
-		var area := Vector2(maxf(150.0, words.x * 1.32 + 30.0), maxf(104.0, words.y * 1.9 + 34.0)) if one.line != "" else Vector2(210, 135)
-		# The tail points at whoever speaks.
-		var tip := project(one.at + Vector3(0, one.high, 0)) - Vector2(0, 14)
-		var wish := tip - Vector2(area.x * 0.06, area.y * 0.5)
-		var corner := (outside(wish, area * 0.5, one.high < 1.45) if one.high != 1.45 else inside(wish, area * 0.5)) - tip
+		var half := (Vector2(maxf(150.0, words.x * 1.32 + 30.0), maxf(86.0, words.y * 1.56 + 28.0)) if one.line != "" else Vector2(210, 110)) * 0.5
+		var known := is_instance_valid(one.who) and one.who is Toy
+		var heart: Vector3 = one.at + (one.who.middle if known else Vector3(0, one.high * 0.45, 0))
+		var face := project(heart)
+		var room := face.distance_to(project(heart + view.stage.camera.global_basis.x * (one.who.reach * 0.8 if known else one.high * 0.4)))
+		var top := maxf(room, face.y - project(one.at + Vector3(0, one.high, 0)).y)
+		if is_instance_valid(one.who) and one.who is BorgActor: top += 24.0      # above the bar with its health
+		# It stays on its side of the speaker as long as the speaker stays.
+		if not one.has("off") or face.distance_to(one.face) > 40.0:
+			one.off = beside(face, room, top, half) - face
+			one.face = face
+			one.half = half
+		var place: Vector2 = face + one.off
+		if not one.has("place"): one.place = place
+		one.place = one.place.lerp(place, 1.0 - exp(-get_process_delta_time() * 12.0))
+		var way: Vector2 = (one.place - face).normalized()
+		var far: float = face.distance_to(one.place) - 1.0 / (way / half).length()
+		var stop := lerpf(room, top, maxf(0.0, -way.y)) * 0.9
+		var tip := face + way * clampf(stop, far - 60.0, maxf(far - 14.0, far - 60.0))
 		draw_set_transform(tip, 0.0, Vector2.ONE * maxf(grow, 0.01))
-		draw_texture_rect(BALLOON if one.line != "" else SWEARING, Rect2(corner - area * 0.5, area), false, Color(1, 1, 1, fade))
+		var middle: Vector2 = one.place - tip
+		draw_balloon(BALLOON if one.line != "" else SWEARING, middle, half, Vector2.ZERO, fade)
 		if one.line == "": continue
-		# The middle of the oval, and in it the middle between the tops of the first capitals and the last baseline.
+		# In the oval, the middle between the tops of the first capitals and the last baseline.
 		var letters := Ui.font("bold")
 		var tall := letters.get_height(26)
-		var middle := corner + Vector2(0, area.y * BALLOON_MIDDLE)
 		var baseline := middle.y - (roundf(words.y / tall) - 1.0) * tall * 0.5 + 26 * CAPITAL * 0.5
 		draw_multiline_string(letters, Vector2(middle.x - words.x * 0.5, baseline), line, HORIZONTAL_ALIGNMENT_CENTER, words.x, 26, -1, Color(Ui.INK, fade), BREAKS)
 	draw_set_transform(Vector2.ZERO)
@@ -550,9 +613,8 @@ func portrait(kind: String, rect: Rect2, who: int, fade: float, slid: float) -> 
 		Ui.badge(self, kind, rect, who, fade)
 		return
 	draw_rect(rect, Color(Ui.SIDES[who].lerp(Ui.INK, 0.80), 1.0))
-	var face := Portraits.of(kind, Ui.flags[who])
 	var side := rect.size.x * (1.0 + 0.24 * slid)
-	if face != null: draw_texture_rect(face, Rect2(rect.get_center().x - side * 0.5, rect.end.y - side, side, side), false)
+	Ui.face(self, kind, Rect2(rect.get_center().x - side * 0.5, rect.end.y - side, side, side), who)
 
 ## A new one is on: a short signal runs from the card to its creature, so that the eye finds it. Then nothing stays.
 func draw_call() -> void:

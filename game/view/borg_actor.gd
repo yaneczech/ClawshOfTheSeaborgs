@@ -65,7 +65,8 @@ var motion: Tween
 var gesture: Tween
 var soap: MeshInstance3D
 
-func setup(new_kind: String, new_side := 0) -> void:
+## The side is the colour, the flag the sign on it; whoever looks to the left has it turned round.
+func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 1) -> void:
 	kind = new_kind
 	side = new_side
 	size = SCALE[kind] * bulk
@@ -81,10 +82,10 @@ func setup(new_kind: String, new_side := 0) -> void:
 	var mark: Array = Coat.MARK.get(kind, Coat.MARK.crab)
 	if kind == "giant":      # he has the name of the company there
 		for label in ["Paint", "Guard"]: Coat.spray(parts["Shell"], label, Coat.inked(Coat.surface(label, kind, side), side))
-	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2]))
+	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2], flag, left))
 	if kind != "boxer":
 		var lid := lid_middle()
-		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 1, Vector4(lid.x, lid.z, lid.y, 0.0)))
+		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 5, Vector4(lid.x, lid.z, lid.y, 0.0), 0.5, flag, left))
 	parts["Shorts"].visible = false
 	var angle := Vector2(deg_to_rad(CLAW[kind].x), deg_to_rad(CLAW[kind].y))
 	thumb_axis = Vector3(sin(angle.y) * sin(angle.x), cos(angle.y), sin(angle.y) * cos(angle.x))

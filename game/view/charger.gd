@@ -10,12 +10,12 @@ var shake := 0.0
 var time := randf() * 5.0
 var lit := 3
 
-func setup(new_side: int) -> void:
+func setup(new_side: int, flag := -1) -> void:
 	side = new_side
 	model = Coat.model("charger")
 	add_child(model)
 	meshes = Coat.dress(model, "charger", side)
-	Coat.spray(model.find_child("Body", true, false), "Paint", Coat.marked("Paint", "charger", side, 3, Coat.MARK.charger[1], Coat.MARK.charger[2]))
+	Coat.spray(model.find_child("Body", true, false), "Paint", Coat.marked("Paint", "charger", side, 3, Coat.MARK.charger[1], Coat.MARK.charger[2], flag))
 	show_life(3)
 
 func show_life(hp: int) -> void:

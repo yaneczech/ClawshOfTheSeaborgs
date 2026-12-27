@@ -54,6 +54,7 @@ var shade: MeshInstance3D    # shadow of the coming crate
 var glows := {}              # number -> hoop under a module on the floor
 var fist := 0                # which blow of the boxer the next injury belongs to
 var toys := Toys.new()
+var crowd := Crowd.new()
 var echoing := false         # doing what a friend did, not our own
 var drill := -1              # which exercise this is, see Drills; -1 for a real match
 var guided := false          # the teacher holds the claws
@@ -70,8 +71,12 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	add_child(stage)
 	stage.mood(battle.biome)
 	add_child(terrain)
+	# An exercise is nothing to look at.
+	terrain.stands = drill < 0 and Picture.now.fans > 0
 	terrain.build(battle, scenery_seed)
 	add_child(fx)
+	add_child(crowd)
+	crowd.setup(terrain, battle, func(who: Node3D, joy: bool): if comics and not over and hud.speeches.is_empty(): hud.speech(who, Words.CROWD["joy" if joy else "woe"].pick_random(), 0.75))
 	add_child(toys)
 	toys.setup(terrain, fx, stage.camera, func(line: String, toy: Toy): if comics and not over: hud.speech(toy, line, toy.high))
 	halo = ring(Color.WHITE, 0.80, 0.085)
@@ -89,6 +94,7 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	tint_side()
 	refresh()
 	if drill < 0: hud.banner(turn_words(battle.side), Ui.SIDES[battle.side], 1.6)
+	fx.rehearse()
 	busy = away()
 	if away(): get_tree().create_timer(1.6 * pace).timeout.connect(hand_over)
 
@@ -125,7 +131,7 @@ func go_home() -> void:
 func tint_side() -> void:
 	terrain.material.set_shader_parameter("side_light", light_of(battle.side))
 
-static func light_of(who: int) -> Vector3: return [Vector3(1.0, 0.55, 0.03), Vector3(0.07, 0.42, 1.0), Vector3(0.62, 0.20, 1.0), Vector3(0.10, 0.85, 0.32)][Ui.flags[who]]
+static func light_of(who: int) -> Vector3: return [Vector3(1.0, 0.55, 0.03), Vector3(0.07, 0.42, 1.0), Vector3(0.62, 0.20, 1.0), Vector3(0.10, 0.85, 0.32)][Ui.tones[who]]
 
 func ground(cell: Vector2i) -> Vector3:
 	var at := Hex.to_world(cell)
@@ -136,13 +142,13 @@ func add_view(unit: Borg) -> void:
 	if unit.is_charger():
 		node = Charger.new()
 		add_child(node)
-		node.setup(Ui.flags[unit.team])
+		node.setup(Ui.tones[unit.team], Ui.flags[unit.team])
 	else:
 		node = BorgActor.new()
 		node.ground = terrain.stand_height
 		if unit.boss: node.bulk = 1.35
 		add_child(node)
-		node.setup(unit.look(), Ui.flags[unit.team])
+		node.setup(unit.look(), Ui.tones[unit.team], Ui.flags[unit.team], unit.team % 2 == 1)
 	node.unit_id = unit.id
 	node.position = ground(unit.pos)
 	if node is BorgActor:
@@ -792,6 +798,7 @@ func conclude() -> void:
 	terrain.fade_overlay(0.0)
 	var champions: Array[Borg] = []
 	if battle.winner != Battle.DRAW: champions = battle.team(battle.winner)
+	crowd.party(battle.winner)
 	Sfx.play("win" if not champions.is_empty() and not lonely_loss() else "lose", 0.0, -2.0)
 	await wait(0.5)
 	if not champions.is_empty():
@@ -868,6 +875,7 @@ var coming := {}             # and what follows
 
 func play(event: Dictionary) -> void:
 	playing = event
+	crowd.watch(event, battle)
 	var node := node_of(event.get("id", -1))
 	if fist > 0 and event.type in ["hurt", "held"]:
 		if fist == 2:

@@ -43,6 +43,20 @@ static func paint(color: Color, rough := 0.35) -> StandardMaterial3D:
 		paints[key] = m
 	return paints[key]
 
+## The same with a lamp inside.
+static func light(color: Color) -> StandardMaterial3D:
+	if not paints.has(color):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color.darkened(0.4)
+		m.roughness = 0.2
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 1.6
+		paints[color] = m
+	return paints[color]
+
+func neon(node: MeshInstance3D) -> void: node.material_override = light(node.material_override.albedo_color)
+
 func shape(under: Node3D, mesh: Mesh, at: Vector3, stretch: Vector3, color: Color, rough := 0.35) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
@@ -98,12 +112,18 @@ func model(under: Node3D, label: String) -> Node3D:
 	Coat.dress(node)
 	return node
 
-## White with a black middle that looks up to the camera.
+## A lens with a lid instead of an eye; it looks the way of `look`.
 func eye(under: Node3D, label: String, at: Vector3, size: float, look := Vector3(0.3, 0.8, 0.0)) -> void:
 	var node := joint(under, label, at)
-	ball(node, Vector3.ZERO, Vector3.ONE * size, Color("f6f4ea"), 0.15)
-	ball(node, look.normalized() * size * 0.30, Vector3.ONE * size * 0.56, Color("0b0a10"), 0.05)
-	ball(node, look.normalized() * size * 0.52 + Vector3(0, size * 0.08, size * 0.10), Vector3.ONE * size * 0.15, Color.WHITE, 0.1)
+	var ahead := look.normalized()
+	var top := Vector3.UP if absf(ahead.y) < 0.9 else Vector3.BACK
+	var side := ahead.cross(top).normalized()
+	model(node, "toy_lens").transform = Transform3D(Basis(ahead, side.cross(ahead), side).scaled_local(Vector3.ONE * size), Vector3.ZERO)
+
+## Rings and a cable from one point to another.
+func neck(under: Node3D, from: Vector3, to: Vector3, wide: float) -> void:
+	var way := (to - from).normalized()
+	model(under, "toy_stalk").transform = Transform3D(Basis(Quaternion(Vector3.UP, way)).scaled_local(Vector3(wide, from.distance_to(to), wide)), from)
 
 func setup(new_kind: String) -> Toy:
 	kind = new_kind
@@ -113,40 +133,43 @@ func setup(new_kind: String) -> Toy:
 			reach = 0.62
 			body.scale = Vector3.ONE * 1.35
 			body.rotation.y = -PI * 0.5
-			model(body, "scallop").scale.y = 0.55
-			ball(body, Vector3(0.02, 0.05, 0), Vector3(0.40, 0.09, 0.62), Color("e8668c"), 0.25)
+			var bowl := model(body, "toy_shell")
+			bowl.scale.y = 0.45
+			bowl.rotation.x = PI
+			bowl.position.y = 0.055
+			model(body, "toy_seat").position = Vector3(0.02, 0.055, 0)
 			var head := joint(body, "head", Vector3(0.10, 0.09, 0))
-			for s in [-1, 1]: eye(head, "eye%d" % s, Vector3(0, 0.03, s * 0.10), 0.17, Vector3(0.55, 0.8, 0))
+			for s in [-1, 1]:
+				neck(head, Vector3(-0.05, -0.05, s * 0.07), Vector3(-0.02, 0.04, s * 0.11), 0.13)
+				eye(head, "eye%d" % s, Vector3(0, 0.07, s * 0.115), 0.19, Vector3(0.75, 0.62, 0))
 			head.scale = Vector3.ONE * 0.01
 			# What it puts on for company.
 			var makeup := joint(head, "makeup")
 			for s in [-1, 1]:
-				ball(makeup, Vector3(-0.025, 0.055, s * 0.10), Vector3(0.185, 0.175, 0.19), Color("8a3cff"), 0.3)
-				ball(makeup, Vector3(0.16, 0.0, s * 0.035), Vector3(0.07, 0.07, 0.10), Color("ff1040"), 0.1)
-			ball(makeup, Vector3(0.17, -0.045, 0), Vector3(0.07, 0.06, 0.15), Color("ff1040"), 0.1)
+				ball(makeup, Vector3(-0.045, 0.125, s * 0.115), Vector3(0.20, 0.155, 0.21), Color("8a3cff"), 0.3)
+				neon(ball(makeup, Vector3(0.16, 0.0, s * 0.035), Vector3(0.07, 0.07, 0.10), Color("ff1040"), 0.1))
+			neon(ball(makeup, Vector3(0.17, -0.045, 0), Vector3(0.07, 0.06, 0.15), Color("ff1040"), 0.1))
 			makeup.visible = false
 			parts.pearl = ball(body, Vector3(0.02, 0.10, 0), Vector3.ONE * 0.13, Color("fff2e4"), 0.08)
 			parts.pearl.visible = false
 			var lid := joint(body, "lid", Vector3(-0.20, 0.05, 0))
-			model(lid, "scallop").position = Vector3(0.20, 0.0, 0)
+			model(lid, "toy_shell").position = Vector3(0.20, 0.0, 0)
 		"can":
 			reach = 0.62
 			body.rotation.y = -1.15
 			var tin := joint(body, "tin")
 			tin.scale = Vector3.ONE * 1.8
-			model(tin, "can").rotation.y = deg_to_rad(-20)
+			model(tin, "toy_can").rotation.y = deg_to_rad(-20)
 			var crab := joint(body, "crab", Vector3(0.05, 0.27, 0))
-			ball(crab, Vector3.ZERO, Vector3(0.34, 0.26, 0.30), Color("f0642a"))
+			model(crab, "toy_tenant")
 			for s in [-1, 1]:
-				ball(crab, Vector3(0.10, 0.16, s * 0.08), Vector3(0.05, 0.20, 0.05), Color("d84a20"))
-				eye(crab, "eye%d" % s, Vector3(0.12, 0.27, s * 0.085), 0.13)
+				neck(crab, Vector3(0.09, 0.08, s * 0.07), Vector3(0.11, 0.22, s * 0.085), 0.10)
+				eye(crab, "eye%d" % s, Vector3(0.12, 0.26, s * 0.085), 0.13, Vector3(0.75, 0.5, 0.0))
 				var claw := joint(crab, "claw%d" % s, Vector3(0.12, -0.02, s * 0.17))
-				ball(claw, Vector3(0.07, 0, s * 0.05), Vector3(0.20, 0.12, 0.13), Color("ff7a34"))
-				ball(claw, Vector3(0.18, 0.045, s * 0.05), Vector3(0.15, 0.06, 0.07), Color("ff7a34"))
-				ball(claw, Vector3(0.18, -0.035, s * 0.05), Vector3(0.13, 0.05, 0.06), Color("ffa060"))
+				model(claw, "toy_pincer").scale = Vector3(1.0, 1.0, -s)
 				for i in 2:
 					var leg := joint(crab, "leg%d%d" % [s, i], Vector3(-0.02 - i * 0.10, -0.08, s * 0.12))
-					ball(leg, Vector3(0, -0.09, s * 0.05), Vector3(0.05, 0.24, 0.05), Color("d84a20"))
+					model(leg, "toy_peg").scale.z = -s
 			var cap := joint(crab, "cap")
 			ball(cap, Vector3(-0.04, 0.12, 0), Vector3(0.32, 0.24, 0.34), Color("ff6fc0"), 0.3)
 			for i in 9: ball(cap, Vector3(-0.04 + cos(i * 0.7) * 0.15, 0.10 + (i % 3) * 0.04, sin(i * 0.7) * 0.17), Vector3.ONE * (0.08 + 0.03 * (i % 3)), Color("f4fbff"), 0.1)
@@ -160,13 +183,12 @@ func setup(new_kind: String) -> Toy:
 			reach = 0.60
 			body.scale = Vector3.ONE * 1.35
 			var flip := joint(body, "flip", Vector3(0, 0.05, 0))
-			model(flip, "starfish").position.y = -0.05
+			model(flip, "toy_star").position.y = -0.05
 			# The face is on the belly: nobody sees it before it turns over.
 			for s in [-1, 1]: eye(flip, "eye%d" % s, Vector3(s * 0.075, -0.045, 0.035), 0.11, Vector3(0, -1, 0.15))
 			ball(flip, Vector3(0, -0.045, -0.05), Vector3(0.12, 0.03, 0.045), Color("5a1020"))
 			var shades := joint(flip, "shades")
-			for s in [-1, 1]: ball(shades, Vector3(s * 0.078, -0.115, 0.035), Vector3(0.145, 0.03, 0.11), Color("08070c"), 0.05)
-			ball(shades, Vector3(0, -0.115, 0.055), Vector3(0.12, 0.025, 0.025), Color("08070c"), 0.05)
+			model(shades, "toy_visor").position = Vector3(0, -0.105, 0.035)
 			shades.visible = false
 		"anchor":
 			reach = 0.85
@@ -174,7 +196,7 @@ func setup(new_kind: String) -> Toy:
 			high = 2.6
 			body.rotation.y = PI * 0.5
 			var iron := joint(body, "iron")
-			model(iron, "anchor").scale = Vector3.ONE * 0.85
+			model(iron, "toy_anchor").scale = Vector3.ONE * 0.85
 			var link := TorusMesh.new()
 			link.inner_radius = 0.055
 			link.outer_radius = 0.10
@@ -194,35 +216,23 @@ func setup(new_kind: String) -> Toy:
 			chain.add_child(links)
 			parts.links = many
 			var boot := joint(body, "boot")
-			var rubber := Color("1f7d38")
-			var shaft := CylinderMesh.new()
-			shaft.top_radius = 0.26
-			shaft.bottom_radius = 0.21
-			shaft.height = 0.85
-			shape(boot, shaft, Vector3(0, 0.62, 0), Vector3.ONE, rubber)
-			ball(boot, Vector3(0, 1.04, 0), Vector3(0.44, 0.03, 0.44), Color("0c1410"), 0.8)
-			ball(boot, Vector3(0, 0.24, -0.20), Vector3(0.46, 0.42, 0.86), rubber)
-			ball(boot, Vector3(0, 0.07, -0.20), Vector3(0.50, 0.14, 0.92), Color("f2e6c0"), 0.6)
+			model(boot, "toy_boot")
 			boot.scale = Vector3.ONE * 1.25
 			boot.visible = false
 		"tire":
 			reach = 0.75
-			model(joint(body, "wheel"), "tire")
+			model(joint(body, "wheel"), "toy_tire")
 			var fish := joint(body, "fish")
-			var tone := Color("ffc21a")
-			ball(fish, Vector3.ZERO, Vector3(0.46, 0.32, 0.19), tone, 0.2)
-			for x in [-0.03, 0.09]: ball(fish, Vector3(x, 0, 0), Vector3(0.05, 0.31, 0.196), Color("1746c8"), 0.2)
-			var tail := joint(fish, "tail", Vector3(-0.20, 0, 0))
-			for s in [-1, 1]: ball(tail, Vector3(-0.09, s * 0.07, 0), Vector3(0.22, 0.10, 0.03), Color("ff8a1a")).rotation.z = -s * 0.6
-			ball(fish, Vector3(-0.02, 0.17, 0), Vector3(0.20, 0.12, 0.03), Color("ff8a1a"))
-			for s in [-1, 1]: eye(fish, "eye%d" % s, Vector3(0.15, 0.05, s * 0.075), 0.09, Vector3(0.3, 0.3, s))
+			model(fish, "toy_fish")
+			model(joint(fish, "tail", Vector3(-0.21, 0, 0)), "toy_fishtail")
+			for s in [-1, 1]: eye(fish, "eye%d" % s, Vector3(0.135, 0.045, s * 0.072), 0.10, Vector3(0.35, 0.15, s))
 			at_rest()
 		"urchin":
 			reach = 0.60
 			middle = Vector3(0, 0.3, 0)
 			var round_body := joint(body, "round", Vector3(0, 0.27, 0))
-			ball(round_body, Vector3.ZERO, Vector3(0.56, 0.48, 0.56), Color("8a2f9e"), 0.4)
-			for s in [-1, 1]: eye(round_body, "eye%d" % s, Vector3(s * 0.11, 0.13, 0.20), 0.17, Vector3(s * -0.12, 0.45, 0.9))
+			model(round_body, "toy_urchin")
+			for s in [-1, 1]: eye(round_body, "eye%d" % s, Vector3(s * 0.11, 0.13, 0.205), 0.18, Vector3(s * -0.12, 0.45, 0.9))
 			var spike := CylinderMesh.new()
 			spike.top_radius = 0.009
 			spike.bottom_radius = 0.027
@@ -234,14 +244,14 @@ func setup(new_kind: String) -> Toy:
 			tip.height = 0.052
 			tip.radial_segments = 10
 			tip.rings = 5
-			for one in [[spike, Color("4b1a78")], [tip, Color("ff9be6")]]:
+			for one in [[spike, paint(Color("2a2438"), 0.25)], [tip, light(Color("ff4fc0"))]]:
 				var many := MultiMesh.new()
 				many.transform_format = MultiMesh.TRANSFORM_3D
 				many.mesh = one[0]
 				many.instance_count = QUILLS
 				var node := MultiMeshInstance3D.new()
 				node.multimesh = many
-				node.material_override = paint(one[1], 0.35)
+				node.material_override = one[1]
 				node.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
 				round_body.add_child(node)
 				quills.append(many)
@@ -262,45 +272,20 @@ func setup(new_kind: String) -> Toy:
 		"duck":
 			reach = 0.62
 			middle = Vector3(0, 0.25, 0)
-			var tone := Color("ffb000")          # the cold light turns a purer yellow green
-			var skin := paint(tone, 0.2)
-			var bill := paint(Color("ff4a14"), 0.25)
-			for one in [[skin, Color("ff5a00"), 0.35], [bill, Color("ff2000"), 0.25]]:
-				one[0].emission_enabled = true
-				one[0].emission = one[1]
-				one[0].emission_energy_multiplier = one[2]
-			# Blown into a mould: a full breast, a flat bottom and a tail that turns up.
-			mould(body, "body", Vector3(0, 0.20, 0), skin, func(d: Vector3):
-				var back := smoothstep(0.30, 1.0, -d.x)
-				var p := Vector3(d.x * 0.43, d.y * 0.24, d.z * 0.29 * (1.0 - 0.62 * back))
-				p.y = lerpf(p.y, p.y * 0.35 + 0.17, back)
-				p.x -= 0.07 * back
-				if d.y > 0.0: p.y += 0.13 * exp(-((d.x - 0.52) ** 2 + d.z ** 2) * 7.0)
-				if p.y < -0.17: p.y = -0.17 + (p.y + 0.17) * 0.25
-				return p)
-			for s in [-1.0, 1.0]:
-				# Three feathers at the tip of the wing.
-				mould(body, "wing%d" % s, Vector3(-0.06, 0.24, s * 0.255), skin, func(d: Vector3):
-					var back := smoothstep(0.0, 1.0, -d.x)
-					var notch := 1.0 - 0.16 * back * absf(sin(d.y * 4.2))
-					return Vector3(d.x * 0.25 * notch, d.y * 0.135 * (1.0 - 0.35 * back) + 0.11 * back, d.z * 0.055 + s * (0.035 * back - 0.02 * absf(d.y))))
+			# Only one half of it is still rubber.
+			model(body, "toy_duck")
+			model(body, "toy_wing").position = Vector3(-0.06, 0.24, -0.255)
+			model(body, "toy_blade").transform = Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(-0.10, 0.27, 0.245))
 			var head := joint(body, "head", Vector3(0.24, 0.53, 0))
-			mould(head, "head", Vector3.ZERO, skin, func(d: Vector3):
-				# Cheeks.
-				return Vector3(d.x * 0.205, d.y * 0.205, d.z * (0.20 + 0.025 * exp(-(d.y + 0.35) ** 2 * 6.0))))
-			mould(head, "bill", Vector3(0.215, -0.035, 0), bill, func(d: Vector3):
-				var ahead := maxf(0.0, d.x)
-				return Vector3(d.x * 0.125, d.y * 0.034 + 0.045 * ahead * ahead + 0.02 * d.z * d.z, d.z * (0.095 + 0.035 * ahead)))
-			mould(head, "lip", Vector3(0.195, -0.075, 0), bill, func(d: Vector3): return Vector3(d.x * 0.095, d.y * 0.022, d.z * 0.085))
-			var lid := paint(Color("e08a00"), 0.3)
-			for s in [-1.0, 1.0]:
-				var eye := joint(head, "eye%d" % s, Vector3(0.135, 0.065, s * 0.115))
-				eye.rotation.y = -s * 0.62
-				ball(eye, Vector3.ZERO, Vector3.ONE * 0.115, Color("fbfaf0"), 0.08)
-				ball(eye, Vector3(0.030, -0.006, 0), Vector3.ONE * 0.074, Color("0b0a10"), 0.05)
-				ball(eye, Vector3(0.062, 0.014, 0.012), Vector3.ONE * 0.018, Color.WHITE, 0.05)
-				# It has seen everything.
-				mould(eye, "lid", Vector3.ZERO, lid, func(d: Vector3): return Vector3(d.x, maxf(d.y, 0.16), d.z) * 0.066)
+			model(head, "toy_duckhead")
+			# It has seen everything, with both kinds.
+			eye(head, "eye1", Vector3(0.125, 0.065, 0.125), 0.15, Vector3(0.62, 0.05, 0.75))
+			var old := joint(head, "eye-1", Vector3(0.135, 0.065, -0.115))
+			old.rotation.y = 0.62
+			ball(old, Vector3.ZERO, Vector3.ONE * 0.115, Color("fbfaf0"), 0.08)
+			ball(old, Vector3(0.030, -0.006, 0), Vector3.ONE * 0.074, Color("0b0a10"), 0.05)
+			ball(old, Vector3(0.062, 0.014, 0.012), Vector3.ONE * 0.018, Color.WHITE, 0.05)
+			mould(old, "lid", Vector3.ZERO, paint(Color("e08a00"), 0.3), func(d: Vector3): return Vector3(d.x, maxf(d.y, 0.16), d.z) * 0.066)
 			visible = false
 	return self
 

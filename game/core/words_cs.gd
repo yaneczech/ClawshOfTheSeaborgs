@@ -16,7 +16,7 @@ const BIOMES := {
 	"garden": ["Sasanky", "Koho do nich strčíš, ten se přilepí."],
 	"wreck": ["Vrakoviště", "Hodně zdí a víc modulů na zemi."],
 }
-const CREW := {"title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "Šipkami vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce. Mění barvu, znak a jméno, umí všechny totéž.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
+const CREW := {"title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "Šipkami vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce: znak a jméno, umí všechny totéž. Barvu si vybereš vedle.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
 const ATTACKS := {
 	"shove": ["Strk", "Souseda zraní za 1 a odstrčí do strany, kterou vybereš."],
 	"blast": ["Prásk", "První v řadě do 3 polí odletí o 2. Samo to nezraní."],
@@ -114,7 +114,8 @@ const GROUND := {
 
 const MOTTO := "Urvi soupeři klepeto a pusť se s ním do něj."
 const MENU := {"campaign": "Kampaň", "campaign_sub": "Reklamace na dně moře", "campaign_on": "Pokračovat: %s", "play": "Zápas", "play_sub": "proti kamarádům i počítači", "net": "Hra po síti", "help": "Nastavení a nápověda", "quit": "Ukončit", "lift": "Na zvedáku", "fresh": "Verze %s je venku", "fresh_sub": "Stáhnout z GitHubu"}
-const PICK := {"title": "Kterou hru?", "back": "Zpět", "tip": "Začni tady", "tip_next": "Teď tuhle", "against": "Druhý hráč", "side": "Hraješ za", "learn": "Základ", "wild": "Na divoko"}
+const PICK := {"title": "Kterou hru?", "back": "Zpět", "tip": "Začni tady", "tip_next": "Teď tuhle", "against": "Druhý hráč", "side": "Hraješ za", "learn": "Základ", "wild": "Na divoko",
+	"facts": ["3 na 3", "3 na 3", "3 na 3", "1 na 1", "2 až 4 hráči", "do 7 bodů", "do 4 bodů"]}
 ## Who holds the claws; index is the level of the computer + 2.
 const DRIVERS := ["nikdo", "člověk", "počítač: lehký", "počítač: střední", "počítač: těžký"]
 const NET := {"title": "Hra po síti", "host_title": "Založit hru", "host_about": "Ostatní se připojí k tobě. Hru, dno a kola vybíráš ty.", "host": "Založit",
@@ -189,13 +190,13 @@ const TOYS := {
 		["Pfffffffff!", "Nafoukni mě. Prosím."]]},
 }
 const FINDS := {"title": "Nálezy", "count": "%d z %d", "link": "Nálezy %d z %d", "pop": "Nález %d z %d!", "back": "Zpět", "unknown": "Ještě nenalezeno", "hint": "V útesu kolem hřiště se občas něco hýbe."}
-const PAUSE := {"title": "Pauza", "help": "Jak na to", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_sub": "Rozehraný zápas se neuloží",
+const PAUSE := {"title": "Pauza", "help": "Nastavení a nápověda", "language": "Jazyk / Language", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_sub": "Rozehraný zápas se neuloží",
 	"music": "Hudba", "sound": "Zvuky", "tempo": "Rychlost", "voice": "Palubní počítač", "on": "mluví", "off": "mlčí", "comics": "Komiks", "drawn": "kreslí a žvaní", "plain": "vypnutý",
 	"updates": "Nové verze", "watch": "hlídá", "ignore": "nehlídá", "version": "Verze %s"}
 const PICTURE := {"title": "Grafika", "open": "Grafika", "own": "Vlastní", "on": "zapnuto", "off": "vypnuto", "speed": "snímků za sekundu",
-	"names": {"window": "Zobrazení", "vsync": "Synchronizace (VSync)", "fps": "Nejvíc snímků za sekundu", "preset": "Kvalita", "scale": "Rozlišení scény", "edges": "Vyhlazení hran", "shadows": "Stíny", "ao": "Stíny v koutech", "glow": "Záře", "blur": "Rozostření dálky"},
+	"names": {"window": "Zobrazení", "vsync": "Synchronizace (VSync)", "fps": "Nejvíc snímků za sekundu", "preset": "Kvalita", "scale": "Rozlišení scény", "edges": "Vyhlazení hran", "shadows": "Stíny", "ao": "Stíny v koutech", "glow": "Záře", "blur": "Rozostření dálky", "fans": "Fanoušci na útesu"},
 	"window": ["V okně", "Bez okrajů", "Celá obrazovka"], "fps": ["Bez omezení", "30", "60", "120", "144"], "preset": ["Nízká", "Střední", "Vysoká", "Nejvyšší"],
-	"scale": ["Automaticky", "100 %", "85 %", "70 %", "55 %"], "edges": ["Vypnuté", "2×", "4×", "8×"], "shadows": ["Vypnuté", "Hrubé", "Jemné", "Nejjemnější"], "vsync": "", "ao": "", "glow": "", "blur": ""}
+	"scale": ["Automaticky", "100 %", "85 %", "70 %", "55 %"], "edges": ["Vypnuté", "2×", "4×", "8×"], "shadows": ["Vypnuté", "Hrubé", "Jemné", "Nejjemnější"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
 	["Tah", "Každý korýš má svoje akční body: 3 na kroky a 1 na útok. Půjčit je nejde. Kdo zaútočí, končí: nevyužité kroky mu propadnou."],
 	["Urvání", "Rána za 2 a víc bere klepeto, náraz do skály nebo korýše bere záda. Urvaný modul ránu ztlumí: ubere jen 1 život."],
@@ -240,6 +241,11 @@ const SKIP := "Přeskočit"
 const GOT_IT := "Jasně"
 
 ## Words inside the drawings.
+## What comes from the stands: when it goes well for theirs, and when it does not.
+const CROWD := {
+	"joy": ["Urvi mu to!", "Ještě jednou!", "Tohle si nahraju!", "Klepeta nahoru!", "To byl MŮJ korýš!", "Tak to má být!", "Přidej na voltech!"],
+	"woe": ["Reklamace!", "Soudce je slepýš!", "Já chci vrátit vstupné!", "To se spraví. Drátem.", "Nekoukej, malej.", "To nic, má jich osm."],
+}
 const SHOUTS := {
 	"tear": ["Křup!", "Rup!", "Urváno!", "Prásk a je to!", "Moje!"],
 	"bump": ["Prásk!", "Bum!", "Duc!", "Křach!", "Bác!"],

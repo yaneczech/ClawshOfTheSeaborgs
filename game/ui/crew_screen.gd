@@ -14,12 +14,14 @@ var crews := []
 var drivers := [-1, -1]      # for each seat -2 nobody, -1 a person, 0 to 2 the computer
 var biome := "reef"
 var flags := [0, 1, 2, 3]    # the faction of each seat
+var tones := [0, 1, 2, 3]    # and its colour
 var owners := []             # over the network: whose computer each seat belongs to, 0 is the host
 var me := 0
 var spots := []              # [Rect2, Callable, text] of everything that can be clicked
 var hot := -1
 var line := ""
 var seats: Array[Chip] = []
+var dyes: Array[Dyes] = []
 var go := SeaPage.main_chip(Words.CREW.fight)
 var shuffle := Chip.new(Words.CREW.shuffle, Vector2.ZERO, Vector2(120, 64), "link")
 var leave := Chip.new(Words.CREW.back, Vector2.ZERO, Vector2(120, 64), "link")
@@ -40,6 +42,13 @@ func _ready() -> void:
 		chip.stepped.connect(func(way: int): seat(who, way))
 		add_child(chip)
 		seats.append(chip)
+		var row := Dyes.new(4 if Defs.MODES[mode].most == 2 else 2)
+		row.may = func(tone): return may(who) and vacant(tones, tone, who, me)
+		row.chosen.connect(func(tone: int):
+			give(tones, who, tone)
+			changed.emit())
+		add_child(row)
+		dyes.append(row)
 	if crews.size() != Defs.MODES[mode].most: mix()
 	if me > 0:
 		go.disabled = true
@@ -71,26 +80,32 @@ func table() -> Array:
 	var taken := range(crews.size()).filter(func(who): return drivers[who] > -2)
 	return [taken.map(func(who): return crews[who]), taken.map(func(who): return drivers[who])]
 
-## Over the network nobody takes a faction from somebody else's seat.
-func vacant(flag: int, by: int) -> bool:
-	var who := flags.find(flag)
-	return owners.is_empty() or who >= owners.size() or owners[who] == by or drivers[who] == -2
+## Whether a faction or a colour is free for this seat. Nobody loses what they wear because somebody else wants it;
+## only at a full table a computer steps aside, or there would be nothing to choose from. `by` is the network guest who asks.
+func vacant(what: Array, one: int, seat_no: int, by: int) -> bool:
+	var who := what.find(one)
+	if who == seat_no: return false
+	if who >= crews.size() or drivers[who] == -2: return true
+	var full := crews.size() == 4 and not -2 in drivers.slice(0, 4)
+	return full and drivers[who] >= 0 and (owners.is_empty() or owners[who] == by)
 
-## The next faction. Whoever has worn it so far gets the old one.
+## The next free faction.
 func dye(who: int, way := 1) -> void:
 	if not may(who): return
 	var next: int = flags[who]
 	for i in 4:
 		next = posmod(next + way, 4)
-		if vacant(next, me): break
-	if next == flags[who]: return
-	give(who, next)
+		if vacant(flags, next, who, me): break
+	if next == flags[who]:
+		Sfx.play("deny", 0.0, -10.0)
+		return
+	give(flags, who, next)
 	Sfx.play("select", 0.04, -8.0)
 	changed.emit()
 
-func give(who: int, flag: int) -> void:
-	flags[flags.find(flag)] = flags[who]
-	flags[who] = flag
+func give(what: Array, who: int, one: int) -> void:
+	what[what.find(one)] = what[who]
+	what[who] = one
 
 ## The next animal nobody else in the crew is; the next module of all.
 func turn(who: int, index: int, what: String, way: int) -> void:
@@ -113,7 +128,7 @@ func turn(who: int, index: int, what: String, way: int) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	foot([leave, shuffle])
-	if Ui.flags != flags: Ui.wear(flags)
+	if Ui.flags != flags or Ui.tones != tones: Ui.wear(flags, tones)
 	for who in seats.size():
 		seats[who].tint = Ui.SIDES[who]
 		seats[who].caption = Words.DRIVERS[drivers[who] + 2]
@@ -126,6 +141,8 @@ func _process(delta: float) -> void:
 		var narrow := crews.size() > 2
 		seats[who].position = page_rect(who).position + (Vector2(page_rect(who).size.x - seats[who].size.x - 20, 22) if not narrow else Vector2(24, 80))
 		if narrow: seats[who].size.x = page_rect(who).size.x - 48
+		dyes[who].mine = tones[who]
+		dyes[who].position = Vector2(page_rect(who).end.x - 24 - dyes[who].size.x, page_rect(who).position.y + 14) if narrow else Vector2(seats[who].position.x - 24 - dyes[who].size.x, page_rect(who).position.y + 32)
 	hot = -1
 	for i in spots.size():
 		if spots[i][0].has_point(get_local_mouse_position()): hot = i
@@ -177,17 +194,17 @@ func panel(who: int) -> Rect2:
 	page(rect)
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 6)), Ui.SIDES[who])
 	var label: String = Words.SIDES[Ui.flags[who]]
-	Ui.icon(self, Ui.MARKS[who], rect.position + Vector2(92, 47), 19, Ui.SIDES[who])
-	Ui.text(self, rect.position + Vector2(124, 62), label, 44, Ui.SIDES[who], "head")
+	Ui.icon(self, Ui.MARKS[who], rect.position + Vector2(76, 48), 18, Ui.SIDES[who])
+	Ui.text(self, rect.position + Vector2(104, 61), label, 38, Ui.SIDES[who], "head")
 	# The arrows stay where they are however long the name is.
 	var room := 0.0
-	for one in Words.SIDES: room = maxf(room, Ui.wide(one, 44, "head"))
+	for one in Words.SIDES: room = maxf(room, Ui.wide(one, 38, "head"))
 	for way in [-1, 1]:
-		var tip := rect.position + Vector2(44.0 if way < 0 else 152.0 + room, 47)
+		var tip := rect.position + Vector2(36.0 if way < 0 else 124.0 + room, 48)
 		var spot := Rect2(tip - Vector2.ONE * ARROW * 0.5, Vector2.ONE * ARROW)
 		if may(who): Ui.arrow(self, tip, 12.0, way, Ui.GOLD if spot.has_point(get_local_mouse_position()) else Ui.QUIET)
 		spots.append([spot, dye.bind(who, way), Words.CREW.side])
-	spots.append([Rect2(rect.position + Vector2(68, 23), Vector2(room + 60, ARROW)), dye.bind(who, 1), Words.CREW.side])
+	spots.append([Rect2(rect.position + Vector2(56, 24), Vector2(room + 48, ARROW)), dye.bind(who, 1), Words.CREW.side])
 	return rect
 
 static func about(kind: String) -> String:

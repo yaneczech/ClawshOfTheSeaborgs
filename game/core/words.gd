@@ -43,6 +43,7 @@ static var GAMES: Array = WordsCs.GAMES
 static var BATTLE: Dictionary = WordsCs.BATTLE
 static var GOALS: Dictionary = WordsCs.GOALS
 static var RESULT: Dictionary = WordsCs.RESULT
+static var CROWD: Dictionary = WordsCs.CROWD
 static var TOYS: Dictionary = WordsCs.TOYS
 static var FINDS: Dictionary = WordsCs.FINDS
 static var PAUSE: Dictionary = WordsCs.PAUSE
@@ -88,6 +89,7 @@ static func speak(tongue: String) -> void:
 	BATTLE = from.BATTLE
 	GOALS = from.GOALS
 	RESULT = from.RESULT
+	CROWD = from.CROWD
 	TOYS = from.TOYS
 	FINDS = from.FINDS
 	PAUSE = from.PAUSE

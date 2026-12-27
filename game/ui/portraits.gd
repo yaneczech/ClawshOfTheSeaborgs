@@ -3,6 +3,8 @@ extends Node
 ## Renders every crustacean and every module once into a small transparent texture.
 
 static var cache := {}
+static var wanted := []       # signs in other colours are only taken when somebody wears them
+var busy := false
 const FLOORS := {"reef": "reef", "vents": "vent", "garden": "anemone", "wreck": "engine"}      # what stands for each floor
 
 ## Everybody is seen the way nobody else looks, close enough to be told apart in a small square:
@@ -16,32 +18,51 @@ const FACES := {
 	"giant": [-28.0, 50.0, Vector3(0.10, 0.80, 0.0), 2.75, 0.5, 0.8],              # horns, lanterns and the name on his back
 }
 
-static func total() -> int: return FACES.size() * Ui.SIDES.size() + Defs.MODULES.size() + Defs.SUPPLIES.size() + FLOORS.size() + Toy.KINDS.size()
+static func total() -> int: return FACES.size() * Ui.FACTIONS.size() + Ui.FACTIONS.size() + Defs.MODULES.size() + Defs.SUPPLIES.size() + FLOORS.size() + Toy.KINDS.size()
 
-static func of(kind: String, side := 0) -> Texture2D: return cache.get("%s%d" % [kind, side if FACES.has(kind) else 0])
+## Colour, sign, and whether he looks to the left: that is a picture of its own only for the giant, others get mirrored.
+static func of(kind: String, tone := 0, flag := tone, left := false) -> Texture2D:
+	if not FACES.has(kind): return cache.get(label([kind]))
+	var entry := [kind, tone, flag, left and kind == "giant"]
+	if cache.has(label(entry)): return cache[label(entry)]
+	if entry not in wanted: wanted.append(entry)
+	# Until it is ready, the sign that usually goes with the colour.
+	return cache.get(label([kind, tone, tone, entry[3]]))
+
+static func label(entry: Array) -> String: return "/".join(entry.map(str))
+
+func _process(_delta: float) -> void:
+	if busy or wanted.is_empty(): return
+	var list := wanted.duplicate()
+	await take(list)
+	for one in list: wanted.erase(one)
 
 const AT_ONCE := 3            # each picture waits for a few frames; so they wait together
 
 func build() -> void:
-	var booths: Array[SubViewport] = []
-	for index in AT_ONCE: booths.append(booth())
 	var list := []
-	for who in Ui.SIDES.size(): list += FACES.keys().map(func(k): return [k, who])
-	list += (Defs.MODULES.keys() + Defs.SUPPLIES).map(func(k): return [k, 0]) + FLOORS.keys().map(func(k): return [k, 0]) + Toy.KINDS.map(func(k): return ["toy_" + k, 0])
-	list = list.filter(func(entry): return not cache.has("%s%d" % entry))
+	for who in Ui.FACTIONS.size(): list += FACES.keys().map(func(k): return [k, who, who, false]) + [["giant", who, who, true]]
+	await take(list + (Defs.MODULES.keys() + Defs.SUPPLIES + FLOORS.keys() + Toy.KINDS.map(func(k): return "toy_" + k)).map(func(k): return [k]))
+
+func take(list: Array) -> void:
+	busy = true
+	list = list.filter(func(entry): return not cache.has(label(entry)))
+	var booths: Array[SubViewport] = []
+	for index in mini(AT_ONCE, list.size()): booths.append(booth())
 	for from in range(0, list.size(), AT_ONCE):
 		var group := list.slice(from, from + AT_ONCE)
 		var sitters := []
-		for index in AT_ONCE:
+		for index in booths.size():
 			booths[index].render_target_update_mode = SubViewport.UPDATE_ALWAYS if index < group.size() else SubViewport.UPDATE_DISABLED
-			if index < group.size(): sitters.append(seat(booths[index], group[index][0], group[index][1]))
+			if index < group.size(): sitters.append(seat(booths[index], group[index]))
 		for i in 3: await get_tree().process_frame
 		# Not frame_post_draw: a covered window draws nothing and the start would wait for ever.
 		RenderingServer.force_draw(false)
 		for index in group.size():
-			cache["%s%d" % group[index]] = develop(booths[index].get_texture().get_image(), group[index][0], group[index][1])
+			cache[label(group[index])] = develop(booths[index].get_texture().get_image(), group[index][0])
 			sitters[index].queue_free()
 	for one in booths: one.queue_free()
+	busy = false
 
 func booth() -> SubViewport:
 	var viewport := SubViewport.new()
@@ -58,16 +79,17 @@ func booth() -> SubViewport:
 	return viewport
 
 ## Puts somebody or something in front of the camera.
-func seat(viewport: SubViewport, kind: String, side: int) -> Node3D:
+func seat(viewport: SubViewport, entry: Array) -> Node3D:
+	var kind: String = entry[0]
 	var camera: Camera3D = viewport.get_node("Camera")
 	var node: Node3D
 	if FACES.has(kind):
 		var face: Array = FACES[kind]
 		node = BorgActor.new()
 		viewport.add_child(node)
-		node.setup(kind, side)
-		# Writing must not be seen in a mirror: he turns round himself, everybody else is flipped in develop().
-		var turned: bool = kind == "giant" and side % 2 == 1
+		node.setup(kind, entry[1], entry[2], entry[3])
+		# Writing must not be seen in a mirror: he turns round himself, everybody else is flipped by Ui.face().
+		var turned: bool = entry[3]
 		node.yaw = deg_to_rad(-180.0 - face[0] if turned else face[0])
 		node.yaw_target = node.yaw
 		node.swing = face[4]
@@ -99,11 +121,8 @@ func seat(viewport: SubViewport, kind: String, side: int) -> Node3D:
 		camera.look_at_from_position(Vector3(0, far * 0.42 + 0.2, far), Vector3(0, 0.12 if node.is_claw() else 0.30, 0))
 	return node
 
-func develop(shot: Image, kind: String, side: int) -> Texture2D:
-	if FACES.has(kind):
-		# Whoever sits on the right looks to the left.
-		if side % 2 == 1 and kind != "giant": shot.flip_x()
-	else:
+func develop(shot: Image, kind: String) -> Texture2D:
+	if not FACES.has(kind):
 		# Everything else fills its frame the same, however large it is.
 		var used := shot.get_used_rect()
 		var edge := int(maxi(used.size.x, used.size.y) * 1.06)

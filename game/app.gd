@@ -15,12 +15,12 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": ""}
+var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": ""}
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
 var biome := "reef"
-var worn := [0, 1, 2, 3]      # the factions of the match, also for its result
+var worn := [[0, 1, 2, 3], [0, 1, 2, 3]]      # the factions and the colours of the match, also for its result
 var link: Link                # friends on other computers, or null
 static var SETTINGS: String:
 	get: return "user://%snastaveni.json" % ("test_" if OS.has_environment("SEABORGS_TEST") else "")
@@ -65,8 +65,9 @@ func load_settings() -> void:
 		if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
 	settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 2) if d is float or d is int else -2)
 	while settings.drivers.size() < 4: settings.drivers.append(-2)
-	settings.flags = settings.flags.map(func(f): return int(f) if f is float or f is int else -1)
-	if not Ui.fair_flags(settings.flags): settings.flags = [0, 1, 2, 3]
+	for key in ["flags", "tones"]:
+		settings[key] = settings[key].map(func(f): return int(f) if f is float or f is int else -1)
+		if not Ui.fair_flags(settings[key]): settings[key] = [0, 1, 2, 3]
 	for who in 2: settings.drivers[who] = maxi(-1, settings.drivers[who])
 	settings.found = Toy.KINDS.filter(func(k): return k in settings.found)
 	settings.drilled = Drills.LIST.map(func(d): return d.key).filter(func(k): return k in settings.drilled)
@@ -132,11 +133,6 @@ func show_menu() -> void:
 		menu.settings.connect(show_pause.bind(true))
 		menu.finds.connect(show_finds)
 		menu.train.connect(show_drills)
-		menu.speak.connect(func(language: String):
-			settings.language = language
-			speak()
-			apply_settings()
-			show_menu())
 		return menu)
 
 func show_finds() -> void:
@@ -201,7 +197,8 @@ func show_pick() -> void:
 		pick.rival = settings.drivers[1]
 		pick.alone = link == null
 		pick.flags = settings.flags.duplicate()
-		if link == null: Ui.wear(settings.flags)
+		pick.tones = settings.tones.duplicate()
+		if link == null: Ui.wear(settings.flags, settings.tones)
 		pick.back.connect(show_menu if link == null else show_net)
 		pick.chosen.connect(func(which: int):
 			card = which
@@ -210,6 +207,7 @@ func show_pick() -> void:
 			if link == null:
 				settings.drivers[1] = pick.rival
 				settings.flags = pick.flags.duplicate()
+				settings.tones = pick.tones.duplicate()
 			apply_settings()
 			if Defs.GAMES[game].all: show_crew()
 			else: show_match())
@@ -226,7 +224,8 @@ func show_crew() -> void:
 		if mode == "last" and crew.drivers[2] < -1 and crew.crews.is_empty(): crew.drivers[2] = 1
 		crew.biome = biome
 		crew.flags = settings.flags.duplicate()
-		Ui.wear(crew.flags)
+		crew.tones = settings.tones.duplicate()
+		Ui.wear(crew.flags, crew.tones)
 		if link != null:
 			crew.owners = seat_friends(crew.drivers, Defs.MODES[mode].most)
 			crew.changed.connect(lay_table)
@@ -237,13 +236,14 @@ func show_crew() -> void:
 			if link == null:
 				for who in crew.drivers.size(): settings.drivers[who] = crew.drivers[who]
 				settings.flags = crew.flags.duplicate()
+				settings.tones = crew.tones.duplicate()
 				apply_settings()
-			else: seats = [crew.drivers.duplicate(), crew.owners.duplicate(), crew.flags.duplicate()]
+			else: seats = [crew.drivers.duplicate(), crew.owners.duplicate(), crew.flags.duplicate(), crew.tones.duplicate()]
 			biome = crew.biome
 			show_match())
 		return screen(crew))
 
-## The factions of the teams when some seats are empty: those first who sit, the rest behind them.
+## The factions or colours of the teams when some seats are empty: those first who sit, the rest behind them.
 static func seated(flags: Array, who: Array) -> Array:
 	var order := who.map(func(w): return flags[w])
 	return order + flags.filter(func(f): return f not in order)
@@ -267,10 +267,10 @@ func show_match() -> void:
 		start_together(plan[0])
 		return
 	Sfx.tune("music_" + plan[0].get("biome", "reef"), -6.0)
-	worn = settings.flags.duplicate()
-	if Defs.GAMES[game].all: worn = seated(worn, range(crews[plan[0].mode].size()).filter(func(w): return settings.drivers[w] > -2))
+	worn = [settings.flags.duplicate(), settings.tones.duplicate()]
+	if Defs.GAMES[game].all: worn = worn.map(func(w): return seated(w, range(crews[plan[0].mode].size()).filter(func(k): return settings.drivers[k] > -2)))
 	swap_scene(func():
-		Ui.wear(worn)
+		Ui.wear(worn[0], worn[1])
 		var view := open_board(plan[0], plan[1])
 		# Lessons are for people; the computer has read the rules.
 		if not settings.taught[card] and not view.brained():
@@ -295,7 +295,7 @@ func show_result(battle: Battle) -> void:
 	apply_settings()
 	Sfx.tune("music_menu")
 	swap_scene(func():
-		Ui.wear(worn)
+		Ui.wear(worn[0], worn[1])
 		var result := DuelScreen.new()
 		result.battle = battle
 		result.waits = link != null and not link.hosting
@@ -307,7 +307,7 @@ func show_result(battle: Battle) -> void:
 
 # --- friends on other computers --------------------------------------------------------------
 
-var seats := []               # [drivers, owners, flags] of the table the host has just closed
+var seats := []               # [drivers, owners, flags, tones] of the table the host has just closed
 var troubles := ""
 
 func leave_friends() -> void:
@@ -397,8 +397,8 @@ func reseat() -> void:
 func lay_table() -> void:
 	if link == null or not is_instance_valid(scene) or not scene is CrewScreen: return
 	var page: CrewScreen = scene
-	if link.hosting: link.tell({"t": "table", "card": card, "biome": page.biome, "crews": page.crews, "drivers": page.drivers, "owners": page.owners, "flags": page.flags})
-	elif page.owners.has(link.me): link.tell({"t": "crew", "crew": page.crews[page.owners.find(link.me)], "flag": page.flags[page.owners.find(link.me)]})
+	if link.hosting: link.tell({"t": "table", "card": card, "biome": page.biome, "crews": page.crews, "drivers": page.drivers, "owners": page.owners, "flags": page.flags, "tones": page.tones})
+	elif page.owners.has(link.me): link.tell({"t": "crew", "crew": page.crews[page.owners.find(link.me)], "flag": page.flags[page.owners.find(link.me)], "tone": page.tones[page.owners.find(link.me)]})
 
 func hear(from: int, message: Dictionary) -> void:
 	if link == null: return
@@ -407,8 +407,8 @@ func hear(from: int, message: Dictionary) -> void:
 		var who: int = scene.owners.find(from)
 		if who < 0 or not Link.fair_crew(message.get("crew"), scene.mode): return
 		scene.crews[who] = message.crew
-		var flag: Variant = message.get("flag")
-		if Link.whole(flag, 0, 3) and flag != scene.flags[who] and scene.vacant(flag, from): scene.give(who, flag)
+		for pair in [[scene.flags, message.get("flag")], [scene.tones, message.get("tone")]]:
+			if Link.whole(pair[1], 0, 3) and pair[1] != pair[0][who] and scene.vacant(pair[0], pair[1], who, from): scene.give(pair[0], who, pair[1])
 		lay_table()
 		return
 	match message.t:
@@ -423,6 +423,7 @@ func see_table(message: Dictionary) -> void:
 		page.owners = message.owners
 		page.biome = message.biome
 		page.flags = message.flags.duplicate()
+		page.tones = message.tones.duplicate()
 	card = message.card
 	while swapping:
 		await get_tree().process_frame
@@ -444,18 +445,20 @@ func start_together(setup: Dictionary) -> void:
 	var drivers := [-1, -1]
 	var owners := [0, 0]
 	var flags: Array = settings.flags.duplicate()
+	var tones: Array = settings.tones.duplicate()
 	if Defs.GAMES[game].all:
 		var who := range(seats[0].size()).filter(func(w): return seats[0][w] > -2)
 		drivers = who.map(func(w): return seats[0][w])
 		owners = who.map(func(w): return seats[1][w])
 		flags = seated(seats[2], who)
+		tones = seated(seats[3], who)
 		# Whoever left since then is played by the computer.
 		for k in owners.size():
 			if owners[k] > 0 and link.guests().all(func(g): return g.id != owners[k]):
 				owners[k] = 0
 				drivers[k] = 1
 	else: owners = seat_friends(drivers, 2)
-	var message := {"t": "start", "card": card, "setup": setup, "scenery": randi_range(1, 999999), "drivers": drivers, "owners": owners, "flags": flags}
+	var message := {"t": "start", "card": card, "setup": setup, "scenery": randi_range(1, 999999), "drivers": drivers, "owners": owners, "flags": flags, "tones": tones}
 	link.open = false
 	link.tell(message)
 	play_together(message)
@@ -468,9 +471,9 @@ func play_together(message: Dictionary) -> void:
 	link.inbox.clear()
 	if overlay != null: close_pause()
 	Sfx.tune("music_" + message.setup.get("biome", "reef"), -6.0)
-	worn = message.flags
+	worn = [message.flags, message.tones]
 	swap_scene(func():
-		Ui.wear(worn)
+		Ui.wear(worn[0], worn[1])
 		var view := open_board(message.setup, message.drivers, message.scenery, message.owners)
 		view.finished.connect(show_result)
 		view.broken.connect(func():
@@ -593,6 +596,16 @@ func show_pause(menu := false) -> void:
 	overlay = pause
 	pause.closed.connect(close_pause)
 	pause.picture.connect(show_graphics)
+	# Every caption is made with its screen, so both come anew.
+	pause.speak.connect(func(language: String):
+		settings.language = language
+		speak()
+		apply_settings()
+		close_pause()
+		show_menu()
+		await swapped
+		while swapping: await get_tree().process_frame
+		show_pause(true))
 	pause.leave.connect(func():
 		var drill := battle_view != null and battle_view.drill >= 0
 		give_up()

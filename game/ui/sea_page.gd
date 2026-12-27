@@ -46,7 +46,7 @@ func foot(links: Array) -> void:
 	var x := area.position.x
 	for chip in links:
 		chip.position = Vector2(x, y + (Ui.MAIN.y - chip.size.y) * 0.5)
-		if chip.visible: x += chip.size.x + 40.0
+		if chip.visible: x += chip.size.x + 20.0
 
 static func main_chip(label: String) -> Chip:
 	var chip := Chip.new(label, Vector2.ZERO, Ui.MAIN, "solid")
@@ -68,6 +68,6 @@ func card(rect: Rect2, lit: bool, title: String, about: String, words: float, le
 	draw_rect(band, Color(Ui.SHELL, 0.9) if not lit else Ui.RAISED.lightened(0.07))
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 6 if lit else 3)), Ui.GOLD if lit else Color(Ui.AQUA, 0.55))
 	var from := Vector2(rect.position.x + 28, band.end.y)
-	Ui.text(self, from + Vector2(-2, 56), title, Chip.fit(title, 52, rect.size.x - 56, "title"), Ui.PAPER, "title")
-	Ui.block(self, from + Vector2(0, 68 + letters), about, rect.size.x - 56, letters, Ui.MUTED if not lit else Ui.PAPER)
+	Ui.text(self, from + Vector2(-2, 54), title, Chip.fit(title, 52, rect.size.x - 56, "title"), Ui.PAPER, "title")
+	Ui.block(self, from + Vector2(0, 62 + letters), about, rect.size.x - 56, letters, Ui.MUTED if not lit else Ui.PAPER)
 	return band

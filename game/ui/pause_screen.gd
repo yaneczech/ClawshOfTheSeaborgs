@@ -5,14 +5,16 @@ extends Control
 signal closed
 signal leave
 signal picture
+signal speak(language: String)
 var app: Node
 var in_menu := false
 var drill := false           # leaving an exercise loses nothing
 const LABEL := 240.0         # from the name of a setting to the setting
-const ROW := 50.0
-const SETTINGS := 584.0
+const ROW := 48.0
+const SETTINGS := 572.0
 var voice_chip := Chip.new("", Vector2.ZERO, Vector2(320, 44), "switch")
 var news_chip := Chip.new("", Vector2.ZERO, Vector2(320, 44), "switch")
+var tongue := Chip.new("", Vector2.ZERO, Vector2(320, 40), "dial")
 var comic_chip := Chip.new("", Vector2.ZERO, Vector2(320, 44), "switch")
 
 func _ready() -> void:
@@ -40,7 +42,7 @@ func _ready() -> void:
 		slider.max_value = 1.4 if key == "tempo" else 1.0
 		slider.step = 0.05
 		slider.value = app.settings[key]
-		slider.position = Vector2(right() + LABEL, SETTINGS + 10 + index * ROW)
+		slider.position = Vector2(right() + LABEL, SETTINGS + 10 + (index + first()) * ROW)
 		slider.size = Vector2(area.end.x - right() - LABEL, 28)
 		slider.focus_mode = Control.FOCUS_NONE
 		for part in [["slider", Color(Ui.PAPER, 0.22)], ["grabber_area", Ui.PAPER], ["grabber_area_highlight", Ui.GOLD]]:
@@ -55,12 +57,25 @@ func _ready() -> void:
 		add_child(slider)
 	for entry in [[voice_chip, "voice", 3], [comic_chip, "comics", 4], [news_chip, "updates", 5]]:
 		var chip: Chip = entry[0]
-		chip.position = Vector2(right() + LABEL, SETTINGS + entry[2] * ROW + 2)
+		chip.position = Vector2(right() + LABEL, SETTINGS + (entry[2] + first()) * ROW + 2)
 		chip.font_size = 26
 		chip.pressed.connect(func(): app.settings[entry[1]] = not app.settings[entry[1]]; app.apply_settings(); name_voice())
 		add_child(chip)
 	news_chip.visible = not Updates.store
+	# A match keeps the language it began with.
+	tongue.visible = in_menu
+	tongue.position = Vector2(right() + LABEL, SETTINGS + 4)
+	tongue.size.x = area.end.x - tongue.position.x
+	tongue.font_size = 26
+	tongue.caption = Words.LANGUAGES[Words.language]
+	tongue.stepped.connect(func(way: int):
+		var all: Array = Words.LANGUAGES.keys()
+		speak.emit(all[posmod(all.find(Words.language) + way, all.size())]))
+	add_child(tongue)
 	name_voice()
+
+## The language stands above the others, but only in the menu.
+func first() -> int: return 1 if in_menu else 0
 
 func name_voice() -> void:
 	voice_chip.active = app.settings.voice
@@ -88,8 +103,8 @@ func _draw() -> void:
 	var width := right() - area.position.x - 96
 	for entry in Words.HELP:
 		Ui.rule(self, Vector2(area.position.x, y), width, Color(Ui.PAPER, 0.18))
-		Ui.text(self, Vector2(area.position.x, y + 48), entry[0], 34, Ui.GOLD, "head")
-		Ui.block(self, Vector2(area.position.x + 184, y + 46), entry[1], width - 184, 26, Ui.PAPER)
+		Ui.text(self, Vector2(area.position.x, y + 42), entry[0], 34, Ui.GOLD, "head")
+		Ui.block(self, Vector2(area.position.x + 184, y + 40), entry[1], width - 184, 26, Ui.PAPER)
 		y += 128
 	y = area.position.y
 	width = area.end.x - right()
@@ -98,6 +113,9 @@ func _draw() -> void:
 		var x := right()
 		for label in entry[0].split("  "): x += Ui.key(self, Vector2(x, y + 10), label) + 8
 		Ui.text(self, Vector2(right() + LABEL, y + 37), entry[1], 26, Ui.MUTED)
-		y += 43
-	Ui.rule(self, Vector2(right(), SETTINGS - 8), width, Color(Ui.PAPER, 0.18))
-	for index in 5 if Updates.store else 6: Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[["music", "sound", "tempo", "voice", "comics", "updates"][index]], 26, Ui.PAPER)
+		y += 41
+	Ui.rule(self, Vector2(right(), SETTINGS - 9), width, Color(Ui.PAPER, 0.18))
+	var names := ["language"] if in_menu else []
+	names += ["music", "sound", "tempo", "voice", "comics"]
+	if not Updates.store: names.append("updates")
+	for index in names.size(): Ui.text(self, Vector2(right(), SETTINGS + 33 + index * ROW), Words.PAUSE[names[index]], 26, Ui.PAPER)

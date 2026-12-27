@@ -1,7 +1,8 @@
 """Draws the icons of attacks, states and controls: heavy white shapes with cut corners on a grid of 96.
 python3 game/source/build_icons.py        (from the root of the project)
 The signs of the Abyss, the Jellies and the Kelps are older drawings and stay as they are."""
-import math, pathlib
+import math, pathlib, sys
+if pathlib.Path("game/source/clawsh-ikony.glyphs").exists() and "--force" not in sys.argv: sys.exit("The icons are drawn in clawsh-ikony.glyphs now, see icon_font.py. This would write over them; --force does it anyway.")
 OUT = pathlib.Path("game/assets/icons")
 
 def poly(*points): return "M" + "L".join(f"{x:g} {y:g}" for x, y in points) + "Z"

@@ -20,6 +20,8 @@ var rows := 0
 var sampled := []
 var level_cache := {}
 var lines := BoardLines.new()
+var stands := false               # room for a crowd, see Crowd; what grows there gives way
+var benches: Array[Vector2] = []
 var calm := false                 # a scene without a board: no grid, no landmarks in the way
 
 ## What every floor looks like: ground colours, what stands for a rock, what grows close and far away.
@@ -73,6 +75,7 @@ func build(state: Battle, scenery_seed: int) -> void:
 	material.set_shader_parameter("board_mark", mark_texture)
 	grow()
 	if not calm: pick_nooks(scenery_seed)
+	if stands: pick_benches(scenery_seed)
 	decorate(scenery_seed)
 	lines.terrain = self
 	add_child(lines)
@@ -227,6 +230,23 @@ func pick_nooks(scenery_seed: int) -> void:
 		var place: int = left.pop_at(rng.randi() % left.size())
 		nooks[kind] = flattest(NOOKS[place], rng)
 
+## Where somebody can sit and see: one row away from the board, on ground that is not too steep, not in front of a toy.
+const FANS := 84
+func pick_benches(scenery_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = scenery_seed + 77
+	for tries in 4000:
+		if benches.size() >= FANS: break
+		var at := Vector2(rng.randf_range(-11.8, 11.8), rng.randf_range(-8.8, 3.4))
+		var least := INF
+		for cell in battle.cells: least = minf(least, Hex.to_world(cell).distance_squared_to(at))
+		if least < 1.9 or least > 17.0 or is_board(at): continue
+		if nooks.values().any(func(n): return n.distance_to(at) < 1.1 or crowds(at, n, 0.5)): continue
+		if benches.any(func(other): return other.distance_to(at) < 0.62): continue
+		var high := height_at(at.x, at.y)
+		if range(6).any(func(i): return absf(height_at(at.x + cos(i * TAU / 6.0) * 0.2, at.y + sin(i * TAU / 6.0) * 0.2) - high) > 0.20): continue
+		benches.append(at)
+
 func flattest(area: Rect2, rng: RandomNumberGenerator) -> Vector2:
 	var best := area.get_center()
 	var least := INF
@@ -281,6 +301,7 @@ func decorate(scenery_seed: int) -> void:
 	var batches := {}
 	var put := func(label: String, at: Vector2, size: float, sunk := 0.04):
 		if not battle.cells.has(Hex.from_world(at)) and nooks.values().any(func(n): return crowds(at, n, size)): return
+		if not benches.is_empty() and benches.any(func(b): return absf(b.x - at.x) < 0.22 + size * 0.36 and at.y - b.y > -0.2 - size * 0.3 and at.y - b.y < 0.35 + size * 0.55): return
 		if not batches.has(label): batches[label] = []
 		batches[label].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, height_at(at.x, at.y) - sunk * size, at.y)))
 	for cell in battle.cells:

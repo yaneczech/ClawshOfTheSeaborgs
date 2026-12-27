@@ -43,6 +43,15 @@ func snap(toy: Toy, turn: int, step: int) -> void:
 	var part := Vector2(image.get_size()) / view.hud.size
 	var middle := on(toy) * part - Vector2(0, 40)
 	image.get_region(Rect2i(Vector2i((middle - Vector2(180, 150)).clamp(Vector2.ZERO, Vector2(image.get_size()) - Vector2(360, 300))), Vector2i(360, 300))).save_png("%s/s_%s%d_%02d.png" % [out, toy.kind, turn, step])
+## Its words are close, in the picture and not under a panel. The duck comes from outside, so it is let off.
+func tidy(toy: Toy) -> void:
+	for one in view.hud.speeches:
+		if one.who != toy or not one.has("place") or toy.kind == "duck": continue
+		var oval := Rect2(one.place - one.half, one.half * 2.0)
+		if not Rect2(Vector2.ZERO, view.hud.size).encloses(oval.grow(-1.0)): expect(false, "%s: \"%s\" is out of the picture" % [toy.kind, one.line])
+		if view.hud.panels().any(func(panel): return panel.intersects(oval)): expect(false, "%s: \"%s\" is under a panel" % [toy.kind, one.line])
+		if ((one.face - one.place) / (one.half + Vector2.ONE * 170.0)).length() > 1.0: expect(false, "%s: \"%s\" is far from it" % [toy.kind, one.line])
+
 func rest(toy: Toy) -> void:
 	var late := Time.get_ticks_msec() + 20000
 	while toy.acting and Time.get_ticks_msec() < late: await process_frame
@@ -102,6 +111,7 @@ func run() -> void:
 			while toy.acting and step < 14:
 				await wait(0.65)
 				if toy.acting: snap(toy, turn, step)
+				tidy(toy)
 				step += 1
 			await rest(toy)
 			expect(not toy.acting, toy.kind + " calms down")

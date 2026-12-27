@@ -33,7 +33,7 @@ Ve [vydání 0.4.1](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/ta
 První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 
 ## Jak se hraje
-- Proti sobě stojí dvě frakce: oranžoví **Vrakaři** a modří **Hlubináři**. Svůj znak nosí nastříkaný na krunýři i na klepetu. Liší se jen vzhledem, ne pravidly.
+- Proti sobě stojí dvě frakce: oranžoví **Vrakaři** a modří **Hlubináři**. Svůj znak nosí nastříkaný na krunýři i na klepetu. Liší se jen vzhledem, ne pravidly. Znak i barvu si vybereš, každé zvlášť, a k mání jsou ještě **Medúzáři** a **Řasnáči**.
 - Každý má tři korýše a dvě nabíječky. V tahu dojde každý korýš až 3 pole a pak jednou zaútočí.
 - **Rána za 2 a víc bere klepeto, náraz bere záda.** Urvaný modul ránu ztlumí, ubere jen 1 život, a dopadne na zem.
 - Na modul na zemi stačí šlápnout. Kdo má plno, klikne na svého korýše a vymění ho.

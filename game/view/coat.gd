@@ -65,6 +65,16 @@ const LOOK := {
 	"Ruffle": {"base": "e8702c", "second": "a82a50", "tip": "ffc8e0", "mottle": 0.5, "mottle_scale": 6.0, "rough": 0.5, "wet": 0.6, "bump": 0.2, "bump_scale": 40.0, "dirt": 0.0, "skin": 0.6, "vary": 0.60},
 	"Pearl": {"base": "e6cdb6", "second": "b8705a", "mottle": 0.7, "mottle_scale": 7.0, "rough": 0.42, "wet": 0.5, "bump": 0.2},
 	"Star": {"base": "e0501c", "second": "7a1838", "mottle": 0.6, "rough": 0.75, "wet": 0.3, "bump": 1.0, "bump_scale": 30.0},
+	# Lacquer and lamps of the small things in the reef; see source/toys.py.
+	"Rosy": {"base": "d8386e", "second": "8a1c58", "under": "1f2226", "under_metal": 0.7, "tip": "d8386e", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
+	"Crabby": {"base": "e8541c", "second": "9a2a10", "under": "1f2226", "under_metal": 0.7, "tip": "e8541c", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
+	"Starry": {"base": "d84420", "second": "7a1838", "under": "1f2226", "under_metal": 0.7, "tip": "d84420", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
+	"Teal": {"base": "1c8a8c", "second": "0e4a5a", "under": "1f2226", "under_metal": 0.7, "tip": "1c8a8c", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
+	"Goldy": {"base": "f0a010", "second": "c06a08", "under": "1f2226", "under_metal": 0.7, "tip": "f0a010", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
+	"Violet": {"base": "7a30c0", "second": "401470", "under": "1f2226", "under_metal": 0.7, "tip": "7a30c0", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
+	"Duck": {"base": "ffb400", "second": "f08a00", "mottle": 0.2, "rough": 0.24, "wet": 0.9, "bump": 0.0, "dirt": 0.15, "skin": 0.4, "glow_color": "ff7a00", "glow_power": 0.16},
+	"Bill": {"base": "ff4a14", "second": "c82a08", "mottle": 0.2, "rough": 0.26, "wet": 0.9, "bump": 0.0, "dirt": 0.15, "glow_color": "ff2a00", "glow_power": 0.15},
+	"Iris": {"base": "0a4a5a", "second": "06303c", "rough": 0.2, "wet": 1.0, "bump": 0.0, "dirt": 0.0, "glow_color": "38f0ff", "glow_power": 2.0},
 }
 static var cache := {}
 static var blocks: Array[ImageTexture3D] = []
@@ -109,19 +119,20 @@ const MARK := {
 }
 
 ## Paint with the sign on it: for the shell and for the lid of the big claw.
-static func marked(label: String, kind: String, side: int, way: int, place: Vector4, axis := 0.5) -> Material:
-	var key := "mark/%s/%s/%d" % [label, kind, side]
+static func marked(label: String, kind: String, side: int, way: int, place: Vector4, axis := 0.5, flag := -1, left := side % 2 == 1) -> Material:
+	if flag < 0: flag = side
+	var key := "mark/%s/%s/%d/%d/%s" % [label, kind, side, flag, left]
 	if cache.has(key): return cache[key]
 	var m := surface(label, kind, side).duplicate() as ShaderMaterial
 	m.shader = noise(SHADER)
-	m.set_shader_parameter("mark", MARKS[side])
+	m.set_shader_parameter("mark", MARKS[flag])
 	m.set_shader_parameter("mark_color", MARK_COLOR[side])
 	m.set_shader_parameter("mark_way", way)
 	m.set_shader_parameter("mark_disc", 1.0 if side in [0, 3] else 0.0)
 	m.set_shader_parameter("mark_at", place)
 	m.set_shader_parameter("mark_axis", axis)
 	# Upright for the camera while its owner faces the enemy.
-	m.set_shader_parameter("mark_up", 1.0 if side % 2 == 0 else -1.0)
+	m.set_shader_parameter("mark_up", -1.0 if left else 1.0)
 	cache[key] = m
 	return m
 

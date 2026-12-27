@@ -33,7 +33,7 @@ There are two packages in [release 0.4.1](https://github.com/yaneczech/ClawshOfT
 The first start takes a while, the graphics are being prepared. Begin with the **First game** card, it teaches you all you need.
 
 ## How to play
-- Two factions face each other: the orange **Wreckers** and the blue **Trenchers**. Each wears its sign on shell and claw. They differ in looks only, not in rules.
+- Two factions face each other: the orange **Wreckers** and the blue **Trenchers**. Each wears its sign on shell and claw. They differ in looks only, not in rules. You pick the sign and the colour separately, and the **Jellies** and **Kelpers** are up for grabs too.
 - Each side has three creatures and two chargers. In a turn every creature walks up to 3 cells and then attacks once.
 - **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to just 1 life and drops to the ground.
 - Step on a module on the ground and it’s yours. No room? Click your own creature to swap.

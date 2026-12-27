@@ -2,7 +2,7 @@ class_name Picture
 ## How the picture is made: the window and the quality of the 3D scene. Texts and buttons are always sharp.
 
 ## Every choice with its default; the numbers are positions in Words.PICTURE.
-const BASE := {"window": 0, "vsync": 1, "fps": 0, "scale": 0, "edges": 1, "shadows": 2, "ao": 1, "glow": 1, "blur": 1}
+const BASE := {"window": 0, "vsync": 1, "fps": 0, "scale": 0, "edges": 1, "shadows": 2, "ao": 1, "glow": 1, "blur": 1, "fans": 1}
 const FPS := [0, 30, 60, 120, 144]
 const SCALES := [1.0, 1.0, 0.85, 0.7, 0.55]      # the first one is automatic, see tire()
 const LOWEST := 0.6                              # automatic never goes under this
@@ -63,6 +63,7 @@ static func apply(window: Window) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(soft)
 	for light in window.get_tree().get_nodes_in_group("shadows"): light.shadow_enabled = now.shadows > 0
 	for stage in window.get_tree().get_nodes_in_group("stages"): dress(stage)
+	for crowd in window.get_tree().get_nodes_in_group("crowds"): crowd.visible = now.fans > 0
 
 static func dress(stage: Stage) -> void:
 	stage.environment.ssao_enabled = now.ao > 0
@@ -82,7 +83,12 @@ static func resize(view: Viewport, part: float) -> void:
 	view.mesh_lod_threshold = 1.0 / (part * part)
 
 ## Automatic size: a slower computer draws the sea in fewer pixels. A limit set by the player is no slowness.
+## When even the fewest pixels are too many, smooth edges go and then the shadows in corners, until the next change of settings.
 static func tire(view: Viewport, frame: float) -> void:
 	var slow := 1.0 / 40.0
 	if Engine.max_fps > 0: slow = maxf(slow, 1.25 / Engine.max_fps)
-	if now.scale == 0 and frame > slow and view.scaling_3d_scale > LOWEST: resize(view, maxf(LOWEST, view.scaling_3d_scale - 0.13))
+	if now.scale != 0 or frame <= slow: return
+	if view.scaling_3d_scale > LOWEST + 0.02: resize(view, maxf(LOWEST, view.scaling_3d_scale - 0.13))
+	elif view.msaa_3d != Viewport.MSAA_DISABLED: view.msaa_3d = Viewport.MSAA_DISABLED
+	else:
+		for stage in view.get_tree().get_nodes_in_group("stages"): stage.environment.ssao_enabled = false

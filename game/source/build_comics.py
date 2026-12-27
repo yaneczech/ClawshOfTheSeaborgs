@@ -21,13 +21,13 @@ SHAPES = {
     "alarm": (19, {}),
 }
 
-# The balloon is ours: in the pack its fill lies beside its outline. An even oval, the tail at 56 % of the width.
-BOX, MIDDLE, HALF, TAIL = (534, 342), (267, 140), (261, 134), ((238, 299, 284), 336)
+# The balloon is ours: in the pack its fill lies beside its outline. An even oval; the game adds the tail,
+# because it has to point at whoever speaks (BattleHud.draw_balloon()).
+BOX, MIDDLE, HALF = (534, 280), (267, 140), (261, 134)
 
 def balloon(letters=()):
-    (cx, cy), (rx, ry), ((left, tip, right), low) = MIDDLE, HALF, TAIL
-    edge = lambda x: cy + ry * math.sqrt(1 - ((x - cx) / rx) ** 2)
-    line = f"M{right},{edge(right):.1f}A{rx},{ry} 0 1 0 {left},{edge(left):.1f}L{tip},{low}Z"
+    (cx, cy), (rx, ry) = MIDDLE, HALF
+    line = f"M{cx - rx},{cy}A{rx},{ry} 0 1 0 {cx + rx},{cy}A{rx},{ry} 0 1 0 {cx - rx},{cy}Z"
     dots = []
     for row in range(40):
         for column in range(70):
@@ -53,7 +53,7 @@ for name, (number, other) in SHAPES.items():
     text = (SOURCE / f"Asset {number}.svg").read_text()
     paths = re.findall(r"<(?:path|polygon|circle|ellipse|rect)[^>]*/>", text)
     if name == "swear": paths = balloon(['<g transform="translate(267 140) scale(0.86) translate(-267 -140)">', *letters(paths), "</g>"])
-    x, y, w, h = map(float, re.search(r'viewBox="([^"]*)"', text)[1].split())
+    x, y, w, h = map(float, re.search(r'viewBox="([^"]*)"', text)[1].split()) if name != "swear" else (0, 0, *BOX)
     body = "\n".join(paths)
     for old, new in {**USUAL, **other}.items(): body = body.replace(old, new)
     (TARGET / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDE}" height="{WIDE * h / w:.0f}" viewBox="{x} {y} {w} {h}">\n{body}\n</svg>\n')

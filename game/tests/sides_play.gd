@@ -36,8 +36,16 @@ func run() -> void:
 	app.show_pick()
 	await settled(app)
 	var pick: PickScreen = app.scene
-	pick.flag.stepped.emit(1)
-	same(pick.flags, [1, 0, 2, 3], "the other player takes what I left")
+	pick.signs[0].stepped.emit(1)
+	same(pick.flags, [2, 1, 0, 3], "the arrow skips what the rival wears")
+	pick.dyes[0].chosen.emit(1)
+	same(pick.tones, [0, 1, 2, 3], "nor can the colour of the rival be taken")
+	same(pick.dyes[0].may.call(1), false, "and it looks so")
+	pick.signs[1].stepped.emit(1); pick.signs[1].stepped.emit(1)
+	pick.signs[0].stepped.emit(-1)
+	same(pick.flags.slice(0, 2), [1, 0], "when the rival moves away, it is free")
+	pick.dyes[1].chosen.emit(3); pick.dyes[0].chosen.emit(1); pick.dyes[1].chosen.emit(0)
+	same(pick.tones, [1, 0, 2, 3], "the colours are picked apart from the signs")
 	await shot("pick")
 	pick.chosen.emit(0)
 	await settled(app)
@@ -48,12 +56,13 @@ func run() -> void:
 	battle.winner = 0
 	app.show_result(battle)
 	await settled(app)
-	same(Ui.flags, [1, 0, 2, 3], "the result keeps the colours")
+	same(Ui.flags, [1, 0, 3, 2], "the result keeps the signs")
+	same(Ui.tones, [1, 0, 2, 3], "and the colours")
 	await shot("result")
 	app.show_menu()
 	await settled(app)
 	same(Ui.flags, [0, 1, 2, 3], "the menu has its own again")
-	same(Store.read(app.SETTINGS).flags.map(func(f): return int(f)), [1, 0, 2, 3], "the choice is remembered")
+	same(Store.read(app.SETTINGS).flags.map(func(f): return int(f)), [1, 0, 3, 2], "the choice is remembered")
 	# At the table, by the arrows; an empty seat in the middle must not move the colours.
 	app.card = Defs.CARDS.find("last"); app.game = 2
 	app.show_crew()
@@ -61,12 +70,25 @@ func run() -> void:
 	var crew: CrewScreen = app.scene
 	crew.drivers = [-1, 1, -2, 1]
 	for i in 2: crew.dye(0)
-	same(crew.flags[0], 3, "two steps on")
+	same(crew.flags[0], 1, "two steps on, past everybody who sits here")
+	same([crew.flags[1], crew.flags[3]], [0, 2], "and they keep theirs")
+	var before := crew.flags.duplicate()
+	crew.drivers = [-1, -1, -1, -1]
+	crew.dye(0)
+	same(crew.flags, before, "four people: nothing is free and nobody loses anything")
+	same(range(4).filter(func(tone): return crew.dyes[0].may.call(tone)), [], "nor is there a colour to take")
+	crew.drivers = [-1, -1, 1, 1]
+	same(range(4).filter(func(tone): return crew.dyes[0].may.call(tone)).size(), 2, "a full table: only the computers step aside")
+	crew.drivers = [-1, 1, -2, 1]
+	crew.dyes[0].chosen.emit(2)
+	same(crew.tones[0], 2, "a colour of its own, whatever the sign")
 	await shot("crew4")
-	var want := [crew.flags[0], crew.flags[1], crew.flags[3]]
+	var want := [crew.tones[0], crew.tones[1], crew.tones[3]]
+	var signs := [crew.flags[0], crew.flags[1], crew.flags[3]]
 	crew.fight.emit()
 	await settled(app)
-	same(worn(app), want, "everybody plays for their own")
+	same(worn(app), want, "everybody wears their own colour")
+	same(Ui.flags.slice(0, 3), signs, "and their own sign")
 	await shot("three")
 	# Over the network nobody's faction may be taken.
 	crew = CrewScreen.new()
@@ -76,6 +98,8 @@ func run() -> void:
 	same(crew.flags, [0, 2, 1, 3], "a guest takes a free one")
 	crew.dye(1, 1); crew.dye(1, 1)
 	same(crew.flags[0], 0, "and never that of the host")
+	crew.dyes[1].chosen.emit(2)
+	same(crew.tones[0], 0, "nor does it touch the colour of the host")
 	crew.queue_free()
 	app.card = 2
 	app.show_crew()

@@ -107,11 +107,19 @@ func run() -> void:
 	await wait(2.5)      # the engine reports whole seconds, and the first one still remembers the faster picture
 	expect(Engine.get_frames_per_second() <= 32, "and there are %d" % Engine.get_frames_per_second())
 	Picture.now.scale = 0
+	Picture.now.edges = 1
 	Picture.apply(root)
 	Picture.tire(root, 1.0 / 30.0)
 	expect(root.scaling_3d_scale == 1.0, "a limit is no slowness")
 	Picture.tire(root, 1.0 / 15.0)
 	expect(root.scaling_3d_scale < 1.0, "a slow computer draws less")
+	for i in 3: Picture.tire(root, 1.0 / 15.0)
+	expect(root.scaling_3d_scale >= Picture.LOWEST and root.msaa_3d == Viewport.MSAA_DISABLED, "a very slow one gives up smooth edges too")
+	Picture.apply(root)
+	expect(root.scaling_3d_scale == 1.0 and root.msaa_3d == Viewport.MSAA_2X, "new settings start afresh")
+	Picture.now.edges = 0
+	Picture.apply(root)
+	Picture.tire(root, 1.0 / 15.0)
 	await press(KEY_F11)
 	await wait(2.5)
 	expect(Picture.full(root) and Picture.now.window == 2 and int(saved().window) == 2, "F11 fills the screen and is remembered")

@@ -44,6 +44,48 @@ static func dot_mesh(size: float, color: Color, additive := false, puff := false
 	quad.material = m
 	return quad
 
+static var kept := {}              # one material of every sort; when the last one goes, the card forgets how to draw it
+
+## Everything once, under the floor and behind the curtain. What the graphics card meets for the first time
+## in the middle of a blow would stop the picture for up to a fifth of a second.
+func rehearse() -> void:
+	var at := Vector3(0, -10, 0)
+	var to := at + Vector3(1, 0, 0)
+	hit(at)
+	dust(at)
+	shards(at, Color.WHITE)
+	screws(at)
+	sparks(at, Vector3.UP)
+	planks(at)
+	wave(at, Color.WHITE, 1.0)
+	bubble(at, Color.WHITE)
+	jet(at, to, 0.3)
+	flame(at, to, 0.3)
+	bolt(at, to, 0.3)
+	shell(at, to, 0.3)
+	var things := get_children()
+	var soap := ShaderMaterial.new()
+	soap.shader = BorgActor.SOAP
+	for m in [soap, Coat.surface("Rope")]: things.append(solid(bead(0.1), m))
+	var crate := Coat.model("crate")
+	Coat.dress(crate)
+	add_child(crate)
+	things.append(crate)
+	for thing in things.slice(-3):
+		thing.position = at
+		get_tree().create_timer(1.0).timeout.connect(thing.queue_free)
+	for thing in things:
+		var worn := []
+		if thing is GPUParticles3D: worn = [thing.process_material, thing.draw_pass_1.surface_get_material(0)]
+		elif thing is MeshInstance3D: worn = [thing.material_override if thing.material_override != null else thing.mesh.surface_get_material(0)]
+		for m in worn: kept[sort(m)] = m
+
+## Materials with the same switches share a shader; colours and numbers do not matter.
+static func sort(m: Material) -> String:
+	if m is ShaderMaterial: return str(m.shader.get_instance_id())
+	if m is ParticleProcessMaterial: return "p%s%s%s" % [m.particle_flag_rotate_y, m.damping_max > 0.0, m.emission_shape]
+	return "%d %d %d %d %s %s" % [m.shading_mode, m.transparency, m.blend_mode, m.billboard_mode, m.emission_enabled, m.albedo_texture != null]
+
 func burst(at: Vector3, options: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.one_shot = options.get("once", true)
@@ -236,11 +278,15 @@ func trail(node: Node3D, color: Color, time: float, size := 0.34, add := false, 
 	tween.tween_interval(0.6)
 	tween.tween_callback(smoke.queue_free)
 
+static var film: Shader
+
 ## A bubble closes around somebody.
 func bubble(at: Vector3, color: Color) -> void:
+	if film == null:
+		film = Shader.new()
+		film.code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled; uniform vec4 tint : source_color; uniform float fade = 1.0; void fragment() { float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.4); ALBEDO = tint.rgb; ALPHA = (0.05 + rim) * fade; }"
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled; uniform vec4 tint : source_color; uniform float fade = 1.0; void fragment() { float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.4); ALBEDO = tint.rgb; ALPHA = (0.05 + rim) * fade; }"
+	m.shader = film
 	m.set_shader_parameter("tint", color)
 	var ball := solid(bead(0.95, 0.85), m)
 	ball.position = at + Vector3(0, 0.35, 0)
