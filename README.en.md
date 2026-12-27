@@ -23,12 +23,13 @@
 | ![A hermit crab flying into a chasm](docs/propast.jpg) | ![The campaign boss](docs/sef.jpg) |
 
 ## How to get it
-There are two packages in [release 0.5](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.5). Nothing to install. The game speaks Czech and English.
+There are three packages in [release 0.5](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.5). Nothing to install. The game speaks Czech and English.
 
 | Computer | File | First start |
 |---|---|---|
 | Mac (Apple and Intel) | `Clawsh-0.5-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
 | Windows (64-bit) | `Clawsh-0.5-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
+| Linux (64-bit, x86-64) | `Clawsh-0.5-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
 
 The first start takes a while, the graphics are being prepared. Begin with the **First game** card, it teaches you all you need.
 
