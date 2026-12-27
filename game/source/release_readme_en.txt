@@ -16,6 +16,14 @@ Mac
 3. If the Mac refuses, go to System Settings, Privacy & Security, and click "Open Anyway" at the bottom.
 4. If it asks about the local network, allow it. It is only needed for playing with friends.
 
+Linux (64-bit, x86-64)
+1. Unzip the whole file into a folder.
+2. Launch "Clawsh.x86_64". Keep "Clawsh.pck" next to it.
+3. If the file needs execute permission, open a terminal in that folder and run:
+   chmod +x Clawsh.x86_64
+   ./Clawsh.x86_64
+4. A current graphics driver with Vulkan support is required.
+
 Windows warns you because the game is not signed there. Only open it if you got it from somebody you trust.
 The first start takes a while, the graphics are being prepared.
 

@@ -18,6 +18,7 @@ Hra se poskytuje tak, jak je, bez jakékoli záruky. Autor neodpovídá za škod
 ## Na co se tahle licence nevztahuje
 Některé části mají licenci vlastní a ta platí místo textu výše:
 - **Godot Engine** a jeho součásti: MIT a další, plné znění je v každém balíčku v `LICENCE.txt`.
+- **GodotSteam:** MIT, znění je v addons/godotsteam/license.md. Redistribuovatelné knihovny Steamworks od Valve mají vlastní licenční podmínky Steamworks.
 - **Písma Sansation a Saira Condensed:** SIL Open Font License, znění je v `game/assets/fonts/`.
 - **Komiksové tvary** v `game/assets/comics/` (kromě bubliny `say.svg`) vycházejí ze sady od Graphicooku a řídí se licencí jejího autora. Z tohoto repozitáře je dál nepoužívej.
 

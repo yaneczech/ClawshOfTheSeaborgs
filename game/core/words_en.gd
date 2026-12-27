@@ -17,7 +17,7 @@ const BIOMES := {
 	"garden": ["Anemones", "Push somebody into one and they stick."],
 	"wreck": ["Wreckage", "Plenty of walls, and more modules on the ground."],
 }
-const CREW := {"before": "Before: %s", "title": "Build your crew", "solo": "Pick your shell", "hint": "Use the {arrows|buttons on the sides} to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction: a sign and a name, they all play the same. Pick the color beside it.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
+const CREW := {"before": "Before: %s", "title": "Build your crew", "solo": "Pick your shell", "hint": "Use the {arrows|[pad:lb] / [pad:rb] buttons} to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction: a sign and a name, they all play the same. Pick the color beside it.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
 const ATTACKS := {
 	"shove": ["Shove", "Hits a neighbor for 1 and pushes it to the side you choose."],
 	"blast": ["Blast", "The first one in line within 3 cells flies back 2. Does no damage by itself."],
@@ -81,11 +81,11 @@ const TIPS := {
 const TIP := "When: %s"
 const DRILLS := {
 	"snip": ["Rip and snap on", "Let the lobster snip off the crab’s hammer. Then fetch it with your own crab.", "Lose a claw and you lose your second attack. The module drops behind its owner, so keep somebody empty-clawed nearby."],
-	"shove": ["Into the rock", "Shove the lobster into the rock to knock its battery off. The crab pushes diagonally; pick the side with the {mouse|stick}.", "A crash knocks off the back module and costs a life as well. Find the rock first, then the place to push from."],
+	"shove": ["Into the rock", "Shove the lobster into the rock to knock its battery off. The crab pushes diagonally; pick the side with the {mouse|[pad:move]}.", "A crash knocks off the back module and costs a life as well. Find the rock first, then the place to push from."],
 	"blast": ["Into the chasm", "The crab has plenty of lives. One shot will do: blow it into the chasm.", "A chasm doesn’t count lives. The shrimp blows 2 cells straight ahead, so line up exactly opposite."],
 	"roll": ["The long way round", "Roll the hermit into the shrimp and knock it down.", "Rolling gets you there and still pushes by 1. The path has to be straight and clear."],
 	"punch": ["Two in one turn", "The mantis has to knock out both. After each knockout it may take a step and hit again.", "The mantis finishes off anything with 2 lives or fewer. Save it for last."],
-	"slap": ["Round we go", "Send the crab into the chasm. The fiddler moves it around himself; pick the side with the {mouse|stick}.", "A slap doesn’t push away, it turns. Find the spot where the chasm is next to you and next to your victim."],
+	"slap": ["Round we go", "Send the crab into the chasm. The fiddler moves it around himself; pick the side with the {mouse|[pad:move]}.", "A slap doesn’t push away, it turns. Find the spot where the chasm is next to you and next to your victim."],
 	"kick": ["Back it up", "Knock out the crab. The crayfish only kicks for 2 with a free cell behind it.", "The crayfish hops back after a kick. With a rock behind it, the kick is half as strong."],
 	"press": ["Under pressure", "Knock out the lobster in one go. The press only hits for 3 with a rock behind the lobster.", "The wall need not be a rock. The rim or anybody will do, even a friend."],
 	"lunge": ["Keep your distance", "Knock out the mantis. The langouste stabs at exactly 2 cells, so don’t walk right up to it.", "A lunge goes over chasms and over anybody at all. Only a rock stops it."],
@@ -101,8 +101,8 @@ const DRILLS := {
 	"speaker": ["Turn it up", "The crab has 3 lives and the lobster hits for 2. Bring the shrimp with the bass box next to it, then snip.", "The bass makes the first blow of everybody next to it harder. Bring the box first, then hit."],
 	"magnet": ["Strip it first", "Armor swallows the first hit. Pull it off with the magnet, then let the lobster saw.", "Order matters: first the one who strips, then the one who hits."],
 	"bubble": ["The stubborn crab", "The crab is braced and won’t budge. Seal it in a bubble, then blow.", "A bubble breaks the brace, and the victim flies until it hits something. Or falls off something."],
-	"friend": ["Throw a friend", "The lobster is too far from the mantis. Pick the shrimp, press Blast and blow the lobster over.", "It doesn’t hurt a friend and they keep their steps. To hit your own side you have to press the attack button first."],
-	"bang": ["Tantrum", "All three are braced. Run in between them, press Tsunami and {click yourself|confirm}.", "Nobody can brace against a tantrum. Save it for a moment when it hits several rivals."],
+	"friend": ["Throw a friend", "The lobster is too far from the mantis. Pick the shrimp, {press Blast|press [pad:x] (Blast)} and blow the lobster over.", "It doesn’t hurt a friend and they keep their steps. To hit your own side you have to press the attack button first."],
+	"bang": ["Tantrum", "All three are braced. Run in between them, {press Tsunami and click yourself|press [pad:rt] (Tsunami) and confirm with [pad:a]}.", "Nobody can brace against a tantrum. Save it for a moment when it hits several rivals."],
 }
 const DRILL := {"title": "Training", "menu": "Training", "rows": ["Own attacks", "Modules", "Combos"], "status": "Drill %d of %d", "count": "%d of %d", "back": "Back", "start": "Start drill %d", "here": "Start here", "on": "Continue here", "again": "Play again",
 	"show": "Show me", "watch": "Watch this", "yours": "Now you", "retry": "Retry", "won": "Nailed it!", "missed": "Not quite", "missed_about": "Press Retry. Or let me show you.", "onto": "To the campaign", "more": "Next drill", "step": "Step %d of %d", "pause": "Step by step", "go": "Next step", "walks": "%s walks to the marked cell.", "hits": "%s uses %s.",
@@ -155,8 +155,8 @@ const NET := {"title": "Network game", "host_title": "Host a game", "host_about"
 	"join_title": "Join a game", "join_about": "A game nearby shows up here by itself.", "by_hand": "Not here? Type in the address of whoever is hosting:", "join": "Join",
 	"vpn": "Not in the same house? Everybody turn on the same VPN, such as Hamachi, ZeroTier or Tailscale. The game then treats it as a home network.",
 	"looking": "Looking for games nearby…", "around": "Games nearby, just {click|pick one}:",
-	"address": "Your address", "address_about": "Send it to the others. {Click|Confirm} to copy.", "copied": "Copied, now pass it on.", "offline": "This computer is not on any network.",
-	"crowd": "Who’s here", "you": "You", "friend": "Friend %d", "boss": "Host", "hint": "Use the {arrows|buttons on the sides} to change your creatures and modules. The others look after their own.", "free": "free seat", "pick": "Pick a game",
+	"address": "Your address", "address_about": "Send it to the others. {Click|Press [pad:a]} to copy.", "copied": "Copied, now pass it on.", "offline": "This computer is not on any network.",
+	"crowd": "Who’s here", "you": "You", "friend": "Friend %d", "boss": "Host", "hint": "Use the {arrows|[pad:lb] / [pad:rb] buttons} to change your creatures and modules. The others look after their own.", "free": "free seat", "pick": "Pick a game",
 	"calling": "Calling…", "calling_about": "If this takes long, check the address and make sure no firewall is blocking the game.",
 	"inside": "You’re in", "inside_about": "Waiting for the host to pick a game.",
 	"nobody": "Nobody answers at this address.", "lost": "The connection was lost.", "address_bad": "That’s not an address. It looks like this: 25.10.20.30",
@@ -228,15 +228,15 @@ const TOYS := {
 		["Pfffffffff!", "Blow me up again. Please."]]},
 }
 const FINDS := {"title": "Finds", "count": "%d of %d", "link": "Finds %d of %d", "pop": "Find %d of %d!", "back": "Back", "unknown": "Not found yet", "hint": "Now and then something moves in the reef around the board."}
-const PAUSE := {"percent": "%d%%", "title": "Paused", "help": "Settings and help", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_host": "It stays saved, reopen it in Network game", "leave_guest": "You can return while it’s being played", "leave_kept": "It stays saved, finish it later",
+const PAUSE := {"steam_native": "Steam Input · custom bindings", "steam_unbound": "Unbound", "steam_legacy": "Steam emulates Xbox. Icons refer to virtual outputs; check custom bindings in Steam.", "steam_first": "First attack", "steam_second": "Second attack", "steam_reset": "Whole board", "steam_up": "Up", "steam_down": "Down", "steam_left": "Left", "steam_right": "Right", "percent": "%d%%", "title": "Paused", "help": "Settings and help", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_host": "It stays saved, reopen it in Network game", "leave_guest": "You can return while it’s being played", "leave_kept": "It stays saved, finish it later",
 	"tabs": ["Game", "Controls", "Gamepad", "Rules", "Graphics"], "goal": "What this match is about", "keyboard": "Keyboard and mouse",
 	"outputs": ["Stereo", "3D headphones", "Home cinema"],
 	"names": {"output": "Music output", "language": "Language / Jazyk", "music": "Music", "sound": "Sounds", "tempo": "Speed", "voice": "Ship computer", "comics": "Comics", "large": "Text in a match", "calm": "Camera motion", "updates": "New versions",
 		"pad": "Button icons", "ends": "End turn", "buzz": "Vibration", "swift": "Camera speed", "dead": "Dead zone", "flipped": "Zoom"},
 	"states": {"voice": ["talks", "keeps quiet"], "comics": ["drawings and banter", "off"], "large": ["larger", "normal"], "calm": ["calm", "full"], "updates": ["keeps an eye out", "doesn’t check"], "flipped": ["inverted", "up is closer"]},
 	"abouts": {"output": "3D headphones use an IEM binaural mix. Home cinema plays music on all surround speakers and falls back to stereo on two channels.", "language": "The whole game switches at once.", "music": "Music in the menu and in a match.", "sound": "Hits, sea and buttons.", "tempo": "How fast every action plays out. Take as long as you like to think.", "voice": "Dry remarks of the ship over the board.", "comics": "Drawings on a hit and lines in balloons.", "large": "Cards, numbers and hints over the board grow by a fifth. Good for a small screen or a couch.", "calm": "No shaking, no swaying camera, no slow motion and no blinking.", "updates": "At start the game looks whether GitHub has a newer one. It sends nothing else.",
-		"pad": "Xbox or PlayStation. Automatic goes by what you are holding.", "ends": "Holding means you never end a turn by accident. Two presses are easier if holding a button is hard for you.", "buzz": "Feel the hits, crashes and falls in your hands.", "swift": "How fast the right stick turns and zooms.", "dead": "Does the camera drift by itself? Turn this up, the stick is worn.", "flipped": "Which way on the right stick zooms in: up or down."},
-	"version": "Version %s", "hold": "Hold…", "layout": "Layout", "ends": ["by holding", "by two presses"], "buzzes": ["off", "gentle", "full"], "lost": "Gamepad disconnected", "lost_about": "Plug it back in, or carry on with mouse and keyboard.", "marks": ["Automatic", "Xbox", "PlayStation"],
+		"pad": "Detect the controller automatically or choose a layout if the symbols differ. Native Steam Input uses the actual action bindings.", "ends": "Holding means you never end a turn by accident. Two presses are easier if holding a button is hard for you.", "buzz": "Feel the hits, crashes and falls in your hands.", "swift": "How fast the right stick turns and zooms.", "dead": "Does the camera drift by itself? Turn this up, the stick is worn.", "flipped": "Which way on the right stick zooms in: up or down."},
+	"version": "Version %s", "hold": "Hold…", "layout": "Layout", "ends": ["by holding", "by two presses"], "buzzes": ["off", "gentle", "full"], "lost": "Gamepad disconnected", "lost_about": "Plug it back in, or carry on with mouse and keyboard.", "marks": ["Automatic", "Xbox", "DualShock 4", "DualSense", "Switch Pro", "Steam Deck", "Generic"],
 	"pad": "Gamepad", "pad_try": "Press anything and it lights up.", "pad_none": "none is connected"}
 const PICTURE := {"title": "Graphics", "own": "Custom", "on": "on", "off": "off", "speed": "frames per second", "reset": "Reset to defaults",
 	"names": {"window": "Display", "vsync": "VSync", "fps": "Frame rate limit", "preset": "Quality", "scale": "Scene resolution", "edges": "Anti-aliasing", "shadows": "Shadows", "ao": "Ambient occlusion", "glow": "Glow", "blur": "Distance blur", "fans": "Fans on the reef"},
@@ -245,24 +245,24 @@ const PICTURE := {"title": "Graphics", "own": "Custom", "on": "on", "off": "off"
 const HELP := [
 	["Turn", "Every creature has its own action points: 3 for steps (Isopod 2) and 1 for an attack, 2 in a duel. The last attack ends its turn: any steps left are gone, unless it wears a boat propeller."],
 	["Ripping", "A hit for 2 or more takes the claw; a crash into a rock or a creature takes the back module. A ripped module softens the blow to just 1 life."],
-	["Modules", "Step on a module and it’s yours. No room? {Click|Confirm on} your own creature to swap. White supplies help right away."],
+	["Modules", "Step on a module and it’s yours. No room? {Click your own creature|Confirm on your own creature with [pad:a]} to swap. White supplies help right away."],
 	["Bracing", "Skip your attack and you brace: nobody can move you and hits hurt 1 less. From the second game on."],
 	["Tantrum", "Every loss makes your team angrier. When the meter is full, one creature lets it all out, and bracing won’t help. From the free game on."],
 	["Winning", "Knock out all three rivals or destroy both chargers. After twelve rounds, remaining lives decide. Other games show their goal at the top."],
 ]
 const KEYS := [["1  2  3", "two attacks and the tantrum"], ["Tab", "next creature"], ["Space", "end turn"], ["Z", "undo"], ["Q  E", "turn the camera"], ["Wheel", "zoom to the cursor"], ["W A S D", "move, or use the right button"], ["C", "whole board"], ["F11", "full screen"], ["Arrows  Enter", "menus without a mouse, Q and E change an option"]]
-const KEYS_PAD := [["ls  dpad", "pick a cell"], ["a", "walk, hit, swap"], ["b", "cancel, undo"], ["x  y", "two attacks"], ["rt", "tantrum"], ["lb  rb", "next creature"], ["view", "end turn"], ["rs", "camera, press: whole board"]]
+const KEYS_PAD := [["ls  dpad", "pick a cell"], ["a", "walk, hit, swap"], ["b", "cancel, undo"], ["x  y", "two attacks"], ["rt", "tantrum"], ["lb  rb", "next creature"], ["view", "end turn"], ["rs", "camera, press: whole board"], ["lt", "hint, next tip"], ["menu", "pause"]]
 const PAD_MAP := {"lt": ["hint, next tip", ""], "lb": ["previous creature", "menus: change option"], "ls": ["pick a cell", "menus: choose"], "dpad": ["pick a cell", "menus: choose"],
 	"rt": ["tantrum", ""], "rb": ["next creature", "menus: change option"], "y  x": ["two attacks", "again: next target"], "b": ["cancel, undo", "menus: back"], "a": ["walk, hit, swap", "menus: confirm"],
 	"rs": ["turn and zoom", "press: whole board"], "view": ["end turn", ""], "menu": ["pause", "menus: main button"]}
 
 const LESSONS := [
 	[
-		["Walk", "{Click a glowing cell|Pick a glowing cell with the stick and confirm}.", "move"],
-		["Whack", "Walk up to a rival and {click|pick} it. You’ll see what happens before it does.", "attack"],
+		["Walk", "{Click a glowing cell|Pick a glowing cell with the [pad:move] and confirm with [pad:a]}.", "move"],
+		["Whack", "Walk up to a rival and {click it|pick it and confirm with [pad:a]}. You’ll see what happens before it does.", "attack"],
 		["Rip", "The lobster rips off claws. The shrimp and the crab knock things off backs: push a rival into a rock.", "read"],
 		["Snap on", "Step on a module on the ground and it’s yours.", "read"],
-		["End turn", "All done? {Hand the mouse to your rival|End your turn with the button and pass the gamepad}.", "turn"],
+		["End turn", "All done? {Hand the mouse to your rival|End your turn with [pad:end] and pass the gamepad}.", "turn"],
 	],
 	[
 		["Crate", "Where you see the shadow, a module or a healing tin drops next round. Be there first!", "read"],
@@ -270,11 +270,11 @@ const LESSONS := [
 	],
 	[
 		["Who does what", "Point at a creature or a cell and read about it.", "read"],
-		["Tantrum", "Every loss makes your team angrier. When the meter is full, one creature gets its biggest hit.", "read"],
+		["Tantrum", "Every loss makes your team angrier. When the meter is full, one creature gets its biggest hit{.| with [pad:rt].}", "read"],
 		["Your crew", "Everybody has their own trick. Try linking them into a chain!", "attack"],
 	],
 	[
-		["Two attacks", "You may attack twice per turn, a different way each time. You keep your steps in between.", "attack"],
+		["Two attacks", "You may attack twice per turn, a different way each time{.| ([pad:x] and [pad:y]).} You keep your steps in between.", "attack"],
 		["Pocket", "What’s in your pocket goes on an empty slot at the start of your turn.", "read"],
 	],
 	[

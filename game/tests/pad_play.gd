@@ -20,10 +20,18 @@ func shot(label: String, wait := 0.25) -> void:
 	root.get_texture().get_image().save_jpg("%s/p_%s.jpg" % [out, label], 0.92)
 func next(old, type: Variant) -> Node:
 	var late := Time.get_ticks_msec() + 40000
+	var transition_clean := true
 	while Time.get_ticks_msec() < late:
+		if app.swapping or app.curtain.color.a > 0.0:
+			transition_clean = transition_clean and not app.pad.frame.visible
 		if is_instance_valid(app.scene) and app.scene != old and app.curtain.color.a <= 0.0 and not app.swapping:
 			expect(is_instance_of(app.scene, type), "the right page comes")
+			expect(transition_clean, "focus frame never crosses a transition")
 			await rest(0.1)
+			if app.pad.focus.is_empty():
+				expect(not app.pad.frame.visible and not app.pad.frame.at.has_area(), "no ghost frame without a target")
+			elif Pad.led():
+				expect(app.pad.frame.at.get_center().distance_to(app.pad.focus.rect.get_center()) < 4.0, "frame snaps to the new screen")
 			return app.scene
 		await process_frame
 	expect(false, "something comes next"); return null
@@ -112,6 +120,36 @@ func lead(view: BattleView, cell: Vector2i) -> bool:
 		await axis(JOY_AXIS_LEFT_Y, 0.0)
 	return view.hover == cell
 
+func prompt_profiles() -> void:
+	var old: int = app.pad.wish
+	var language := Words.language
+	var faces := [["A", "B", "X", "Y"], ["Cross", "Circle", "Square", "Triangle"], ["Cross", "Circle", "Square", "Triangle"], ["B", "A", "Y", "X"], ["A", "B", "X", "Y"], ["A", "B", "X", "Y"]]
+	var shoulders := [["LB", "RB", "LT", "RT"], ["L1", "R1", "L2", "R2"], ["L1", "R1", "L2", "R2"], ["L", "R", "ZL", "ZR"], ["L1", "R1", "L2", "R2"], ["LB", "RB", "LT", "RT"]]
+	Pad.on = true
+	for model in range(1, 7):
+		app.pad.rename(model)
+		Words.talk("en")
+		expect(["a", "b", "x", "y"].map(Glyph.label) == faces[model - 1], "face buttons for profile %d" % model)
+		expect(["lb", "rb", "lt", "rt"].map(Glyph.label) == shoulders[model - 1], "shoulders for profile %d" % model)
+		for lang in ["cs", "en"]:
+			Words.talk(lang)
+			expect(Glyph.label("a") in Words.by(Words.LESSONS[0][0][1]), "tutorial confirms with current button")
+			expect(Glyph.label("view") in Words.by(Words.LESSONS[0][4][1]), "tutorial uses current end-turn button")
+			expect(Glyph.label("rt") in Words.by(Words.DRILLS.bang[1]), "training uses current trigger")
+			expect(Glyph.label("lb") in Words.by(Words.CREW.hint), "crew help uses current bumper")
+			var texts: Array = [Words.CREW.hint, Words.NET.hint, Words.NET.address_about]
+			for group in Words.LESSONS:
+				for lesson in group: texts.append(lesson[1])
+			for drill in Words.DRILLS.values(): texts.append_array([drill[1], drill[2]])
+			for help in Words.HELP: texts.append(help[1])
+			for controller in [true, false]:
+				Pad.on = controller
+				expect(texts.all(func(text): return not "[pad:" in Words.by(text)), "all help and tutorial text resolves for both input methods")
+			Pad.on = true
+	Words.talk(language)
+	Pad.on = false
+	app.pad.rename(old)
+
 func run() -> void:
 	for slot in [Saved.MATCH, Saved.MISSION]: Saved.drop(slot)
 	if Campaign.exists(): DirAccess.remove_absolute(Campaign.SAVE)
@@ -126,6 +164,10 @@ func run() -> void:
 	app.settings.drilled = []
 	expect(Pad.sony("Sony DualSense Wireless Controller") == 1 and Pad.sony("PS4 Controller") == 1 and Pad.sony("Xbox Series X Controller") == 0 and Pad.sony("") == 0, "the names of gamepads are told apart")
 	expect(Pad.written("PS4 Controller") == ["SHARE", "OPTIONS"] and Pad.written("DualSense Wireless Controller") == [], "and what is written on their little buttons")
+	expect(Pad.detect("Wireless Controller", {"vendor_id": 0x054c, "product_id": 0x0ce6}) == Pad.SENSE, "DualSense by USB ID")
+	expect(Pad.detect("PS4 Controller") == Pad.DS4 and Pad.detect("Nintendo Switch Pro Controller") == Pad.SWITCH and Pad.detect("Steam Deck") == Pad.DECK, "distinct hardware layouts")
+	expect(Pad.detect("USB Gamepad") == Pad.GENERIC and Pad.detect("Xbox Series X Controller") == Pad.XBOX, "PC and Xbox layouts")
+	prompt_profiles()
 	var menu := await next(null, MenuScreen)
 	expect(not Pad.on, "nobody has touched a gamepad yet")
 	await key(KEY_DOWN)
@@ -353,10 +395,11 @@ func first() -> void:
 			view.issue(command)
 		await calm(view)
 		expect(view.guide.state == "won" and view.guide.more.visible and view.guide.more.pad == "x", "won, and the second way has a button too"); await shot("first_won")
+		var prologue_seen := "prologue" in Campaign.restore().heard
 		await tap(wanted)
 		if wanted == X:
 			view = await next(view, BattleView)
 			expect(view.drill == 1, "X goes to the next exercise")
 		else:
-			await next(view, StoryScreen)
+			await next(view, CampaignScreen if prologue_seen else StoryScreen)
 	app.show_menu(); await next(app.scene, MenuScreen)

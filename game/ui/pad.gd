@@ -21,7 +21,11 @@ static var beside := false             # a list of settings: left and right chan
 static var chosen: Object               # the button in the frame
 var tight := false
 static var at := Vector2(-50, -50)     # what stands for the mouse meanwhile
-static var brand := 0                  # 0 Xbox, 1 PlayStation
+# Saved choices are one-based, with zero reserved for automatic detection.
+enum { XBOX, DS4, SENSE, SWITCH, DECK, GENERIC }
+static var brand := XBOX
+static var steam := preload("res://game/steam/steam_pad.gd").new()
+const STEAM_HAND := -2
 static var words := []                 # what is written on the two little buttons of an older PlayStation gamepad
 # From the settings.
 static var twice := false              # the end of the turn by two presses instead of a held one
@@ -34,7 +38,7 @@ static var felt := []                  # for the tests: what has been felt
 static var only := -1                  # for the tests: listen to this device alone, so that nobody at the desk gets into it
 
 var app: Node
-var wish := 0                          # 0 by the gamepad, 1 Xbox, 2 PlayStation
+var wish := 0                          # 0 automatic, otherwise brand + 1
 var axes := {}
 var down := {}                         # what is held
 var pushed := false
@@ -50,18 +54,26 @@ func _ready() -> void:
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
+	frame.clear()
 	Input.joy_connection_changed.connect(plugged)
+	steam.start()
 	get_window().focus_exited.connect(func(): if not awake(): let_go())
 
-func _exit_tree() -> void: leave()
+func _exit_tree() -> void:
+	leave()
+	steam.stop()
 
 ## The one in hand is gone, perhaps an empty battery: a match at one computer waits.
 func plugged(device: int, there: bool) -> void:
 	if only >= 0 and device < only: return
+	refresh_layout()
 	if there:
 		if app.overlay is PauseScreen: app.overlay.lost = false
 		return
 	if not on or device != hand: return
+	lost_controller()
+
+func lost_controller() -> void:
 	leave()
 	var view: BattleView = app.battle_view
 	if view == null or view.over or view.link != null or app.overlay != null or app.swapping or page() != view: return
@@ -88,20 +100,34 @@ static func feel(what: String) -> void:
 
 static func later(wait_for: float, how: Array) -> void:
 	var whose := hand
+	var steam_handle: int = steam.active_handle
 	if wait_for > 0.0: await Engine.get_main_loop().create_timer(wait_for, true, false, true).timeout
-	if on and whose == hand: Input.start_joy_vibration(whose, how[0] * buzz, how[1] * buzz, how[2])
+	if on and whose == hand:
+		if hand == STEAM_HAND:
+			if steam_handle == steam.active_handle: steam.rumble(how[0] * buzz, how[1] * buzz, how[2])
+		else: Input.start_joy_vibration(whose, how[0] * buzz, how[1] * buzz, how[2])
 
 func _input(event: InputEvent) -> void:
+	if steam.overlay_active:
+		get_viewport().set_input_as_handled()
+		return
 	if only >= 0 and event.device not in [only, POINTER]:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventJoypadButton:
+		if steam.started and event.device in Input.get_connected_joypads() and steam.owns_joypad(Input.get_joy_info(event.device)):
+			get_viewport().set_input_as_handled()
+			return
 		if not awake(): return
 		get_viewport().set_input_as_handled()
 		if event.pressed: take(event.device)
+		elif event.device != hand: return
 		if CROSS.has(event.button_index): down[event.button_index] = event.pressed
 		elif BUTTONS.has(event.button_index): press(BUTTONS[event.button_index], event.pressed)
 	elif event is InputEventJoypadMotion:
+		if steam.started and event.device in Input.get_connected_joypads() and steam.owns_joypad(Input.get_joy_info(event.device)):
+			get_viewport().set_input_as_handled()
+			return
 		if not awake(): return
 		if absf(event.axis_value) > PUSHED: take(event.device)
 		elif event.device != hand: return        # another one that lies on the table and drifts
@@ -149,13 +175,15 @@ func type(event: InputEventKey) -> void:
 		turn(-1 if event.physical_keycode == KEY_Q else 1)
 
 ## A gamepad speaks to every window at once; only the one in front listens.
-func awake() -> bool: return get_window().has_focus() or OS.has_environment("SEABORGS_TEST")
+func awake() -> bool: return not steam.overlay_active and (get_window().has_focus() or OS.has_environment("SEABORGS_TEST"))
 
 func take(device: int) -> void:
+	if device != STEAM_HAND and steam.native():
+		steam.rumble(0.0, 0.0, 0.0)
+		steam.clear()
 	if device != hand: let_go()                  # what the other one holds is nobody's any more
 	hand = device
-	brand = wish - 1 if wish > 0 else brand_of(device)
-	words = words_of(device)
+	if not on or last_layout_device != device: refresh_layout()
 	if on: return
 	on = true
 	keys = false
@@ -164,39 +192,101 @@ func take(device: int) -> void:
 	point(Vector2(-50, -50))
 	if board != null and is_instance_valid(board.view): board.wake()
 
+func steam_take() -> void:
+	# Native Steam Input has already resolved the physical bindings.
+	let_go()
+	take(STEAM_HAND)
+	hand = STEAM_HAND
+
+func steam_lost(disconnected := true) -> void:
+	if hand == STEAM_HAND:
+		if on:
+			if disconnected: lost_controller()
+			else: leave()
+		hand = current_device()
+		refresh_layout()
+
+## Discard every reference to the outgoing page, including its animated frame.
+func reset_focus(move_pointer := true) -> void:
+	var had_pointer := at.x >= 0.0 or at.y >= 0.0
+	root = null
+	focus = {}
+	chosen = null
+	paging = false
+	beside = false
+	tight = false
+	if is_instance_valid(frame): frame.clear()
+	at = Vector2(-50, -50)
+	if move_pointer and had_pointer and is_inside_tree() and led(): point(at)
+
 func leave() -> void:
 	down = {}
 	axes = {}
-	paging = false
+	reset_focus(false)
 	if not led(): return
-	if on: Input.stop_joy_vibration(hand)
+	if on:
+		if hand == STEAM_HAND: steam.rumble(0.0, 0.0, 0.0)
+		else: Input.stop_joy_vibration(hand)
 	on = false
 	keys = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	focus = {}
-	frame.queue_redraw()
 	if board != null and is_instance_valid(board.view): board.sleep()
 
 func rename(new_wish: int) -> void:
 	wish = new_wish
-	brand = wish - 1 if wish > 0 else brand_of(hand)
-	words = words_of(hand)
+	refresh_layout()
 
-static func brand_of(device: int) -> int:
-	if device not in Input.get_connected_joypads(): return 0
-	if int(Input.get_joy_info(device).get("vendor_id", 0)) == 0x054c: return 1
-	return sony(Input.get_joy_name(device))
+var last_layout_device := -1
 
-static func words_of(device: int) -> Array:
-	if device not in Input.get_connected_joypads(): return []
-	var info := Input.get_joy_info(device)
-	if int(info.get("vendor_id", 0)) == 0x054c and int(info.get("product_id", 0)) in [0x05c4, 0x09cc, 0x0ba0]: return written("ps4")
-	return written(Input.get_joy_name(device))
+static func current_device() -> int:
+	var devices := Input.get_connected_joypads()
+	return hand if hand in devices or devices.is_empty() else devices[0]
+
+static func steam_emulated() -> bool:
+	if steam.native(): return false
+	var devices := Input.get_connected_joypads()
+	if devices.is_empty(): return false
+	var device := current_device()
+	return Input.get_joy_info(device).has("steam_input_index") or "steam virtual gamepad" in Input.get_joy_name(device).to_lower()
+
+func refresh_layout() -> void:
+	last_layout_device = hand
+	if steam.native():
+		words = []
+		return
+	var device := current_device()
+	var connected := device in Input.get_connected_joypads()
+	var title := Input.get_joy_name(device) if connected else ""
+	var info := Input.get_joy_info(device) if connected else {}
+	brand = wish - 1 if wish else detect(title, info)
+	words = []
+	if brand == DS4:
+		words = written(title) if not wish else []
+		if words.is_empty(): words = written("ps4")
+	elif brand == GENERIC: words = ["SELECT", "START"]
+	elif brand == XBOX and not wish and "360" in title.to_lower(): words = ["BACK", "START"]
+
+static func detect(title: String, info := {}) -> int:
+	# When Steam presents a virtual joypad, its gamepad output is Xbox-shaped.
+	if info.has("steam_input_index"): return XBOX
+	var vendor := int(info.get("vendor_id", 0))
+	var product := int(info.get("product_id", 0))
+	title = title.to_lower()
+	if vendor == 0x054c:
+		if product in [0x05c4, 0x09cc, 0x0ba0]: return DS4
+		if product in [0x0ce6, 0x0df2]: return SENSE
+	if "steam deck" in title or "steamdeck" in title: return DECK
+	if vendor == 0x057e or "switch" in title or "nintendo" in title or "joy-con" in title or title == "pro controller": return SWITCH
+	if vendor == 0x054c or sony(title):
+		if "dualshock" in title or "playstation 4" in title or not written(title).is_empty(): return DS4
+		return SENSE
+	if title == "" or vendor == 0x045e or "xbox" in title or "xinput" in title or "x-box" in title or "steam virtual gamepad" in title: return XBOX
+	return GENERIC
 
 static func written(title: String) -> Array:
 	title = title.to_lower()
 	if "ps4" in title or "dualshock 4" in title: return ["SHARE", "OPTIONS"]
-	if "ps3" in title or "playstation 3" in title or "playstation(r)3" in title: return ["SELECT", "START"]
+	if "dualshock 3" in title or "ps3" in title or "playstation 3" in title or "playstation(r)3" in title: return ["SELECT", "START"]
 	return []
 
 static func sony(title: String) -> int:
@@ -223,7 +313,25 @@ func way() -> Vector2:
 	var lean := stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
 	return lean.normalized() if lean.length() > (LET_GO if pushed else PUSHED) else Vector2.ZERO
 
+var steam_overlay_open := false
+
+func watch_steam_overlay() -> bool:
+	if steam.overlay_active and not steam_overlay_open:
+		steam_overlay_open = true
+		let_go()
+		reset_focus()
+		# Local matches wait while the overlay is open. Network matches may
+		# continue for the other players. The local pause is dismissed normally.
+		var view: BattleView = app.battle_view
+		if view != null and not view.over and view.link == null and app.overlay == null and not app.swapping:
+			app.show_pause()
+	elif not steam.overlay_active:
+		steam_overlay_open = false
+	return steam_overlay_open
+
 func _process(delta: float) -> void:
+	steam.poll(self, delta / maxf(Engine.time_scale, 0.01))
+	if watch_steam_overlay(): return
 	var view: BattleView = app.battle_view
 	if board != null and board.view != view: board = null
 	if view != null and board == null:
@@ -231,7 +339,10 @@ func _process(delta: float) -> void:
 		board.view = view
 		board.pad = self
 		if on: board.wake()
-	if not led() or app.swapping: return
+	if app.swapping:
+		if frame.at.has_area() or not focus.is_empty(): reset_focus()
+		return
+	if not led(): return
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	var playing: bool = page() == view and view != null
 	# Over the board the mouse is needed again.
@@ -253,6 +364,9 @@ func _process(delta: float) -> void:
 	# Whoever has its two bumpers at the sides needs no arrow there.
 	frame.arrow = (beside or chosen != null or not focus.has("turn")) and not tight
 	frame.show_at(focus.get("rect", Rect2()), real)
+	# The focus layer is above the transition curtain; keep it hidden until the
+	# new scene is visible, even though its navigation targets are ready.
+	if app.curtain.color.a > 0.0: frame.hide()
 	if keys: return
 	var lean := way()
 	if lean == Vector2.ZERO:
@@ -335,11 +449,15 @@ func follow() -> void:
 	var top := page()
 	var list := targets()
 	if top != root:
+		reset_focus()
 		root = top
-		focus = {}
+		paging = true
+		beside = top is PauseScreen or top is PictureScreen
 	if list.is_empty():
 		if not focus.is_empty(): point(Vector2(-50, -50))
 		focus = {}
+		chosen = null
+		frame.clear()
 		return
 	var found := {}
 	if focus.has("key"): for one in list: if is_same(one.get("key"), focus.key): found = one
@@ -349,6 +467,8 @@ func follow() -> void:
 			var far: float = one.rect.get_center().distance_to(focus.rect.get_center())
 			if far < near and not one.has("key"): near = far; found = one
 	if found.is_empty():
+		# A removed/hidden target cannot be the starting point of an animation.
+		if not focus.is_empty(): frame.clear()
 		var best := list.filter(func(one): return one.get("best", false))
 		found = best[0] if not best.is_empty() else list[0]
 	# No room for the arrow between two things standing close together: the frame has to do.
@@ -387,10 +507,16 @@ class PadFrame extends Control:
 	var at := Rect2()
 	var goal := Rect2()
 	var arrow := true
+	func clear() -> void:
+		at = Rect2()
+		goal = Rect2()
+		hide()
+		queue_redraw()
 	func show_at(rect: Rect2, delta: float) -> void:
 		goal = rect.grow(7) if rect.has_area() else Rect2()
 		var ease_in := 1.0 - exp(-delta * 26.0)
 		at = goal if not at.has_area() or not goal.has_area() else Rect2(at.position.lerp(goal.position, ease_in), at.size.lerp(goal.size, ease_in))
+		visible = at.has_area()
 		queue_redraw()
 	func _draw() -> void:
 		if not Pad.led() or not at.has_area(): return
