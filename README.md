@@ -32,7 +32,7 @@ Ve [vydání 0.5](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/
 |---|---|---|
 | Mac (Apple i Intel) | `Clawsh-0.5-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
 | Windows (64 bitů) | `Clawsh-0.5-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
-| Linux (64 bitů, x86-64) | `Clawsh-0.5-linux.zip` | Rozbal a spusť `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
+| Linux (64 bitů, x86-64) | `Clawsh-0.5-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
 
 První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 

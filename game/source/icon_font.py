@@ -11,7 +11,7 @@ FONT = HERE / "clawsh-ikony.glyphs"
 ICONS = HERE.parent / "assets/icons"
 UNIT, EM = 10, 960
 ORDER = ["shove", "blast", "snip", "roll", "punch", "bang", "plow", "boom", "whirl", "trade", "uppercut", "saw", "harpoon", "hammer", "torch", "eel", "mortar", "magnet", "bubble",
-    "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer", "brace", "stuck", "charger", "out", "fall", "swap", "undo", "wreckers", "abyss", "jelly", "kelp"]
+    "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer", "brace", "stuck", "charger", "out", "fall", "swap", "undo", "wreckers", "abyss", "jelly", "kelp", "catapult", "coffee"]
 
 # A contour is a ring of (x, y, on) in the units of the font; two points that are not on it make a curve.
 

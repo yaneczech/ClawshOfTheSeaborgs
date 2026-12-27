@@ -28,6 +28,15 @@ static var SETTINGS: String:
 	get: return "user://%snastaveni.json" % ("test_%d_" % OS.get_process_id() if OS.has_environment("SEABORGS_TEST") else "")
 
 func _ready() -> void:
+	if "--steam-self-test" in OS.get_cmdline_user_args():
+		var checks := preload("res://game/steam/steam_checks.gd")
+		var ok := checks.check(not OS.has_feature("editor"))
+		pad.frame.free()
+		pad.free()
+		curtain.free()
+		layer.free()
+		get_tree().quit(0 if ok else 1)
+		return
 	add_child(Sfx.new())
 	get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pad.app = self
@@ -106,7 +115,7 @@ func apply_settings() -> void:
 		battle_view.comics = settings.comics
 		for one in [battle_view.hud, battle_view.guide]: if one != null: BattleHud.enlarge(one)
 		if resized: battle_view.go_home()
-	settings.pad = clampi(settings.pad, 0, 2)
+	settings.pad = clampi(settings.pad, 0, Words.PAUSE.marks.size() - 1)
 	pad.rename(settings.pad)
 	settings.buzz = clampi(settings.buzz, 0, 2)
 	settings.swift = clampf(settings.swift, 0.4, 2.0)
@@ -122,6 +131,7 @@ func apply_settings() -> void:
 func swap_scene(make: Callable, floor := "") -> void:
 	while swapping: await get_tree().process_frame
 	swapping = true
+	pad.reset_focus()
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dive: Dive = null
 	if floor != "":
@@ -913,6 +923,7 @@ func close_mission(battle: Battle) -> void:
 
 func show_pause(menu := false) -> void:
 	if overlay != null or swapping: return
+	pad.reset_focus()
 	if battle_view != null:
 		battle_view.paused = true
 		battle_view.hud.visible = false
@@ -947,6 +958,7 @@ func show_pause(menu := false) -> void:
 ## Graphics open over the pause; the scene shows through.
 func show_graphics() -> void:
 	if overlay == null or graphics != null: return
+	pad.reset_focus()
 	# The system may have changed the window behind our back.
 	if Picture.full(get_window()) != (Picture.now.window > 0): Picture.now.window = 2 if Picture.full(get_window()) else 0
 	overlay.visible = false
@@ -959,6 +971,7 @@ func show_graphics() -> void:
 
 func show_gamepad() -> void:
 	if overlay == null or graphics != null: return
+	pad.reset_focus()
 	overlay.visible = false
 	graphics = PadScreen.new()
 	graphics.app = self
@@ -968,7 +981,9 @@ func show_gamepad() -> void:
 	graphics.closed.connect(close_graphics)
 
 func close_graphics() -> void:
-	if graphics != null: graphics.queue_free()
+	if graphics != null:
+		pad.reset_focus()
+		graphics.queue_free()
 	graphics = null
 	if overlay != null: overlay.visible = true
 
@@ -992,6 +1007,7 @@ func give_up() -> void:
 func close_pause() -> void:
 	close_graphics()
 	if overlay == null: return
+	pad.reset_focus()
 	overlay.queue_free()
 	overlay = null
 	if battle_view != null:

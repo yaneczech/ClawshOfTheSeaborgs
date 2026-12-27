@@ -5,7 +5,7 @@ extends HTTPRequest
 
 const FEED := "https://api.github.com/repos/yaneczech/ClawshOfTheSeaborgs/releases/latest"
 const PAGE := "https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/latest"      # never an address from the answer
-static var store := OS.has_feature("store")      # the game from Microsoft Store is renewed by the store and must not send anyone elsewhere
+static var store := OS.has_feature("store") or OS.has_feature("steam")      # the storefront manages updates
 static var fresh := ""       # the newer version, "" if there is none or nobody knows
 
 func ask() -> void:

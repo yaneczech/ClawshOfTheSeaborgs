@@ -117,7 +117,19 @@ static var fork: RegEx
 ## "{Click|Go to} a cell": the first for the mouse, the second for a gamepad.
 static func by(line: String) -> String:
 	if fork == null: fork = RegEx.create_from_string("\\{([^|}]*)\\|([^}]*)\\}")
-	return fork.sub(line, "$2" if Pad.on else "$1", true)
+	var result := fork.sub(line, "$2" if Pad.on else "$1", true)
+	if "[pad:move]" in result:
+		var movement := ("levé páčky" if language == "cs" else "left stick")
+		if Pad.steam.native():
+			var key := "ls" if not Pad.steam.button_origins("ls").is_empty() else "dpad"
+			movement = Glyph.label(key)
+		result = result.replace("[pad:move]", movement)
+	if "[pad:end]" in result:
+		result = result.replace("[pad:end]", Glyph.label("view") + " (" + PAUSE.ends[1 if Pad.twice else 0] + ")")
+	for key: String in ["a", "b", "x", "y", "lt", "rt", "lb", "rb", "view", "menu"]:
+		var token := "[pad:" + key + "]"
+		if token in result: result = result.replace(token, Glyph.label(key))
+	return result
 
 static func count(number: int, forms: Array) -> String:
 	return forms[1] if number == 1 else (forms[2] if number in [2, 3, 4] else forms[0])

@@ -16,6 +16,14 @@ Mac
 3. Kdyby ji Mac otevřít odmítl, klikni v Nastavení systému, Soukromí a zabezpečení dole na „Přesto otevřít“.
 4. Když se zeptá na místní síť, povol ji. Je potřeba jen pro hru s kamarády.
 
+Linux (64 bitů, x86-64)
+1. Rozbal celý zip do nějaké složky.
+2. Spusť „Clawsh.x86_64“. Soubor „Clawsh.pck“ nech vedle něj.
+3. Pokud se hra nespustí kvůli oprávnění, otevři v té složce terminál a spusť:
+   chmod +x Clawsh.x86_64
+   ./Clawsh.x86_64
+4. Je potřeba aktuální grafický ovladač s podporou Vulkanu.
+
 Windows varují proto, že tam hra není podepsaná. Otevírej ji, jen když ji máš od někoho, komu věříš.
 První start chvíli trvá, připravuje se grafika.
 

@@ -1,0 +1,86 @@
+"In Game Actions"
+{
+	"actions"
+	{
+		"Game"
+		{
+			"title" "#Game"
+			"StickPadGyro"
+			{
+				"Choose"
+				{
+					"title" "#Choose"
+					"input_mode" "joystick_move"
+				}
+				"Camera"
+				{
+					"title" "#Camera"
+					"input_mode" "joystick_move"
+				}
+			}
+			"Button"
+			{
+				"Confirm" "#Confirm"
+				"Back" "#Back"
+				"Attack" "#Attack"
+				"ModuleAttack" "#ModuleAttack"
+				"Previous" "#Previous"
+				"Next" "#Next"
+				"Hint" "#Hint"
+				"Tantrum" "#Tantrum"
+				"EndTurn" "#EndTurn"
+				"Menu" "#Menu"
+				"WholeBoard" "#WholeBoard"
+				"Up" "#Up"
+				"Down" "#Down"
+				"Left" "#Left"
+				"Right" "#Right"
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Game" "Game"
+			"Choose" "Select cell / Navigate"
+			"Camera" "Rotate / Zoom camera"
+			"Confirm" "Confirm / Move / Hit"
+			"Back" "Cancel / Back / Undo"
+			"Attack" "Primary attack"
+			"ModuleAttack" "Secondary attack"
+			"Previous" "Previous creature / Previous option"
+			"Next" "Next creature / Next option"
+			"Hint" "Hint / Demonstrate"
+			"Tantrum" "Tantrum"
+			"EndTurn" "End turn / Retry"
+			"Menu" "Pause / Main action"
+			"WholeBoard" "Reset camera"
+			"Up" "Up"
+			"Down" "Down"
+			"Left" "Left"
+			"Right" "Right"
+		}
+		"czech"
+		{
+			"Game" "Hra"
+			"Choose" "Vybrat pole / Procházet menu"
+			"Camera" "Otočit / Přiblížit kameru"
+			"Confirm" "Potvrdit / Jít / Udeřit"
+			"Back" "Zrušit / Zpět / Vrátit"
+			"Attack" "První útok"
+			"ModuleAttack" "Druhý útok"
+			"Previous" "Předchozí korýš / volba"
+			"Next" "Další korýš / volba"
+			"Hint" "Rada / Ukázka"
+			"Tantrum" "Třesk"
+			"EndTurn" "Konec tahu / Zkusit znovu"
+			"Menu" "Pauza / Hlavní volba"
+			"WholeBoard" "Celé hřiště"
+			"Up" "Nahoru"
+			"Down" "Dolů"
+			"Left" "Vlevo"
+			"Right" "Vpravo"
+		}
+	}
+}

@@ -490,7 +490,10 @@ func draw_question() -> void:
 	if not Pad.on:
 		Ui.tag(self, clear_spot(target, Vector2(Ui.wide(Words.BATTLE.aim, 24, "head") * 0.5 + 12, 19)), Words.BATTLE.aim, 24)
 		return
-	draw_buttons(target, [["dpad", Words.BATTLE.side], ["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
+	var direction := "dpad"
+	if Pad.steam.native() and Pad.steam.button_origins(direction).is_empty() and not Pad.steam.button_origins("ls").is_empty():
+		direction = "ls"
+	draw_buttons(target, [[direction, Words.BATTLE.side], ["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
 
 ## An attack in hand that reaches more of them: its button goes from one to the next. One that goes two ways first asks which.
 func draw_choice() -> void:

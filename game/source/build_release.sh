@@ -1,35 +1,70 @@
 #!/bin/bash
-# Makes the games for friends: dist/*.zip for Mac and Windows. Needs the export templates of the same Godot.
-# NOTARY=<profile of notarytool store-credentials> also signs the Mac game with the Developer ID and has Apple notarise it.
+# Builds ordinary, non-Steam releases for macOS, Windows and Linux x86-64.
+# NOTARY=<profile of notarytool store-credentials> also signs and notarises the Mac app.
+# RELEASE_DIR=/path can stage a candidate elsewhere; UPDATE_WEB=0 leaves site sources alone.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+ROOT="$PWD"
 G=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
-V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
 N="Clawsh of the Seaborgs"
-# Built outside the project: a synchronised folder keeps adding attributes that codesign refuses.
+RELEASE_DIR=${RELEASE_DIR:-"$ROOT/dist"}
 W=$(mktemp -d)
-trap 'rm -rf "$W"' EXIT
-mkdir -p dist "$W/mac" "$W/windows"
+cleanup() {
+    local status=$?
+    if [ "$status" -ne 0 ]; then
+        for log in "$W"/logs/*.log; do
+            [ ! -f "$log" ] || { echo "Last lines of $log" >&2; tail -30 "$log" >&2; }
+        done
+    fi
+    rm -rf "$W"
+    return "$status"
+}
+trap cleanup EXIT
+mkdir -p "$W/project" "$W/mac" "$W/windows" "$W/linux" "$W/logs" "$W/packages" "$RELEASE_DIR"
+# All three packages use the same source snapshot. Work outside the synced folder
+# so Finder does not attach attributes that codesign refuses.
+P="$W/project"
+rsync -a --exclude='.git/' --exclude='.godot/' --exclude='dist/' --exclude='ComicBubbles/' \
+    --exclude='.DS_Store' --exclude='__pycache__/' "$ROOT/" "$P/"
+V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$P/project.godot")
 APP="$W/mac/$N.app"
-OUT="$W/LICENCE.txt" "$G" --headless --path . -s res://game/source/release_licences.gd > /dev/null
-"$G" --headless --path . --export-release Mac "$APP" > dist/mac.log 2>&1
-"$G" --headless --path . --export-release Windows "$W/windows/$N.exe" > dist/windows.log 2>&1
+"$G" --headless --editor --path "$P" --import --quit > "$W/logs/import.log" 2>&1
+OUT="$W/LICENCE.txt" "$G" --headless --path "$P" -s res://game/source/release_licences.gd > "$W/logs/licences.log" 2>&1
+"$G" --headless --path "$P" --export-release Mac "$APP" > "$W/logs/mac.log" 2>&1
+"$G" --headless --path "$P" --export-release Windows "$W/windows/$N.exe" > "$W/logs/windows.log" 2>&1
+"$G" --headless --path "$P" --export-release Linux "$W/linux/Clawsh.x86_64" > "$W/logs/linux.log" 2>&1
+chmod +x "$W/linux/Clawsh.x86_64"
 if [ -n "${NOTARY:-}" ]; then
-	xattr -cr "$APP"
-	codesign --force --options runtime --timestamp --sign "Developer ID Application" "$APP"
-	codesign --verify --deep --strict "$APP"
-	ditto -c -k --keepParent "$APP" "$W/notary.zip"
-	xcrun notarytool submit "$W/notary.zip" --keychain-profile "$NOTARY" --wait | tee dist/notary.log
-	grep -q 'status: Accepted' dist/notary.log
-	xcrun stapler staple "$APP"
+    xattr -cr "$APP"
+    codesign --force --options runtime --timestamp --sign "Developer ID Application" "$APP"
+    codesign --verify --deep --strict "$APP"
+    ditto -c -k --keepParent "$APP" "$W/notary.zip"
+    xcrun notarytool submit "$W/notary.zip" --keychain-profile "$NOTARY" --wait | tee "$W/logs/notary.log"
+    grep -q 'status: Accepted' "$W/logs/notary.log"
+    xcrun stapler staple "$APP"
 fi
-rm -f dist/*.zip
-for one in mac windows; do
-	cp game/source/release_readme.txt "$W/$one/CTI ME.txt"
-	cp game/source/release_readme_en.txt "$W/$one/READ ME.txt"
-	cp "$W/LICENCE.txt" "$W/$one/"
-	cp LICENSE.md "$W/$one/LICENCE HRY.txt"
-	(cd "$W/$one" && zip -qry -X "$OLDPWD/dist/Clawsh-$V-$one.zip" . -x '.DS_Store')
+for platform in mac windows linux; do
+    # Standalone builds must remain independent of Steamworks.
+    if find "$W/$platform" \( -iname '*godotsteam*.dll' -o -iname '*godotsteam*.so' \
+        -o -iname '*godotsteam*.dylib' -o -iname '*steam_api*' \) | grep -q .; then
+        echo "Unexpected Steam runtime in $platform" >&2
+        exit 1
+    fi
+    cp "$P/game/source/release_readme.txt" "$W/$platform/CTI ME.txt"
+    cp "$P/game/source/release_readme_en.txt" "$W/$platform/READ ME.txt"
+    cp "$W/LICENCE.txt" "$W/$platform/"
+    cp "$P/LICENSE.md" "$W/$platform/LICENCE HRY.txt"
+    (cd "$W/$platform" && zip -qry -X "$W/packages/Clawsh-$V-$platform.zip" . -x '.DS_Store')
 done
-grep -hE 'ERROR|WARNING' dist/mac.log dist/windows.log || true
-ls -lh dist/*.zip
+(cd "$W/packages" && shasum -a 256 "Clawsh-$V-mac.zip" "Clawsh-$V-windows.zip" "Clawsh-$V-linux.zip" > "Clawsh-$V-SHA256.txt")
+# Replace only the named release's packages, after all exports have succeeded.
+for platform in mac windows linux; do
+    mv "$W/packages/Clawsh-$V-$platform.zip" "$RELEASE_DIR/"
+done
+mv "$W/packages/Clawsh-$V-SHA256.txt" "$RELEASE_DIR/"
+cp "$W"/logs/*.log "$RELEASE_DIR/"
+if [ "${UPDATE_WEB:-1}" = 1 ]; then
+    python3 "$ROOT/game/source/update_downloads.py" --root "$ROOT" --version "$V" --packages "$RELEASE_DIR"
+fi
+grep -hE 'ERROR|WARNING' "$W"/logs/*.log || true
+ls -lh "$RELEASE_DIR/Clawsh-$V-"*.zip "$RELEASE_DIR/Clawsh-$V-SHA256.txt"

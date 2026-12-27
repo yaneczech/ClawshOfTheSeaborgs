@@ -55,9 +55,9 @@ func lead() -> float: return Glyph.wide(pad, badge()) + 12.0 if Pad.on and pad !
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse: way = -1 if look == "dial" and event.position.x < size.y else 1
 
-var padded := ""
+var padded := 0.0
 func _process(delta: float) -> void:
-	var now := pad if Pad.on else ""
+	var now := lead()
 	if now != padded:
 		padded = now
 		hug()
@@ -114,7 +114,7 @@ func _draw() -> void:
 	if icon_name != "" and caption == "":
 		var both := Pad.on and pad != ""
 		Ui.icon(self, icon_name, rect.get_center() + (Vector2(7, 7) if both else Vector2.ZERO), size.y * 0.24, Color(ink, 0.3 if disabled else 1.0))
-		if both: Glyph.draw(self, pad, rect.position + Vector2(17, 17), 24, 0.4 if disabled else 1.0)
+		if both: Glyph.draw(self, pad, rect.position + Vector2(5 + Glyph.wide(pad, 24) * 0.5, 17), 24, 0.4 if disabled else 1.0)
 		return
 	# Two lines are set as one block: the same air above and below, less between them.
 	var base := size.y * 0.5 + font_size * 0.35 - (0.0 if sub == "" else 16.0)

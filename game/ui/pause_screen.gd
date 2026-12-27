@@ -260,13 +260,23 @@ func draw_keys() -> void:
 		Ui.text(self, Vector2(from + 288, y + 32), entry[1], 26, Ui.PAPER)
 		y += 46
 	y = top() + 56
-	for entry in Words.KEYS_PAD:
+	var entries: Array = Words.KEYS_PAD.duplicate(true)
+	if Pad.steam.native():
+		entries[7] = ["rs", Words.PAD_MAP.rs[0]]
+		entries.insert(8, ["r3", Words.PAUSE.steam_reset])
+	var row_height := 42 if Pad.steam.native() else 46
+	for entry in entries:
 		var x := right()
-		for label in entry[0].split("  "):
+		var labels: PackedStringArray = entry[0].split("  ")
+		for label in labels:
 			Glyph.draw(self, label, Vector2(x + Glyph.wide(label, 34) * 0.5, y + 23), 34)
 			x += Glyph.wide(label, 34) + 8
-		Ui.text(self, Vector2(right() + 184, y + 32), entry[1] + (" " + Words.PAUSE.ends[1 if Pad.twice else 0] if entry[0] == "view" else ""), 26, Ui.PAPER)
-		y += 46
+		var label_x := maxf(right() + 184, x)
+		var description: String = entry[1] + (" " + Words.PAUSE.ends[1 if Pad.twice else 0] if entry[0] == "view" else "")
+		Ui.text(self, Vector2(label_x, y + 32), description, Chip.fit(description, 26, frame().end.x - label_x, "body"), Ui.PAPER)
+		y += row_height
+	if Pad.steam_emulated():
+		Ui.block(self, Vector2(right(), y + 22), Words.PAUSE.steam_legacy, frame().end.x - right(), 24, Ui.GOLD)
 
 func draw_rules() -> void:
 	var area := frame()
