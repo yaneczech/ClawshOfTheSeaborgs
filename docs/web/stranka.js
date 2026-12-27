@@ -38,3 +38,27 @@ $("mix").onclick = () => {
 	now.borg = other(shop.borgs, now.borg); now.module = other(shop.modules, now.module); show();
 };
 show();
+
+// The soundtrack: one player, six tracks, and the next one follows by itself.
+const song = $("song"), radio = document.querySelector(".radio"), songs = [...radio.querySelectorAll("li button")], seek = $("seek");
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+let track = 0, dragged = false;
+function pick(index) {
+	track = index;
+	const one = songs[track];
+	songs.forEach(other => other.setAttribute("aria-pressed", other === one));
+	$("title").textContent = one.querySelector("b").textContent; $("cover").src = one.dataset.picture;
+	$("clock").textContent = "0:00"; seek.value = 0;
+	song.src = one.dataset.song; song.play().catch(() => {});
+}
+const turn = () => song.paused ? song.play().catch(() => {}) : song.pause();
+songs.forEach((one, index) => one.onclick = () => index === track && song.currentTime > 0 ? turn() : pick(index));
+songs[0].setAttribute("aria-pressed", true);
+$("spin").onclick = turn;
+song.onplay = song.onpause = () => { radio.classList.toggle("on", !song.paused); $("spin").setAttribute("aria-label", song.paused ? radio.dataset.play : radio.dataset.pause); };
+song.onplaying = () => film.pause();
+film.addEventListener("play", () => song.pause());
+song.ontimeupdate = () => { if (!dragged && song.duration) { seek.value = 1000 * song.currentTime / song.duration; $("clock").textContent = clock(song.currentTime); } };
+seek.oninput = () => { dragged = true; if (song.duration) $("clock").textContent = clock(seek.value / 1000 * song.duration); };
+seek.onchange = () => { if (song.duration) song.currentTime = seek.value / 1000 * song.duration; dragged = false; };
+song.onended = () => pick((track + 1) % songs.length);
