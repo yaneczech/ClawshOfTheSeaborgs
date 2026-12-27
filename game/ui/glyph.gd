@@ -9,7 +9,13 @@ const NAMES := {"lb": ["LB", "L1"], "rb": ["RB", "R1"], "lt": ["LT", "L2"], "rt"
 
 static func wide(kind: String, tall := TALL) -> float:
 	if kind in ["lb", "rb", "lt", "rt"]: return roundf(tall * 1.4)
+	if word(kind) != "": return roundf(Ui.wide(word(kind), roundi(tall * 0.6), "head") + tall * 0.6)
 	return tall
+
+## Older gamepads have words on the two little buttons instead of signs.
+static func word(kind: String) -> String:
+	if Pad.brand == 0 or Pad.words.is_empty() or kind not in ["view", "menu"]: return ""
+	return Pad.words[0 if kind == "view" else 1]
 
 ## `at` is the middle.
 static func draw(c: CanvasItem, kind: String, at: Vector2, tall := TALL, fade := 1.0) -> void:
@@ -44,6 +50,16 @@ static func draw(c: CanvasItem, kind: String, at: Vector2, tall := TALL, fade :=
 			cross.append(cross[0])
 			c.draw_polyline(cross, Color(PAPER, 0.8 * fade), thin, true)
 			return
+	if word(kind) != "":
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = back
+		pill.border_color = rim
+		pill.set_border_width_all(roundi(thin))
+		pill.set_corner_radius_all(roundi(r * 0.8))
+		var box := Vector2(wide(kind, tall), tall * 0.86)
+		pill.draw(c.get_canvas_item(), Rect2(at - box * 0.5, box))
+		letter(c, word(kind), at, tall * 0.6, ink)
+		return
 	c.draw_circle(at, r, back, true, -1.0, true)
 	c.draw_circle(at, r - thin * 0.5, rim, false, thin, true)
 	match kind:

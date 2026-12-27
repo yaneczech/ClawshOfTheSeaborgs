@@ -35,7 +35,7 @@ func run() -> void:
 		await tap(page.spots[7][0].get_center())
 		var kinds: Array = page.crews[0].map(func(c): return c.kind)
 		expect(kinds.all(func(k): return kinds.count(k) == 1), "nobody is in a crew twice (%s)" % ", ".join(kinds))
-	expect(met.size() == 3 + Defs.MODULES.size(), "arrows offer all free animals and all modules (%d)" % met.size())
+	expect(met.size() == Defs.BORGS.size() - 2 + Defs.MODULES.size(), "arrows offer all free animals and all modules (%d)" % met.size())
 	var before: String = page.crews[1][2].module
 	var spot: int = 3 + 18 + 3 + 2 * 6 + 3
 	await tap(page.spots[spot][0].get_center())

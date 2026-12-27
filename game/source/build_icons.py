@@ -92,7 +92,34 @@ def uppercut():
     fist = [(28, 54), (34, 48), (62, 48), (68, 54), (68, 66), (52, 66), (52, 72), (68, 72), (68, 78), (62, 84), (34, 84), (28, 78)]
     return [[[(48, 6), (74, 32), (60, 32), (60, 42), (36, 42), (36, 32), (22, 32)]], [fist], [box(10, 88, 86, 94)]]
 
-ICONS = [bang, plow, boom, whirl, trade, uppercut, wreckers, shove, blast, snip, roll, punch, saw, harpoon, hammer, torch, eel, mortar, magnet, bubble, brace, stuck, charger, out, fall, swap, undo]
+def slap():
+    # Whoever slaps stays in the corner, whoever got it goes round.
+    arc = lambda r, a, b, n: [(round(24 + math.cos(math.radians(a + (b - a) * k / n)) * r, 1), round(72 + math.sin(math.radians(a + (b - a) * k / n)) * r, 1)) for k in range(n + 1)]
+    return [[disc(24, 72, 16), disc(24, 72, 6)], [arc(64, -90, -30, 4) + arc(48, -30, -90, 4)], [[(56, 46), (92, 40), (80, 76)]], [box(6, 8, 16, 24)]]
+def clap():
+    # Two hands and what one hears of them.
+    hand = [(44, 34), (44, 90), (34, 90), (20, 78), (12, 58), (12, 44), (22, 44), (26, 54), (30, 54), (30, 34), (36, 28)]
+    ray = [(20, 10), (29, 6), (34, 20), (28, 22)]
+    return [[hand], [mirror(hand)], [box(43.5, 4, 52.5, 20)], [ray], [mirror(ray)]]
+def kick():
+    # The one who gets it on the right, and the arrow of the one who is already going the other way.
+    star = [(74, 14), (79, 30), (92, 26), (84, 39), (94, 50), (80, 50), (78, 66), (68, 54), (56, 62), (60, 47), (48, 40), (62, 36), (60, 22), (71, 28)]
+    return [[star], [[(30, 60), (30, 70), (58, 70), (58, 82), (30, 82), (30, 92), (6, 76)]]]
+def tow():
+    # Over the back and down behind it.
+    arc = lambda r, a, b, n: [(round(52 + math.cos(math.radians(a + (b - a) * k / n)) * r, 1), round(56 + math.sin(math.radians(a + (b - a) * k / n)) * r, 1)) for k in range(n + 1)]
+    return [[arc(42, 0, -180, 8)[:-1] + [(11, 44), (26, 48)] + arc(27, -165, 0, 7)], [[(2, 50), (36, 50), (19, 76)]], [disc(54, 74, 15), disc(54, 74, 6)], [box(72, 64, 94, 72)]]
+def press():
+    # Two plates, a wall behind one of them, and what is left between.
+    plate = [(26, 14), (38, 14), (38, 82), (26, 82)]
+    return [[plate], [mirror(plate)], [[(2, 40), (12, 40), (12, 30), (24, 48), (12, 66), (12, 56), (2, 56)]], [mirror([(2, 40), (12, 40), (12, 30), (24, 48), (12, 66), (12, 56), (2, 56)])], [[(48, 20), (53, 40), (51, 48), (53, 56), (48, 76), (43, 56), (45, 48), (43, 40)]]]
+def hug():
+    # A heart, and from every side somebody who did not ask for it.
+    heart = [(48, 68), (30, 50), (27, 41), (31, 33), (39, 31), (48, 39), (57, 31), (65, 33), (69, 41), (66, 50)]
+    dart = [(41, 4), (55, 4), (55, 10), (62, 10), (48, 24), (34, 10), (41, 10)]
+    return [[heart]] + [[spin(dart, k * math.tau / 6 + math.tau / 12)] for k in range(6)]
+
+ICONS = [press, hug, kick, tow, slap, clap, bang, plow, boom, whirl, trade, uppercut, wreckers, shove, blast, snip, roll, punch, saw, harpoon, hammer, torch, eel, mortar, magnet, bubble, brace, stuck, charger, out, fall, swap, undo]
 for draw in ICONS:
     paths = "\n".join(f'  <path fill="#ffffff" fill-rule="evenodd" d="{"".join(poly(*outline) for outline in shape)}"/>' for shape in draw())
     (OUT / f"{draw.__name__}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">\n{paths}\n</svg>\n')

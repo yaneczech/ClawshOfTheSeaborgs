@@ -47,6 +47,7 @@ func _ready() -> void:
 	view.settled.connect(judge)
 	show_me.pad = "lt"
 	onward.pad = "a"
+	more.pad = "x"
 
 func proceed() -> void:
 	if lead: onto.emit()

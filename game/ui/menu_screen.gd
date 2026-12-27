@@ -187,6 +187,7 @@ func measure(time := 1.5) -> void:
 
 ## Along with the arm: true while the workshop still stands.
 func grasp(to: Vector3, time: float) -> bool:
+	Sfx.play("motor", 0.07, -16.0)
 	await grip.reach(to, time).finished
 	return is_inside_tree()
 

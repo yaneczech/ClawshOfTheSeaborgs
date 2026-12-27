@@ -10,7 +10,7 @@ var rail := Vector2.ZERO
 var chosen := -1                        # whom the cursor has already visited
 var toy: Toy                            # beyond the edge of the board
 var last := Vector2i.ZERO
-var spent := false                      # the held button has done its work
+var held := false                       # the button for the end of the turn was pressed here and now, and nothing has stopped it since
 
 func wake() -> void:
 	view.toys.point(Vector2(-1, -1))
@@ -18,8 +18,13 @@ func wake() -> void:
 	go(view.selected.pos if view.selected != null else Vector2i.ZERO)
 
 func sleep() -> void:
-	view.hud.holding = 0.0
+	calm()
 	if not view.busy and not view.over: view.look_at_cell(BattleView.NOWHERE)
+
+## Forgets a held button; it has to be pressed anew.
+func calm() -> void:
+	held = false
+	view.hud.holding = 0.0
 
 func go(cell: Vector2i) -> void:
 	toy = null
@@ -48,22 +53,19 @@ func process(delta: float) -> void:
 	# One thing at a time: a turn should not also zoom.
 	if absf(lean.x) >= absf(lean.y): lean.y = 0.0
 	else: lean.x = 0.0
-	if absf(lean.x) > 0.25: view.stage.orbit_target = clampf(view.stage.orbit_target + lean.x * 100.0 * delta, -70, 70)
-	if absf(lean.y) > 0.25: view.stage.zoom(view.stage.camera.unproject_position(view.ground(last)), exp(lean.y * 1.5 * delta))
+	if absf(lean.x) > Pad.dead: view.stage.orbit_target = clampf(view.stage.orbit_target + lean.x * 100.0 * Pad.swift * delta, -70, 70)
+	if absf(lean.y) > Pad.dead: view.stage.zoom(view.stage.camera.unproject_position(view.ground(last)), exp(lean.y * (-1.5 if Pad.flipped else 1.5) * Pad.swift * delta))
 	hold(delta)
 
 func hold(delta: float) -> void:
 	var hud := view.hud
 	var guide := view.guide
 	var can: bool = (guide.retry.visible and not guide.retry.disabled) if guide != null else (hud.end_chip.visible and not hud.end_chip.disabled)
-	if not pad.down.get("view", false): spent = false
-	if not can or spent or not pad.down.get("view", false):
-		hud.holding = 0.0
-		return
+	if not can or not pad.down.get("view", false): calm()
+	if not held: return
 	hud.holding = minf(1.0, hud.holding + delta / HOLD)
 	if hud.holding < 1.0: return
-	spent = true
-	hud.holding = 0.0
+	calm()
 	if guide != null: again()
 	else: view.end_turn()
 
@@ -136,14 +138,23 @@ func press(key: String) -> void:
 			elif guide != null and guide.state == "missed": again()
 			elif not view.busy and view.hover != BattleView.NOWHERE: view.click(view.hover)
 		"b":
-			if toy != null:
+			if held or view.hud.sure > 0.0:
+				calm()
+				view.hud.sure = 0.0
+			elif toy != null:
 				view.toys.point(Vector2(-1, -1))
 				go(last)
 			elif not view.busy and not view.cancel() and not view.history.is_empty():
 				view.undo()
 				chosen = view.selected.id
 				go(view.selected.pos)
-		"x": strike("base")
+		"x":
+			if guide != null and guide.more.visible: guide.next.emit()
+			else: strike("base")
+		"view":
+			if not Pad.twice: held = true
+			elif guide == null: view.close_turn()
+			elif guide.retry.visible: again()
 		"y": strike("claw")
 		"rt": strike("bang")
 		"lt":
@@ -167,15 +178,18 @@ func strike(weapon: String) -> void:
 		if view.armed == weapon: view.cancel()
 		else: view.arm(weapon)
 	if view.armed != weapon: return
-	var from := view.selected.pos
-	var side := view.battle.side
-	var list := view.targets_now()
-	list.sort_custom(func(a, b): return rank(a, from, side) < rank(b, from, side))
+	var list := aims(view)
 	if list.is_empty(): return
 	if again_it: go(list[(list.find(view.hover) + 1) % list.size()])
-	elif view.hover not in list or rank(view.hover, from, side) >= 100: go(list[0])
+	elif view.hover not in list or rank(view, view.hover) >= 100: go(list[0])
 
-## Rivals first, friends last.
-func rank(cell: Vector2i, from: Vector2i, side: int) -> int:
-	var who := view.battle.at(cell)
-	return Hex.distance(cell, from) + (100 if who != null and who.team == side else 0)
+## Everybody the attack reaches, in the order in which its button goes through them.
+static func aims(on: BattleView) -> Array:
+	var list := on.targets_now()
+	if on.selected != null: list.sort_custom(func(a, b): return rank(on, a) < rank(on, b))
+	return list
+
+## The nearest rivals first, friends last.
+static func rank(on: BattleView, cell: Vector2i) -> int:
+	var who := on.battle.at(cell)
+	return Hex.distance(cell, on.selected.pos) + (100 if who != null and who.team == on.battle.side else 0)

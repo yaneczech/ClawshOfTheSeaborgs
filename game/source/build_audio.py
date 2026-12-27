@@ -174,8 +174,40 @@ def ambience():
         sec = 3.2; y = t(sec); v = 120+45*np.sin(np.pi*y/sec)+6*np.sin(2*np.pi*4*y); put(np.sin(2*np.pi*np.cumsum(v)/SR)*np.sin(np.pi*y/sec)**2, 2+i*7.7, .2+.3*i, .05)
     save("ambience", out, .55)
 
-only = os.environ.get("ONLY", "fx,machines,ambience").split(",")
+def stage():
+    """The fiddler: a hand in the face, and a wall of loudspeakers with the audience behind it."""
+    hit = at(noise(.16, 900, 7000)*env(t(.16), .0004, .012)*1.5+.9*thump(.16, 320, 120, .03), noise(.1, 2500, 9000)*env(t(.1), .0004, .006), .011, .7)
+    save("slap", room(hit, .3, .22), .85)
+    x = t(1.5); stab = sum(2*((f*x+k*.17) % 1)-1 for k, f in enumerate((82.4, 82.9, 123.5, 164.8, 165.6, 246.9)))
+    stab = band(stab, 60, 1700)/3*np.minimum(1, x/.004)*np.exp(-x*3.4)*(1-.55*np.maximum(0, np.sin(2*np.pi*4*x))**2)
+    out = at(1.9*thump(1.5, 120, 34, .32), stab, 0, 1.0)
+    for i in range(90): when = .05+rng.random()**1.6*1.1; out = at(out, noise(.03, 800, 5200)*env(t(.03), .0004, .006), when, (.7-.5*when)*rng.random())
+    save("clap", room(out, .8, .28), .95)
+
+def yard():
+    """The crayfish: a ram that lets go, and a tow truck in reverse."""
+    x = t(.45); ram = noise(.45, 1500, 7000)*np.minimum(1, x/.01)*np.exp(-x*11)*.45
+    save("kick", room(at(at(1.8*thump(.45, 190, 48, .10), tin(260, .4), .003, .55), ram, .02, .8), .35, .2), .92)
+    x = t(.12); beep = np.sign(np.sin(2*np.pi*1180*x))*.35*np.minimum(1, np.minimum(x, .12-x)/.006); out = np.zeros(int(.95*SR))
+    for i in range(3): out = at(out, band(beep, 500, 4200), .02+i*.21, 1.0)
+    x = t(.6); out = at(out, noise(.6, 90, 900)*np.minimum(1, x/.1)*np.minimum(1, (.6-x)/.08)*(1+.6*np.sin(2*np.pi*(22+30*x)*x)), 0, .5)
+    save("tow", room(out, .4, .18), .7)
+
+def workshop():
+    """The isopod: a pump that takes a breath, plates that meet, and a hug nobody asked for."""
+    x = t(.34); pump = band(np.sign(np.sin(2*np.pi*(70+190*x/.34)*x)), 120, 1500)*.30*np.minimum(1, x/.05)*np.minimum(1, (.34-x)/.02)
+    crack = sum((at(np.zeros(int(.4*SR)), noise(.05, 700, 6000)*env(t(.05), .0004, .010), .004+k*.017, .9-.1*k) for k in range(6)))
+    out = at(at(pump, 2.0*thump(.5, 150, 40, .12), .33, 1.0), tin(190, .5), .335, .5); out = at(out, crack, .33, .9)
+    save("press", room(at(out, noise(.35, 2500, 9000)*np.exp(-t(.35)*12)*.25, .42, 1.0), .35, .2), .92)
+    x = t(.75); breath = noise(.75, 150, 1800)*(x/.75)**2*np.minimum(1, (.75-x)/.03)*.9
+    hum = band(np.sign(np.sin(2*np.pi*(60+50*x)*x)), 60, 700)*.25*np.minimum(1, x/.1)*np.minimum(1, (.75-x)/.05)
+    save("hug", room(at(breath, hum, 0, 1.0), .4, .25), .8)
+
+only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
+if "stage" in only: stage()
+if "yard" in only: yard()
+if "workshop" in only: workshop()
 print("AUDIO DONE", ",".join(only))

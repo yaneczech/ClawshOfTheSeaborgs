@@ -241,10 +241,15 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 		for other in units:
 			if other.alive and other.team != side and Hex.distance(unit.pos, other.pos) == data.range: result.append(other.pos)
 		return result
+	if how == "hug":     # the first one in every direction; nobody pulls a charger or the manager
+		for dir in 6:
+			var other := ray(unit.pos, dir, data.range)
+			if other != null and other.team != side and (not (other.is_charger() or other.boss) or Hex.distance(unit.pos, other.pos) == 1): result.append(other.pos)
+		return result
 	if how in Defs.ROUND or how == "trade":
 		for other in units:
 			if not other.alive or other == unit or Hex.distance(unit.pos, other.pos) > data.range: continue
-			if (other.team == side and not data.friends) or (other.is_charger() and not data.chargers): continue
+			if (other.team == side and (not data.friends or other.is_charger())) or (other.is_charger() and not data.chargers): continue
 			if how != "trade" or not other.boss: result.append(other.pos)
 		return result
 	for dir in 6:
@@ -304,19 +309,58 @@ func splash(unit: Borg, how: String, target: Vector2i, dir: int) -> Array[Borg]:
 ## The hermit needs a clear floor all the way to whoever it wants to hit.
 func rolls(unit: Borg, dir: int, target: Vector2i) -> bool:
 	var cell := Hex.neighbor(unit.pos, dir)
+	if unit.stuck and cell != target: return false
 	while cell != target:
 		if ground(cell) != "sand" or has(cell, "anemone"): return false
 		cell = Hex.neighbor(cell, dir)
 	return true
 
-## The crab chooses between two ways to shove; everybody else has just one.
+## The crab chooses between two ways to shove and the fiddler which way round; everybody else has just one.
 func sides(unit: Borg, weapon: String, target: Vector2i) -> Array[int]:
 	var other := at(target)
-	if attack_of(unit, weapon) == "shove" and other != null and not other.is_charger(): return [0, 1]
+	var how := attack_of(unit, weapon)
+	if how in ["shove", "slap"] and other != null and not other.is_charger(): return [0, 1]
+	if how == "clap" and units.any(func(u): return u.alive and u != unit and not u.is_charger() and Hex.distance(unit.pos, u.pos) == 1): return [0, 1]
 	return [0]
 
-func shove_dir(unit: Borg, target: Vector2i, turn: int) -> int:
-	return posmod(Hex.toward(unit.pos, target) + (1 if turn == 1 else -1), 6)
+## Away and aside for the crab, sideways for the fiddler.
+func shove_dir(unit: Borg, target: Vector2i, turn: int, weapon := "base") -> int:
+	var far := 2 if attack_of(unit, weapon) in Defs.AROUND else 1
+	return posmod(Hex.toward(unit.pos, target) + (far if turn == 1 else -far), 6)
+
+## Something hard behind whoever is in the press: a rock, the rim of the board or anybody at all.
+func pressed(dir: int, target: Vector2i) -> bool:
+	var wall := Hex.neighbor(target, dir)
+	return ground(wall) == "rock" or at(wall) != null
+
+## Where the crayfish jumps when it kicks that way. It never jumps into the abyss on its own.
+func hop_cell(unit: Borg, dir: int) -> Vector2i:
+	var back := Hex.neighbor(unit.pos, dir + 3)
+	return back if walkable(back) and not unit.stuck else NOWHERE
+
+## Around `unit`, always one cell from it. In a bubble it slips off and flies straight on.
+func spin(unit: Borg, victim: Borg, turn: int, far: int) -> void:
+	var way := 1 if turn == 1 else -1
+	push(victim, Hex.toward(unit.pos, victim.pos) + way * 2, far, way)
+
+## Who goes first when several of them go round: whoever has the most room in front.
+func carousel(unit: Borg, crowd: Array[Borg], turn: int) -> Array[Borg]:
+	var way := 1 if turn == 1 else -1
+	var spots := {}
+	for other in crowd: spots[Hex.toward(unit.pos, other.pos)] = other
+	var from := 0
+	var most := -1
+	for d in spots:
+		var room := 0
+		while room < 5 and not spots.has(posmod(d + way * (room + 1), 6)): room += 1
+		if room > most:
+			most = room
+			from = d
+	var result: Array[Borg] = []
+	for step in 6:
+		var d := posmod(from - way * step, 6)
+		if spots.has(d): result.append(spots[d])
+	return result
 
 ## Module that could be exchanged for one already worn, right where the unit stands.
 func swappable(unit: Borg) -> int:
@@ -331,6 +375,7 @@ func do_move(unit: Borg, to: Vector2i) -> bool:
 	begin()
 	unit.steps -= paths[to].size()
 	travel(unit, paths[to], "fly" if wears(unit, "rocket") else "walk")
+	if has(unit.pos, "anemone"): unit.steps = 0      # it stops everybody, not only for one click
 	arrive(unit)
 	return true
 
@@ -377,8 +422,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	unit.dir = dir
 	if weapon == "bang":
 		fury[side] = 0
-		for other in [victim] + also:
-			if other.team != side: other.braced = false
+		for other in [victim] + also: other.braced = false
 	# Changing places is not a blow: whoever did it may still walk and hit.
 	if how != "trade": unit.used.append(weapon)
 	# Whoever may attack twice keeps its steps until the last blow.
@@ -387,12 +431,29 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 		unit.steps = 0
 	var far: int = data.push + (1 if data.push > 0 and perk(side, "spring") else 0)
 	if weapon == "bang": emit("bang", {"id": unit.id, "how": how, "side": side})
-	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir, "also": also.map(func(u): return u.id)})
+	emit("attack", {"id": unit.id, "how": how, "weapon": weapon, "victim": victim.id if victim != null else -1, "at": target, "dir": dir, "turn": turn, "also": also.map(func(u): return u.id), "hard": how == "press" and pressed(dir, target)})
 	match how:
 		"shove":
 			var way := shove_dir(unit, target, turn)
 			strike(unit, victim, data.damage, way)
 			push(victim, way, far)
+		"slap":
+			strike(unit, victim, data.damage, dir)
+			spin(unit, victim, turn, far)
+		"clap":
+			var crowd: Array[Borg] = [victim]
+			crowd = carousel(unit, crowd + also, turn)
+			for other in crowd:
+				if other.team != side: strike(unit, other, data.damage, Hex.toward(unit.pos, other.pos))
+			# All of them go one cell and then the next, so that nobody runs into somebody who is about to leave.
+			for lap in far:
+				var going: Array[Borg] = []
+				for other in crowd:
+					var was := other.pos
+					spin(unit, other, turn, 1)
+					if other.alive and other.pos != was and not other.stuck and not wears(other, "weight") and Hex.distance(unit.pos, other.pos) == 1: going.append(other)
+				if going.is_empty(): break
+				crowd = carousel(unit, going, turn)
 		"blast": push(victim, dir, far)
 		"plow": plow(unit, victim, dir, far)
 		"boom", "whirl":
@@ -407,6 +468,23 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			strike(unit, victim, data.damage, dir)
 			push(victim, dir, far)
 		"trade": trade(unit, victim)
+		"kick":
+			var room := hop_cell(unit, dir)
+			strike(unit, victim, data.damage if room != NOWHERE else data.damage - 1, dir)
+			if room != NOWHERE and unit.alive and winner < 0:
+				travel(unit, [room], "hop")
+				unit.dir = dir       # it goes backwards
+		"tow":
+			strike(unit, victim, data.damage, dir)
+			push(victim, dir + 3, far, 0, true)
+		"press": strike(unit, victim, Defs.PRESSED if pressed(dir, target) else data.damage, dir)
+		"hug":
+			for other in also + [victim]:
+				var way := Hex.toward(unit.pos, other.pos)
+				if Hex.distance(unit.pos, other.pos) > 1: pull(other, way + 3, 1)
+			var held: Array = ([victim] + also).filter(func(u): return u.alive and Hex.distance(unit.pos, u.pos) == 1)
+			emit("squeeze", {"id": unit.id, "all": held.map(func(u): return u.id)})
+			for other in held: strike(unit, other, data.damage, Hex.toward(unit.pos, other.pos))
 		"snip", "saw", "mortar": strike(unit, victim, data.damage, dir)
 		"hammer":
 			strike(unit, victim, data.damage, dir)
@@ -438,7 +516,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 		unit.used.clear()
 		unit.steps = 0 if unit.stuck else 1
 		emit("again", {"id": unit.id})
-	arrive(unit)
+	for one in units: arrive(one)      # a friend may have been thrown there
 	close()
 	return true
 
@@ -453,7 +531,7 @@ func plow(unit: Borg, victim: Borg, dir: int, far: int) -> void:
 		way.append(cell)
 		if has(cell, "anemone"): break
 		cell = Hex.neighbor(cell, dir)
-	if unit.alive and not way.is_empty(): travel(unit, way, "plow")
+	if unit.alive and not unit.stuck and not way.is_empty(): travel(unit, way, "plow")
 
 ## Two of them change places and everything they wear.
 func trade(unit: Borg, other: Borg) -> void:
@@ -525,10 +603,11 @@ func hit(unit: Borg, damage: int, dir: int, crash := false) -> void:
 	if damage <= 0:
 		emit("held", {"id": unit.id})
 		return
-	unit.hp = maxi(0, unit.hp - damage)
+	var had := unit.hp
+	unit.hp = maxi(0, had - damage)
 	chain += 1
 	emit("hurt", {"id": unit.id, "amount": damage, "hp": unit.hp})
-	enrage(unit.team, damage)
+	enrage(unit.team, had - unit.hp)
 	if unit.hp == 0: knock_out(unit, dir)
 
 func tear_off(unit: Borg, slot: String, dir: int) -> void:
@@ -593,7 +672,9 @@ func snap_on(unit: Borg) -> void:
 	unit.set(slot, module)
 	emit("snap", {"id": unit.id, "module": module, "slot": slot, "at": unit.pos})
 
-func push(unit: Borg, dir: int, distance: int) -> void:
+## `bend`: how the way turns after every cell; the fiddler sends people round itself.
+## `over`: first over whoever stands right there, that is the crayfish throwing somebody behind itself.
+func push(unit: Borg, dir: int, distance: int, bend := 0, over := false) -> void:
 	if not unit.alive or unit.is_charger() or distance <= 0: return
 	dir = posmod(dir, 6)
 	if unit.braced:
@@ -603,14 +684,15 @@ func push(unit: Borg, dir: int, distance: int) -> void:
 		pop(unit)
 		emit("held", {"id": unit.id})
 		return
-	if unit.bubbled: distance = 99
+	if unit.bubbled: distance = 99; bend = 0
 	if wears(unit, "weight"): distance = mini(distance, 1)
 	var path: Array[Vector2i] = [unit.pos]
 	for step in distance:
 		var to := Hex.neighbor(unit.pos, dir)
+		if over and step == 0: to = Hex.neighbor(to, dir)
 		var other := at(to)
 		if ground(to) == "rock" or other != null:
-			if path.size() > 1: emit("slide", {"id": unit.id, "path": path})
+			if path.size() > 1: emit("slide", {"id": unit.id, "path": path, "over": over})
 			chain += 1
 			emit("bump", {"id": unit.id, "other": other.id if other != null else -1, "dir": dir, "at": to})
 			pop(unit)
@@ -628,7 +710,8 @@ func push(unit: Borg, dir: int, distance: int) -> void:
 		unit.pos = to
 		path.append(to)
 		if ground(to) == "abyss" or has(to, "anemone"): break
-	emit("slide", {"id": unit.id, "path": path})
+		dir = posmod(dir + bend, 6)
+	emit("slide", {"id": unit.id, "path": path, "over": over})
 	if ground(unit.pos) == "abyss": swallow(unit)
 	else: stick(unit)
 
@@ -697,8 +780,9 @@ func knock_out(unit: Borg, dir: int) -> void:
 	if unit.team != side and merit: earn(Defs.SCORE_OUT)
 	judge()
 
+## What the sea does it does to everybody at once, so it is judged after all of it.
 func judge() -> void:
-	if winner >= 0: return
+	if winner >= 0 or not merit: return
 	var left := range(teams).filter(func(who): return not beaten(who))
 	if left.is_empty(): winner = DRAW
 	elif left.size() == 1: winner = left[0]
@@ -739,25 +823,29 @@ func start() -> void:
 func start_turn() -> void:
 	var team_now := team(side)
 	var steps := Defs.FIRST_STEPS if round_no == 1 and side == first else Defs.STEPS
-	if round_no == 1 and perk(side, "coffee"): steps += 1
+	var extra := 1 if round_no == 1 and perk(side, "coffee") else 0
 	for unit in team_now:
-		if wears(unit, "battery"): steps += 1
+		if wears(unit, "battery"): extra += 1
 	for unit in team_now:
 		unit.acted = false
 		unit.used.clear()
 		unit.braced = false
 		unit.guard = false
-		unit.steps = 0 if unit.stuck else steps
+		unit.steps = 0 if unit.stuck else mini(steps, Defs.BORGS.get(unit.kind, {}).get("steps", steps)) + extra
 	emit("turn", {"side": side, "round": round_no})
 	if perk(side, "tape") and round_no in Defs.TAPE_ROUNDS:
 		for unit in team_now:
 			if unit.hp >= unit.max_hp: continue
 			unit.hp += 1
 			emit("heal", {"id": unit.id, "hp": unit.hp})
+	var charged := team_now.filter(func(u): return wears(u, "battery")).size()
 	for unit in team_now: refit(unit)
 	# Whoever was shoved onto a module gets it now.
 	for unit in team_now:
 		if loose.has(unit.pos) and fits(unit, loose[unit.pos]): pick_up(unit)
+	# A battery that has just come on counts from this turn.
+	charged = team_now.filter(func(u): return wears(u, "battery")).size() - charged
+	for unit in team_now: if not unit.stuck: unit.steps += charged
 
 ## Out of the pocket into an empty slot.
 func refit(unit: Borg) -> void:
@@ -789,11 +877,9 @@ func end_turn() -> void:
 		pop(unit)
 	var next := next_side()
 	if posmod(next - first, teams) <= posmod(side - first, teams):
-		merit = false
-		flow()
-		if winner < 0 and rumbling(): erupt()
-		if winner < 0: scald()
-		merit = true
+		by_the_sea(flow)
+		if winner < 0 and rumbling(): by_the_sea(erupt)
+		if winner < 0: by_the_sea(scald)
 		if winner < 0 and goal == "hill": count_hill()
 		if winner >= 0: return
 		round_no += 1
@@ -812,6 +898,12 @@ func end_turn() -> void:
 	side = next
 	start_turn()
 
+func by_the_sea(what: Callable) -> void:
+	merit = false
+	what.call()
+	merit = true
+	judge()
+
 ## Boiling water hurts everybody who stayed in it.
 func scald() -> void:
 	if boil >= Defs.RADIUS: return
@@ -819,7 +911,6 @@ func scald() -> void:
 	if hot.is_empty(): return
 	emit("scald", {"ids": hot.map(func(u): return u.id)})
 	for unit in hot:
-		if winner >= 0: return
 		var damage := mini(unit.hp, Defs.BOIL_DAMAGE)
 		unit.hp -= damage
 		emit("hurt", {"id": unit.id, "amount": damage, "hp": unit.hp})

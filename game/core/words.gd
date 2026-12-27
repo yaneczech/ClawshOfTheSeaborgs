@@ -61,6 +61,7 @@ static var SHOUTS: Dictionary = WordsCs.SHOUTS
 static var QUIPS: Dictionary = WordsCs.QUIPS
 static var COMPUTER: Dictionary = WordsCs.COMPUTER
 static var CHAINS: Dictionary = WordsCs.CHAINS
+static var LOADING: Dictionary = WordsCs.LOADING
 
 static func speak(tongue: String) -> void:
 	var from: Dictionary = (load("res://game/core/words_%s.gd" % tongue) as Script).get_script_constant_map()
@@ -110,6 +111,7 @@ static func speak(tongue: String) -> void:
 	QUIPS = from.QUIPS
 	COMPUTER = from.COMPUTER
 	CHAINS = from.CHAINS
+	LOADING = from.LOADING
 
 static var fork: RegEx
 ## "{Click|Go to} a cell": the first for the mouse, the second for a gamepad.

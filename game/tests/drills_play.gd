@@ -61,7 +61,7 @@ func carry(command: Dictionary) -> void:
 		if command.weapon == "bang": await click(view.hud.bang_chip.get_global_rect().get_center())
 		elif victim != null and victim.team == 0: await click(view.hud.tiles[0].get_global_rect().get_center())
 		elif command.weapon == "base" and view.selected.claw != 0: await click(view.hud.tiles[0].get_global_rect().get_center())
-		var way := Hex.to_world(Hex.DIRS[view.battle.shove_dir(view.selected, command.at, command.turn)]) * 0.6
+		var way := Hex.to_world(Hex.DIRS[view.battle.shove_dir(view.selected, command.at, command.turn, command.weapon)]) * 0.6
 		var two := view.battle.sides(view.selected, command.weapon, command.at).size() > 1
 		await click(cell(command.at))
 		if two: await click(cell(command.at, way))

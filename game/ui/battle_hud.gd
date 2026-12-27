@@ -195,7 +195,8 @@ func _process(delta: float) -> void:
 		var chip := tiles[index]
 		chip.position = Vector2(RIM + index * (chip.size.x + GAP), size.y - RIM - TILE)
 		chip.tint = Ui.SIDES[view.battle.side]
-		chip.visible = not view.over and unit != null and not guest
+		# A solved exercise leaves only the way on; its buttons belong to that.
+		chip.visible = not view.over and unit != null and not guest and not (view.guide != null and view.guide.state == "won")
 		if not chip.visible: continue
 		var weapon: String = ["base", "claw"][index]
 		var how := view.battle.attack_of(unit, weapon)
@@ -300,6 +301,7 @@ func panels() -> Array[Rect2]:
 		Rect2(size.x - RIM - COLUMN, size.y - RIM - BUTTON, COLUMN, BUTTON)]
 	if coach >= 0: list.append(coach_rect())
 	list.append_array(notes)
+	if chain_time > 0.0: list.append(Rect2(size.x * 0.5 - 260, size.y * 0.29 - 100, 520, 130))
 	for k in 2:
 		if columns[k] > RIM: list.append(Rect2(RIM if k == 0 else size.x - RIM - COLUMN, RIM, COLUMN, columns[k] - RIM))
 	# The lit card sticks out of its column.
@@ -424,23 +426,20 @@ func ground_arrow(from: Vector2, to: Vector2, color: Color, width: float) -> voi
 	shape.append(shape[0])
 	draw_polyline(shape, Color(Ui.INK, 0.7 * color.a), 3.0, true)
 
-## The way there, and at its end what it costs.
+## What the walk costs, under its end. The way itself lies on the ground, see BoardLines.way().
 func draw_walk() -> void:
-	var path: Array = view.routes.get(view.plan.to, [])
-	if path.is_empty(): return
-	var line := PackedVector2Array([project(view.ground(view.selected.pos) + Vector3(0, 0.12, 0))])
-	for cell in path: if cell != view.selected.pos: line.append(project(view.ground(cell) + Vector3(0, 0.12, 0)))
-	if line.size() < 2: return
-	draw_polyline(line, Color(Ui.INK, 0.8), 11.0, true)
-	draw_polyline(line, Ui.PAPER, 5.0, true)
-	for spot in line.slice(1, -1): draw_circle(spot, 7.0, Ui.PAPER, true, -1.0, true)
+	if view.routes.get(view.plan.to, []).is_empty(): return
+	# Below the cell, whatever the distance of the camera, so that the arrow stays free.
+	var end := project(view.ground(view.plan.to) + Vector3(0, 0.12, 0))
+	var near := view.stage.camera.global_basis.z * Vector3(1, 0, 1)
+	var foot := project(view.ground(view.plan.to) + near.normalized() * 0.95)
 	var steps := view.selected.budget().x - after(view.selected).x
 	if steps == 0: return
 	var price: String = Words.count(steps, Words.BATTLE.steps) % steps
 	var half := Vector2(Ui.wide(price, 26, "head") * 0.5 + 12, 20)
-	var under := line[-1] + Vector2(0, 46)
+	var under := Vector2(end.x, foot.y + 18)
 	var hidden := panels().any(func(panel): return panel.intersects(Rect2(under - half, half * 2.0)))
-	Ui.tag(self, clear_spot(line[-1], half) if hidden else under, price, 26, Ui.PAPER, Ui.INK)
+	Ui.tag(self, clear_spot(end, half) if hidden else under, price, 26, Ui.PAPER, Ui.INK)
 
 ## The middle of a label near `at` that hides as little as possible: below, above or beside.
 func clear_spot(at: Vector2, half: Vector2) -> Vector2:
@@ -465,16 +464,28 @@ func draw_question() -> void:
 	if not Pad.on:
 		Ui.tag(self, clear_spot(target, Vector2(Ui.wide(Words.BATTLE.aim, 24, "head") * 0.5 + 12, 19)), Words.BATTLE.aim, 24)
 		return
-	var yes := Ui.wide(Words.BATTLE.yes, 24, "head")
-	var no := Ui.wide(Words.BATTLE.no, 24, "head")
-	var room := yes + no + 128.0
+	draw_buttons(target, [["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
+
+## An attack in hand that reaches more of them: its button goes from one to the next.
+func draw_choice() -> void:
+	var list := PadBoard.aims(view)
+	var now := list.find(view.hover)
+	if now < 0 or list.size() < 2: return
+	draw_buttons(project(view.ground(view.hover) + Vector3(0, 0.3, 0)), [[{"base": "x", "claw": "y", "bang": "rt"}[view.armed], Words.BATTLE.other % [now + 1, list.size()]], ["a", Words.BATTLE.yes], ["b", Words.BATTLE.no]])
+
+## What the buttons do just now, in one strip near `target`: [[button, words]].
+func draw_buttons(target: Vector2, all: Array) -> void:
+	var room := 12.0
+	for one in all: room += Glyph.wide(one[0], 28) + 8.0 + Ui.wide(one[1], 24, "head") + 18.0
 	var at := clear_spot(target, Vector2(room * 0.5, 22))
 	var rect := Rect2((at - Vector2(room * 0.5, 22)).round(), Vector2(room, 44).round())
 	draw_rect(rect, Ui.PANEL)
-	Glyph.draw(self, "a", rect.position + Vector2(26, 22), 28)
-	Ui.text(self, rect.position + Vector2(46, 31), Words.BATTLE.yes, 24, Ui.PAPER, "head")
-	Glyph.draw(self, "b", rect.position + Vector2(yes + 80, 22), 28)
-	Ui.text(self, rect.position + Vector2(yes + 100, 31), Words.BATTLE.no, 24, Ui.PAPER, "head")
+	var x := 12.0
+	for one in all:
+		var wide := Glyph.wide(one[0], 28)
+		Glyph.draw(self, one[0], rect.position + Vector2(x + wide * 0.5, 22), 28)
+		Ui.text(self, rect.position + Vector2(x + wide + 8, 31), one[1], 24, Ui.PAPER, "head")
+		x += wide + 26.0 + Ui.wide(one[1], 24, "head")
 
 func draw_preview() -> void:
 	var facts := view.facts
@@ -486,10 +497,10 @@ func draw_preview() -> void:
 	if plan.get("t") == "attack" and battle.sides(view.selected, plan.weapon, plan.at).size() > 1:
 		for turn in 2:
 			var from := Hex.to_world(plan.at)
-			var way := Hex.to_world(Hex.DIRS[battle.shove_dir(view.selected, plan.at, turn)])
+			var way := Hex.to_world(Hex.DIRS[battle.shove_dir(view.selected, plan.at, turn, plan.weapon)])
 			ground_arrow(from + way * 0.42, from + way * 1.12, Ui.GOLD if turn == plan.turn else Color(Ui.PAPER, 0.45), 0.17 if turn == plan.turn else 0.12)
 	for slide in facts.slides:
-		if facts.gone.get(slide.id) == "fall" or battle.sides(view.selected, plan.get("weapon", "base"), plan.get("at", Battle.NOWHERE)).size() < 2 or plan.get("t") != "attack":
+		if facts.gone.get(slide.id) == "fall" or plan.get("weapon") == "bang" or battle.sides(view.selected, plan.get("weapon", "base"), plan.get("at", Battle.NOWHERE)).size() < 2 or plan.get("t") != "attack":
 			arc(project(view.ground(slide.from) + Vector3(0, 0.35, 0)), project(view.ground(slide.to) + Vector3(0, 0.15, 0)), Ui.PAPER)
 	for drop in facts.drops:
 		arc(project(view.ground(drop.from)), project(view.ground(drop.to)), Ui.PAPER, 26.0, 4.0)
@@ -533,6 +544,7 @@ func draw_preview() -> void:
 		Ui.stamp(self, at, "brace")
 	# Last, when it is known what must stay free.
 	if not view.aim.is_empty(): draw_question()
+	elif Pad.on and view.armed != "": draw_choice()
 
 ## What the computer is just about to do.
 func draw_intent() -> void:
@@ -675,7 +687,8 @@ func draw_legend() -> void:
 	var battle := view.battle
 	if not legend_on(): return
 	var sign := Rect2(roundf(size.x * 0.5) - 224, RIM, 448, 56)
-	var lines: Array[String] = [Words.LEGEND.rounds % (battle.rounds - battle.round_no)] if battle.round_no < battle.rounds else [Words.LEGEND.last]
+	var lines: Array[String] = []
+	lines.append(Words.LEGEND.rounds % (battle.rounds - battle.round_no) if battle.round_no < battle.rounds else Words.LEGEND.last)
 	if battle.goal in ["score", "hill"]: lines.append(Words.LEGEND.score % battle.target)
 	elif battle.units.any(func(u): return u.is_charger()): lines.append(Words.LEGEND.chargers)
 	var tall := 24.0 + battle.teams * 36.0
@@ -800,9 +813,8 @@ func draw_bumpers() -> void:
 	if view.busy or view.selected == null or not view.aim.is_empty(): return
 	var team := view.battle.team(view.battle.side)
 	if team.size() < 2: return
-	var at := team.find(view.selected)
-	for way in [-1, 1] if team.size() > 2 else [1]:
-		for card in cards: if card[1] == team[posmod(at + way, team.size())]: Glyph.draw(self, "lb" if way < 0 else "rb", card[0].position + Vector2(4 + Glyph.wide("lb", 24) * 0.5, CARD - 15), 24)
+	for way in [-1, 1] if view.beside(-1) != view.beside(1) else [1]:
+		for card in cards: if card[1] == view.beside(way): Glyph.draw(self, "lb" if way < 0 else "rb", card[0].position + Vector2(4 + Glyph.wide("lb", 24) * 0.5, CARD - 15), 24)
 
 ## Says for a while what an attack does, also when it cannot be used now.
 func ask(weapon: String) -> void:

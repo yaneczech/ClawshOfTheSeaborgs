@@ -85,6 +85,7 @@ func _draw() -> void:
 	for key in ["ls", "rs"]: stick(key)
 	for key in ["dpad", "a", "b", "x", "y", "view", "menu"]:
 		var tall: float = {"dpad": CROSS[Pad.brand], "view": 42.0, "menu": 42.0}.get(key, 56.0)
+		if Glyph.word(key) != "": tall = 22.0
 		if held(key): draw_circle(spot(key), tall * 0.5 + 8, Ui.GOLD, true, -1.0, true)
 		Glyph.draw(self, key, spot(key), tall)
 
@@ -135,11 +136,11 @@ func leaders(area: Rect2) -> void:
 		var lit := held(key)
 		draw_line(from, Vector2(from.x, top), Ui.GOLD if lit else Color(Ui.PAPER, 0.45), 2.0, true)
 		Glyph.draw(self, key, Vector2(from.x, top - 18), 34)
-		words(key, Vector2(from.x + side * 26.0, top - 18), side, 300.0, lit)
+		words(key, Vector2(from.x + side * (Glyph.wide(key, 34) * 0.5 + 9.0), top - 18), side, 300.0, lit)
 
 ## What it does in a match, and below what it does on the pages.
 func words(key: String, at: Vector2, side: int, room: float, lit: bool) -> void:
-	var said: Array = Words.PAD_MAP[key]
+	var said: Array = Words.PAD_MAP[key] if key != "view" else [Words.PAD_MAP.view[0], Words.PAUSE.ends[1 if Pad.twice else 0]]
 	var two: bool = said[1] != ""
 	for i in 2 if two else 1:
 		var big := Chip.fit(said[i], [28, 24][i], room, "body")

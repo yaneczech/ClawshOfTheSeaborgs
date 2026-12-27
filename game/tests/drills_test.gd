@@ -31,13 +31,13 @@ func explore(index: int, b: Battle, seen: Array, tally: Array, known: Dictionary
 	if last: tally[1] += 1
 
 func _initialize() -> void:
-	expect(Drills.LIST.size() % Drills.ROWS == 0, "the rows are full")
+	expect(Drills.ROWS.reduce(func(a, b): return a + b) == Drills.LIST.size() and Words.DRILL.rows.size() == Drills.ROWS.size(), "the rows are full")
 	for index in Drills.LIST.size():
 		var key: String = Drills.LIST[index].key
 		var b := Drills.make(index)
 		var seen := []
 		expect(Words.DRILLS.has(key) and Words.DRILLS[key].size() == 3, key + " has its words")
-		expect(b.team(0).all(func(u): return u.steps == 3), key + " starts with three steps")
+		expect(b.team(0).all(func(u): return u.steps == Defs.BORGS[u.kind].get("steps", Defs.STEPS)), key + " starts with all its steps")
 		expect(not Drills.met(index, b, seen), key + " is not done yet")
 		var done := true
 		for command in Drills.commands(index):

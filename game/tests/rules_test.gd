@@ -37,7 +37,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
 	attacks(); refusals(); batteries(); endings(); boards()
-	hermits(); boxers(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes()
+	hermits(); boxers(); fiddlers(); crayfish(); isopods(); magnets(); bubbles(); rockets(); armours(); bangs(); vents(); anemones(); biomes(); audited()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
 	print("RULES PASS" if bad == 0 else "RULES FAILED")
@@ -481,6 +481,120 @@ func hermits() -> void:
 	b.end_turn(); b.end_turn()
 	expect(not foe.guard, "and the tin is ready again")
 
+func fiddlers() -> void:
+	# c(1, 0) is direction 0; round to the side of turn 1 come c(0, 1), c(-1, 1), c(-1, 0).
+	var b := board()
+	var a := b.add_unit("fiddler", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	same(b.sides(a, "base", foe.pos), [0, 1] as Array[int], "the slap goes round either way")
+	b.do_attack(a, "base", foe.pos, 1)
+	expect(foe.hp == 4 and foe.pos == c(0, 1), "one cell round the fiddler: %s" % foe.pos)
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	b.do_attack(a, "base", foe.pos, 0)
+	same(foe.pos, c(1, -1), "and the other way")
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0), "weight")
+	go(b)
+	b.do_attack(a, "base", foe.pos, 1)
+	same(foe.pos, c(0, 1), "not even a weight stops one cell")
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+	foe.braced = true
+	go(b)
+	foe.braced = true
+	b.do_attack(a, "base", foe.pos, 1)
+	expect(foe.pos == c(1, 0) and foe.hp == 5, "nobody braced is turned")
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+	b.cells[c(0, 1)].t = "abyss"
+	go(b)
+	b.do_attack(a, "base", foe.pos, 1)
+	expect(not foe.alive, "the abyss lies on the way round")
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0), "battery")
+	b.cells[c(0, 1)].t = "rock"
+	go(b)
+	b.do_attack(a, "base", foe.pos, 1)
+	expect(foe.pos == c(1, 0) and foe.hp == 3 and foe.back == 0, "a rock on the way round is a crash")
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	foe.bubbled = true
+	b.do_attack(a, "base", foe.pos, 1)
+	expect(foe.pos.x == -Defs.RADIUS + 1 or not foe.bubbled, "a bubble slips off and flies straight: %s" % foe.pos)
+	b = board()
+	a = b.add_unit("fiddler", 0, c(0, 0))
+	var mate := b.add_unit("lobster", 0, c(1, 0))
+	go(b)
+	b.do_attack(a, "base", mate.pos, 1)
+	expect(mate.pos == c(0, 1) and mate.hp == 4, "a friend may be passed round, too")
+
+func crayfish() -> void:
+	var b := board()
+	var a := b.add_unit("crayfish", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0), "saw")
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.hp == 4 and foe.claw == 0 and foe.pos == c(1, 0), "the kick tears the claw off and moves nobody else")
+	expect(a.pos == c(-1, 0) and a.dir == 0 and a.acted, "and the crayfish jumps back, still looking there")
+	for what in ["rock", "abyss", "unit", "stuck"]:
+		b = board()
+		a = b.add_unit("crayfish", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0), "saw")
+		if what in ["rock", "abyss"]: b.cells[c(-1, 0)].t = what
+		if what == "unit": b.add_unit("lobster", 0, c(-1, 0))
+		go(b)
+		if what == "stuck": a.stuck = true
+		b.do_attack(a, "base", foe.pos)
+		expect(a.pos == c(0, 0) and a.alive and foe.hp == 4 and foe.claw != 0, "with nowhere to jump the kick is weak: " + what)
+	b = board()
+	a = b.add_unit("crayfish", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+	b.loose[c(-1, 0)] = b.add_module("saw")
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(a.pos == c(-1, 0) and b.kind_of(a.claw) == "saw" and a.dir == 0, "what lies behind it is picked up")
+	b = board()
+	a = b.add_unit("crayfish", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0), "armor"); a.hp = 1
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(not a.alive and foe.hp == 5, "a knocked out crayfish jumps nowhere")
+
+func isopods() -> void:
+	var b := board()
+	var a := b.add_unit("isopod", 0, c(0, 0))
+	var foe := b.add_unit("lobster", 1, c(1, 0))
+	b.start()
+	expect(a.hp == 6 and a.steps == 2, "the isopod is tough and slow")
+	b.do_attack(a, "base", foe.pos)
+	expect(foe.hp == 4 and foe.pos == c(1, 0), "in the open the press only pinches")
+	for what in ["rock", "friend", "foe", "charger"]:
+		b = board()
+		a = b.add_unit("isopod", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+		if what == "rock": b.cells[c(2, 0)].t = what
+		elif what == "charger": b.add_unit("charger", 1, c(2, 0))
+		else: b.add_unit("crab", 0 if what == "friend" else 1, c(2, 0))
+		go(b)
+		b.do_attack(a, "base", foe.pos)
+		expect(foe.hp == 2 and (b.at(c(2, 0)) == null or b.at(c(2, 0)).hp == b.at(c(2, 0)).max_hp), "against something hard it crushes: " + what)
+	b = board()
+	var rim := c(Defs.RADIUS, -2)
+	a = b.add_unit("isopod", 0, rim - c(1, 0)); foe = b.add_unit("lobster", 1, rim)
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	same(foe.hp, 2, "the rim of the board is as hard as a rock")
+	b = board()
+	b.cells[c(2, 0)].t = "abyss"
+	a = b.add_unit("isopod", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(1, 0))
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	same(foe.hp, 4, "there is nothing hard about an abyss")
+	b = board()
+	a = b.add_unit("isopod", 0, c(0, 0), "battery"); b.add_unit("lobster", 1, c(3, 0))
+	b.start()
+	same(a.steps, 3, "a battery helps the slow one, too")
+
 func boxers() -> void:
 	var b := board()
 	var a := b.add_unit("boxer", 0, c(0, 0))
@@ -677,6 +791,71 @@ func bangs() -> void:
 	foe = b.add_unit("lobster", 1, c(1, 0), "armor")
 	b.do_attack(a, "bang", foe.pos)
 	expect(foe.hp >= 4 and foe.back == 0 and a.hp == 3, "the armour swallows even that")
+	# The fiddler.
+	for turn in 2:
+		set = angry("fiddler"); b = set[0]; a = set[1]
+		near = b.add_unit("lobster", 1, c(1, 0)); foe = b.add_unit("lobster", 1, c(0, 1)); friend = b.add_unit("lobster", 0, c(-1, 0))
+		b.do_attack(a, "bang", near.pos, turn)
+		expect(near.hp == 3 and foe.hp == 3 and a.acted, "the applause hurts everybody beside it")
+		same([near.pos, foe.pos, friend.pos], [c(-1, 1), c(-1, 0), c(1, -1)] if turn == 1 else [c(0, -1), c(1, -1), c(0, 1)], "and they all go round without a crash")
+		same(friend.hp, 5, "a friend is only turned")
+	set = angry("fiddler"); b = set[0]; a = set[1]
+	for d in 6:
+		var one := b.add_unit("lobster", 1, Hex.neighbor(c(0, 0), d))
+		one.hp = 9
+	b.do_attack(a, "bang", c(1, 0), 1)
+	expect(b.team(1).size() == 7, "six at once end well")
+	# Three of them evenly around the fiddler all have room, one after the other.
+	set = angry("fiddler"); b = set[0]; a = set[1]
+	var ring := []
+	for dir in [0, 2, 4]: ring.append(b.add_unit("lobster", 1, Hex.neighbor(c(0, 0), dir)))
+	b.do_attack(a, "bang", ring[0].pos, 1)
+	for i in 3: expect(ring[i].hp == 3 and ring[i].pos == Hex.neighbor(c(0, 0), i * 2 + 2), "one place on, without a crash: %s %d" % [ring[i].pos, ring[i].hp])
+	# A friend who is slapped onto the exit has arrived.
+	b = board(); b.exits = [Hex.neighbor(c(0, 0), 1)]
+	a = b.add_unit("fiddler", 0, c(0, 0)); near = b.add_unit("lobster", 0, c(1, 0)); b.add_unit("lobster", 1, c(-3, 0))
+	go(b)
+	b.do_attack(a, "base", near.pos, 1)
+	expect(b.winner == 0, "thrown to the exit counts: %s" % near.pos)
+
+	# The crayfish.
+	set = angry("crayfish"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); foe.braced = true
+	b.do_attack(a, "bang", foe.pos)
+	expect(foe.pos == c(-3, 0) and foe.hp == 2 and a.pos == c(0, 0), "towed over its back: %s" % foe.pos)
+	set = angry("crayfish"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); b.cells[c(-1, 0)].t = "abyss"
+	b.do_attack(a, "bang", foe.pos)
+	expect(not foe.alive and a.alive, "straight into the abyss behind it")
+	set = angry("crayfish"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); foe.hp = 9; near = b.add_unit("lobster", 1, c(-1, 0))
+	b.do_attack(a, "bang", foe.pos)
+	expect(foe.pos == c(1, 0) and foe.hp == 5 and near.hp == 4 and a.hp == 5, "with somebody behind it they crash and stay")
+	set = angry("crayfish"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0), "weight"); foe.hp = 9
+	b.do_attack(a, "bang", foe.pos)
+	same(foe.pos, c(-1, 0), "a heavy one lands right behind")
+
+	# The isopod.
+	set = angry("isopod"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(2, 0)); foe.braced = true; near = b.add_unit("lobster", 1, c(-1, 0))
+	var mate := b.add_unit("lobster", 0, c(0, 1)); var aside := b.add_unit("lobster", 1, c(1, 1))
+	b.do_attack(a, "bang", foe.pos)
+	expect(foe.pos == c(1, 0) and foe.hp == 3 and near.hp == 3, "everybody comes closer for a hug: %s" % foe.pos)
+	expect(mate.hp == 5 and aside.hp == 5 and aside.pos == c(1, 1), "but no friend, and nobody out of line")
+	set = angry("isopod"); b = set[0]; a = set[1]
+	b.cells[c(1, 0)].t = "abyss"; b.cells[c(-1, 0)].t = "rock"
+	foe = b.add_unit("lobster", 1, c(2, 0)); near = b.add_unit("lobster", 1, c(-2, 0))
+	expect(c(-2, 0) not in b.targets(a, "bang"), "no hug through a rock")
+	b.do_attack(a, "bang", foe.pos)
+	expect(not foe.alive and near.hp == 5, "somebody falls on the way")
+	set = angry("isopod"); b = set[0]; a = set[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); near = b.add_unit("lobster", 1, c(2, 0))
+	b.do_attack(a, "bang", foe.pos)
+	expect(foe.hp == 3 and near.hp == 5 and near.pos == c(2, 0), "whoever stands behind somebody is not reached")
+	set = angry("isopod"); b = set[0]; a = set[1]
+	b.add_unit("charger", 1, c(2, 0)); near = b.add_unit("charger", 1, c(0, 1))
+	expect(b.targets(a, "bang") == ([near.pos] as Array[Vector2i]), "a charger is only hit from beside")
 
 func vents() -> void:
 	var b := board()
@@ -715,6 +894,67 @@ func anemones() -> void:
 	expect(foe.steps == 0 and b.can_attack(foe, "base"), "they cannot walk in their next turn, only fight")
 	b.end_turn(); b.end_turn()
 	same(foe.steps, 3, "and then they are free")
+
+## What an audit found: rules that were written down but did not hold in a corner.
+func audited() -> void:
+	# The last two boil at the same moment.
+	var b := Battle.new()
+	b.cells = LevelGen.plain()
+	var a := b.add_unit("crab", 0, c(4, 0))
+	var foe := b.add_unit("crab", 1, c(-4, 0))
+	b.start()
+	a.hp = 1; foe.hp = 1; b.boil = 2
+	b.end_turn(); b.end_turn()
+	expect(b.winner == Battle.DRAW and not a.alive and not foe.alive, "whoever boils together loses together")
+	# Glued to an anemone nobody goes anywhere, not even with an attack.
+	b = board()
+	a = b.add_unit("hermit", 0, c(-3, 0)); foe = b.add_unit("lobster", 1, c(0, 0))
+	go(b)
+	expect(foe.pos in b.targets(a, "base"), "the hermit reaches three cells")
+	a.stuck = true
+	expect(foe.pos not in b.targets(a, "base"), "but not while it is stuck")
+	foe.pos = c(-2, 0)
+	expect(foe.pos in b.targets(a, "base"), "a neighbour is still in reach")
+	var made := angry("crab")
+	b = made[0]; a = made[1]
+	foe = b.add_unit("lobster", 1, c(1, 0)); a.stuck = true
+	b.do_attack(a, "bang", foe.pos)
+	expect(a.pos == c(0, 0) and foe.pos != c(1, 0), "a stuck crab shoves but does not run after them")
+	# Bracing does not help against a tantrum, whoever it is.
+	made = angry("fiddler")
+	b = made[0]; a = made[1]
+	var mate: Borg = b.add_unit("lobster", 0, c(1, 0)); mate.braced = true
+	foe = b.add_unit("lobster", 1, c(-1, 0))
+	b.do_attack(a, "bang", foe.pos)
+	expect(mate.pos != c(1, 0), "applause turns a braced friend as well")
+	# Fury is for lives really lost.
+	b = board()
+	b.fury_full = 7
+	a = b.add_unit("lobster", 0, c(0, 0), "saw"); foe = b.add_unit("shrimp", 1, c(1, 0))
+	go(b)
+	foe.hp = 1
+	b.do_attack(a, "claw", foe.pos)
+	same(b.fury[1], 1, "one life lost is one point of fury")
+	# An anemone stops whoever walks in, also in two goes.
+	b = board()
+	a = b.add_unit("lobster", 0, c(0, 0), "saw")
+	b.cells[c(1, 0)].anemone = true
+	go(b)
+	b.do_move(a, c(1, 0))
+	expect(a.steps == 0 and not a.stuck and b.can_attack(a, "base"), "whoever walks into an anemone stays there for the turn")
+	b.end_turn(); b.end_turn()
+	same(a.steps, 3, "and leaves with the next one")
+	# A battery that goes on at the start of the turn counts at once.
+	b = board()
+	a = b.add_unit("shrimp", 0, c(0, 0)); mate = b.add_unit("isopod", 0, c(-1, 0))
+	a.belt.append(b.add_module("battery"))
+	b.start(); b.end_turn(); b.end_turn()
+	expect(a.back != 0 and mate.steps == 3 and a.steps == 4, "a battery out of the pocket gives its step at once")
+	# Nobody pulls the manager, so a hug from two cells away would be for nothing.
+	made = angry("isopod")
+	b = made[0]; a = made[1]
+	foe = b.add_unit("lobster", 1, c(2, 0)); foe.boss = true
+	expect(foe.pos not in b.targets(a, "bang"), "the manager is not hugged from afar")
 
 func biomes() -> void:
 	for biome in Defs.BIOMES:

@@ -3,7 +3,8 @@ extends SceneTree
 ## DIR=/out BRAND=2 SEABORGS_LANG=en Godot --path . -s res://game/tests/pad_play.gd
 var app
 var bad := 0
-const PARTS := ["pages", "fight", "exercise"]      # PART=fight plays only one of them
+const OURS := 7                        # real gamepads, mice and keyboards are left out, see Pad.only
+const PARTS := ["pages", "fight", "exercise", "first"]      # PART=fight plays only one of them
 var out := OS.get_environment("DIR")
 func _initialize() -> void:
 	OS.set_environment("SEABORGS_TEST", "1")
@@ -28,7 +29,7 @@ func next(old, type: Variant) -> Node:
 	expect(false, "something comes next"); return null
 func button(index: int, down: bool) -> void:
 	var event := InputEventJoypadButton.new()
-	event.button_index = index; event.pressed = down
+	event.button_index = index; event.pressed = down; event.device = OURS
 	Input.parse_input_event(event)
 	for i in 3: await process_frame
 func tap(index: int) -> void:
@@ -36,7 +37,7 @@ func tap(index: int) -> void:
 	await button(index, false)
 func axis(index: int, value: float) -> void:
 	var event := InputEventJoypadMotion.new()
-	event.axis = index; event.axis_value = value
+	event.axis = index; event.axis_value = value; event.device = OURS
 	Input.parse_input_event(event)
 	for i in 3: await process_frame
 const LEFT := JOY_BUTTON_DPAD_LEFT
@@ -45,6 +46,7 @@ const UP := JOY_BUTTON_DPAD_UP
 const DOWN := JOY_BUTTON_DPAD_DOWN
 const A := JOY_BUTTON_A
 const B := JOY_BUTTON_B
+const X := JOY_BUTTON_X
 const MENU := JOY_BUTTON_START
 const VIEW := JOY_BUTTON_BACK
 ## Finds the way to a thing on the page, and then goes it with the cross.
@@ -71,7 +73,7 @@ func walk(to: Callable) -> bool:
 func key(code: int) -> void:
 	for down in [true, false]:
 		var event := InputEventKey.new()
-		event.physical_keycode = code; event.keycode = code; event.pressed = down
+		event.physical_keycode = code; event.keycode = code; event.pressed = down; event.device = OURS
 		Input.parse_input_event(event)
 		await rest(0.1)
 func settings_page() -> bool: return app.pad.page() is PauseScreen or app.pad.page() is PictureScreen
@@ -113,6 +115,7 @@ func lead(view: BattleView, cell: Vector2i) -> bool:
 func run() -> void:
 	for slot in [Saved.MATCH, Saved.MISSION]: Saved.drop(slot)
 	if Campaign.exists(): DirAccess.remove_absolute(Campaign.SAVE)
+	Pad.only = OURS
 	app = load("res://game/main.tscn").instantiate()
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	root.add_child(app)
@@ -122,6 +125,7 @@ func run() -> void:
 	app.settings.drivers = [-1, -1, -2, -2]
 	app.settings.drilled = []
 	expect(Pad.sony("Sony DualSense Wireless Controller") == 1 and Pad.sony("PS4 Controller") == 1 and Pad.sony("Xbox Series X Controller") == 0 and Pad.sony("") == 0, "the names of gamepads are told apart")
+	expect(Pad.written("PS4 Controller") == ["SHARE", "OPTIONS"] and Pad.written("DualSense Wireless Controller") == [], "and what is written on their little buttons")
 	var menu := await next(null, MenuScreen)
 	expect(not Pad.on, "nobody has touched a gamepad yet")
 	await key(KEY_DOWN)
@@ -135,6 +139,7 @@ func run() -> void:
 	await reachable("menu")
 	for part in PARTS if OS.get_environment("PART") == "" else [OS.get_environment("PART")]: await call(part)
 	var move := InputEventMouseMotion.new()
+	move.device = OURS
 	move.position = Vector2(400, 400); move.global_position = move.position; move.relative = Vector2(30, 0)
 	Input.parse_input_event(move)
 	for i in 3: await process_frame
@@ -148,16 +153,29 @@ func pages() -> void:
 	expect(app.overlay != null, "they open")
 	await shot("settings")
 	await reachable("settings")
+	expect(await walk(func(f): return is_same(f.get("key"), app.overlay.output)), "to the music output")
+	await tap(RIGHT)
+	expect(app.settings.output == 1 and Sfx.me.mode == 1, "binaural music is selected")
+	await shot("headphones")
+	await tap(LEFT)
+	expect(app.settings.output == 0 and Sfx.me.mode == 0, "back to stereo")
 	expect(await walk(func(f): return f.get("key") is Slider), "to a slider")
 	var slider: Slider = app.pad.focus.key
 	var much := slider.value
 	await tap(LEFT)
 	expect(slider.value < much, "left takes away"); await tap(RIGHT)
-	expect(await walk(named(Words.PAUSE.tabs[3])), "to the graphics"); await tap(A); await rest(0.2)
+	expect(await walk(named(Words.PAUSE.tabs[4])), "to the graphics"); await tap(A); await rest(0.2)
 	expect(app.graphics != null, "they open"); await shot("graphics"); await reachable("graphics")
 	await tap(B); expect(app.graphics == null and app.overlay != null, "one back")
 	await tap(JOY_BUTTON_RIGHT_SHOULDER); await rest(0.1); expect(app.overlay.open == "keys", "a bumper turns the page"); await shot("keys"); await reachable("keys")
-	expect(await walk(named(Words.PAUSE.pad)), "to the outline of the gamepad"); await tap(A); await rest(0.2)
+	await tap(JOY_BUTTON_RIGHT_SHOULDER); await rest(0.1); expect(app.overlay.open == "pad", "and the next one"); await shot("pad"); await reachable("pad")
+	expect(await walk(func(f): return is_same(f.get("key"), app.overlay.ends)), "to the way a turn ends")
+	await tap(RIGHT); expect(app.settings.twice and Pad.twice, "two presses instead of holding")
+	expect(await walk(func(f): return is_same(f.get("key"), app.overlay.sliders.swift)), "to the speed of the camera")
+	await tap(RIGHT); expect(Pad.swift > 1.0, "faster")
+	expect(await walk(func(f): return is_same(f.get("key"), app.overlay.anew)), "to the reset")
+	await tap(A); expect(not Pad.twice and is_equal_approx(Pad.swift, 1.0) and is_equal_approx(app.overlay.sliders.swift.value, 1.0), "everything as at first")
+	expect(await walk(named(Words.PAUSE.layout)), "to the outline of the gamepad"); await tap(A); await rest(0.2)
 	expect(app.graphics is PadScreen, "it opens"); await shot("outline")
 	await button(JOY_BUTTON_X, true); await rest(0.1); expect(app.graphics.held("x") and not app.graphics.held("y"), "what is held lights up"); await shot("outline_x"); await button(JOY_BUTTON_X, false)
 	await tap(A); expect(app.graphics is PadScreen, "trying the buttons does not leave the page")
@@ -250,11 +268,44 @@ func fight() -> void:
 	expect(view.stage.distance_target < view.stage.wide * 0.7, "and comes closer"); await shot("close")
 	await tap(JOY_BUTTON_RIGHT_STICK); expect(is_equal_approx(view.stage.distance_target, view.stage.wide), "pressed it shows the whole board")
 	await tap(VIEW); expect(view.battle.side == 0, "a mere tap does not end the turn")
+	# What was held before does not count: only a new press on the board ends a turn, and B always stops it.
+	await tap(MENU); await rest(0.1); await button(VIEW, true); await tap(MENU); await rest(1.0)
+	expect(app.overlay == null and view.battle.side == 0, "a button held since the pause does not end the turn"); await button(VIEW, false)
+	await button(VIEW, true); await rest(0.2); await tap(B); await rest(0.9)
+	expect(view.battle.side == 0 and view.hud.holding == 0.0, "B stops the end of the turn, even while it is still held"); await button(VIEW, false)
+	# Let go and pressed again between two frames is a new press, and another gamepad does not inherit what this one holds.
+	app.pad.press("view", true); await rest(0.4); app.pad.press("view", false); app.pad.press("view", true); await rest(0.35)
+	expect(view.battle.side == 0, "holding starts anew with every press"); app.pad.press("view", false)
+	var mine := Pad.hand
+	app.pad.axes[JOY_AXIS_LEFT_X] = 1.0; app.pad.take(mine + 1); expect(app.pad.way() == Vector2.ZERO, "another gamepad starts with nothing pressed"); app.pad.take(mine)
 	await button(VIEW, true); await rest(0.25)
 	expect(view.facts.has("end_turn") and view.hud.holding > 0.0, "held, it first shows what the end will bring"); await shot("hold", 0.0)
 	await rest(0.7); await button(VIEW, false)
 	expect(view.battle.side == 1, "and then the turn ends"); await calm(view); await rest(0.3)
 	expect(view.hover == view.selected.pos and view.selected.team == 1, "the other player has the cursor")
+	# Two presses, for those who cannot hold; B takes the first one back.
+	Pad.twice = true
+	await tap(VIEW); expect(view.battle.side == 1 and view.hud.sure > 0.0, "the first of two presses only asks")
+	await tap(B); expect(view.hud.sure == 0.0, "B takes it back"); await tap(VIEW); expect(view.battle.side == 1, "so it asks again")
+	await tap(VIEW); expect(view.battle.side == 0, "and the second one ends the turn"); await calm(view); await rest(0.3)
+	Pad.twice = false
+	# Whoever is done is passed over.
+	var team := view.battle.team(0)
+	var tired: Borg = team[(team.find(view.selected) + 1) % team.size()]
+	var kept := [tired.acted, tired.steps]
+	tired.acted = true; tired.steps = 0
+	if not view.ready_for_more(tired) and view.battle.swappable(tired) == 0:
+		expect(view.beside(1) != tired and view.beside(-1) != tired, "the bumpers pass over whoever is done")
+	else: expect(false, "somebody is done")
+	tired.acted = kept[0]; tired.steps = kept[1]
+	await tap(JOY_BUTTON_RIGHT_SHOULDER)
+	expect("select" in Pad.felt and "hit" in Pad.felt, "hits can be felt: %s" % [Pad.felt])
+	# An empty battery in the middle of a match.
+	Input.joy_connection_changed.emit(Pad.hand + 1, false); expect(app.overlay == null, "somebody else's gamepad may go")
+	Input.joy_connection_changed.emit(Pad.hand, false); await rest(0.2)
+	expect(app.overlay is PauseScreen and app.overlay.lost and view.paused and not Pad.on, "without the gamepad the match waits"); await shot("lost")
+	Input.joy_connection_changed.emit(Pad.hand, true); await rest(0.1); expect(not app.overlay.lost, "it is back")
+	await tap(MENU); await rest(0.2); expect(app.overlay == null and Pad.on, "and the match goes on")
 	# Over the edge to the toys.
 	var seen := false
 	for lean in [UP, RIGHT, LEFT]:
@@ -289,3 +340,23 @@ func exercise() -> void:
 	expect(view.guide.state == "won", "done with the gamepad"); await shot("won")
 	await tap(A); view = await next(view, BattleView)
 	expect(view.drill == 1, "A goes to the next one")
+
+## The first exercise straight from the menu ends with two ways on; both have a button.
+func first() -> void:
+	for wanted in [X, A]:
+		var old: Node = app.scene
+		app.show_drill(0, true)
+		var view: BattleView = await next(old, BattleView)
+		await rest(0.6)
+		for command in Drills.commands(0):
+			await calm(view)
+			view.issue(command)
+		await calm(view)
+		expect(view.guide.state == "won" and view.guide.more.visible and view.guide.more.pad == "x", "won, and the second way has a button too"); await shot("first_won")
+		await tap(wanted)
+		if wanted == X:
+			view = await next(view, BattleView)
+			expect(view.drill == 1, "X goes to the next exercise")
+		else:
+			await next(view, StoryScreen)
+	app.show_menu(); await next(app.scene, MenuScreen)

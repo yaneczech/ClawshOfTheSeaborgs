@@ -87,6 +87,67 @@ func outline(label: String, cells: Array, inset: float, width: float, color: Col
 					quad(tool, before + [Vector3(before[0].x, y, before[0].z), Vector3(before[1].x, y, before[1].z)])
 	node.mesh = tool.commit()
 
+## The way of a walk, lying on the ground so that everybody stands on it: a dark band with a light one inside,
+## a dot for every step and an arrow at the end. Corners are rounded.
+const BEND := 0.5
+func way(cells: Array) -> void:
+	var on := cells.size() > 1
+	for label in ["way_rim", "way"]:
+		var node := layer(label)
+		node.visible = on
+		# No ghost here: it would show through whoever stands on it.
+		node.material_override.next_pass = null
+		node.material_override.render_priority = 5 if label == "way_rim" else 6
+	if not on: return
+	var stops := cells.map(func(cell): return Hex.to_world(cell))
+	var line: Array[Vector2] = [stops[0]]
+	var dots: Array[Vector2] = []
+	for i in range(1, stops.size() - 1):
+		var a: Vector2 = stops[i].move_toward(stops[i - 1], BEND)
+		var b: Vector2 = stops[i].move_toward(stops[i + 1], BEND)
+		for k in 9: line.append(a.lerp(stops[i], k / 8.0).lerp(stops[i].lerp(b, k / 8.0), k / 8.0))
+		dots.append(line[-5])
+	var last: Vector2 = stops[-1]
+	var ahead: Vector2 = (last - stops[-2]).normalized()
+	line.append(last - ahead * 0.1)
+	for one in [["way_rim", Ui.INK, 0.22, 0.20, 0.05], ["way", Color(1.0, 0.98, 0.92), 0.10, 0.13, 0.0]]:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		band(tool, line, one[2])
+		for dot in dots: disc(tool, dot, one[3])
+		disc(tool, line[0], one[2] * 0.5)
+		# The head, with an even rim around it.
+		var rim: float = one[4]
+		var beside := ahead.orthogonal()
+		var tip := last + ahead * (0.28 + rim * 1.8)
+		var foot := last - ahead * (0.12 + rim)
+		flat(tool, [foot + beside * (0.24 + rim * 1.7), tip, foot - beside * (0.24 + rim * 1.7)])
+		layers[one[0]].mesh = tool.commit()
+		layers[one[0]].material_override.set_shader_parameter("tint", light(one[1]))
+
+func band(tool: SurfaceTool, line: Array[Vector2], width: float) -> void:
+	var points: Array[Vector2] = []
+	for i in line.size() - 1:
+		var parts := maxi(1, ceili(line[i].distance_to(line[i + 1]) / 0.15))
+		for k in parts: points.append(line[i].lerp(line[i + 1], float(k) / parts))
+	points.append(line[-1])
+	var before := []
+	for i in points.size():
+		var side := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized().orthogonal() * width * 0.5
+		var here := [laid(points[i] - side), laid(points[i] + side)]
+		if not before.is_empty(): quad(tool, before + here)
+		before = here
+
+func disc(tool: SurfaceTool, at: Vector2, radius: float) -> void:
+	for i in 20: flat(tool, [at, at + Vector2.from_angle(i * TAU / 20) * radius, at + Vector2.from_angle((i + 1) * TAU / 20) * radius])
+
+func flat(tool: SurfaceTool, corners: Array) -> void:
+	for p in corners:
+		tool.set_uv(Vector2(0.0, 0.5))
+		tool.add_vertex(laid(p))
+
+func laid(p: Vector2) -> Vector3: return Vector3(p.x, level(Vector2i.ZERO, p) + 0.01, p.y)
+
 ## Both rims of the line where edge `d` meets the next (+1) or previous (-1) one.
 func corner(inside: Dictionary, cell: Vector2i, middle: Vector2, d: int, way: int, inset: float, width: float) -> Array:
 	var out := Hex.to_world(Hex.neighbor(cell, d))

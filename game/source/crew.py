@@ -337,11 +337,11 @@ def lobster():
     for i in range(4):
         for s in (-1, 1): body.ball((0.22 - i * 0.17, s * 0.19, 0.30), (0.075, 0.085, 0.075), "Alloy", 14, 8)
     p.append(body)
-    # Rostrum: a toothed blade, with two shorter horns over the eyes.
-    fin(sh, [(0.34, 0.075, 0.034), (0.56, 0.055, 0.030), (0.78, 0.030, 0.020), (0.95, 0.002, 0.003)], [(0.34, -0.075), (0.56, -0.055), (0.78, -0.030), (0.95, -0.002)], "Bone", move(0, 0, 0.635) @ turn("Y", -3), both=True, tip=(0.55, 1.0))
+    # Rostrum: the shield runs out into a toothed blade; the only other spines stand behind the eyes.
+    fin(sh, [(0.24, 0.120, 0.026), (0.40, 0.080, 0.032), (0.58, 0.050, 0.028), (0.78, 0.028, 0.018), (0.95, 0.002, 0.003)], [(0.24, -0.120), (0.40, -0.080), (0.58, -0.050), (0.78, -0.028), (0.95, -0.002)], "Paint", move(0, 0, 0.720) @ turn("Y", 6), both=True, tip=(0.70, 1.0))
     for i in range(3):
         for s in (-1, 1): x = 0.60 + i * 0.09; sh.spike((x, s * (0.050 - i * 0.010), 0.645 + 0.004 * i), (x + 0.075, s * (0.100 - i * 0.014), 0.665), 0.015, "Chrome", 6)
-    for s in (-1, 1): sh.spike((0.42, s * 0.15, 0.60), (0.60, s * 0.20, 0.665), 0.026, "Chrome", 8); sh.spike((0.30, s * 0.22, 0.60), (0.42, s * 0.27, 0.655), 0.024, "Chrome", 8)
+    for s in (-1, 1): sh.spike((0.30, s * 0.22, 0.60), (0.42, s * 0.27, 0.655), 0.024, "Chrome", 8)
     for u, v, r in ((0.12, 38, 0.026), (0.12, 8, 0.020), (0.66, 30, 0.026), (0.46, 24, 0.018)):
         for s in (v, 180 - v): port(sh, hull, u, s, r, "Alloy", None, 0.030)
     for k in range(5):
@@ -364,7 +364,7 @@ def lobster():
     return p
 
 def shrimp():
-    """Alpheus: narrow and tall, bent in the middle, with the second ring over its neighbours, a sail of a back and one claw that is a gun."""
+    """Alpheus: narrow and tall, bent in the middle, with the second ring over its neighbours and one claw that is a gun."""
     p = []; body = Part("Body"); sh = Part("Shell", (-0.36, 0, 0.66), "Body")
     hull = Hull([(-0.42, 0, 0.60, 0.150, 0.215), (-0.28, 0, 0.59, 0.180, 0.250), (-0.04, 0, 0.57, 0.188, 0.245), (0.20, 0, 0.555, 0.165, 0.205), (0.42, 0, 0.56, 0.110, 0.140), (0.64, 0, 0.575, 0.035, 0.050)], 2.1)
     plan = [
@@ -378,10 +378,8 @@ def shrimp():
     for i in range(4):
         for s in (-1, 1): body.ball((0.24 - i * 0.15, s * 0.115, 0.40), (0.06, 0.065, 0.065), "Alloy", 14, 8)
     p.append(body)
-    # Rostrum like a saw on edge, and the first blade of the sail.
-    up = turn("X", 90)
-    fin(sh, [(0.20, 0.060, 0.020), (0.45, 0.085, 0.020), (0.72, 0.060, 0.014), (0.98, 0.085, 0.002)], [(0.20, -0.04), (0.45, -0.02), (0.72, 0.012), (0.98, 0.078)], "Bone", move(0, 0, 0.685) @ up, tip=(0.5, 1.0))
-    for i in range(4): x = 0.36 + i * 0.12; fin(sh, [(0, 0.0, 0.010), (0.05, 0.045, 0.008), (0.12, 0.062, 0.001)], [(0, -0.03), (0.07, -0.01), (0.119, 0.060)], "Guard", move(x, 0, 0.757 - i * 0.004) @ up, tip=(0.2, 1.0), steps=4, sides=8)
+    # The beak of a snapping shrimp is only a short point between the hoods, and its back is smooth.
+    fin(sh, [(0.36, 0.058, 0.020), (0.50, 0.040, 0.018), (0.64, 0.016, 0.010), (0.72, 0.001, 0.002)], [(0.36, -0.058), (0.50, -0.040), (0.64, -0.016), (0.72, -0.001)], "Paint", move(0, 0, 0.790) @ turn("Y", 11), both=True, tip=(0.75, 1.0))
     for u, v, r in ((0.16, 30, 0.022), (0.34, -14, 0.026), (0.74, 22, 0.018)):
         for s in (v, 180 - v): port(sh, hull, u, s, r, "Alloy", "Lamp" if r > 0.024 else None, 0.028)
     saddle(sh, -0.18, 0.125); p.append(sh)
@@ -408,7 +406,7 @@ def shrimp():
     leg(p, 0.40, 0.46, 0.24, 0.042, 0.80, "needle", shin="Limb")
     feet([(0.18, 0.13, 0.44, 0.40, 0.82), (0.02, 0.14, 0.44, 0.06, 0.94), (-0.14, 0.14, 0.44, -0.28, 0.88)])
     tail(p, [(-0.36, 0, 0.62), (-0.50, 0, 0.80), (-0.71, 0, 0.89), (-0.92, 0, 0.79), (-1.02, 0, 0.58), (-0.97, 0, 0.36)], [0.170, 0.190, 0.178, 0.155, 0.128, 0.105], [0.225, 0.250, 0.235, 0.200, 0.160, 0.125],
-         [("Paint", "Paint"), ("Bone", "Paint"), ("Paint", "Paint")], pleura=(52, 0.86), fan=0.38, fan_wide=2.0, fan_tip=(0.25, 0.95), keel=0.23, swim=0.25, turrets=True)
+         [("Paint", "Paint"), ("Bone", "Paint"), ("Paint", "Paint")], pleura=(52, 0.86), fan=0.38, fan_wide=2.0, fan_tip=(0.25, 0.95), swim=0.25, turrets=True)
     shorts(p, [(-0.40, 0, 0.60, 0.145, 0.20), (-0.30, 0, 0.59, 0.172, 0.235), (-0.06, 0, 0.57, 0.182, 0.235), (0.04, 0, 0.565, 0.178, 0.225), (0.06, 0, 0.565, 0.16, 0.20)])
     return p
 
@@ -531,4 +529,174 @@ def boxer():
     shorts(p, [(-0.46, 0, 0.42, 0.19, 0.125), (-0.36, 0, 0.43, 0.205, 0.145), (-0.12, 0, 0.48, 0.195, 0.155), (0.0, 0, 0.53, 0.19, 0.155), (0.03, 0, 0.55, 0.17, 0.135)])
     return p
 
-CREW = {"crab": crab, "shrimp": shrimp, "lobster": lobster, "hermit": hermit, "boxer": boxer, "giant": giant}
+def speaker(part, m, r, deep=0.35):
+    """A loudspeaker let into a plate: a pale rim with bolts, a dark cone and a glowing dome. m looks out along X."""
+    part.lathe([(-r * 0.25, 0), (-r * 0.25, r * 1.16), (r * 0.10, r * 1.16), (r * 0.16, r * 1.06), (r * 0.10, r * 0.96), (r * 0.02, r * 0.94)], "Bone", m, 40, r * 0.03)
+    part.lathe([(r * 0.02, r * 0.97), (r * 0.12, r * 0.90), (r * 0.12, r * 0.82), (r * 0.02, r * 0.76)], "Rubber", m, 40, r * 0.02)
+    part.lathe([(r * 0.02, r * 0.78), (-r * deep * 0.5, r * 0.30), (-r * deep * 0.5, 0)], "Rubber", m, 40, r * 0.01)
+    part.lathe([(-r * deep * 0.5, r * 0.32), (-r * deep * 0.1, r * 0.26), (r * 0.02, r * 0.14), (r * 0.04, 0)], "Lamp", m, 28, r * 0.01)
+    for k in range(6):
+        d = turn("X", 60 * k + 30); part.bolt(m @ d @ Vector((r * 0.13, 0, r * 1.06)), m.to_3x3() @ X, r * 0.075, "Chrome")
+
+def fiddler():
+    """Uca, the fiddler crab: a small square body, eyes on masts, and one claw bigger than all the rest of him. This one is a loudspeaker."""
+    p = []; mid = Vector((0.0, 0, 0.52))
+    # A square seen from above, broad at the front and narrow behind.
+    def edge(a):
+        c, s = math.cos(a), math.sin(a); wide = 0.50 + 0.10 * c; return 1 / ((abs(c) / 0.40) ** 4 + (abs(s) / wide) ** 4) ** 0.25
+    def dome(x, y):
+        x -= mid.x; f = min(math.hypot(x, y) / edge(math.atan2(y, x)), 1.0) if x or y else 0.0
+        return mid.z + 0.23 * (1 - f ** 3.0) ** 0.60
+    top = Plan(dome); body = Part("Body")
+    inside = Hull([(-0.36, 0, 0.47, 0.24, 0.08), (-0.26, 0, 0.47, 0.38, 0.17), (0.0, 0, 0.48, 0.46, 0.20), (0.24, 0, 0.49, 0.50, 0.18), (0.36, 0, 0.49, 0.40, 0.12), (0.41, 0, 0.49, 0.22, 0.06)], 2.8)
+    core(body, inside, 0, "Guts", 30, 44); loom(body, inside, 28, 11, (0.05, 0.95), (0, 360), 0.013)
+    for i in range(4):
+        for s in (-1, 1): body.ball((0.20 - i * 0.15, s * 0.39, 0.40), (0.075, 0.09, 0.075), "Alloy", 16, 10)
+    under = Hull([(-0.33, 0, 0.50, 0.20, 0.09), (-0.41, 0, 0.42, 0.17, 0.08), (-0.35, 0, 0.32, 0.12, 0.05)], 2.2, X)
+    for k in (0.05, 0.36, 0.67): panel(body, under, [(k, 250), (k + 0.26, 245), (k + 0.26, 295), (k, 290)], "Bone", 0, 0.016, soft=0.02)
+    p.append(body); sh = Part("Shell", (-0.22, 0, 0.60), "Body")
+    # The tails of an evening coat: dark down the middle, lacquer to the sides, a pale collar in front.
+    panel(sh, top, [(0.36, 0.20), (0.36, -0.20), (0.22, -0.18), (0.22, 0.18)], "Bone", 0.014, 0.026, soft=0.03)
+    pair(sh, top, [(0.36, 0.23), (0.35, 0.50), (0.24, 0.545), (0.21, 0.21)], "Guard", lift=0.014, thick=0.028, crown=0.006, soft=0.03, middle=(0.29, 0.36))
+    pair(sh, top, [(0.18, 0.02), (0.18, 0.53), (-0.04, 0.50), (-0.20, 0.42), (-0.24, 0.02)], "Paint", lift=0.012, thick=0.032, crown=0.010, soft=0.05, middle=(0.0, 0.26))
+    pair(sh, top, [(-0.265, 0.03), (-0.225, 0.42), (-0.34, 0.34), (-0.375, 0.05)], "Bone", lift=0.008, thick=0.024, soft=0.03)
+    for s in (-1, 1):
+        fin(sh, [(-0.04, 0.05, 0.030), (0.10, 0.045, 0.024), (0.19, 0.004, 0.004)], [(-0.04, -0.05), (0.10, -0.025), (0.19, -0.004)], "Guard", aim((0.31, s * 0.50, 0.57), (0.75, s * 0.65, 0.20)), both=True, steps=5, sides=12, tip=(0.45, 1.1))
+        for k in range(3): c = top.at(0.10 - 0.085 * k, s * 0.46, 0.046); sh.box((0, 0, 0), (0.05, 0.075, 0.018), "Dark", 0.005, aim(c, X, top.n))
+    # Studs like shirt buttons.
+    for x in (0.325, 0.255): sh.lathe([(-0.01, 0.026), (0.02, 0.024), (0.026, 0)], "Lamp", aim(top.at(x, 0, 0.034), top.n), 18, 0.003)
+    saddle(sh, -0.05, 0.135); p.append(sh); decal(sh, top, 0.30, 0.36, 0.12, 0.10, 15, 0.05, way=Y)
+    # Eyes on masts, higher than anything else on him.
+    for s, tag in ((-1, "R"), (1, "L")):
+        base = Vector((0.36, s * 0.13, 0.60)); e = Part("Eye" + tag, base, "Body"); tip = base + Vector((0.06, s * 0.05, 0.40))
+        e.tube([base - Z * 0.03, base.lerp(tip, 0.5), tip], [0.034, 0.026, 0.030], "Dark", 14, 6)
+        for k in (0.22, 0.50, 0.78): e.lathe([(-0.018, 0.026), (-0.018, 0.044), (0.018, 0.044), (0.018, 0.026)], "Bone" if k != 0.5 else "Alloy", aim(base.lerp(tip, k), tip - base), 18, 0.004)
+        optic(e, tip + Vector((0.0, 0, 0.03)), (1, s * 0.2, 0.0), 0.078); p.append(e)
+    antennae(p, (0.40, 0.05, 0.52), [(0.50, 0.08, 0.56), (0.60, 0.14, 0.64)], 0.008, 14)
+    mouth(p, (0.37, 0, 0.45), 0.15, 0.17)
+    # The claw: a line of speakers along the palm, the biggest one first.
+    a = Part("ArmL", (0.24, 0.40, 0.47), "Body"); arm(a, [(0.24, 0.40, 0.47), (0.26, 0.72, 0.60), (0.44, 0.76, 0.68)], [0.110, 0.140, 0.150]); p.append(a)
+    q, h, m, palm = claw(p, (0.46, 0.76, 0.69), -24, 38, 1.42, 0.36, 0.20, 0.52, (6, 0.038, 0.16, 0.86, "round"), hook=0.80, slim=0.84, gape=0.55)
+    for u, v, r in ((0.36, 90, 0.185), (0.72, 72, 0.105), (0.72, 112, 0.085)):
+        at = palm.at(u, v, 0.045); speaker(q, aim(at, palm.n), r)
+    socket(p, [(0.24, -0.40, 0.46), (0.32, -0.62, 0.48), (0.46, -0.60, 0.48)], [0.070, 0.080, 0.085])
+    leg(p, 0.36, 0.36, 0.26, 0.066, 0.62, "blade", shin="Guard")
+    feet([(0.18, 0.41, 0.41, 0.36, 0.98), (0.03, 0.43, 0.41, 0.08, 1.08), (-0.12, 0.41, 0.41, -0.24, 1.04), (-0.26, 0.36, 0.41, -0.56, 0.84)])
+    shorts(p, [(-0.37, 0, 0.47, 0.26, 0.10), (-0.28, 0, 0.47, 0.41, 0.19), (0.0, 0, 0.48, 0.49, 0.225), (0.08, 0, 0.48, 0.50, 0.22), (0.10, 0, 0.48, 0.47, 0.20)])
+    return p
+
+def crayfish():
+    """Astacus as a tow truck: short, broad, and behind it a tail as strong as a crane, held high, with the fan for a shovel. It works backwards.
+    A freshwater animal, hence the diving gear."""
+    p = []; body = Part("Body"); sh = Part("Shell", (-0.32, 0, 0.56), "Body")
+    hull = Hull([(-0.42, 0, 0.45, 0.250, 0.205), (-0.30, 0, 0.46, 0.325, 0.255), (-0.04, 0, 0.46, 0.355, 0.265), (0.20, 0, 0.46, 0.315, 0.240), (0.38, 0, 0.465, 0.220, 0.180), (0.52, 0, 0.47, 0.100, 0.090)], 2.5)
+    plan = [
+        ([(0.05, 62), (0.46, 62), (0.46, 118), (0.05, 118)], "Bone", {"single": True, "thick": 0.024}),
+        ([(0.03, 56), (0.48, 56), (0.53, 32), (0.48, 2), (0.40, -16), (0.10, -16), (0.02, 14)], "Paint", {"thick": 0.030, "crown": 0.010, "soft": 0.05}),
+        ([(0.51, 58), (0.51, 122), (0.76, 114), (0.80, 90), (0.76, 66)], "Paint", {"single": True, "thick": 0.030}),
+        ([(0.56, 48), (0.76, 56), (0.88, 38), (0.84, 4), (0.60, -8), (0.53, 12)], "Guard", {"thick": 0.026}),
+        ([(0.14, -22), (0.42, -22), (0.38, -50), (0.18, -50)], "Limb", {"thick": 0.020}),
+    ]
+    head(sh, body, hull, plan, 13)
+    for i in range(4):
+        for s in (-1, 1): body.ball((0.18 - i * 0.16, s * 0.23, 0.31), (0.085, 0.095, 0.085), "Alloy", 14, 8)
+    p.append(body)
+    # The rostrum is no horn: the head shield itself runs out into it, low between the eyes.
+    fin(sh, [(0.18, 0.165, 0.030), (0.32, 0.130, 0.032), (0.45, 0.068, 0.028), (0.60, 0.034, 0.020), (0.74, 0.002, 0.003)], [(0.18, -0.165), (0.32, -0.130), (0.45, -0.068), (0.60, -0.034), (0.74, -0.002)], "Paint", move(0, 0, 0.790) @ turn("Y", 14), both=True, tip=(0.70, 1.0))
+    for u, v, r in ((0.12, 30, 0.028), (0.66, 26, 0.024)):
+        for s in (v, 180 - v): port(sh, hull, u, s, r, "Alloy", None, 0.034)
+    # The two rams that lift the tail.
+    for s in (-1, 1):
+        a, b = Vector((-0.10, s * 0.300, 0.600)), Vector((-0.44, s * 0.255, 0.655)); sh.tube([a, a.lerp(b, 0.6)], [0.042] * 2, "Alloy", 14, 2); sh.tube([a.lerp(b, 0.5), b], [0.024] * 2, "Chrome", 12, 2)
+        for e in (a, b): sh.ball(e, (0.050,) * 3, "Alloy", 14, 8)
+    # It belongs into fresh water, so it brings its own: a tank across the back, two hoses and a mask.
+    m = move(-0.335, 0, 0.815) @ turn("Z", 90)
+    sh.lathe([(-0.150, 0), (-0.150, 0.074), (0.150, 0.074), (0.150, 0)], "Lamp", m, 30, 0.008)
+    for s in (-1, 1):
+        sh.lathe([(s * 0.135, 0), (s * 0.135, 0.090), (s * 0.185, 0.086), (s * 0.225, 0.050), (s * 0.245, 0.028), (s * 0.245, 0)], "Chrome", m, 30, 0.010)
+        sh.lathe([(s * 0.050, 0.070), (s * 0.050, 0.088), (s * 0.075, 0.088), (s * 0.075, 0.070)], "Dark", m, 30, 0.004)
+        sh.box((-0.335, s * 0.10, 0.735), (0.09, 0.035, 0.07), "Alloy", 0.008)
+        cable(sh, [(-0.335, s * 0.235, 0.815), (-0.24, s * 0.315, 0.790), (0.00, s * 0.335, 0.690), (0.24, s * 0.325, 0.540), (0.43, s * 0.220, 0.440), (0.545, s * 0.085, 0.420)], 0.022, "Rubber", 10, 8)
+        sh.lathe([(-0.02, 0), (-0.02, 0.040), (0.035, 0.044), (0.045, 0.034), (0.045, 0)], "Alloy", aim((0.560, s * 0.085, 0.405), (0.8, s * 0.6, -0.15)), 20, 0.005)
+    m = aim((0.500, 0, 0.425), (1, 0, -0.12))
+    sh.lathe([(-0.03, 0), (-0.03, 0.118), (0.02, 0.122), (0.075, 0.092), (0.105, 0.050), (0.105, 0)], "Rubber", m, 30, 0.012); sh.lathe([(0.095, 0), (0.095, 0.040), (0.118, 0.036), (0.118, 0)], "Lamp", m, 22, 0.004)
+    saddle(sh, -0.05, 0.145); p.append(sh); decal(sh, hull, 0.62, 100, 0.12, 0.10, 6, 0.04, way=Y)
+    for s, tag in ((-1, "R"), (1, "L")):
+        base = Vector((0.40, s * 0.135, 0.575)); e = Part("Eye" + tag, base, "Body"); tip = base + Vector((0.050, s * 0.060, 0.050)); e.tube([base, tip], [0.032, 0.036], "Dark", 12, 3); optic(e, tip, (0.80, s * 0.6, 0.20), 0.058); p.append(e)
+    antennae(p, (0.50, 0.10, 0.48), [(0.66, 0.22, 0.62), (0.70, 0.50, 0.88), (0.42, 0.78, 1.02), (0.05, 0.92, 0.98)], 0.014, 44)
+    mouth(p, (0.45, 0, 0.42), 0.12, 0.19)
+    a = Part("ArmL", (0.30, 0.26, 0.40), "Body"); arm(a, [(0.30, 0.26, 0.40), (0.40, 0.56, 0.46), (0.58, 0.55, 0.48)], [0.095, 0.115, 0.115], ("Bone", "Guard")); p.append(a)
+    q, h, m, palm = claw(p, (0.60, 0.54, 0.48), -12, 24, 0.80, 0.215, 0.150, 0.50, (6, 0.026, 0.14, 0.88, "round"), hook=0.85, slim=0.88, gape=0.45, spines=3)
+    socket(p, [(0.30, -0.26, 0.40), (0.38, -0.54, 0.45), (0.54, -0.52, 0.47)], [0.090, 0.105, 0.105])
+    leg(p, 0.40, 0.40, 0.26, 0.070, 0.72, "blade", shin="Guard")
+    feet([(0.18, 0.27, 0.36, 0.42, 0.94), (0.02, 0.30, 0.36, 0.08, 1.04), (-0.14, 0.29, 0.36, -0.28, 1.00), (-0.30, 0.25, 0.36, -0.60, 0.84)])
+    # The crane: up at once, so that the fan stands behind the back like a raised shovel.
+    tail(p, [(-0.40, 0, 0.47), (-0.60, 0, 0.52), (-0.77, 0, 0.64), (-0.89, 0, 0.80), (-0.96, 0, 0.98), (-0.97, 0, 1.15)], [0.300, 0.310, 0.300, 0.280, 0.255, 0.225], [0.225, 0.225, 0.205, 0.180, 0.155, 0.130],
+         [("Paint", "Guard"), ("Bone", "Paint")], pleura=(34, 0.92), fan=0.46, fan_wide=1.45, swim=0.0)
+    for one in p:
+        if one.name == "Tail4":            # warning stripes and the lamps of whoever is reversing
+            for s in (-1, 1):
+                m = aim((-1.085, s * 0.170, 1.08), (-1, s * 0.25, 0.05)); one.lathe([(-0.05, 0), (-0.05, 0.072), (0.03, 0.078), (0.045, 0.062), (0.03, 0.055)], "Alloy", m, 26, 0.005); one.lathe([(0.02, 0.055), (0.04, 0.045), (0.048, 0)], "Lamp", m, 22, 0.003)
+            for k in range(5): one.box((0, 0, 0), (0.016, 0.034, 0.105), "Bone" if k % 2 else "Dark", 0.004, move(-1.095, (k - 2) * 0.040, 1.07) @ turn("X", 24))
+    shorts(p, [(-0.41, 0, 0.45, 0.225, 0.18), (-0.32, 0, 0.46, 0.305, 0.235), (-0.06, 0, 0.46, 0.35, 0.25), (0.02, 0, 0.46, 0.35, 0.25), (0.04, 0, 0.46, 0.325, 0.225)])
+    return p
+
+def isopod():
+    """Bathynomus, the giant isopod: a low oval dome of overlapping plates, big three-cornered eyes that sit right in the head, two short and two long feelers,
+    and a tail shield with a row of thorns. Of its seven pairs of legs the first one became the arms. The left one is a vice."""
+    p = []; body = Part("Body"); sh = Part("Shell", (-0.30, 0, 0.50), "Body")
+    hull = Hull([(-0.52, 0, 0.375, 0.300, 0.150), (-0.34, 0, 0.385, 0.365, 0.195), (-0.06, 0, 0.395, 0.400, 0.220), (0.22, 0, 0.385, 0.365, 0.200), (0.40, 0, 0.370, 0.285, 0.155), (0.53, 0, 0.355, 0.150, 0.085)], 2.3)
+    core(body, hull, -0.034, "Guts", 36, 40); loom(body, hull.shrunk(0.90), 18, 17, (0.05, 0.92), (180, 360), 0.012)
+    for i in range(6):
+        for s in (-1, 1): body.ball((0.22 - i * 0.125, s * 0.25, 0.27), (0.055, 0.075, 0.060), "Alloy", 12, 8)
+    p.append(body)
+    # Seven rings of the chest, each over the one behind it, with a side plate that hangs over the hips.
+    first, step = 0.030, 0.110
+    for i in range(7):
+        u = first + i * step; high = 0.004 + 0.0022 * i; w = step + 0.018
+        panel(sh, hull, [(u, 56), (u + w - 0.022, 56), (u + w - 0.004, 90), (u + w - 0.022, 124), (u, 124), (u - 0.006, 90)], "Bone" if i in (1, 5) else "Paint", high + 0.004, 0.026, soft=0.03)
+        pair(sh, hull, [(u, 53), (u + w - 0.020, 53), (u + w - 0.022, 6), (u + w * 0.55, -13), (u - 0.022, -10), (u - 0.008, 10)], "Paint", lift=high, thick=0.026, crown=0.004, soft=0.035)
+        pair(sh, hull, [(u + 0.012, -14), (u + w - 0.040, -12), (u + w * 0.45, -34), (u - 0.004, -32)], "Guard", lift=0.006, thick=0.020, soft=0.02)
+    # The head: short, wide and sunk into the first ring.
+    panel(sh, hull, [(0.815, 34), (0.930, 40), (0.965, 90), (0.930, 140), (0.815, 146), (0.830, 90)], "Guard", 0.004, 0.030, crown=0.006, soft=0.05)
+    for k in (-1, 1): port(sh, hull, 0.30, 90 + k * 46, 0.026, "Alloy", None, 0.040)
+    saddle(sh, -0.06, 0.145); p.append(sh); decal(sh, hull, 0.875, 90, 0.13, 0.08, 6, 0.045, way=Y)
+    # Eyes without stalks: three corners each, and as shiny as a cat's.
+    for s, tag in ((-1, "R"), (1, "L")):
+        at = Vector((0.462, s * 0.232, 0.405)); e = Part("Eye" + tag, at, "Body"); m = aim(at, (0.80, s * 0.58, 0.22)) @ turn("X", 90 + s * 14) @ Matrix.Scale(1.18, 4)
+        e.lathe([(-0.05, 0), (-0.05, 0.088), (0.022, 0.104), (0.034, 0.088), (0.018, 0.080), (0.018, 0)], "Dark", m, 3, 0.012)
+        e.lathe([(0.018, 0.050), (0.040, 0.054), (0.040, 0.080), (0.018, 0.086)], "Lamp", m, 3, 0.004)
+        e.lathe([(0.016, 0), (0.016, 0.052), (0.046, 0.036), (0.054, 0)], "Lens", m, 3, 0.008); p.append(e)
+    antennae(p, (0.500, 0.075, 0.335), [(0.62, 0.20, 0.35), (0.66, 0.42, 0.44), (0.46, 0.66, 0.52), (0.10, 0.80, 0.50)], 0.015, 40)
+    for s in (-1, 1): body.tube([(0.50, s * 0.045, 0.37), (0.60, s * 0.075, 0.40), (0.68, s * 0.135, 0.41)], [0.016, 0.012, 0.003], "Wire", 8, 6)
+    mouth(p, (0.44, 0, 0.30), 0.11, 0.14)
+    a = Part("ArmL", (0.30, 0.25, 0.30), "Body"); arm(a, [(0.30, 0.25, 0.30), (0.42, 0.55, 0.36), (0.58, 0.54, 0.38)], [0.085, 0.105, 0.105], ("Bone", "Guard")); p.append(a)
+    # The vice: a frame with one fixed plate, and the other one on a hinge with a ram behind it.
+    w = Vector((0.60, 0.53, 0.38)); m = aim(w, X) @ turn("Z", -10) @ turn("X", 18); q = Part("ClawL", w, "ArmL"); hinge = m @ Vector((0.17, -0.15, 0)); h = Part("ThumbL", hinge, "ClawL")
+    q.box((0.13, 0, 0), (0.24, 0.36, 0.22), "Guard", 0.045, m); q.box((0.13, 0, 0), (0.12, 0.38, 0.235), "Bone", 0.030, m); q.box((0.40, 0.205, 0), (0.50, 0.085, 0.26), "Guard", 0.030, m); q.box((0.46, 0.135, 0), (0.36, 0.070, 0.31), "Alloy", 0.012, m)
+    joint(h, hinge, m.to_3x3() @ Z, 0.075, 0.140, True)
+    h.box((0.40, -0.205, 0), (0.46, 0.085, 0.26), "Guard", 0.030, m); h.box((0.46, -0.135, 0), (0.36, 0.070, 0.31), "Alloy", 0.012, m)
+    for k in range(5): x = 0.33 + k * 0.065; q.box((x, 0.092, 0), (0.030, 0.024, 0.28), "Chrome", 0.007, m); h.box((x + 0.030, -0.092, 0), (0.030, 0.024, 0.28), "Chrome", 0.007, m)
+    for k in range(4): h.box((0.27 + k * 0.095, -0.2495, 0), (0.045, 0.012, 0.20), "Bone" if k % 2 else "Dark", 0.004, m); q.box((0.27 + k * 0.095, 0.2495, 0), (0.045, 0.012, 0.20), "Bone" if k % 2 else "Dark", 0.004, m)
+    for z in (-0.075, 0.075): q.tube([m @ Vector((0.02, -0.20, z)), m @ Vector((0.20, -0.275, z))], [0.036] * 2, "Alloy", 12, 2); h.tube([m @ Vector((0.18, -0.268, z)), m @ Vector((0.36, -0.245, z))], [0.020] * 2, "Chrome", 10, 2)
+    p += [q, h]
+    socket(p, [(0.30, -0.25, 0.30), (0.40, -0.53, 0.35), (0.54, -0.52, 0.37)], [0.085, 0.100, 0.105])
+    leg(p, 0.27, 0.27, 0.20, 0.050, 0.76, "blade", shin="Guard")
+    feet([(0.22 - i * 0.125, 0.27, 0.27, x, y) for i, (x, y) in enumerate(((0.40, 0.72), (0.20, 0.79), (0.02, 0.82), (-0.18, 0.82), (-0.38, 0.79), (-0.58, 0.72)))])
+    # Five short rings, then the shield that ends in thorns, and a paddle on either side of it.
+    q = Part("Tail0", (-0.48, 0, 0.38), "Body"); rump = Hull([(-0.48, 0, 0.375, 0.285, 0.145), (-0.62, 0, 0.365, 0.270, 0.130), (-0.76, 0, 0.350, 0.245, 0.110)], 2.3); core(q, rump, -0.025, "Guts", 12, 28)
+    for i in range(5):
+        u = 0.03 + i * 0.185; panel(q, rump, [(u, 6), (u + 0.155, 4), (u + 0.175, 90), (u + 0.155, 176), (u, 174), (u + 0.02, 90)], ("Guard", "Paint")[i % 2], 0.010 - 0.0015 * i, 0.020, soft=0.02)
+        for s in (-1, 1): r = rump.at(u + 0.08, 4 if s > 0 else 176, 0.01); q.spike(r, r + Vector((-0.09, s * 0.045, -0.02)), 0.026, "Guard", 8)
+    p.append(q)
+    f = Part("Fan", (-0.76, 0, 0.35), "Tail0"); plate = Hull([(-0.74, 0, 0.350, 0.240, 0.105), (-0.88, 0, 0.330, 0.240, 0.085), (-1.02, 0, 0.300, 0.190, 0.050), (-1.08, 0, 0.285, 0.130, 0.025)], 2.4); core(f, plate, -0.018, "Guts", 14, 28)
+    panel(f, plate, [(0.02, 8), (0.60, 6), (0.95, 30), (0.98, 90), (0.95, 150), (0.60, 174), (0.02, 172), (0.05, 90)], "Paint", 0.004, 0.026, crown=0.008, soft=0.04); panel(f, plate, [(0.16, 74), (0.86, 80), (0.86, 100), (0.16, 106)], "Bone", 0.032, 0.012, soft=0.02)
+    for k in range(-4, 5): f.spike((-1.055 + abs(k) * 0.012, k * 0.040, 0.300), (-1.175 + abs(k) * 0.020, k * 0.052, 0.315), 0.019, "Chrome", 7)
+    for s in (-1, 1):
+        for long, wide, angle, z, mat in ((0.36, 0.085, 20, 0.285, "Guard"), (0.30, 0.055, 38, 0.265, "Bone")):
+            fin(f, [(-0.02, wide * 0.35, 0.016), (long * 0.45, wide, 0.016), (long * 0.90, wide * 0.80, 0.008), (long, wide * 0.10, 0.002)], [(-0.02, -wide * 0.35), (long * 0.45, -wide * 0.8), (long * 0.90, -wide * 0.55), (long, -wide * 0.10)], mat, move(-0.80, s * 0.185, z) @ turn("Z", 180 - s * angle), both=True, tip=(0.55, 1.0))
+    p.append(f)
+    shorts(p, [(-0.50, 0, 0.375, 0.275, 0.125), (-0.34, 0, 0.385, 0.345, 0.175), (-0.08, 0, 0.395, 0.380, 0.200), (0.02, 0, 0.392, 0.375, 0.195), (0.04, 0, 0.392, 0.345, 0.170)])
+    return p
+
+CREW = {"crab": crab, "shrimp": shrimp, "lobster": lobster, "hermit": hermit, "boxer": boxer, "fiddler": fiddler, "crayfish": crayfish, "isopod": isopod, "giant": giant}

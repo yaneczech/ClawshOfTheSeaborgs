@@ -60,3 +60,17 @@ Nahrávky z freesound.org, všechny s licencí CC0 (ověřeno na stránce každ�
 | [703247](https://freesound.org/people/xkeril/sounds/703247/) | xkeril | tear |
 | [810392](https://freesound.org/people/wrinkledsack/sounds/810392/) | wrinkledsack | chainsaw |
 | [813056](https://freesound.org/people/AudioPapkin/sounds/813056/) | AudioPapkin | ult |
+
+## Nové vrstvy moře a mechaniky
+
+Pro tyto nové efekty jsme použili jen nahrávky označené na Freesoundu jako [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Vstupy jsou veřejné HQ MP3 náhledy. Generátor kontroluje jejich SHA-256, ve hře jsou sestříhané a smíchané varianty.
+
+| Nahrávka | Autor | Použití |
+|---|---|---|
+| [630436 – Underwater crackling sounds](https://freesound.org/people/KaleidacousticsAudio/sounds/630436/) | KaleidacousticsAudio | Hydrofon ve všech šesti prostředích, zejména na útesu |
+| [119465 – Metal Creak 1](https://freesound.org/people/ingudios/sounds/119465/) | ingudios | Vrzání vraku, vedoucí a dílna |
+| [520514 – Small servo](https://freesound.org/people/gpag1/sounds/520514/) | gpag1 | Serva v dílně, kroky, utržení a další mechanické detaily |
+| [547522 – Underwater](https://freesound.org/people/colorsCrimsonTears/sounds/547522/) | colorsCrimsonTears | Bubliny, pohyb, útes a sasanky |
+| [398937 – Metal Footsteps](https://freesound.org/people/SoftDistortionFX/sounds/398937/) | SoftDistortionFX | Došlapy, kovové údery, nacvaknutí a utržení |
+
+Skladby pro sluchátka vycházejí z původních hudebních souborů hry. Zpracování proběhlo přes [IEM Plug-in Suite](https://plugins.iem.at/) 1.16.0. Licence nahrávek CC0 se na hudbu nevztahuje.

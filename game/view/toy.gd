@@ -352,6 +352,9 @@ func _process(delta: float) -> void:
 		"urchin": if not acting: bristle(1.0 + 0.12 * wobble + 0.03 * sin(time * 1.6))
 		"duck": swim(delta)
 
+## Whoever sits behind the player is heard from behind, too.
+func sound(label: String, vary := 0.08, volume := 0.0, pitch := 1.0) -> void: Sfx.play(label, vary, volume, pitch, global_position)
+
 func poke() -> void:
 	if acting: return
 	pokes += 1
@@ -378,7 +381,7 @@ func gape(angle: float, seconds: float) -> void:
 	move.tween_property(parts.lid, "rotation:z", angle, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	move.tween_property(parts.head, "scale", Vector3.ONE * (1.0 if angle > 0.2 else 0.01), seconds * 0.7)
 	await move.finished
-	if angle < 0.2: Sfx.play("click", 0.0, -2.0, 0.7)
+	if angle < 0.2: sound("click", 0.0, -2.0, 0.7)
 
 func wink() -> void:
 	var move := create_tween()
@@ -389,7 +392,7 @@ func wink() -> void:
 
 func shell() -> void:
 	var pearl: Node3D = parts.pearl
-	Sfx.play("bubble", 0.05, -7.0, 0.8)
+	sound("bubble", 0.05, -7.0, 0.8)
 	fx.bubbles(global_position + Vector3(0, 0.3, 0.2), 14, 1.2, 0.10)
 	await gape(1.05, 0.40)
 	line()
@@ -407,13 +410,13 @@ func shell() -> void:
 			await pause(0.7)
 			await gape(0.0, 0.10)
 			for i in 5:
-				Sfx.play("scrape" if i % 2 == 0 else "click", 0.2, -13.0, 1.8)
+				sound("scrape" if i % 2 == 0 else "click", 0.2, -13.0, 1.8)
 				fx.dust(global_position + Vector3(0, 0.25, 0), 3, 0.4)
 				body.position.x = 0.06 if i % 2 == 0 else -0.06
 				await pause(0.16)
 			body.position.x = 0.0
 			parts.makeup.visible = true
-			Sfx.play("reward", 0.0, -10.0, 1.2)
+			sound("reward", 0.0, -10.0, 1.2)
 			await gape(1.15, 0.45)
 			line(1)
 			await pause(0.8)
@@ -426,7 +429,7 @@ func shell() -> void:
 			puff.tween_property(parts.head, "scale", Vector3.ONE, 0.06)
 			await puff.finished
 			pearl.visible = true
-			Sfx.play("spit", 0.0, -4.0, 1.3)
+			sound("spit", 0.0, -4.0, 1.3)
 			line(1)
 			var spit := create_tween()
 			spit.tween_method(func(t: float): pearl.position = Vector3(0.05 + t * 0.75, 0.12 + sin(t * PI) * 0.55 - t * 0.05, 0.12 * t), 0.0, 1.0, 0.5)
@@ -439,18 +442,18 @@ func shell() -> void:
 			line(2)
 			await pause(0.9)
 			var from := pearl.position
-			Sfx.play("whoosh", 0.0, -9.0, 1.5)
+			sound("whoosh", 0.0, -9.0, 1.5)
 			var back := create_tween()
 			back.tween_method(func(t: float): pearl.position = from.lerp(Vector3(0.05, 0.12, 0), t), 0.0, 1.0, 0.18)
 			await back.finished
-			Sfx.play("pop", 0.0, -4.0, 0.8)
+			sound("pop", 0.0, -4.0, 0.8)
 			pearl.visible = false
 	await gape(0.0, 0.14)
 	parts.makeup.visible = false
 
 func can() -> void:
 	var crab: Node3D = parts.crab
-	Sfx.play("clang", 0.05, -12.0, 1.7)
+	sound("clang", 0.05, -12.0, 1.7)
 	if act() == 2: await lift_off()
 	else:
 		parts.cap.visible = act() == 1
@@ -486,7 +489,7 @@ func lift_off() -> void:
 	# Nobody moves.
 	await pause(1.5)
 	line(1)
-	Sfx.play("squeak", 0.0, -5.0, 1.5)
+	sound("squeak", 0.0, -5.0, 1.5)
 	for s in [-1, 1]: parts["eye%d" % s].scale = Vector3.ONE * 1.6
 	var panic := create_tween()
 	panic.tween_method(func(t: float):
@@ -499,7 +502,7 @@ func lift_off() -> void:
 	down.tween_property(tin, "position:y", 0.0, 0.14).set_ease(Tween.EASE_IN)
 	down.tween_property(tin, "rotation:x", 0.0, 0.14)
 	await down.finished
-	Sfx.play("clang", 0.0, -5.0, 1.2)
+	sound("clang", 0.0, -5.0, 1.2)
 	fx.dust(global_position, 10, 0.7)
 	parts.bare.visible = false
 	for s in [-1, 1]:
@@ -532,12 +535,12 @@ func run_away() -> void:
 		position.y = lerpf(from.y, to.y, t) + absf(sin(t * 28.0)) * 0.05 + sin(t * PI) * 0.12
 		for s in [-1, 1]: for i in 2: parts["leg%d%d" % [s, i]].rotation.z = sin(t * 56.0 + i * PI + s) * 0.7, 0.0, 1.0, 1.3)
 	run.tween_property(self, "rotation:y", before, 0.25)
-	Sfx.play("scrape", 0.05, -14.0, 1.6)
+	sound("scrape", 0.05, -14.0, 1.6)
 	await run.finished
 
 func star() -> void:
 	var flip: Node3D = parts.flip
-	Sfx.play("stuck", 0.05, -10.0, 1.3)
+	sound("stuck", 0.05, -10.0, 1.3)
 	var over := create_tween()
 	over.tween_property(flip, "scale", Vector3(0.92, 1.5, 0.92), 0.35)
 	over.tween_property(flip, "scale", Vector3.ONE, 0.10)
@@ -545,7 +548,7 @@ func star() -> void:
 	over.parallel().tween_property(flip, "rotation:x", PI, 0.50)
 	over.tween_property(flip, "position:y", 0.10, 0.16).set_ease(Tween.EASE_IN)
 	await over.finished
-	Sfx.play("thud", 0.05, -12.0, 1.5)
+	sound("thud", 0.05, -12.0, 1.5)
 	fx.dust(global_position, 6, 0.5)
 	line()
 	await pause(1.5)
@@ -557,7 +560,7 @@ func star() -> void:
 			var wear := create_tween()
 			wear.tween_property(shades, "position", Vector3.ZERO, 0.9)
 			await wear.finished
-			Sfx.play("click", 0.0, -6.0, 1.3)
+			sound("click", 0.0, -6.0, 1.3)
 			line(1)
 			await pause(1.8)
 		2:
@@ -577,7 +580,7 @@ func star() -> void:
 			fall.tween_property(flip, "rotation:x", PI, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 			fall.tween_property(flip, "position:y", 0.10, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 			await fall.finished
-			Sfx.play("thud", 0.0, -7.0, 1.1)
+			sound("thud", 0.0, -7.0, 1.1)
 			fx.dust(global_position, 14, 0.8)
 			await pause(0.5)
 			line(2)
@@ -601,12 +604,12 @@ func plunge(what: Node3D, seconds := 0.26) -> void:
 	var move := create_tween()
 	move.tween_property(what, "position:y", 0.0, seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await move.finished
-	Sfx.play("thud", 0.03, -5.0, 0.8)
+	sound("thud", 0.03, -5.0, 0.8)
 	fx.dust(global_position, 14, 1.0)
 
 func anchor() -> void:
 	var iron: Node3D = parts.iron
-	Sfx.play("chain", 0.03, -7.0)
+	sound("chain", 0.03, -7.0)
 	var pull := create_tween()
 	for i in 2:
 		pull.tween_property(iron, "position:y", -0.28, 0.12)
@@ -625,7 +628,7 @@ func anchor() -> void:
 			await plunge(iron)
 		1:
 			await pause(0.8)
-			Sfx.play("chain", 0.03, -6.0, 1.2)
+			sound("chain", 0.03, -6.0, 1.2)
 			await haul(iron, 8.0, 1.0)
 			await pause(0.9)
 			var boot: Node3D = parts.boot
@@ -640,13 +643,13 @@ func anchor() -> void:
 			line(1)
 			await pause(1.9)
 			line(2)
-			Sfx.play("whoosh", 0.0, -8.0)
+			sound("whoosh", 0.0, -8.0)
 			await haul(boot, 8.0, 0.7)
 			boot.visible = false
 			await plunge(iron, 0.5)
 		2:
 			for i in 3:
-				Sfx.play("chain", 0.05, -10.0, 0.9)
+				sound("chain", 0.05, -10.0, 0.9)
 				await haul(iron, 0.35 + i * 0.35, 0.45)
 				await pause(0.15)
 			line(1)
@@ -658,7 +661,7 @@ func anchor() -> void:
 	iron.rotation.x = 0.0
 
 func fish_out() -> void:
-	Sfx.play("bubble", 0.05, -6.0, 1.3)
+	sound("bubble", 0.05, -6.0, 1.3)
 	fx.bubbles(global_position + Vector3(0, 0.4, 0), 16, 1.3, 0.09)
 
 func tire() -> void:
@@ -690,12 +693,12 @@ func laps() -> void:
 	turn.tween_property(fish, "rotation", Vector3(0, -PI * 0.5, 0.7), 0.3)
 	await turn.finished
 	for i in 3:
-		Sfx.play("select", 0.0, -9.0, 1.5)
+		sound("select", 0.0, -9.0, 1.5)
 		var back := create_tween()
 		back.tween_property(fish, "position", Vector3(0, 0.75, 0.95).lerp(Vector3(0, 0.13, 0.02), (i + 1) / 3.0), 0.22)
 		await back.finished
 		await pause(0.26)
-	Sfx.play("pop", 0.05, -10.0, 1.2)
+	sound("pop", 0.05, -10.0, 1.2)
 
 ## Straight into the wall of its own garage.
 func bump() -> void:
@@ -709,7 +712,7 @@ func bump() -> void:
 		go.tween_property(fish, "position:x", -0.16, 0.22)
 		go.tween_property(fish, "position:x", 0.26, 0.09).set_ease(Tween.EASE_IN)
 		await go.finished
-		Sfx.play("bump", 0.05, -4.0, 1.3)
+		sound("bump", 0.05, -4.0, 1.3)
 		fx.dust(global_position, 8, 0.7)
 		var shake := create_tween()
 		shake.tween_property(wheel, "rotation:z", -0.22, 0.06)
@@ -745,14 +748,14 @@ func tow() -> void:
 	fall.tween_property(wheel, "position", Vector3.ZERO, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	fall.tween_property(wheel, "rotation", Vector3.ZERO, 0.28)
 	await fall.finished
-	Sfx.play("boom", 0.0, -14.0, 1.4)
+	sound("boom", 0.0, -14.0, 1.4)
 	fx.dust(global_position, 18, 1.1)
 	# It stays up there for a moment, as they do in cartoons.
 	await pause(0.7)
 	line(2)
 	await pause(1.0)
 	await create_tween().tween_property(fish, "position", Vector3(0, 0.13, 0.02), 0.22).set_ease(Tween.EASE_IN).finished
-	Sfx.play("pop", 0.0, -8.0)
+	sound("pop", 0.0, -8.0)
 
 const QUILLS := 120
 ## How long the spikes are, and how far they have flown. Two of them always hold on.
@@ -789,7 +792,7 @@ func urchin() -> void:
 			lean.tween_property(it, "rotation:z", 0.0, 0.2)
 			await lean.finished
 			await pause(0.5)
-			Sfx.play("stuck", 0.0, -5.0, 1.4)
+			sound("stuck", 0.0, -5.0, 1.4)
 			create_tween().tween_property(it, "position:y", 0.27, 0.4).from(0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 			await grow(0.30, 1.45, 0.45, Tween.TRANS_ELASTIC)
 			line(1)
@@ -798,7 +801,7 @@ func urchin() -> void:
 		1:
 			var bubble: Node3D = parts.bubble
 			bubble.visible = true
-			Sfx.play("bubble", 0.0, -6.0, 0.7)
+			sound("bubble", 0.0, -6.0, 0.7)
 			line()
 			var blow := create_tween().set_parallel()
 			blow.tween_property(bubble, "scale", Vector3.ONE * 0.62, 1.1).from(Vector3.ONE * 0.05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -808,7 +811,7 @@ func urchin() -> void:
 			sink.tween_method(func(t: float): bubble.position = Vector3(sin(t * TAU) * 0.12, lerpf(1.25, 0.92, t), 0.1), 0.0, 1.0, 1.0)
 			await sink.finished
 			bubble.visible = false
-			Sfx.play("pop", 0.0, -1.0, 1.2)
+			sound("pop", 0.0, -1.0, 1.2)
 			fx.bubbles(global_position + Vector3(0, 0.95, 0.1), 16, 1.0, 0.07)
 			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3(1.0, 0.12, 1.0)
 			await pause(0.7)
@@ -822,7 +825,7 @@ func urchin() -> void:
 			hold.tween_method(func(t: float): it.position.x = sin(t * 60.0) * 0.03, 0.0, 1.0, 0.6)
 			await hold.finished
 			it.position.x = 0.0
-			Sfx.play("whoosh", 0.0, -4.0, 1.4)
+			sound("whoosh", 0.0, -4.0, 1.4)
 			await create_tween().tween_method(func(t: float): bristle(1.0 - t, t * 3.0), 0.0, 1.0, 0.45).finished
 			await pause(0.9)
 			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3.ONE * 1.35
@@ -831,11 +834,11 @@ func urchin() -> void:
 			line(2)
 			await pause(1.7)
 			for s in [-1, 1]: parts["eye%d" % s].scale = Vector3.ONE
-			Sfx.play("squeak", 0.0, -9.0, 1.5)
+			sound("squeak", 0.0, -9.0, 1.5)
 			await grow(0.0, 1.0, 0.5)
 
 func squeeze() -> void:
-	Sfx.play("squeak", 0.06, -3.0)
+	sound("squeak", 0.06, -3.0)
 	fx.bubbles(global_position + Vector3(0, 0.4, 0), 18, 1.5, 0.10)
 	var squash := create_tween()
 	squash.tween_property(body, "scale", Vector3(1.25, 0.55, 1.25), 0.07)
@@ -862,7 +865,7 @@ func duck() -> void:
 		2:
 			await squeeze()
 			line()
-			Sfx.play("steam", 0.0, -8.0, 1.6)
+			sound("steam", 0.0, -8.0, 1.6)
 			var leak := create_tween()
 			leak.tween_method(func(t: float):
 				var flat := 1.0 - t * 0.78
@@ -875,7 +878,7 @@ func duck() -> void:
 			line(1)
 			await pause(1.2)
 			for i in 3:
-				Sfx.play("squeak", 0.0, -9.0, 0.8 + i * 0.2)
+				sound("squeak", 0.0, -9.0, 0.8 + i * 0.2)
 				await create_tween().tween_property(body, "scale", Vector3.ONE.lerp(Vector3(1.15, 0.22, 1.15), 1.0 - (i + 1) / 3.0), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).finished
 				await pause(0.12)
 			body.position = Vector3.ZERO

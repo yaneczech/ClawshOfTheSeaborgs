@@ -4,7 +4,7 @@ class_name StoryCs
 ## Who speaks: [name, animal, side]; the ship has a face of its own.
 const PEOPLE := {
 	"ship": ["ZÁRUKA", "", 0],
-	"crab": ["Bagr", "crab", 0], "shrimp": ["Prásk", "shrimp", 0], "lobster": ["Kudla", "lobster", 0], "hermit": ["Plechovka", "hermit", 0], "boxer": ["JUDr. Strašek", "boxer", 0],
+	"crab": ["Bagr", "crab", 0], "shrimp": ["Prásk", "shrimp", 0], "lobster": ["Kudla", "lobster", 0], "hermit": ["Plechovka", "hermit", 0], "boxer": ["JUDr. Strašek", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Couvák", "crayfish", 0], "isopod": ["Mazel", "isopod", 0],
 	"porter": ["Vrátný Klepítko", "crab", 1], "keeper": ["Skladník Úlomek", "hermit", 1], "clerk": ["Paní z podatelny", "shrimp", 1], "guard": ["Dozorce fronty", "boxer", 1],
 	"diner": ["Hladový referent", "lobster", 1], "cook": ["Šéfkuchař Bujón", "lobster", 1], "teacher": ["Paní učitelka", "crab", 1], "lawyer": ["JUDr. Strašek", "boxer", 1],
 	"desk": ["Přepážka číslo 7", "crab", 1], "boss": ["Ing. Bisque, CSc.", "giant", 1],
@@ -96,6 +96,7 @@ const TALES := {
 		["guard", "A teď volám číslo… devět."],
 		["shrimp", "Co když ho otočíme vzhůru nohama?"],
 		["guard", "Tohle tu ještě nikdo nezkusil. Běžte dál, než si to rozmyslím."],
+		["crayfish", "Vezměte mě s sebou. Já jsem sladkovodní. Přišel jsem to reklamovat v pondělí a voda mi dochází."],
 	]],
 	"lunch": [[
 		["ship", "Je dvanáct hodin. Polední pauza. Doporučuji nevonět."],
@@ -109,6 +110,7 @@ const TALES := {
 		["diner", "Právní oddělení, o dvě patra níž. Vlevo je zkratka přes jídelnu, vpravo přes školku."],
 		["lobster", "Přes jídelnu nejdu."],
 		["ship", "Zaznamenávám první rozumnou větu dne."],
+		["fiddler", "A já jdu s vámi. Hraju tu k obědu dvanáct let a tleskat si musím sám."],
 	]],
 	"canteen": [[
 		["cook", "Aaa, čerstvá zelenina!"],
@@ -120,6 +122,7 @@ const TALES := {
 		["cook", "Takhle mi polévku ještě nikdo nevrátil."],
 		["shrimp", "Chtělo to sůl."],
 		["ship", "Teplota posádky: al dente. Pokračujte dolů."],
+		["isopod", "Počkejte na mě. Pět let tu čekám na oběd a vy jste první, kdo z té kuchyně vyšel."],
 	]],
 	"nursery": [[
 		["teacher", "Děti, pozdravte pány, kteří přišli bez ohlášení."],
@@ -132,6 +135,7 @@ const TALES := {
 		["hermit", "Mohl bych? Jen na chvilku?"],
 		["crab", "Nemohl. Jdeme."],
 		["ship", "Tři děti chtějí být, až vyrostou, vámi. Je mi líto."],
+		["isopod", "Jdu s vámi. Dělám tu plyšáka na objímání. Podruhé zatím nikdo nepřišel."],
 	]],
 	"lawyer": [[
 		["lawyer", "Doktor Strašek, právní oddělení. Vaše stížnost má vadu."],

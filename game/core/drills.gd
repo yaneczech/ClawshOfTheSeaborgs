@@ -15,6 +15,12 @@ const LIST := [
 		"want": {"fall": 1}, "way": [[0, "move", Vector2i(-3, 0)], [0, "base", Vector2i(1, 0)]]},
 	{"key": "punch", "icon": "punch", "ours": [["boxer", Vector2i(-3, 0)]], "theirs": [["shrimp", Vector2i(0, 0), "", {"hp": 2}], ["lobster", Vector2i(1, 0), "", {"hp": 2}]],
 		"want": {"out": 2}, "way": [[0, "move", Vector2i(-1, 0)], [0, "base", Vector2i(0, 0)], [0, "move", Vector2i(0, 0)], [0, "base", Vector2i(1, 0)]]},
+	{"key": "slap", "icon": "slap", "cells": {Vector2i(1, 0): "abyss", Vector2i(2, 0): "abyss"}, "ours": [["fiddler", Vector2i(-3, 1)]], "theirs": [["crab", Vector2i(0, 0)]],
+		"want": {"fall": 1}, "way": [[0, "move", Vector2i(0, 1)], [0, "base", Vector2i(0, 0), 1]]},
+	{"key": "kick", "icon": "kick", "cells": {Vector2i(-1, 0): "rock", Vector2i(-1, 1): "rock"}, "ours": [["crayfish", Vector2i(-3, 2)]], "theirs": [["crab", Vector2i(1, 0), "", {"hp": 2}]],
+		"want": {"out": 1}, "way": [[0, "move", Vector2i(0, 1)], [0, "base", Vector2i(1, 0)]]},
+	{"key": "press", "icon": "press", "cells": {Vector2i(2, -1): "rock", Vector2i(3, -1): "rock"}, "ours": [["isopod", Vector2i(-2, 2)]], "theirs": [["lobster", Vector2i(1, 0), "", {"hp": 3}]],
+		"want": {"out": 1}, "way": [[0, "move", Vector2i(0, 1)], [0, "base", Vector2i(1, 0)]]},
 
 	{"key": "harpoon", "icon": "harpoon", "cells": {Vector2i(0, 0): "abyss", Vector2i(0, 1): "abyss", Vector2i(1, -1): "abyss"}, "ours": [["lobster", Vector2i(-3, 1), "harpoon"]], "theirs": [["boxer", Vector2i(1, 0)]],
 		"want": {"fall": 1}, "way": [[0, "move", Vector2i(-2, 0)], [0, "claw", Vector2i(1, 0)]]},
@@ -39,8 +45,16 @@ const LIST := [
 		"theirs": [["crab", Vector2i(1, 0), "", {"braced": true}], ["lobster", Vector2i(0, 1), "", {"braced": true}], ["boxer", Vector2i(0, -1), "", {"braced": true}]], "fury": true,
 		"want": {"fall": 3}, "way": [[0, "move", Vector2i(0, 0)], [0, "bang", Vector2i(1, 0)]]},
 ]
-const ROWS := 3
+const ROWS := [8, 5, 5]      # own attacks, modules, all together
 const PLAYER := 0
+
+## Which row an exercise is in, and which one of it.
+static func place(index: int) -> Vector2i:
+	var row := 0
+	while index >= ROWS[row]:
+		index -= ROWS[row]
+		row += 1
+	return Vector2i(index, row)
 
 static func find(key: String) -> int:
 	for index in LIST.size(): if LIST[index].key == key: return index

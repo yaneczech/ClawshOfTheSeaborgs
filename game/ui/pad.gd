@@ -22,6 +22,16 @@ static var chosen: Object               # the button in the frame
 var tight := false
 static var at := Vector2(-50, -50)     # what stands for the mouse meanwhile
 static var brand := 0                  # 0 Xbox, 1 PlayStation
+static var words := []                 # what is written on the two little buttons of an older PlayStation gamepad
+# From the settings.
+static var twice := false              # the end of the turn by two presses instead of a held one
+static var swift := 1.0                # how fast the camera goes
+static var flipped := false            # zoom the other way round
+static var dead := 0.25                # a worn stick leans a little by itself: this much does not move the camera
+static var buzz := 1.0                 # how strong the vibrations are
+static var hand := 0                   # the gamepad that was touched last
+static var felt := []                  # for the tests: what has been felt
+static var only := -1                  # for the tests: listen to this device alone, so that nobody at the desk gets into it
 
 var app: Node
 var wish := 0                          # 0 by the gamepad, 1 Xbox, 2 PlayStation
@@ -40,11 +50,51 @@ func _ready() -> void:
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
-	Input.joy_connection_changed.connect(func(_device: int, there: bool): if not there and Input.get_connected_joypads().is_empty(): leave())
+	Input.joy_connection_changed.connect(plugged)
+	get_window().focus_exited.connect(func(): if not awake(): let_go())
 
 func _exit_tree() -> void: leave()
 
+## The one in hand is gone, perhaps an empty battery: a match at one computer waits.
+func plugged(device: int, there: bool) -> void:
+	if only >= 0 and device < only: return
+	if there:
+		if app.overlay is PauseScreen: app.overlay.lost = false
+		return
+	if not on or device != hand: return
+	leave()
+	var view: BattleView = app.battle_view
+	if view == null or view.over or view.link != null or app.overlay != null or app.swapping or page() != view: return
+	app.show_pause()
+	app.overlay.lost = true
+
+## Nothing is held any more, whatever comes later.
+func let_go() -> void:
+	down = {}
+	axes = {}
+	if board != null and is_instance_valid(board.view): board.calm()
+
+## How the gamepad shakes in the hand: weak and strong motor of 1, for so many seconds.
+const FEEL := {"select": [0.18, 0.0, 0.05], "hit": [0.35, 0.25, 0.12], "snap": [0.45, 0.0, 0.06], "tear": [0.6, 0.9, 0.16], "bump": [0.2, 0.8, 0.26], "bang": [1.0, 1.0, 0.5]}
+
+static func feel(what: String) -> void:
+	if not on or buzz <= 0.0: return
+	if OS.has_environment("SEABORGS_TEST"): felt.append(what)
+	if what == "fall":
+		# Weaker and weaker on the way down.
+		for i in 4: later(i * 0.13, [0.1, 0.7 - i * 0.18, 0.14])
+	elif what == "snap": for i in 2: later(i * 0.12, FEEL.snap)
+	else: later(0.0, FEEL[what])
+
+static func later(wait_for: float, how: Array) -> void:
+	var whose := hand
+	if wait_for > 0.0: await Engine.get_main_loop().create_timer(wait_for, true, false, true).timeout
+	if on and whose == hand: Input.start_joy_vibration(whose, how[0] * buzz, how[1] * buzz, how[2])
+
 func _input(event: InputEvent) -> void:
+	if only >= 0 and event.device not in [only, POINTER]:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventJoypadButton:
 		if not awake(): return
 		get_viewport().set_input_as_handled()
@@ -53,9 +103,10 @@ func _input(event: InputEvent) -> void:
 		elif BUTTONS.has(event.button_index): press(BUTTONS[event.button_index], event.pressed)
 	elif event is InputEventJoypadMotion:
 		if not awake(): return
+		if absf(event.axis_value) > PUSHED: take(event.device)
+		elif event.device != hand: return        # another one that lies on the table and drifts
 		var before: float = axes.get(event.axis, 0.0)
 		axes[event.axis] = event.axis_value
-		if absf(event.axis_value) > PUSHED: take(event.device)
 		for one in [[JOY_AXIS_TRIGGER_LEFT, "lt"], [JOY_AXIS_TRIGGER_RIGHT, "rt"]]:
 			if event.axis != one[0]: continue
 			if before <= PUSHED and event.axis_value > PUSHED: press(one[1], true)
@@ -101,7 +152,10 @@ func type(event: InputEventKey) -> void:
 func awake() -> bool: return get_window().has_focus() or OS.has_environment("SEABORGS_TEST")
 
 func take(device: int) -> void:
+	if device != hand: let_go()                  # what the other one holds is nobody's any more
+	hand = device
 	brand = wish - 1 if wish > 0 else brand_of(device)
+	words = words_of(device)
 	if on: return
 	on = true
 	keys = false
@@ -115,6 +169,7 @@ func leave() -> void:
 	axes = {}
 	paging = false
 	if not led(): return
+	if on: Input.stop_joy_vibration(hand)
 	on = false
 	keys = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -124,12 +179,25 @@ func leave() -> void:
 
 func rename(new_wish: int) -> void:
 	wish = new_wish
-	brand = wish - 1 if wish > 0 else brand_of(0)
+	brand = wish - 1 if wish > 0 else brand_of(hand)
+	words = words_of(hand)
 
 static func brand_of(device: int) -> int:
 	if device not in Input.get_connected_joypads(): return 0
 	if int(Input.get_joy_info(device).get("vendor_id", 0)) == 0x054c: return 1
 	return sony(Input.get_joy_name(device))
+
+static func words_of(device: int) -> Array:
+	if device not in Input.get_connected_joypads(): return []
+	var info := Input.get_joy_info(device)
+	if int(info.get("vendor_id", 0)) == 0x054c and int(info.get("product_id", 0)) in [0x05c4, 0x09cc, 0x0ba0]: return written("ps4")
+	return written(Input.get_joy_name(device))
+
+static func written(title: String) -> Array:
+	title = title.to_lower()
+	if "ps4" in title or "dualshock 4" in title: return ["SHARE", "OPTIONS"]
+	if "ps3" in title or "playstation 3" in title or "playstation(r)3" in title: return ["SELECT", "START"]
+	return []
 
 static func sony(title: String) -> int:
 	title = title.to_lower()
@@ -172,7 +240,9 @@ func _process(delta: float) -> void:
 		return
 	paging = not playing
 	beside = page() is PauseScreen or page() is PictureScreen
-	if not playing: follow()
+	if not playing:
+		follow()
+		if board != null and is_instance_valid(board.view): board.calm()
 	else:
 		if not focus.is_empty(): point(Vector2(-50, -50))
 		focus = {}
@@ -199,6 +269,8 @@ func _process(delta: float) -> void:
 func press(key: String, now: bool) -> void:
 	var was: bool = down.get(key, false)
 	down[key] = now
+	# Let go and pressed again within one frame is still a new press.
+	if key == "view" and not now and board != null and is_instance_valid(board.view): board.calm()
 	if not now or was or app.swapping: return
 	var top := page()
 	if top == null: return
@@ -209,6 +281,7 @@ func press(key: String, now: bool) -> void:
 		return
 	match key:
 		"a":
+			if not top is StoryScreen: follow()      # the page may have changed since the last frame
 			if top is StoryScreen: top.advance()
 			elif not focus.is_empty(): focus.act.call()
 		"b": app.step_out()

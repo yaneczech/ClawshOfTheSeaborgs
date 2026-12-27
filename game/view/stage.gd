@@ -5,6 +5,7 @@ extends Node3D
 const DEEP := Color("06284a")
 
 var camera := Camera3D.new()
+var ears := AudioListener3D.new()      # at the near edge of the board, not up at the camera: so left, right and behind mean something
 var attributes := CameraAttributesPractical.new()
 var environment := Environment.new()
 var sun := DirectionalLight3D.new()
@@ -100,6 +101,8 @@ func _ready() -> void:
 	add_to_group("stages")
 	Picture.dress(self)
 	add_child(camera)
+	add_child(ears)
+	ears.make_current()
 	camera.make_current()
 	add_snow()
 	add_rays()
@@ -221,6 +224,8 @@ func place() -> void:
 	var back := Vector3(sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt))
 	camera.position = focus + back * distance + kick
 	camera.look_at(focus + kick * 0.5)
+	ears.position = focus + Vector3(sin(yaw), 0.0, cos(yaw)) * distance * 0.33 + Vector3(0, 2.0, 0)
+	ears.rotation.y = yaw
 	var s := trauma * trauma
 	camera.rotate_object_local(Vector3.RIGHT, sin(time * 47.0) * s * 0.018)
 	camera.rotate_object_local(Vector3.UP, cos(time * 41.0) * s * 0.018)

@@ -23,8 +23,8 @@ for perk, icon in re.findall(r'"(\w+)": "(\w+)"', re.search(r"PERK_ICONS := \{(.
 
 hit = lambda k: (k, attacks[k][0], (owner[k] + ". " if k in owner else "") + attacks[k][1])
 SECTIONS = [
-    ("Vlastní útoky korýšů", [hit(k) for k in ["shove", "blast", "snip", "roll", "punch"]]),
-    ("Třesky (jednou za čas, zapření proti nim neplatí)", [("bang", "Třesk", "Ukazatel vzteku. Plní se tím, co tým ztratí.")] + [hit(k) for k in ["plow", "boom", "whirl", "trade", "uppercut"]]),
+    ("Vlastní útoky korýšů", [hit(k) for k in ["shove", "blast", "snip", "roll", "punch", "slap", "kick", "press"]]),
+    ("Třesky (jednou za čas, zapření proti nim neplatí)", [("bang", "Třesk", "Ukazatel vzteku. Plní se tím, co tým ztratí.")] + [hit(k) for k in ["plow", "boom", "whirl", "trade", "uppercut", "clap", "tow", "hug"]]),
     ("Zbraně do klepeta", [hit(k) for k in ["saw", "harpoon", "hammer", "torch", "eel", "mortar", "magnet", "bubble"]]),
     ("Stavy a ovládání", [
         ("brace", "Zapření", "Nikdo ho neposune a rána ho bolí o 1 méně."),

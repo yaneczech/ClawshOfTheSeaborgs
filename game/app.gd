@@ -15,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": "", "pad": 0, "large": false, "calm": false}
+var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false}
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
@@ -68,6 +68,10 @@ func load_settings() -> void:
 	for key in settings:
 		# An older or damaged file must not bring in something of another kind.
 		if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
+	settings.output = clampi(int(settings.output), 0, 2)
+	# A tempo of zero would stop the whole game, a volume of ten would hurt.
+	settings.tempo = clampf(settings.tempo, 0.5, 1.4)
+	for key in ["music", "sound"]: settings[key] = clampf(settings[key], 0.0, 1.0)
 	settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 2) if d is float or d is int else -2)
 	while settings.drivers.size() < 4: settings.drivers.append(-2)
 	for key in ["flags", "tones"]:
@@ -90,6 +94,7 @@ func speak() -> void:
 	Words.talk(wish)
 
 func apply_settings() -> void:
+	Sfx.output(settings.output)
 	Stage.calm = settings.calm
 	var resized: bool = BattleHud.large != settings.large
 	BattleHud.large = settings.large
@@ -103,13 +108,29 @@ func apply_settings() -> void:
 		if resized: battle_view.go_home()
 	settings.pad = clampi(settings.pad, 0, 2)
 	pad.rename(settings.pad)
+	settings.buzz = clampi(settings.buzz, 0, 2)
+	settings.swift = clampf(settings.swift, 0.4, 2.0)
+	settings.dead = clampf(settings.dead, 0.1, 0.6)
+	Pad.buzz = [0.0, 0.5, 1.0][settings.buzz]
+	Pad.twice = settings.twice
+	Pad.swift = settings.swift
+	Pad.dead = settings.dead
+	Pad.flipped = settings.flipped
 	Store.write(SETTINGS, settings)
 
-func swap_scene(make: Callable) -> void:
+## `floor` is where a match goes; its name stands on the curtain while everything is being built.
+func swap_scene(make: Callable, floor := "") -> void:
 	while swapping: await get_tree().process_frame
 	swapping = true
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dive: Dive = null
+	if floor != "":
+		dive = Dive.to(floor)
+		dive.modulate.a = 0.0
+		layer.add_child(dive)
 	var tween := create_tween()
+	if dive != null: tween.tween_property(dive, "modulate:a", 1.0, 0.22).set_delay(0.12)
+	tween.set_parallel()
 	tween.tween_property(curtain, "color:a", 1.0, 0.22)
 	await tween.finished
 	battle_view = null
@@ -118,11 +139,16 @@ func swap_scene(make: Callable) -> void:
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	Ui.wear()
+	if dive != null: await get_tree().process_frame      # it has to be on the screen before everything stops
 	scene = make.call()
 	for i in 3: await get_tree().process_frame
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	swapped.emit()
 	create_tween().tween_property(curtain, "color:a", 0.0, 0.45)
+	if dive != null:
+		var away := create_tween()
+		away.tween_property(dive, "modulate:a", 0.0, 0.25)
+		away.tween_callback(dive.queue_free)
 	swapping = false
 
 func screen(control: Control) -> Control:
@@ -300,7 +326,7 @@ func show_match() -> void:
 			view.hud.teach(Words.LESSONS[card])
 			view.hud.taught.connect(func(): settings.taught[card] = true; apply_settings())
 		view.finished.connect(show_result)
-		return view)
+		return view, plan[0].get("biome", "reef"))
 
 ## Everything that is done from now on goes to the disk, with what a rematch needs.
 func keep_match(view: BattleView) -> void:
@@ -331,7 +357,7 @@ func resume_match() -> void:
 		var view := open_board(kept.battle, kept.drivers, kept.scenery)
 		keep_match(view)
 		view.finished.connect(show_result)
-		return view)
+		return view, kept.battle.biome)
 
 func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999), owners := []) -> BattleView:
 	scenery = around
@@ -451,7 +477,11 @@ func connect_link() -> void:
 	link.news.connect(hear)
 	link.left.connect(friend_left)
 	link.returned.connect(friend_back)
+	var guests := [0]
 	link.joined.connect(func():
+		if link != null:
+			if not link.hosting or link.count > guests[0]: Sfx.play("joined", 0.0, -9.0)
+			guests[0] = link.count
 		if link != null and not link.hosting and link.ticket != "":
 			Store.write(SEAT, {"address": calling, "ticket": link.ticket})
 			recall = 0
@@ -466,8 +496,12 @@ func drop_link() -> void:
 
 ## The connection is gone, or the computers do not agree any more.
 func cut_off(why: String) -> void:
+	Sfx.play("left", 0.0, -9.0)
 	var guest := link != null and not link.hosting
-	if battle_view != null: battle_view.link = null
+	if battle_view != null:
+		battle_view.link = null
+		# It may be just cheering; its end would pass for one of a match at this computer and take the saved one with it.
+		if battle_view.finished.is_connected(show_result): battle_view.finished.disconnect(show_result)
 	drop_link()
 	if overlay != null: close_pause()
 	if guest and why in ["lost", "nobody"] and (playing or recall > 0):
@@ -512,6 +546,7 @@ func seat_friends(drivers: Array, most: int) -> Array:
 	return owners
 
 func reseat() -> void:
+	if link == null or not is_instance_valid(scene) or not scene is CrewScreen: return
 	scene.owners = seat_friends(scene.drivers, scene.crews.size())
 	lay_table()
 
@@ -625,9 +660,10 @@ func share_board(battle: Battle, message: Dictionary, past: Array[Battle] = []) 
 		view.broken.connect(func():
 			if link != null and link.hosting: link.tell({"t": "no", "why": "fault"})
 			cut_off("fault"))
-		return view)
+		return view, battle.biome)
 
 func friend_left(who: int, meant: bool) -> void:
+	Sfx.play("left", 0.0, -9.0)
 	if meant: parted.append(who)
 	if is_instance_valid(scene) and scene is CrewScreen: reseat.call_deferred()
 
@@ -835,7 +871,7 @@ func board_mission(battle: Battle, level: int, around: int) -> void:
 		var fit := campaign.fit.duplicate(true)
 		view.changed.connect(func(): Saved.write(Saved.MISSION, view.battle, {"drivers": view.brains, "scenery": scenery, "mission": mission, "fit": fit}))
 		view.finished.connect(close_mission)
-		return view)
+		return view, battle.biome)
 
 ## Which mission of this campaign waits half done, or "".
 func running(of: Campaign) -> String:
@@ -856,7 +892,10 @@ func resume_mission() -> void:
 func close_mission(battle: Battle) -> void:
 	var id := mission
 	# A draw is no answer to a claim.
-	if battle.winner == 0: campaign.win(id, battle)
+	if battle.winner == 0:
+		var before := campaign.roster.size()
+		campaign.win(id, battle)
+		if campaign.roster.size() > before: Sfx.play("unlock", 0.0, -5.0)
 	else: campaign.lose(id)
 	campaign.save()
 	Saved.drop(Saved.MISSION)
@@ -976,11 +1015,3 @@ func step_out() -> bool:
 	elif swapping or not is_instance_valid(scene) or not scene is SeaPage: return false
 	else: scene.press(KEY_ESCAPE)
 	return true
-
-class Splash extends Control:
-	func _process(_delta: float) -> void: queue_redraw()
-	func _draw() -> void:
-		var y := size.y * 0.5
-		Ui.logo(self, Vector2(Ui.EDGE - 39, y - 250), 660)
-		Ui.rule(self, Vector2(Ui.EDGE, y + 120), 420, Color(Ui.PAPER, 0.18), 4)
-		Ui.rule(self, Vector2(Ui.EDGE, y + 120), 420.0 * minf(1.0, (Portraits.cache.size() + 1) / (Portraits.total() + 1.0)), Ui.GOLD, 4)

@@ -12,11 +12,12 @@
 
 [![Play the teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/)
 
-- **Five creatures, twelve modules, four sea beds.** Whatever your rival is wearing could soon be yours.
+- **Eight creatures, twelve modules, four sea beds.** Whatever your rival is wearing could soon be yours.
 - **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere.
 - **Five game modes and a campaign** with eleven missions and two endings.
 - **Mouse or gamepad,** Xbox or PlayStation. Menus work with the arrow keys too.
 - **Larger text and a calm picture,** for whoever wants them.
+- **Spatial music for headphones.** In Settings and help → Game → Music output, choose Stereo, 3D headphones or Home cinema.
 - **On one computer or over a network,** against friends, against the computer, or both at once.
 
 | | |

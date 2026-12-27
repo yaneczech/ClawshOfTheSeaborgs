@@ -55,6 +55,11 @@ static func toward(from: Vector2i, to: Vector2i) -> int:
 			best = dir
 	return best
 
+## Sideways past `dir`, the way somebody goes round: with the numbers of directions for 1, against them for 0.
+static func across(dir: int, turn: int) -> Vector3:
+	var v := to_world(DIRS[posmod(dir + (2 if turn == 1 else -2), 6)]).normalized()
+	return Vector3(v.x, 0, v.y)
+
 static func angle(dir: int) -> float:
 	var v := to_world(DIRS[posmod(dir, 6)])
 	return atan2(-v.y, v.x)

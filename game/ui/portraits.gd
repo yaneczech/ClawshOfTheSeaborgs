@@ -15,6 +15,9 @@ const FACES := {
 	"shrimp": [-62.0, 30.0, Vector3(0.10, 0.50, 0.0), 3.2, 0.7, 0.5],             # the hump
 	"hermit": [-56.0, 14.0, Vector3(0.10, 0.55, 0.0), 3.3, 0.7, 0.8],             # a house on its back
 	"boxer": [-66.0, 18.0, Vector3(0.16, 0.58, 0.0), 2.9, 0.7, 0.3],              # big eyes and a fist
+	"fiddler": [-34.0, 46.0, Vector3(0.36, 0.46, 0.05), 4.0, 0.25, 0.9],           # eyes on masts and a wall of loudspeakers
+	"crayfish": [-52.0, 24.0, Vector3(-0.02, 0.62, 0.0), 3.7, 0.4, 0.7],          # the tail up like a crane
+	"isopod": [-46.0, 40.0, Vector3(0.02, 0.36, 0.02), 3.4, 0.4, 0.7],              # a dome of rings and three-cornered eyes
 	"giant": [-28.0, 50.0, Vector3(0.10, 0.80, 0.0), 2.75, 0.5, 0.8],              # horns, lanterns and the name on his back
 }
 

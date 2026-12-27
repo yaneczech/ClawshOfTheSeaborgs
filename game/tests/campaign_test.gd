@@ -77,7 +77,7 @@ func travel() -> void:
 			for one in c.fit: for slot in ["claw", "back"]: expect(one[slot] == "" or Defs.MODULES[one[slot]].slot == slot, "%s is worn where it belongs" % one[slot])
 			c.save(); c = Campaign.restore()
 			steps += 1
-		expect(c.ended == ["peace", "screw"][road] and steps == 8 + road and c.roster.size() == 5, "road %d ends: %s after %d" % [road, c.ended, steps])
+		expect(c.ended == ["peace", "screw"][road] and steps == 8 + road and c.roster.size() == Defs.BORGS.size(), "road %d ends: %s after %d" % [road, c.ended, steps])
 	DirAccess.remove_absolute(Campaign.SAVE)
 
 func rate(id: String) -> void:

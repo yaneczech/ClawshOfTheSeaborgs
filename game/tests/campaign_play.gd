@@ -90,7 +90,7 @@ func run() -> void:
 			expect(here.mission, "the result knows it belongs to a mission")
 			here.again.emit()
 	expect(app.campaign.ended == ["peace", "screw"][road], "the campaign ends: %s" % app.campaign.ended)
-	expect(app.campaign.roster.size() == 5 and app.campaign.perks.size() == 4, "with everybody aboard and four advantages (%d)" % app.campaign.perks.size())
+	expect(app.campaign.roster.size() == Defs.BORGS.size() and app.campaign.perks.size() == 4, "with everybody aboard and four advantages (%d)" % app.campaign.perks.size())
 	DirAccess.remove_absolute(Campaign.SAVE)
 	print("CAMPAIGN PLAY road %d %s" % [road, "PASS" if bad == 0 else "FAILED"])
 	quit(bad)

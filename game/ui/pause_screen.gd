@@ -7,8 +7,8 @@ signal leave
 signal picture
 signal gamepad
 signal speak(language: String)
-const TABS := ["game", "keys", "rules", "picture"]      # the last one opens over the scene, see PictureScreen
-const TAB := Vector2(272, 56)
+const TABS := ["game", "keys", "pad", "rules", "picture"]      # the last one opens over the scene, see PictureScreen
+const TAB := Vector2(256, 56)
 const LABEL := 264.0         # from the name of a setting to the setting
 const ROW := 58.0
 const FACES := [["crab", "roll"], ["lobster", "snip"], ["saw", "swap"], ["hermit", "brace"], ["shrimp", "boom"], ["charger", "out"]]      # beside the rules
@@ -18,11 +18,19 @@ var drill := false           # leaving an exercise loses nothing
 var shared := ""             # "host" or "guest" in a match with friends elsewhere
 var open := "game"
 var tabs := {}
-var rows := []               # [key, control] of the settings, from above
+var lists := {"game": [], "pad": []}      # [key, control] of the settings, from above
+var rows: Array: get = shown_rows
+var lost := false            # the gamepad has gone in the middle of a match
 var about := ""              # the setting under the mouse
 var tongue := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
-var marks := Chip.new("", Vector2.ZERO, Vector2(320, 48), "dial")       # which buttons the gamepad has
-var pads := Chip.new(Words.PAUSE.pad, Vector2.ZERO, Vector2(280, 64), "solid")
+var output := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
+var marks := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")       # which buttons the gamepad has
+var pads := Chip.new(Words.PAUSE.layout, Vector2.ZERO, Vector2(280, 64), "solid")
+var anew := Chip.new(Words.PICTURE.reset, Vector2.ZERO, Vector2(280, 64), "link")
+const PAD_KEYS := {"pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false}      # and what they are at first
+var buzz := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
+var ends := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
+var sliders := {}
 var switches := {}
 var news_chip: Chip
 
@@ -51,37 +59,60 @@ func _ready() -> void:
 		tongue.stepped.connect(func(way: int):
 			var all: Array = Words.LANGUAGES.keys()
 			speak.emit(all[posmod(all.find(Words.language) + way, all.size())]))
-		rows.append(["language", tongue])
+		lists.game.append(["language", tongue])
 	else: tongue.free()
+	output.stepped.connect(func(way: int):
+		app.settings.output = posmod(app.settings.output + way, Words.PAUSE.outputs.size())
+		app.apply_settings()
+		name_all())
+	lists.game.append(["output", output])
 	var knob := make_knob()
-	for key in ["music", "sound", "tempo"]: rows.append([key, slider(key, knob)])
-	for key in ["voice", "comics", "large", "calm", "updates"]:
+	for key in ["music", "sound", "tempo"]: lists.game.append([key, slider(key, knob)])
+	for key in ["voice", "comics", "large", "calm", "updates", "flipped"]:
 		var chip := Chip.new("", Vector2.ZERO, Vector2(400, 44), "switch")
 		chip.pressed.connect(func(): app.settings[key] = not app.settings[key]; app.apply_settings(); name_all())
 		switches[key] = chip
-		if key != "updates" or not Updates.store: rows.append([key, chip])
+		if key == "flipped": continue
+		if key != "updates" or not Updates.store: lists.game.append([key, chip])
 	news_chip = switches.updates
 	news_chip.visible = not Updates.store
 	if Updates.store: add_child(news_chip)
-	for one in rows:
-		if one[1] is Chip: one[1].font_size = 26
-		add_child(one[1])
+	buzz.stepped.connect(func(way: int):
+		app.settings.buzz = posmod(app.settings.buzz + way, 3)
+		app.apply_settings()
+		Pad.feel("tear")
+		name_all())
+	ends.stepped.connect(func(_way: int):
+		app.settings.twice = not app.settings.twice
+		app.apply_settings()
+		name_all())
+	lists.pad = [["pad", marks], ["ends", ends], ["buzz", buzz], ["swift", slider("swift", knob)], ["dead", slider("dead", knob)], ["flipped", switches.flipped]]
+	for list in lists.values():
+		for one in list:
+			if one[1] is Chip: one[1].font_size = 26
+			if one[1] is Slider: sliders[one[0]] = one[1]
+			add_child(one[1])
 	marks.stepped.connect(func(way: int):
 		app.settings.pad = posmod(app.settings.pad + way, 3)
 		app.apply_settings()
 		name_all())
-	marks.font_size = 26
 	pads.font_size = 32
 	pads.pressed.connect(func(): gamepad.emit())
-	add_child(marks)
+	anew.pressed.connect(func():
+		for key in PAD_KEYS: app.settings[key] = PAD_KEYS[key]
+		for key in ["swift", "dead"]: sliders[key].set_value_no_signal(PAD_KEYS[key])
+		app.apply_settings()
+		name_all())
 	add_child(pads)
+	add_child(anew)
 	name_all()
 	show_tab(open)
 
 func slider(key: String, knob: Texture2D) -> HSlider:
 	var one := HSlider.new()
-	one.min_value = 0.5 if key == "tempo" else 0.0
-	one.max_value = 1.4 if key == "tempo" else 1.0
+	var ends_at: Array = {"tempo": [0.5, 1.4], "swift": [0.4, 2.0], "dead": [0.1, 0.6]}.get(key, [0.0, 1.0])
+	one.min_value = ends_at[0]
+	one.max_value = ends_at[1]
 	one.step = 0.05
 	one.value = app.settings[key]
 	one.focus_mode = Control.FOCUS_NONE
@@ -113,28 +144,32 @@ func arrange() -> void:
 	for i in TABS.size():
 		tabs[TABS[i]].position = area.position + Vector2(i * (TAB.x + 12.0), 0)
 		tabs[TABS[i]].active = TABS[i] == open
-	for i in rows.size():
-		var one: Control = rows[i][1]
-		one.visible = open == "game"
-		var tall := 28.0 if one is Slider else one.size.y
-		one.position = Vector2(area.position.x + LABEL, top() + i * ROW + (ROW - tall) * 0.5)
-		one.size = Vector2(left() - LABEL, tall)
-	var pad_end := top() + 56 + Words.KEYS_PAD.size() * 46
-	marks.visible = open == "keys"
-	marks.position = Vector2(right() + 184, pad_end + 24)
-	marks.size.x = area.end.x - marks.position.x
-	pads.visible = open == "keys"
-	pads.position = Vector2(right(), pad_end + 92)
+	for which in lists:
+		for i in lists[which].size():
+			var one: Control = lists[which][i][1]
+			one.visible = open == which
+			var tall := 28.0 if one is Slider else one.size.y
+			one.position = Vector2(area.position.x + LABEL, top() + i * ROW + (ROW - tall) * 0.5)
+			one.size = Vector2(left() - LABEL, tall)
+	pads.visible = open == "pad"
+	pads.position = Vector2(area.position.x, top() + lists.pad.size() * ROW + 32)
+	anew.visible = open == "pad"
+	anew.position = Vector2(pads.position.x + pads.size.x + 16, pads.position.y)
+
+func shown_rows() -> Array: return lists.get(open, [])
 
 func _process(_delta: float) -> void:
 	arrange()
 	about = ""
-	if open == "game":
+	if lists.has(open):
 		for i in rows.size(): if Rect2(frame().position.x, top() + i * ROW, left(), ROW).has_point(Ui.mouse(self)): about = rows[i][0]
 	queue_redraw()
 
 func name_all() -> void:
+	output.caption = Words.PAUSE.outputs[app.settings.output]
 	marks.caption = Words.PAUSE.marks[app.settings.pad]
+	buzz.caption = Words.PAUSE.buzzes[app.settings.buzz]
+	ends.caption = Words.PAUSE.ends[1 if app.settings.twice else 0]
 	for key in switches:
 		switches[key].active = app.settings[key]
 		switches[key].caption = Words.PAUSE.states[key][0 if app.settings[key] else 1]
@@ -160,11 +195,11 @@ func _draw() -> void:
 		Glyph.draw(self, "lb", area.position + Vector2(-34, TAB.y * 0.5), 30)
 		Glyph.draw(self, "rb", area.position + Vector2(TABS.size() * (TAB.x + 12.0) + 22, TAB.y * 0.5), 30)
 	match open:
-		"game": draw_game()
+		"game", "pad": draw_settings()
 		"keys": draw_keys()
 		"rules": draw_rules()
 
-func draw_game() -> void:
+func draw_settings() -> void:
 	var from := frame().position.x
 	for i in rows.size():
 		var y := top() + i * ROW
@@ -172,13 +207,23 @@ func draw_game() -> void:
 		Ui.text(self, Vector2(from, y + ROW * 0.5 + 9), Words.PAUSE.names[rows[i][0]], 28, Ui.GOLD if about == rows[i][0] else Ui.PAPER)
 	var wide := frame().end.x - right()
 	var y := top()
-	if battle() != null:
+	if lost: y += draw_lost(Vector2(right(), y), wide) + 24
+	if battle() != null and open == "game":
 		y += draw_goal(Vector2(right(), y), wide) + 24
 	# What the chosen setting does.
 	var line: String = Words.PAUSE.abouts.get(about, "")
 	if line == "": return
 	Ui.text(self, Vector2(right(), y + 34), Words.PAUSE.names[about], 34, Ui.GOLD, "head")
 	Ui.block(self, Vector2(right(), y + 76), line, wide, 28, Ui.PAPER)
+
+## Why the match has stopped by itself. Returns its height.
+func draw_lost(at: Vector2, wide: float) -> float:
+	var tall := 76.0 + Ui.font().get_multiline_string_size(Ui.tie(Words.PAUSE.lost_about), HORIZONTAL_ALIGNMENT_LEFT, wide - 56, 28).y
+	Ui.plate(self, Rect2(at, Vector2(wide, tall)), Ui.RED.lerp(Ui.INK, 0.82), Color(0, 0, 0, 0), false)
+	draw_rect(Rect2(at, Vector2(8, tall)), Ui.RED)
+	Ui.text(self, at + Vector2(32, 44), Words.PAUSE.lost, 32, Ui.PAPER, "head")
+	Ui.block(self, at + Vector2(32, 84), Words.PAUSE.lost_about, wide - 56, 28, Ui.PAPER)
+	return tall
 
 ## What it is all about just now, before any general rules. Returns its height.
 func draw_goal(at: Vector2, wide: float) -> float:
@@ -209,9 +254,8 @@ func draw_keys() -> void:
 		for label in entry[0].split("  "):
 			Glyph.draw(self, label, Vector2(x + Glyph.wide(label, 34) * 0.5, y + 23), 34)
 			x += Glyph.wide(label, 34) + 8
-		Ui.text(self, Vector2(right() + 184, y + 32), entry[1], 26, Ui.PAPER)
+		Ui.text(self, Vector2(right() + 184, y + 32), entry[1] + (" " + Words.PAUSE.ends[1 if Pad.twice else 0] if entry[0] == "view" else ""), 26, Ui.PAPER)
 		y += 46
-	Ui.text(self, Vector2(right(), marks.position.y + 33), Words.PAUSE.buttons, 26, Ui.PAPER)
 
 func draw_rules() -> void:
 	var area := frame()

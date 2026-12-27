@@ -130,7 +130,8 @@ func draw_map() -> void:
 	# Which door the page on the right is about.
 	var spot := place(here)
 	draw_rect(spot.grow(2), Ui.PAPER, false, 3.0)
-	Ui.arrow(self, Vector2(edge + MAP + 18, spot.get_center().y), 10.0, 1, Ui.PAPER)
+	# Between two doors an arrow at the edge would point from the wrong one.
+	if spot.end.x > edge + MAP - 40: Ui.arrow(self, Vector2(edge + MAP + 18, spot.get_center().y), 10.0, 1, Ui.PAPER)
 
 func draw_room(id: String, can: bool) -> void:
 	var spot := place(id)

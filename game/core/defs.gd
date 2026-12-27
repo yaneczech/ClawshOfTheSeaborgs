@@ -16,6 +16,9 @@ const BORGS := {
 	"lobster": {"hp": 5, "attack": "snip", "bang": "whirl", "module": "saw"},
 	"hermit": {"hp": 5, "attack": "roll", "bang": "trade", "module": "armor"},
 	"boxer": {"hp": 4, "attack": "punch", "bang": "uppercut", "module": "rocket"},
+	"fiddler": {"hp": 5, "attack": "slap", "bang": "clap", "module": "bubble"},
+	"crayfish": {"hp": 5, "attack": "kick", "bang": "tow", "module": "hammer"},
+	"isopod": {"hp": 6, "attack": "press", "bang": "hug", "module": "weight", "steps": 2},       # a heavy one never walks farther
 }
 
 ## `range` counts cells in a straight line. `friends`: may also be used on your own.
@@ -32,6 +35,9 @@ const ATTACKS := {
 	"mortar": {"range": 3, "damage": 2, "push": 0, "friends": false, "chargers": true},
 	"roll": {"range": 4, "damage": 0, "push": 1, "friends": true, "chargers": false},
 	"punch": {"range": 1, "damage": 1, "push": 0, "friends": false, "chargers": true},
+	"slap": {"range": 1, "damage": 1, "push": 1, "friends": true, "chargers": true},      # around the one who slaps, not away
+	"kick": {"range": 1, "damage": 2, "push": 0, "friends": false, "chargers": true},      # and jumps back; with nowhere to jump it is one less
+	"press": {"range": 1, "damage": 1, "push": 0, "friends": false, "chargers": true},      # PRESSED when something hard stands behind
 	"magnet": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
 	"bubble": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
 	# The bangs, one for each animal. Nobody braces against them; see Battle.fury.
@@ -40,8 +46,13 @@ const ATTACKS := {
 	"whirl": {"range": 1, "damage": 3, "push": 1, "friends": false, "chargers": true},
 	"trade": {"range": 99, "damage": 0, "push": 0, "friends": true, "chargers": false},
 	"uppercut": {"range": 1, "damage": 4, "push": 3, "friends": false, "chargers": true},
+	"clap": {"range": 1, "damage": 2, "push": 2, "friends": true, "chargers": true},
+	"tow": {"range": 1, "damage": 3, "push": 3, "friends": false, "chargers": true},      # over its own back
+	"hug": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},      # pulls the first one in every direction closer, then hits all around
 }
-const ROUND := ["boom", "whirl"]     # these hit everybody within reach at once
+const PRESSED := 3           # what the press does against a rock or somebody else
+const ROUND := ["boom", "whirl", "clap", "hug"]     # these hit everybody within reach at once
+const AROUND := ["slap", "clap"]     # these send people around the attacker, to the side that was chosen
 const FURY := 7              # what a crew has to lose before it may bang: lives and torn modules
 const FURY_LOST := 2         # for somebody who fell into the abyss
 const WEAPONS := ["base", "claw", "bang"]

@@ -12,11 +12,12 @@
 
 [![Přehrát teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/)
 
-- **Pět korýšů, dvanáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
+- **Osm korýšů, dvanáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
 - **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
 - **Myší i gamepadem,** Xbox nebo PlayStation. Nabídky projdeš i šipkami.
 - **Větší text a klidný obraz,** kdo chce.
+- **Prostorová hudba na sluchátka.** V Nastavení a nápovědě → Hra → Hudební výstup si vyber Stereo, Sluchátka 3D nebo Domácí kino.
 - **U jednoho počítače i po síti,** proti kamarádům, proti počítači, nebo obojí najednou.
 
 | | |

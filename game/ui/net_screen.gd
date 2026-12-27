@@ -21,6 +21,7 @@ var connect_chip := Chip.new(Words.NET.join, Vector2.ZERO, Vector2(240, 64))
 var pick := SeaPage.main_chip(Words.NET.pick)
 var leave := Chip.new(Words.PICK.back, Vector2.ZERO, Vector2(120, 64), "link")
 var field := LineEdit.new()
+var found_game := false
 var scout := Link.new()      # looks for games around while nothing is decided
 var rows: Array[Chip] = []
 var addresses := Link.addresses()
@@ -107,6 +108,9 @@ func _process(delta: float) -> void:
 	foot([leave])
 	var choosing := link == null and not returning
 	var hosting := link != null and link.hosting
+	if choosing and not found_game and not scout.found.is_empty():
+		found_game = true
+		Sfx.play("found", 0.0, -9.0)
 	if not choosing and scout.ear != null: scout.hush()
 	elif choosing and scout.ear == null: scout.search()
 	create.visible = choosing

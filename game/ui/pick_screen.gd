@@ -122,7 +122,7 @@ func picture(index: int, band: Rect2, zoom: float) -> void:
 	match index:
 		0: fighters(band, ["lobster", "crab"], [0, 1], zoom)
 		1: heap(band, Defs.BASIC, zoom)
-		2: fighters(band, Defs.BORGS.keys(), [0, 1, 0, 1, 0], zoom)
+		2: fighters(band, ["crab", "shrimp", "fiddler", "hermit", "boxer"], [0, 1, 0, 1, 0], zoom)
 		3:
 			fighters(band, ["boxer", "hermit"], [0, 1], zoom)
 			Ui.stamp(self, band.get_center(), "punch", 48, Ui.INK, Ui.GOLD)

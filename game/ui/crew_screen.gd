@@ -125,7 +125,7 @@ func turn(who: int, index: int, what: String, way: int) -> void:
 	traded = [who, index, what, one[what] if spare < 0 else one.spares[spare]]
 	if spare < 0: one[what] = all[at]
 	else: one.spares[spare] = all[at]
-	Sfx.play("select" if what == "kind" else "snap", 0.04, -8.0)
+	Sfx.play("select" if what == "kind" else "equip", 0.04, -8.0)
 	changed.emit()
 
 func _process(delta: float) -> void:
@@ -275,7 +275,7 @@ func draw_loner(who: int) -> void:
 		Ui.block(self, rect.position + Vector2(32, 184), (Words.CREW.empty if me == 0 else ""), rect.size.x - 64, 26, Ui.QUIET)
 		return
 	var one: Dictionary = crews[who][0]
-	var face := 128.0 if narrow else 280.0
+	var face := 104.0 if narrow else 280.0
 	var at := rect.position + (Vector2(rect.size.x * 0.5, 144 + face * 0.5) if narrow else Vector2(224, 128 + face * 0.5))
 	specimen(one.kind, at, face, who)
 	chooser(at, face * 0.5, who, 0, "kind", about(one.kind))
@@ -283,7 +283,7 @@ func draw_loner(who: int) -> void:
 	var full := {}
 	var many: int = 1 + one.spares.size()
 	var tall := 68.0 if narrow else 100.0
-	var from := rect.position + (Vector2(84, 328) if narrow else Vector2(rect.size.x * 0.5 + 72, 120))
+	var from := rect.position + (Vector2(84, 300) if narrow else Vector2(rect.size.x * 0.5 + 72, 120))
 	for i in many:
 		var kind: String = one.module if i == 0 else one.spares[i - 1]
 		var slot: String = Defs.MODULES[kind].slot

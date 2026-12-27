@@ -3,7 +3,7 @@ class_name StoryEn
 
 const PEOPLE := {
 	"ship": ["WARRANTY", "", 0],
-	"crab": ["Digger", "crab", 0], "shrimp": ["Bang", "shrimp", 0], "lobster": ["Snips", "lobster", 0], "hermit": ["Tin Can", "hermit", 0], "boxer": ["Mantis, Esq.", "boxer", 0],
+	"crab": ["Digger", "crab", 0], "shrimp": ["Bang", "shrimp", 0], "lobster": ["Snips", "lobster", 0], "hermit": ["Tin Can", "hermit", 0], "boxer": ["Mantis, Esq.", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Reverse", "crayfish", 0], "isopod": ["Cuddles", "isopod", 0],
 	"porter": ["Nipper the doorman", "crab", 1], "keeper": ["Chip from Stores", "hermit", 1], "clerk": ["Mailroom lady", "shrimp", 1], "guard": ["Line warden", "boxer", 1],
 	"diner": ["Hungry clerk", "lobster", 1], "cook": ["Chef Bouillon", "lobster", 1], "teacher": ["Teacher", "crab", 1], "lawyer": ["Mantis, Esq.", "boxer", 1],
 	"desk": ["Counter 7", "crab", 1], "boss": ["Dr. Bisque, PhD", "giant", 1],
@@ -93,6 +93,7 @@ const TALES := {
 		["guard", "Now serving number… nine."],
 		["shrimp", "What if we hold it upside down?"],
 		["guard", "Nobody’s ever tried that before. Move along, before I change my mind."],
+		["crayfish", "Take me with you. I’m a freshwater animal. I came to complain on Monday, and my tank is running low."],
 	]],
 	"lunch": [[
 		["ship", "It is twelve o’clock. Lunch break. I advise you not to smell delicious."],
@@ -106,6 +107,7 @@ const TALES := {
 		["diner", "Legal Department, two floors down. There’s a shortcut on the left through the canteen, on the right through the daycare."],
 		["lobster", "I’m not going through the canteen."],
 		["ship", "Logging the first sensible sentence of the day."],
+		["fiddler", "I’m coming with you. Twelve years of playing at lunch here, and I have to do my own clapping."],
 	]],
 	"canteen": [[
 		["cook", "Aaah, fresh vegetables!"],
@@ -117,6 +119,7 @@ const TALES := {
 		["cook", "Nobody has ever sent my soup back like that."],
 		["shrimp", "It needed salt."],
 		["ship", "Crew temperature: al dente. Continue downward."],
+		["isopod", "Wait for me. Five years I’ve been waiting for lunch, and you’re the first to walk out of that kitchen."],
 	]],
 	"nursery": [[
 		["teacher", "Children, say hello to our visitors, who came without an appointment."],
@@ -129,6 +132,7 @@ const TALES := {
 		["hermit", "Could I? Just for a minute?"],
 		["crab", "You could not. Let’s go."],
 		["ship", "Three of the children want to be you when they grow up. My condolences."],
+		["isopod", "I’m coming with you. I’m the cuddly toy here. So far nobody has come back for a second hug."],
 	]],
 	"lawyer": [[
 		["lawyer", "Mantis, Legal Department. Your complaint has a flaw."],

@@ -3,9 +3,9 @@ extends Node3D
 ## A living crustacean: planted feet, legs solved from the ground up, and a body
 ## whose every joint keeps moving a little on its own.
 
-const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "giant": 0.70}
+const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "fiddler": 0.78, "crayfish": 0.74, "isopod": 0.84, "giant": 0.70}
 ## How the big claw is turned (yaw, roll) in source/build_models.py; the thumb swings in that plane.
-const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "giant": Vector2(-14, 20)}
+const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "fiddler": Vector2(-24, 38), "crayfish": Vector2(-12, 24), "isopod": Vector2(-10, 18), "giant": Vector2(-14, 20)}
 
 const SOAP := preload("res://game/shaders/soap.gdshader")
 
@@ -83,7 +83,7 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 	if kind == "giant":      # he has the name of the company there
 		for label in ["Paint", "Guard"]: Coat.spray(parts["Shell"], label, Coat.inked(Coat.surface(label, kind, side), side))
 	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2], flag, left))
-	if kind != "boxer":
+	if kind not in ["boxer", "fiddler", "isopod"]:       # a club, a wall of loudspeakers and a vice
 		var lid := lid_middle()
 		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 5, Vector4(lid.x, lid.z, lid.y, 0.0), 0.5, flag, left))
 	parts["Shorts"].visible = false
@@ -230,7 +230,9 @@ func pose_details(delta: float) -> void:
 		twist("Mouth" + tag, Basis.from_euler(Vector3(s * 0.10 * sin(time * 7.0 + s), s * 0.22 * sin(time * 5.0), 0.16 * sin(time * 6.0 + s * 1.5))))
 	var idle := maxf(0.0, sin(time * 0.8) - 0.75) * 0.8
 	var guard := brace_amount * 0.5
-	twist("ArmL", Basis.from_euler(Vector3(0, -cover * 0.9 - guard * 0.7 + swing * 0.20, sin(time * 1.4) * 0.03 + swing * 0.55 + guard * 0.3 - cover * 0.2)))
+	# The fiddler cannot stand still without waving at somebody.
+	var wave := idle * (0.7 + 0.5 * sin(time * 7.0)) * (1.0 - tired) if kind == "fiddler" else 0.0
+	twist("ArmL", Basis.from_euler(Vector3(0, -cover * 0.9 - guard * 0.7 + swing * 0.20, sin(time * 1.4) * 0.03 + wave + swing * 0.55 + guard * 0.3 - cover * 0.2)))
 	twist("ClawL", Basis.from_euler(Vector3(0, -cover * 0.8 - guard * 0.5 + sin(time * 1.1) * 0.03, swing * 0.35 + sin(time * 1.7) * 0.02)))
 	# The boxer holds its forearm folded up in a guard; a punch throws the club forward and down.
 	if kind == "boxer": twist("ThumbL", Basis(Vector3.BACK, jaw * (0.45 if jaw > 0.0 else 1.45) + sin(time * 2.3) * 0.05 + idle * 0.12))
@@ -439,7 +441,7 @@ func land() -> void:
 		leg.from = leg.planted
 
 ## Every attack winds up first, so that everybody sees it coming.
-func strike(style: String) -> Tween:
+func strike(style: String, turn := 1) -> Tween:
 	if gesture != null: gesture.kill()
 	var tween := create_tween()
 	match style:
@@ -499,6 +501,84 @@ func strike(style: String) -> Tween:
 			tween.parallel().tween_property(self, "lunge", 0.34, 0.05)
 			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.26, 0.42), 0.02)
 			tween.tween_interval(0.20)
+		"kick":      # sits down on its tail and lets go
+			tween.tween_property(self, "lunge", -0.22, 0.18).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "curl", 0.7, 0.18)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.10, 0.42), 0.02)
+			tween.tween_property(self, "lunge", 0.40, 0.07).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "curl", -0.3, 0.07)
+			tween.parallel().tween_property(self, "swing", 0.6, 0.07)
+			tween.tween_interval(0.08)
+		"tow":       # reverses under it to the beeping, takes hold, and throws it over
+			for beep in 3:
+				tween.tween_property(self, "lunge", 0.10 + beep * 0.09, 0.10)
+				tween.parallel().tween_property(self, "jaw", 0.6 + beep * 0.3, 0.10)
+				tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.05, -0.10 - beep * 0.06), 0.02)
+				tween.tween_interval(0.11)
+			tween.tween_property(self, "jaw", -0.15, 0.05)
+			tween.tween_property(self, "swing", 1.7, 0.12).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "lunge", -0.30, 0.12)
+			tween.parallel().tween_property(self, "curl", 0.9, 0.12)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.12, 0.55), 0.02)
+			tween.tween_interval(0.26)
+		"press":     # opens the vice, puts it around somebody and lets the pump do the rest
+			tween.tween_property(self, "jaw", 1.5, 0.16).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "lunge", -0.12, 0.16)
+			tween.parallel().tween_property(self, "swing", 0.25, 0.16)
+			tween.tween_property(self, "lunge", 0.40, 0.10).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "swing", 0.0, 0.10)
+			tween.tween_property(self, "jaw", -0.20, 0.07).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "tremble", 0.8, 0.04)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.04, -0.12), 0.02)
+			tween.tween_interval(0.20)
+			tween.tween_property(self, "tremble", 0.0, 0.08)
+		"hug":       # rises with both arms open
+			tween.tween_property(self, "swing", 0.9, 0.24).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "thrust", 0.9, 0.24)
+			tween.parallel().tween_property(self, "jaw", 1.7, 0.24)
+			tween.parallel().tween_property(self, "cover", -0.55, 0.24)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.14, 0.34), 0.02)
+			tween.tween_interval(0.16)
+			tween.tween_property(self, "cover", 0.0, 0.20)
+		"squeeze":   # and closes them around everybody at once
+			tween.tween_property(self, "cover", -0.40, 0.12)
+			tween.parallel().tween_property(self, "jaw", 1.2, 0.12)
+			tween.tween_interval(0.13)
+			tween.tween_property(self, "cover", 0.75, 0.07).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "jaw", -0.20, 0.07)
+			tween.parallel().tween_property(self, "curl", -0.5, 0.07)
+			tween.parallel().tween_property(self, "tremble", 0.9, 0.04)
+			tween.tween_interval(0.24)
+			tween.tween_property(self, "tremble", 0.0, 0.08)
+			tween.parallel().tween_property(self, "cover", 0.0, 0.20)
+		"slap":      # turns away with an open hand, then all the way through
+			var ahead := yaw_target
+			var side_on := -1.0 if turn == 1 else 1.0
+			var spin := func(angle: float):
+				yaw_target = ahead + angle
+				yaw = yaw_target
+			tween.tween_method(spin, 0.0, -0.75 * side_on, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tween.parallel().tween_property(self, "jaw", 1.1, 0.18)
+			tween.parallel().tween_property(self, "swing", 0.45, 0.20)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.06, 0.12), 0.02)
+			tween.tween_interval(0.04)
+			tween.tween_method(spin, -0.75 * side_on, 0.85 * side_on, 0.12)
+			tween.parallel().tween_property(self, "swing", 0.0, 0.10)
+			tween.parallel().tween_property(self, "lunge", 0.16, 0.08)
+			tween.tween_interval(0.12)
+			tween.tween_method(spin, 0.85 * side_on, 0.0, 0.22)
+		"clap":      # up on its toes, conducts twice, and brings the whole wall of sound down
+			for beat in 2:
+				tween.tween_property(self, "swing", 1.3, 0.13).set_ease(Tween.EASE_OUT)
+				tween.parallel().tween_property(self, "jaw", 1.5, 0.12)
+				tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.20, 0.24), 0.02)
+				tween.tween_property(self, "swing", 0.8, 0.08)
+				tween.parallel().tween_property(self, "jaw", 0.7, 0.08)
+			tween.tween_property(self, "swing", -0.35, 0.05)
+			tween.parallel().tween_property(self, "jaw", -0.15, 0.05)
+			tween.parallel().tween_property(self, "tremble", 0.8, 0.03)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, -0.10, -0.16), 0.02)
+			tween.tween_property(self, "tremble", 0.0, 0.35)
 		"snip":
 			tween.tween_property(self, "jaw", 1.2, 0.20)
 			tween.parallel().tween_property(self, "lunge", -0.20, 0.20).set_ease(Tween.EASE_OUT)
