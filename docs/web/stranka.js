@@ -39,7 +39,7 @@ $("mix").onclick = () => {
 };
 show();
 
-// The soundtrack: one player, six tracks, and the next one follows by itself.
+// The soundtrack: one player, and the next one follows by itself.
 const song = $("song"), radio = document.querySelector(".radio"), songs = [...radio.querySelectorAll("li button")], seek = $("seek");
 const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 let track = 0, dragged = false;

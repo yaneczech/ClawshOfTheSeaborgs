@@ -74,9 +74,11 @@ a { color: var(--aqua) } :focus-visible { outline: 3px solid var(--aqua); outlin
 .keys strong { font: 900 30px/1 Saira, sans-serif; text-transform: uppercase } #clock { color: var(--soft); font-variant-numeric: tabular-nums }
 #seek { grid-column: 2 / -1; width: 100%; height: 24px; margin: 0; accent-color: var(--gold); cursor: pointer }
 .radio ol { list-style: none; margin: 0; padding: 0; display: grid }
+.radio li { display: grid; grid-template-columns: minmax(0, 1fr) 72px }
 .radio li button { width: 100%; height: 100%; min-height: 72px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center; gap: 0 16px; padding: 10px 24px; text-align: left; font: inherit; color: var(--paper); background: none; border: 0; border-left: 6px solid transparent; border-bottom: 1px solid var(--line); cursor: pointer }
 .radio li b { font: 900 26px/1.1 Saira, "Hiragino Sans", "Yu Gothic", sans-serif; text-transform: uppercase } .radio li span { grid-row: 2; font-size: 16px; color: var(--soft) } .radio li i { grid-row: 1 / 3; grid-column: 2; font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums }
 .radio li button:hover { background: rgb(47 242 220 / .10) } .radio li button[aria-pressed=true] { border-left-color: var(--gold); background: var(--ink) } .radio li button[aria-pressed=true] b { color: var(--gold) }
+.radio li a { display: grid; place-items: center; color: var(--aqua); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line) } .radio li a:hover { background: rgb(47 242 220 / .10) } .radio li a svg { fill: currentColor }
 .radio :focus-visible { outline-offset: -4px }
 
 footer { margin-top: 72px; padding: 24px 0 48px; border-top: 1px solid var(--line); color: var(--soft); font-size: 16px }
