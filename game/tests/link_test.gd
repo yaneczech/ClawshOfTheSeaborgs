@@ -47,6 +47,23 @@ func run() -> void:
 	var late := fresh(); late.set_meta("why", ""); late.ended.connect(func(why): late.set_meta("why", why)); late.join(here)
 	await rest(0.3)
 	expect(late.get_meta("why") == "busy", "nobody comes in the middle of a match")
+	# Somebody whose line went dead without the host knowing, and somebody with a made-up ticket.
+	var backs := []
+	host.returned.connect(func(who): backs.append(who))
+	var again := fresh(); again.ticket = guests[1].ticket; again.join(here)
+	var thief := fresh(); thief.ticket = "0123456789abcdef"; thief.set_meta("why", ""); thief.ended.connect(func(why): thief.set_meta("why", why)); thief.join(here)
+	await rest(0.4)
+	expect(guests[1].ticket.length() == 32 and guests[1].ticket != guests[0].ticket, "everybody has a ticket of their own")
+	expect(again.me == 2 and backs == [2] and host.count == 2 and guests[1].get_meta("why") == "lost", "with it they get their seat back and the old line is cut")
+	expect(thief.get_meta("why") == "busy", "a made-up ticket opens nothing")
+	var gone := []
+	host.left.connect(func(who, meant): gone.append([who, meant]))
+	again.part()
+	await rest(0.3)
+	expect(gone == [[2, true]] and host.count == 1, "a goodbye is not an accident")
+	guests[1] = fresh(); guests[1].set_meta("why", ""); guests[1].ended.connect(func(why): guests[1].set_meta("why", why)); guests[1].ticket = again.ticket; guests[1].join(here)
+	await rest(0.3)
+	expect(backs == [2, 2] and host.count == 2, "and they may still come back")
 	host.open = true
 	# Somebody who does not speak our language.
 	for bytes in ["GET / HTTP/1.1\r\n\r\n".to_ascii_buffer(), PackedByteArray([255, 255, 255, 127, 1, 2, 3]), PackedByteArray([4, 0, 0, 0, 24, 0, 0, 0]), PackedByteArray([8, 0, 0, 0, 27, 0, 0, 0, 255, 255, 255, 255])]:
@@ -77,6 +94,11 @@ func run() -> void:
 		expect(not Link.fair_start(other), "nor with a wrong %s in the setup" % change[0])
 	var b := LevelGen.make(start.setup)
 	var mine: int = b.team(0)[0].id
+	var packed := Link.wrap([b, b.clone()])
+	var boards := Link.unwrap(packed)
+	expect(boards.size() == 2 and boards[1].checksum() == b.checksum() and packed.size() < 8000, "a board travels whole in %d bytes" % packed.size())
+	expect(Link.unwrap(PackedByteArray()).is_empty() and Link.unwrap(var_to_bytes([{"units": 3}]).compress(FileAccess.COMPRESSION_DEFLATE)).is_empty() and Link.unwrap(var_to_bytes(7).compress(FileAccess.COMPRESSION_DEFLATE)).is_empty(), "nonsense makes no board")
+	expect(Link.fair_seats({"drivers": [-1, 1], "owners": [0, 1], "missing": {1: 30}}, 2) and not Link.fair_seats({"drivers": [-1, 1], "owners": [0, 1], "missing": {5: 30}}, 2) and not Link.fair_seats({"drivers": [-1], "owners": [0, 1], "missing": {}}, 2), "who sits where is checked too")
 	expect(Link.fair_command({"t": "move", "id": mine, "to": b.team(0)[0].pos}, b), "a command for one's own animal passes")
 	for wrong in [{}, {"t": "move"}, {"t": "move", "id": b.team(1)[0].id, "to": Vector2i.ZERO}, {"t": "move", "id": mine, "to": "x"}, {"t": "attack", "id": mine, "weapon": "nuke", "at": Vector2i.ZERO, "turn": 0}, {"t": "attack", "id": mine, "weapon": "base", "at": Vector2i(900, 0), "turn": 0}]:
 		expect(not Link.fair_command(wrong, b), "but not %s" % [wrong])

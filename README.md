@@ -60,7 +60,7 @@ Na každé místo jde posadit člověka nebo lehký, střední či těžký poč
 ### Hra po síti
 Jeden hráč hru založí (**Hra po síti → Založit**) a pošle ostatním svou adresu, až tři se k ní připojí. V domácí síti se hra většinou najde sama. Kdo je každý jinde, zapne si se všemi stejnou VPN (Hamachi, ZeroTier, Tailscale, Radmin). Žádný server není potřeba. Všichni musí mít stejnou verzi hry a hostitel musí hru pustit přes firewall (TCP 24816, hledání v okolí UDP 24817).
 
-Když kamarád uprostřed zápasu odejde, dohraje za něj počítač. Když odejde hostitel, zápas končí.
+Když kamarádovi vypadne spojení, hra na něj minutu počká a sama ho zkouší vrátit. Pak za něj hraje počítač, ale vrátit se může, dokud zápas trvá (**Hra po síti → Vrátit se do hry**). Zápas hostitele se ukládá, takže ho po pádu nebo odchodu může otevřít znovu (**Otevřít znovu**).
 
 ### Kampaň Reklamace
 Lodi chyběl v krabici jeden šroubek. Parta ho jde reklamovat do podmořského úřadu o devíti podlažích. Čeká na ni jedenáct misí na rozvětvené cestě (jeden průchod jich má devět), výhody na výběr a dva konce. **Moduly, které na konci mise máš, ti zůstanou.** Postup se ukládá sám.

@@ -128,7 +128,10 @@ const NET := {"title": "Hra po síti", "host_title": "Založit hru", "host_about
 	"inside": "Jsi uvnitř", "inside_about": "Čeká se, až hostitel vybere hru.",
 	"nobody": "Na téhle adrese nikdo neodpovídá.", "lost": "Spojení se přerušilo.", "address_bad": "Tohle není adresa. Vypadá třeba takhle: 25.10.20.30",
 	"version": "Každý máte jinou verzi hry.", "busy": "Tam už se hraje. Zkus to po zápase.", "full": "Tam už je plno.", "fault": "Hry se rozešly, zápas nejde dohrát.", "port": "Hru nejde založit. Neběží už na tomhle počítači jedna?",
-	"wait": "Vybírá hostitel", "again": "Čeká se na hostitele", "yours": "Jsi na tahu", "plays": "Hraje kamarád", "plays_sub": "Teď je klepeto u něj.", "gone": "Kamarád odešel, hraje za něj počítač."}
+	"wait": "Vybírá hostitel", "again": "Čeká se na hostitele", "yours": "Jsi na tahu", "plays": "Hraje kamarád", "plays_sub": "Teď je klepeto u něj.", "gone": "Kamarád odešel, hraje za něj počítač.",
+	"dropped": "Kamarádovi vypadlo spojení", "back": "Kamarád je zpátky", "awaited": "Čeká se na kamaráda", "awaited_sub": "Vrátí se přes Hru po síti.", "awaited_for": "Počítač to vezme za %d s.", "stand_in": "Ať hraje počítač",
+	"rejoin": "Vrátit se do hry", "reopen": "Otevřít znovu", "reopen_sub": "%s, %d. kolo", "returning": "Volám zpátky…", "returning_about": "Spojení vypadlo. Hostitel ti chvíli drží místo, zkouším to pořád dokola.",
+	"closed": "Hostitel zápas zavřel. Až ho znovu otevře, můžeš se vrátit.", "left": "Hostitel hru ukončil."}
 const NETS := {"home": "domácí síť", "hamachi": "Hamachi", "zerotier": "ZeroTier", "tailscale": "Tailscale", "radmin": "Radmin VPN"}
 const GAMES := [
 	["První hra", "Dojdi, prašť, urvi, nacvakni."],
@@ -190,7 +193,7 @@ const TOYS := {
 		["Pfffffffff!", "Nafoukni mě. Prosím."]]},
 }
 const FINDS := {"title": "Nálezy", "count": "%d z %d", "link": "Nálezy %d z %d", "pop": "Nález %d z %d!", "back": "Zpět", "unknown": "Ještě nenalezeno", "hint": "V útesu kolem hřiště se občas něco hýbe."}
-const PAUSE := {"title": "Pauza", "help": "Nastavení a nápověda", "language": "Jazyk / Language", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_sub": "Hra po síti se neuloží", "leave_kept": "Zůstane uložený, dohraješ ho později",
+const PAUSE := {"title": "Pauza", "help": "Nastavení a nápověda", "language": "Jazyk / Language", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_host": "Zůstane uložený, znovu ho otevřeš v Hře po síti", "leave_guest": "Vrátit se můžeš, dokud se hraje", "leave_kept": "Zůstane uložený, dohraješ ho později",
 	"music": "Hudba", "sound": "Zvuky", "tempo": "Rychlost", "voice": "Palubní počítač", "on": "mluví", "off": "mlčí", "comics": "Komiks", "drawn": "kreslí a žvaní", "plain": "vypnutý",
 	"updates": "Nové verze", "watch": "hlídá", "ignore": "nehlídá", "version": "Verze %s"}
 const PICTURE := {"title": "Grafika", "open": "Grafika", "own": "Vlastní", "on": "zapnuto", "off": "vypnuto", "speed": "snímků za sekundu",

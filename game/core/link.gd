@@ -7,15 +7,17 @@ extends Node
 
 signal joined                      # guests: the host has let us in; host: the number of guests has changed
 signal news(from: int, message: Dictionary)
-signal left(who: int)              # host: this guest is gone
+signal left(who: int, meant: bool) # host: this guest is gone, on purpose or not
+signal returned(who: int)          # host: somebody who was cut off is back in the middle of a match
 signal ended(why: String)          # guest: the connection is over; a key of Words.NET
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 7                # raise whenever the rules or the messages change
+const PROTOCOL := 8                # raise whenever the rules or the messages change
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
+const ROOM := 1 << 18              # bytes a message may take; a whole board needs a few thousand
 
 class Peer:
 	var id := 0
@@ -26,8 +28,8 @@ class Peer:
 	func _init(new_stream: StreamPeerTCP) -> void:
 		stream = new_stream
 		packets.stream_peer = stream
-		packets.input_buffer_max_size = 1 << 16
-		packets.output_buffer_max_size = 1 << 16
+		packets.input_buffer_max_size = ROOM
+		packets.output_buffer_max_size = ROOM
 		heard = Time.get_ticks_msec()
 
 var hosting := false
@@ -42,6 +44,8 @@ var ear: PacketPeerUDP
 var next_call := 0
 var next_ping := 0
 var waiting := false               # a guest on the way in
+var ticket := ""                   # guest: proves at the door whose seat this was
+var tickets := {}                  # host: id -> the ticket it was given
 
 func host(port := PORT) -> bool:
 	server = TCPServer.new()
@@ -90,6 +94,14 @@ func close() -> void:
 
 func _exit_tree() -> void: close()
 
+## Says goodbye and leaves; the words have to get out before the line is cut.
+func part(why := "left") -> void:
+	for peer in peers:
+		if not peer.greeted: continue
+		send(peer, {"t": "no", "why": why} if hosting else {"t": "bye"})
+		cut_later(peer)
+	peers.clear()
+
 ## To everybody but one: the host to its guests, a guest to the host.
 func tell(message: Dictionary, but := -1) -> void:
 	for peer in peers:
@@ -124,7 +136,7 @@ func _process(_delta: float) -> void:
 			peer.greeted = true
 			peer.heard = now
 			peer.stream.set_no_delay(true)
-			send(peer, {"t": "hello", "protocol": PROTOCOL})
+			send(peer, {"t": "hello", "protocol": PROTOCOL, "ticket": ticket})
 		read(peer, now)
 		if peer in peers and now - peer.heard > (SILENCE if peer.greeted else 6000): lose(peer, "lost")
 	if now > next_ping:
@@ -145,23 +157,35 @@ func hear(peer: Peer, message: Dictionary) -> void:
 	if hosting and not peer.greeted:
 		if message.t != "hello": lose(peer, "fault")
 		elif not message.get("protocol") is int or message.protocol != PROTOCOL: refuse(peer, "version")
-		elif not open: refuse(peer, "busy")
-		elif guests().size() >= MOST: refuse(peer, "full")
 		else:
-			peer.id = range(1, MOST + 1).filter(func(n): return guests().all(func(g): return g.id != n))[0]
-			peer.greeted = true
-			send(peer, {"t": "welcome", "id": peer.id})
-			recount()
+			var shown = message.get("ticket")
+			var known: int = tickets.find_key(shown) if shown is String and shown != "" and shown in tickets.values() else 0
+			# The old line may not know yet that it is dead.
+			for old in guests():
+				if known == 0 or old.id != known: continue
+				peers.erase(old)
+				old.stream.disconnect_from_host()
+			if known == 0 and not open: refuse(peer, "busy")
+			elif guests().size() >= MOST: refuse(peer, "full")
+			else:
+				peer.id = known if known > 0 else range(1, MOST + 1).filter(func(n): return guests().all(func(g): return g.id != n))[0]
+				peer.greeted = true
+				if known == 0: tickets[peer.id] = Crypto.new().generate_random_bytes(16).hex_encode()
+				send(peer, {"t": "welcome", "id": peer.id, "ticket": tickets[peer.id]})
+				recount()
+				if known > 0 and not open: returned.emit(known)
 		return
 	match message.t:
 		"ping": pass
 		"welcome":
 			if hosting or not waiting or not message.get("id") is int: return
 			me = clampi(message.id, 1, MOST)
+			ticket = message.ticket if message.get("ticket") is String and message.ticket.length() <= 64 else ""
 			waiting = false
 			joined.emit()
 		"no":
-			if not hosting: lose(peer, message.why if message.get("why") in ["version", "busy", "full", "fault"] else "lost")
+			if not hosting: lose(peer, message.why if message.get("why") in ["version", "busy", "full", "fault", "closed", "left"] else "lost")
+		"bye": if hosting: lose(peer, "lost", true)
 		"count":
 			if not hosting and message.get("count") is int:
 				count = clampi(message.count, 0, MOST)
@@ -182,18 +206,20 @@ func recount() -> void:
 func refuse(peer: Peer, why: String) -> void:
 	send(peer, {"t": "no", "why": why})
 	peers.erase(peer)
-	# The words have to get out before the line is cut.
+	cut_later(peer)
+
+func cut_later(peer: Peer) -> void:
 	var stream := peer.stream
 	get_tree().create_timer(1.0).timeout.connect(func(): stream.disconnect_from_host())
 
-func lose(peer: Peer, why: String) -> void:
+func lose(peer: Peer, why: String, meant := false) -> void:
 	peers.erase(peer)
 	peer.stream.disconnect_from_host()
 	if not hosting:
 		waiting = false
 		ended.emit(why)
 	elif peer.greeted:
-		left.emit(peer.id)
+		left.emit(peer.id, meant)
 		recount()
 
 # --- finding each other --------------------------------------------------------------------
@@ -290,6 +316,31 @@ static func fair_start(m: Dictionary) -> bool:
 		if many < 2 or many > Defs.MODES[s.mode].most or not s.crews.all(func(c): return fair_crew(c, s.mode)): return false
 	elif s.has("crews") or s.has("biome"): return false
 	return whole(s.get("first"), 0, many - 1) and numbers(m.get("drivers"), many, -1, 2) and numbers(m.get("owners"), many, 0, MOST)
+
+## A match in progress for somebody who comes back: the start without its setup, and everything on the board now.
+static func fair_state(m: Dictionary) -> bool:
+	return whole(m.get("card"), 0, Defs.CARDS.size() - 1) and whole(m.get("scenery"), 1, 999999) and Ui.fair_flags(m.get("flags")) and Ui.fair_flags(m.get("tones")) and m.get("board") is PackedByteArray
+
+## Who plays for whom: {"drivers", "owners", "missing": team -> seconds left, 0 for as long as it takes}
+static func fair_seats(m: Dictionary, teams: int) -> bool:
+	if not numbers(m.get("drivers"), teams, -1, 2) or not numbers(m.get("owners"), teams, 0, MOST) or not m.get("missing") is Dictionary: return false
+	return m.missing.keys().all(func(k): return whole(k, 0, teams - 1)) and m.missing.values().all(func(s): return whole(s, 0, 3600))
+
+## Boards as they travel: what may still be taken back this turn, and the one that counts at the end.
+static func wrap(boards: Array) -> PackedByteArray:
+	return var_to_bytes(boards.map(func(b): return b.pack())).compress(FileAccess.COMPRESSION_DEFLATE)
+
+## The same back, or an empty list when it is not what wrap() made.
+static func unwrap(bytes: PackedByteArray) -> Array[Battle]:
+	var boards: Array[Battle] = []
+	var raw := bytes.decompress_dynamic(1 << 22, FileAccess.COMPRESSION_DEFLATE) if not bytes.is_empty() else bytes
+	var list = bytes_to_var(raw) if raw.size() >= 8 else null
+	if not list is Array or list.size() > 200: return boards
+	for one in list:
+		var board: Battle = Battle.unpack(one) if one is Dictionary else null
+		if board == null: return [] as Array[Battle]
+		boards.append(board)
+	return boards
 
 ## Something a player may do right now with somebody of their own. Whether the rules allow it is up to the rules.
 static func fair_command(c: Dictionary, battle: Battle) -> bool:

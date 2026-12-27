@@ -102,7 +102,11 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 - Barvy, lesk a opotřebení materiálů jsou v `coat.gd`. Povrch dávají tři textury: `borg_sheet.png` (spáry, škrábance, bradavky krunýře v kanálech R, G, B), `borg_guts.png` a `borg_decals.png` (16 samolepek v mřížce 4 × 4). Předlohy nakreslil Codex, zadání je v `source/textures/prompts.txt`.
 
 ### Hra po síti
-`core/link.gd` spojuje počítače přes TCP, hostitel přeposílá. Každý počítač hraje stejná pravidla ze stejného `seed`, takže se posílají jen příkazy z `BattleView.issue()` a k nim `Battle.checksum()`. Když součet nesedí, zápas skončí hláškou. Při změně pravidel nebo zpráv zvyš `Link.PROTOCOL`, jinak se potkají verze, které si nerozumí. Všechno přijaté se před použitím kontroluje (`Link.fair_*`).
+`core/link.gd` spojuje počítače přes TCP, hostitel přeposílá. Každý počítač hraje stejná pravidla ze stejného `seed`, takže se posílají jen příkazy z `BattleView.issue()` a k nim `Battle.checksum()`. Když součet nesedí, zápas skončí hláškou. Při změně pravidel nebo zpráv zvyš `Link.PROTOCOL`, jinak se potkají verze, které si nerozumí.
+
+**Výpadek a návrat.** Každý host dostane při vstupu lístek (`Link.tickets`, u něj `user://misto.json`), podle kterého se mu vrátí jeho místo. Komu vypadne spojení, volá 90 s sám zpátky (`App.RECALL`). Hostitel na něj 60 s čeká (`App.WAIT`), pak hraje počítač; vrátit se jde i potom. Vracející se dostane celou desku i tahy, které jdou ještě vzít zpět (`BattleView.latest()`, `Link.wrap()`). Hostitel si zápas ukládá do `user://stul.dat` a po pádu ho znovu otevře. Kdo za koho hraje, rozhoduje jen hostitel (`App.mind_seats()`) a ostatním to říká zprávou `seats`.
+
+Všechno přijaté se před použitím kontroluje (`Link.fair_*`).
 
 ### Fanoušci
 Na útesu za hřištěm a po stranách sedí publikum (`view/crowd.gd`), každý v barvě nejbližšího týmu. Místa vybírá `BoardTerrain.pick_benches()`: ne na hřišti, ne na svahu a ne před drobností; porost jim ustoupí. Skákání, kývání a schovaná hlava jsou v `shaders/crowd.gdshader`, takže stojí jen pár vykreslení. Pravidel se nedotýkají, na cvičišti nejsou a v Grafice se dají vypnout. Jeden z nich občas něco vykřikne (`Words.CROWD`), když jsou zapnuté bubliny.
@@ -118,7 +122,7 @@ Kolem hřiště žije sedm věcí, které se ozvou, když se na ně klikne: hře
 
 Každý další klik je další výstup téhož vtipu (`acts` ve `Words.TOYS`), po posledním se začíná znovu.
 
-Rozehraný zápas ukládá `core/saved.gd` po každé akci do `user://zapas.dat`, rozehranou misi zvlášť do `user://mise.dat`. Ukládá se celý stav: `Battle.pack()` bere všechny proměnné kromě těch v `PASSING`, takže nová proměnná v `Battle` nebo `Borg` se uloží sama, pokud drží jen obyčejná data. Cvičení a hra po síti se neukládají. Soubor, který nesedí s otiskem nebo který tahle verze nezná, se tiše ignoruje.
+Rozehraný zápas ukládá `core/saved.gd` po každé akci do `user://zapas.dat`, rozehranou misi zvlášť do `user://mise.dat`. Ukládá se celý stav: `Battle.pack()` bere všechny proměnné kromě těch v `PASSING`, takže nová proměnná v `Battle` nebo `Borg` se uloží sama, pokud drží jen obyčejná data. Hru po síti ukládá jen hostitel (`user://stul.dat`), cvičení se neukládají. Soubor, který nesedí s otiskem nebo který tahle verze nezná, se tiše ignoruje.
 
 Co už hráč našel, se ukládá do nastavení (`found`) a ukazuje na stránce Nálezy v menu (`ui/finds_screen.gd`). Nová drobnost = klíč v `Toy.KINDS`, tělo v `Toy.setup()`, pohyb v `Toy.poke()`, texty ve `Words.TOYS` a místo v `pick_nooks()`.
 
@@ -200,6 +204,7 @@ godot --headless --path . -s res://game/tests/saved_test.gd                     
 DIR=/tmp godot --path . -s res://game/tests/saved_play.gd                         # odchod z rozehraného zápasu a mise a návrat přes menu
 godot --headless --path . -s res://game/tests/link_test.gd                        # síť bez obrazu: kdo smí dovnitř, co se zahodí (chyby decode_variant jsou schválně)
 game/tests/net_play.sh 4 2 3 /tmp                                                 # tři spuštěné hry spolu: karta, počet kamarádů, po kolika tazích poslední odejde
+game/tests/net_back.sh /tmp                                                       # dvě spuštěné hry: výpadek, odchod a návrat, pád hostitele a znovuotevření
 MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd     # počítače hrají na skutečné desce, MISSION=boss mise
 ```
 `watch.gd` s `--headless --fixed-fps 30` odehraje zápas za 3 vteřiny, hodí se na hledání zaseknutí ve velkém. Víc oken přes sebe běží mnohem pomaleji než jedno.

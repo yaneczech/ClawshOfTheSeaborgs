@@ -6,10 +6,17 @@ signal host
 signal join(address: String)
 signal ready_to_pick
 signal back
+signal reopen
+signal rejoin
+var kept := ""              # the hosted match that waits half done, in words
+var seat := false           # somewhere there may be a seat of ours
+var returning := false      # calling back a host that went silent, even between two calls
 var link: Link               # null until one of the ways is taken
 var trouble := ""           # a key of Words.NET
 var copied := 0.0
 var create := Chip.new(Words.NET.host, Vector2.ZERO, Vector2(400, 80))
+var again := Chip.new(Words.NET.reopen, Vector2.ZERO, Vector2(320, 80), "solid")
+var home := Chip.new(Words.NET.rejoin, Vector2.ZERO, Vector2(400, 80), "solid")
 var connect_chip := Chip.new(Words.NET.join, Vector2.ZERO, Vector2(240, 64))
 var pick := SeaPage.main_chip(Words.NET.pick)
 var leave := Chip.new(Words.PICK.back, Vector2.ZERO, Vector2(120, 64), "link")
@@ -27,6 +34,10 @@ func _ready() -> void:
 	connect_chip.font_size = 32
 	create.pressed.connect(func(): host.emit())
 	connect_chip.pressed.connect(go)
+	for one in [again, home]: one.font_size = 32
+	again.sub = kept
+	again.pressed.connect(func(): reopen.emit())
+	home.pressed.connect(func(): rejoin.emit())
 	pick.pressed.connect(func(): ready_to_pick.emit())
 	leave.pressed.connect(func(): back.emit())
 	field.placeholder_text = "25.10.20.30"
@@ -45,7 +56,7 @@ func _ready() -> void:
 		box.content_margin_left = 20
 		field.add_theme_stylebox_override(state, box)
 	field.text_submitted.connect(func(_t): go())
-	for one in [create, connect_chip, pick, leave, field, scout]: add_child(one)
+	for one in [create, again, home, connect_chip, pick, leave, field, scout]: add_child(one)
 	for i in 4:
 		var row := Chip.new("", Vector2.ZERO, Vector2(400, 60), "quiet")
 		row.font_size = 28
@@ -77,16 +88,20 @@ func _process(delta: float) -> void:
 	super(delta)
 	copied = maxf(0.0, copied - delta)
 	foot([leave])
-	var choosing := link == null
+	var choosing := link == null and not returning
 	var hosting := link != null and link.hosting
 	if not choosing and scout.ear != null: scout.hush()
 	elif choosing and scout.ear == null: scout.search()
 	create.visible = choosing
+	again.visible = choosing and kept != ""
+	home.visible = choosing and seat
 	field.visible = choosing
 	connect_chip.visible = choosing
 	pick.visible = hosting
 	pick.disabled = not hosting or link.count == 0
 	create.position = Vector2(half(0).position.x + 40, half(0).end.y - 120)
+	again.position = create.position + Vector2(create.size.x + 16, 0)
+	home.position = Vector2(half(1).position.x + 40, half(1).end.y - 120)
 	field.position = half(1).position + Vector2(40, 224)
 	connect_chip.position = field.position + Vector2(field.size.x + 16, 0)
 	for i in rows.size():
@@ -101,7 +116,7 @@ func _draw() -> void:
 	var left := half(0)
 	var right := half(1)
 	var wide := left.size.x - 80
-	if link == null:
+	if link == null and not returning:
 		for index in 2:
 			page(half(index))
 			draw_rect(Rect2(half(index).position, Vector2(half(index).size.x, 6)), Ui.GOLD if index == 0 else Ui.AQUA)
@@ -109,7 +124,7 @@ func _draw() -> void:
 			Ui.block(self, half(index).position + Vector2(40, 132), [Words.NET.host_about, Words.NET.join_about][index], wide, 28, Ui.MUTED)
 		Ui.block(self, left.position + Vector2(40, 300), Words.NET.vpn, wide, 26, Ui.QUIET)
 		Ui.text(self, right.position + Vector2(40, 364), Words.NET.around if not scout.found.is_empty() else Words.NET.looking, 26, Ui.QUIET)
-	elif link.hosting:
+	elif link != null and link.hosting:
 		page(left)
 		page(right)
 		draw_rect(Rect2(left.position, Vector2(left.size.x, 6)), Ui.GOLD)
@@ -130,7 +145,7 @@ func _draw() -> void:
 		var panel := Rect2(left.position, Vector2(right.end.x - left.position.x, 280))
 		page(panel)
 		draw_rect(Rect2(panel.position, Vector2(panel.size.x, 6)), Ui.AQUA)
-		Ui.text(self, panel.position + Vector2(38, 96), Words.NET.calling if link.waiting else Words.NET.inside, 60, Ui.PAPER, "title")
-		Ui.block(self, panel.position + Vector2(40, 156), Words.NET.calling_about if link.waiting else Words.NET.inside_about, panel.size.x - 80, 30, Ui.MUTED)
+		Ui.text(self, panel.position + Vector2(38, 96), Words.NET.returning if returning else (Words.NET.calling if link.waiting else Words.NET.inside), 60, Ui.PAPER, "title")
+		Ui.block(self, panel.position + Vector2(40, 156), Words.NET.returning_about if returning else (Words.NET.calling_about if link.waiting else Words.NET.inside_about), panel.size.x - 80, 30, Ui.MUTED)
 		for i in 3: draw_rect(Rect2(panel.position + Vector2(40 + i * 28, 220), Vector2(16, 16)), Color(Ui.AQUA, 0.25 + 0.75 * maxf(0.0, sin(time * 4.0 - i * 0.9))))
 	if trouble != "": Ui.text(self, Vector2(frame().position.x + 200, size.y - Ui.FOOT + 58), Words.NET[trouble], 30, Ui.RED.lightened(0.25), "bold")

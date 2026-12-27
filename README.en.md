@@ -60,7 +60,7 @@ Any seat can be taken by a human or by an easy, medium or hard computer.
 ### Network game
 One player hosts (**Network game → Host**) and sends the others their address; up to three can join. On a home network the game is usually found by itself. If you’re not in the same house, everybody turns on the same VPN (Hamachi, ZeroTier, Tailscale, Radmin). No server needed. Everybody needs the same version, and the host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817).
 
-If a friend leaves mid-match, the computer takes over. If the host leaves, the match ends.
+If a friend loses connection, the game waits a minute and keeps trying to bring them back. Then the computer takes over, but they can return for as long as the match lasts (**Network game → Return to the match**). The host’s match is saved, so after a crash or a break the host can open it again (**Open again**).
 
 ### The Claim, a campaign
 The box the ship came in was one screw short. The crew sets out to file a claim at an undersea office nine floors deep. Eleven missions await on a branching path (nine in a single playthrough), with perks to choose from and two endings. **The modules you have at the end of a mission are yours to keep.** Progress is saved automatically.

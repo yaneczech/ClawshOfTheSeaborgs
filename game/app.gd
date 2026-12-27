@@ -53,6 +53,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if swapping or battle_view == null: return
+	if link != null and link.hosting and not battle_view.over: mind_seats()
 	slow = lerpf(slow, delta / maxf(Engine.time_scale, 0.01), 0.02)
 	settle += 1
 	if settle < 150: return
@@ -330,6 +331,7 @@ func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999)
 
 func show_result(battle: Battle) -> void:
 	if link == null: Saved.drop(Saved.MATCH)
+	elif link.hosting: Saved.drop(Saved.TABLE)
 	settings.played = int(settings.played) + 1
 	apply_settings()
 	Sfx.tune("music_menu")
@@ -348,11 +350,32 @@ func show_result(battle: Battle) -> void:
 
 var seats := []               # [drivers, owners, flags, tones] of the table the host has just closed
 var troubles := ""
+static var WAIT := 60000      # ms before the computer sits down for whoever was cut off
+static var RECALL := 90000    # ms a guest keeps calling a host that went silent
+var homes := []               # host: whose each team was at the start, whoever plays for it now
+var parted := []              # host: who left on purpose, so nobody waits for them
+var playing := false          # a match over the network is on, or its result
+var recall := 0               # guest: until when it keeps calling back, 0 when it does not
+var calling := ""             # guest: the address it called last
+var seating := {}             # guest: who plays for whom, as the host said last
+static var SEAT: String:       # guest: where it played last and the ticket to its seat
+	get: return "user://%smisto.json" % ("test_%d_" % OS.get_process_id() if OS.has_environment("SEABORGS_TEST") else "")
 
 func leave_friends() -> void:
-	if link != null: link.queue_free()
-	link = null
+	var live := battle_view != null and not battle_view.over
+	if link != null:
+		if not link.hosting and not live: forget_seat()
+		link.part("closed" if live else "left")
+	playing = false
+	drop_link()
 	show_menu()
+
+static func seat() -> Dictionary:
+	var data := Store.read(SEAT)
+	return data if data.get("address") is String and data.get("ticket") is String and data.ticket != "" else {}
+
+static func forget_seat() -> void:
+	for one in [SEAT, SEAT + Store.ASIDE]: if FileAccess.file_exists(one): DirAccess.remove_absolute(one)
 
 func show_net() -> void:
 	Sfx.tune("music_menu")
@@ -362,14 +385,22 @@ func show_net() -> void:
 		link.tell({"t": "lobby"})
 	if is_instance_valid(scene) and scene is NetScreen and not swapping:
 		scene.link = link
+		scene.returning = recall > 0
+		scene.seat = not seat().is_empty()
 		scene.trouble = troubles
 		troubles = ""
 		return
 	swap_scene(func():
 		var page := NetScreen.new()
 		page.link = link
+		page.returning = recall > 0
+		page.seat = not seat().is_empty()
+		var kept := Saved.read(Saved.TABLE)
+		if not kept.is_empty(): page.kept = Words.NET.reopen_sub % [Words.GAMES[kept.card][0], kept.battle.round_no]
 		page.trouble = troubles
 		troubles = ""
+		page.reopen.connect(reopen_table)
+		page.rejoin.connect(func(): call_back(seat().get("address", "")))
 		page.host.connect(func():
 			connect_link()
 			if link.host(): page.link = link
@@ -378,26 +409,37 @@ func show_net() -> void:
 				page.trouble = "port")
 		page.join.connect(func(address: String):
 			connect_link()
+			calling = address
 			if link.join(address): page.link = link
 			else:
 				drop_link()
 				page.trouble = "address_bad")
 		page.ready_to_pick.connect(show_pick)
 		page.back.connect(func():
-			if link == null: show_menu()
+			if link == null and recall == 0: show_menu()
 			else:
 				# One step back: out of this game, but still looking for another.
+				recall = 0
+				playing = false
 				drop_link()
+				page.returning = false
+				page.seat = not seat().is_empty()
 				page.link = null)
 		return screen(page))
 
 func connect_link() -> void:
 	drop_link()
 	link = Link.new()
+	link.ticket = seat().get("ticket", "")
 	add_child(link)
 	link.news.connect(hear)
 	link.left.connect(friend_left)
+	link.returned.connect(friend_back)
 	link.joined.connect(func():
+		if link != null and not link.hosting and link.ticket != "":
+			Store.write(SEAT, {"address": calling, "ticket": link.ticket})
+			recall = 0
+			if is_instance_valid(scene) and scene is NetScreen: scene.returning = false
 		# A newcomer comes to the table where the others already are.
 		if link != null and link.hosting and is_instance_valid(scene) and scene is CrewScreen: reseat())
 	link.ended.connect(cut_off)
@@ -408,11 +450,36 @@ func drop_link() -> void:
 
 ## The connection is gone, or the computers do not agree any more.
 func cut_off(why: String) -> void:
+	var guest := link != null and not link.hosting
 	if battle_view != null: battle_view.link = null
 	drop_link()
 	if overlay != null: close_pause()
+	if guest and why in ["lost", "nobody"] and (playing or recall > 0):
+		# The host keeps the seat, so it is worth trying for a while.
+		if recall == 0: recall = Time.get_ticks_msec() + RECALL
+		if Time.get_ticks_msec() < recall:
+			show_net()
+			await get_tree().create_timer(1.5).timeout
+			if recall > 0 and link == null: call_back(calling)
+			return
+	recall = 0
+	playing = false
+	# Nobody keeps a seat there any more.
+	if guest and why in ["busy", "left"]: forget_seat()
 	troubles = why
 	show_net()
+
+func call_back(address: String) -> void:
+	if recall == 0: recall = Time.get_ticks_msec() + RECALL
+	while swapping: await get_tree().process_frame
+	if recall == 0 or link != null or not is_instance_valid(scene) or not scene is NetScreen: return
+	connect_link()
+	calling = address
+	scene.returning = true
+	if link.join(address): scene.link = link
+	else:
+		recall = 0
+		cut_off("address_bad")
 
 ## Friends sit right after the host; the host may fill whatever is left. Says who owns which seat.
 func seat_friends(drivers: Array, most: int) -> Array:
@@ -451,8 +518,16 @@ func hear(from: int, message: Dictionary) -> void:
 		lay_table()
 		return
 	match message.t:
-		"lobby": if not is_instance_valid(scene) or not scene is NetScreen: show_net()
-		"table": if Link.fair_table(message): see_table(message)
+		"lobby":
+			playing = false
+			if not is_instance_valid(scene) or not scene is NetScreen: show_net()
+		"table":
+			playing = false
+			if Link.fair_table(message): see_table(message)
+		"state": if Link.fair_state(message): see_state(message)
+		"seats":
+			seating = message
+			sit_down()
 		"start": if Link.fair_start(message): play_together(message)
 
 func see_table(message: Dictionary) -> void:
@@ -497,6 +572,10 @@ func start_together(setup: Dictionary) -> void:
 				owners[k] = 0
 				drivers[k] = 1
 	else: owners = seat_friends(drivers, 2)
+	homes = owners.duplicate()
+	if Defs.GAMES[game].all: homes = range(seats[0].size()).filter(func(w): return seats[0][w] > -2).map(func(w): return seats[1][w])
+	elif homes[1] == 0 and not link.tickets.is_empty(): homes[1] = link.tickets.keys().min()
+	parted.clear()
 	var message := {"t": "start", "card": card, "setup": setup, "scenery": randi_range(1, 999999), "drivers": drivers, "owners": owners, "flags": flags, "tones": tones}
 	link.open = false
 	link.tell(message)
@@ -506,31 +585,162 @@ func play_together(message: Dictionary) -> void:
 	mission = ""
 	card = message.card
 	game = mini(card, 2)
+	seating = {}
+	share_board(LevelGen.make(message.setup), message)
+
+## The same board for everybody; `past` is what may still be taken back this turn.
+func share_board(battle: Battle, message: Dictionary, past: Array[Battle] = []) -> void:
+	playing = true
 	if battle_view != null: battle_view.link = null
 	link.inbox.clear()
 	if overlay != null: close_pause()
-	Sfx.tune("music_" + message.setup.get("biome", "reef"), -6.0)
+	Sfx.tune("music_" + battle.biome, -6.0)
 	worn = [message.flags, message.tones]
 	swap_scene(func():
 		Ui.wear(worn[0], worn[1])
-		var view := open_board(LevelGen.make(message.setup), message.drivers, message.scenery, message.owners)
+		var view := open_board(battle, message.drivers, message.scenery, message.owners)
+		view.history = past
+		if link != null and link.hosting:
+			for team in message.get("missing", {}): view.missing[team] = 0
+			view.changed.connect(keep_table)
+			view.impatient.connect(take_over)
+		elif not seating.is_empty(): sit_down()
 		view.finished.connect(show_result)
 		view.broken.connect(func():
 			if link != null and link.hosting: link.tell({"t": "no", "why": "fault"})
 			cut_off("fault"))
 		return view)
 
-func friend_left(who: int) -> void:
+func friend_left(who: int, meant: bool) -> void:
+	if meant: parted.append(who)
 	if is_instance_valid(scene) and scene is CrewScreen: reseat.call_deferred()
-	if battle_view == null: return
-	# First comes everything they still managed to do; the others have it already.
-	while link != null and battle_view != null and link.inbox.any(func(one): return one.from == who): await get_tree().process_frame
-	if link == null or battle_view == null: return
-	for team in battle_view.owners.size():
-		if battle_view.owners[team] != who: continue
-		battle_view.owners[team] = 0
-		battle_view.brains[team] = 1
-		battle_view.hud.banner(Words.NET.gone, Ui.SIDES[team], 1.8)
+
+## The host looks after empty seats: waits for whoever was cut off, then lets the computer play.
+func mind_seats() -> void:
+	var view := battle_view
+	var news := false
+	for team in view.owners.size():
+		var who: int = view.owners[team]
+		if who == 0: continue
+		if link.guests().any(func(g): return g.id == who):
+			if view.missing.erase(team):
+				view.hud.banner(Words.NET.back, Ui.SIDES[team], 1.8)
+				news = true
+		# First comes everything they still managed to do; the others have it already.
+		elif link.inbox.any(func(one): return one.from == who): continue
+		elif who in parted: take_over(team)
+		elif not view.missing.has(team):
+			view.missing[team] = Time.get_ticks_msec() + WAIT
+			view.hud.banner(Words.NET.dropped, Ui.SIDES[team], 1.8)
+			news = true
+		elif view.missing[team] > 0 and Time.get_ticks_msec() >= view.missing[team]: take_over(team)
+	if news: tell_seats()
+
+func take_over(team: int) -> void:
+	battle_view.owners[team] = 0
+	battle_view.brains[team] = 1
+	battle_view.missing.erase(team)
+	battle_view.hud.banner(Words.NET.gone, Ui.SIDES[team], 1.8)
+	tell_seats()
+
+## Who plays for whom, with seconds instead of the clock of this computer.
+func seats_now() -> Dictionary:
+	var left := {}
+	for team in battle_view.missing: left[team] = 0 if battle_view.missing[team] == 0 else clampi(ceili((battle_view.missing[team] - Time.get_ticks_msec()) * 0.001), 1, 3600)
+	return {"t": "seats", "drivers": battle_view.brains.duplicate(), "owners": battle_view.owners.duplicate(), "missing": left}
+
+func tell_seats() -> void:
+	link.tell(seats_now())
+	keep_table()
+
+## A friend is back and gets the whole board, and the claw from the computer if it stood in.
+func friend_back(who: int) -> void:
+	parted.erase(who)
+	while swapping:
+		await get_tree().process_frame
+		if link == null: return
+	var message := {"t": "state", "card": card, "scenery": scenery, "flags": worn[0], "tones": worn[1]}
+	if battle_view != null:
+		for team in mini(homes.size(), battle_view.owners.size()):
+			if homes[team] != who or battle_view.owners[team] == who: continue
+			battle_view.owners[team] = who
+			battle_view.brains[team] = -1
+			battle_view.missing[team] = 0
+		message.merge(seats_now().merged({"board": Link.wrap(battle_view.latest())}, true))
+		message.missing = message.missing.duplicate()
+		for team in message.owners.size(): if message.owners[team] == who: message.missing.erase(team)
+	elif is_instance_valid(scene) and scene is DuelScreen:
+		var none := range(scene.battle.teams).map(func(_t): return 0)
+		message.merge({"drivers": none, "owners": none, "missing": {}, "board": Link.wrap([scene.battle])})
+	else: return      # the table is open again and they came like anybody else
+	for guest in link.guests(): if guest.id == who: link.send(guest, message)
+
+## A guest comes back into the middle of a match.
+func see_state(message: Dictionary) -> void:
+	var boards := Link.unwrap(message.board)
+	if boards.is_empty() or not Link.fair_seats(message, boards.back().teams):
+		cut_off("fault")
+		return
+	mission = ""
+	card = message.card
+	game = mini(card, 2)
+	var now: Battle = boards.pop_back()
+	seating = message
+	if now.winner < 0:
+		share_board(now, message, boards)
+		return
+	playing = true
+	worn = [message.flags, message.tones]
+	if battle_view != null: battle_view.link = null
+	show_result(now)
+
+## A guest hears who is missing and who is back.
+func sit_down() -> void:
+	if battle_view == null or link == null or not Link.fair_seats(seating, battle_view.owners.size()): return
+	var before := battle_view.missing
+	battle_view.missing = {}
+	for team in seating.missing: battle_view.missing[team] = 0 if seating.missing[team] == 0 else Time.get_ticks_msec() + seating.missing[team] * 1000
+	for team in seating.owners.size():
+		var line := ""
+		if battle_view.missing.has(team): line = "" if before.has(team) else "dropped"
+		elif seating.drivers[team] >= 0 and battle_view.brains[team] < 0: line = "gone"
+		elif before.has(team) or (seating.drivers[team] < 0 and battle_view.brains[team] >= 0): line = "back"
+		if line != "": battle_view.hud.banner(Words.NET[line], Ui.SIDES[team], 1.8)
+	battle_view.owners = seating.owners.duplicate()
+	battle_view.brains = seating.drivers.duplicate()
+
+## The host's copy on the disk, in case it is the host who drops out.
+func keep_table() -> void:
+	if battle_view == null or battle_view.battle.winner >= 0 and battle_view.over: return
+	Saved.write(Saved.TABLE, battle_view.battle, {"drivers": battle_view.brains, "owners": battle_view.owners, "homes": homes, "tickets": link.tickets, "scenery": scenery, "card": card, "first": first, "biome": biome,
+		"seats": seats, "crews": crews.get(Defs.CARDS[card], []), "worn": worn})
+
+## The host opens a match again after it went away; the friends find their seats by their tickets.
+func reopen_table() -> void:
+	var kept := Saved.read(Saved.TABLE)
+	connect_link()
+	if kept.is_empty() or not link.host():
+		drop_link()
+		if is_instance_valid(scene) and scene is NetScreen: scene.trouble = "port"
+		return
+	link.open = false
+	link.tickets = kept.tickets
+	mission = ""
+	card = kept.card
+	game = mini(card, 2)
+	first = kept.first
+	biome = kept.biome
+	seats = kept.seats
+	homes = kept.homes
+	parted.clear()
+	if not kept.crews.is_empty(): crews[Defs.CARDS[card]] = kept.crews
+	var missing := {}
+	for team in kept.owners.size(): if kept.owners[team] > 0: missing[team] = 0
+	worn = kept.worn
+	if kept.battle.winner >= 0:
+		playing = true
+		show_result(kept.battle)
+	else: share_board(kept.battle, {"drivers": kept.drivers, "owners": kept.owners, "scenery": kept.scenery, "flags": worn[0], "tones": worn[1], "missing": missing})
 
 # --- the campaign ------------------------------------------------------------------------
 
@@ -655,7 +865,7 @@ func show_pause(menu := false) -> void:
 	pause.app = self
 	pause.in_menu = menu
 	pause.drill = battle_view != null and battle_view.drill >= 0
-	pause.shared = link != null
+	if link != null: pause.shared = "host" if link.hosting else "guest"
 	pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(pause)
 	layer.move_child(pause, 0)

@@ -42,6 +42,8 @@ var brains := []             # for each team -1 for a person, or the level of th
 var thinking := false
 var link: Link               # friends on other computers, or null
 var owners := []             # whose computer each team belongs to, 0 is the host
+var missing := {}            # team -> when the computer takes over for whoever was cut off, 0 when nobody hurries
+signal impatient(team: int)   # the host does not want to wait for a friend any longer
 signal broken                # the computers no longer agree on what is on the board
 var intent := {}             # the attack the computer is about to make; shown for a moment
 var task := -1
@@ -517,6 +519,22 @@ func hand_over() -> void:
 func report(command: Dictionary) -> void:
 	if link != null and not echoing: link.tell({"t": "do", "command": command, "sum": battle.checksum()})
 
+## The board with everything the friends have done, even what is not shown here yet; before it what may still be taken back.
+func latest() -> Array:
+	var past := history.map(func(b): return b.clone())
+	var now := battle.clone()
+	for one in link.inbox if link != null else []:
+		if (one.from >= 0 and one.from != owners[now.side]) or not Link.fair_command(one.command, now): break
+		if one.command.t == "undo":
+			if past.is_empty(): break
+			now = past.pop_back()
+			continue
+		var before := now.clone()
+		if not carry_out(now, one.command): break
+		if one.command.t in ["move", "swap"]: past.append(before)
+		else: past.clear()
+	return past + [now]
+
 ## Waits for what a friend does and does the same here.
 func listen() -> void:
 	busy = true
@@ -528,7 +546,7 @@ func listen() -> void:
 		refresh()
 		hand_over()
 		return
-	var one: Dictionary = link.inbox.pop_front()
+	var one: Dictionary = link.inbox.front()      # it stays there until it is done, see latest()
 	var command: Dictionary = one.command
 	if (one.from >= 0 and one.from != owners[battle.side]) or not Link.fair_command(command, battle):
 		broken.emit()
@@ -540,6 +558,8 @@ func listen() -> void:
 		intent = command
 		await wait(0.6)
 		intent = {}
+		if link == null or over: return
+	link.inbox.pop_front()
 	busy = false
 	echoing = true
 	var done_it := issue(command)
@@ -578,6 +598,12 @@ func ponder() -> void:
 		await wait(0.6)
 		intent = {}
 	thinking = false
+	if not brained() or remote():
+		# Whoever the computer stood in for is back.
+		busy = away()
+		refresh()
+		if away(): hand_over()
+		return
 	busy = false
 	if not issue(command): issue({"t": "end"})
 

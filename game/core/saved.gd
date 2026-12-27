@@ -1,9 +1,10 @@
 class_name Saved
-## Matches that are not over yet: one free match and one mission, so that a quick duel never costs anybody their campaign.
+## Matches that are not over yet: one free match, one mission and one hosted for friends, so that a quick duel never costs anybody their campaign.
 ## Written after everything anybody does. The first four bytes are a fingerprint of the rest; whatever does not match it was never saved.
 
 const MATCH := "zapas"
 const MISSION := "mise"
+const TABLE := "stul"        # the host's copy of a network match
 
 static func path(slot: String) -> String: return "user://%s%s.dat" % ["test_%d_" % OS.get_process_id() if OS.has_environment("SEABORGS_TEST") else "", slot]
 
@@ -41,4 +42,7 @@ static func sound(data: Dictionary) -> bool:
 	if data.has("mission"): return data.mission is String and Campaign.MISSIONS.has(data.mission) and data.get("fit") is Array
 	if not Link.whole(data.get("card"), 0, Defs.CARDS.size() - 1) or not data.get("first") is int or not data.get("biome") in Defs.BIOMES: return false
 	for key in ["seats", "crews", "worn"]: if not data.get(key) is Array: return false
+	if data.has("tickets"):
+		if not data.tickets is Dictionary or not data.tickets.keys().all(func(k): return Link.whole(k, 1, Link.MOST)) or not data.tickets.values().all(func(t): return t is String): return false
+		for key in ["owners", "homes"]: if not Link.numbers(data.get(key), data.drivers.size(), 0, Link.MOST): return false
 	return data.worn.size() == 2 and data.worn.all(Ui.fair_flags)

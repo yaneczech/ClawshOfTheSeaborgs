@@ -30,6 +30,7 @@ func run() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	root.add_child(app)
 	app.settings.tempo = 1.0
+	app.WAIT = 4000
 	await until(func(): return at(MenuScreen), "menu")
 	await rest(0.3); await shot("0menu")
 	app.scene.net.emit()
@@ -107,11 +108,12 @@ func run() -> void:
 		app.scene.again.emit()
 	await until(func(): return at(BattleView) and app.battle_view.get_instance_id() != number, "a rematch for everybody")
 	expect(app.battle_view != null and app.battle_view.battle.side == 1, "the other side starts")
-	await rest(1.0)
+	# The slowest of four games on one computer has to see the board too.
+	await rest(5.0 if role == "host" else 1.0)
 	if role == "host": app.leave_friends()
 	else:
 		await until(func(): return at(NetScreen), "the guest is told when the host leaves")
-		expect(app.link == null and app.scene.trouble == "lost", "and why")
+		expect(app.link == null and app.scene.trouble == "closed" and app.scene.seat, "and why, and that there is a way back")
 		await shot("6lost")
 	await until(func(): return at(MenuScreen if role == "host" else NetScreen), "the way back")
 	print("NET PLAY %s %s" % [role, "PASS" if bad == 0 else "FAILED"])

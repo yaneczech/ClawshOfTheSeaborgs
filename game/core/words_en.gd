@@ -126,7 +126,10 @@ const NET := {"title": "Network game", "host_title": "Host a game", "host_about"
 	"inside": "You’re in", "inside_about": "Waiting for the host to pick a game.",
 	"nobody": "Nobody answers at this address.", "lost": "The connection was lost.", "address_bad": "That’s not an address. It looks like this: 25.10.20.30",
 	"version": "You have different versions of the game.", "busy": "They’re already playing. Try again after the match.", "full": "No free seats there.", "fault": "The two games went out of step, so the match can’t go on.", "port": "Can’t host a game. Is one already running on this computer?",
-	"wait": "Host is choosing", "again": "Waiting for the host", "yours": "Your turn", "plays": "Friend’s turn", "plays_sub": "The claw is in their court.", "gone": "Your friend left, the computer takes over."}
+	"wait": "Host is choosing", "again": "Waiting for the host", "yours": "Your turn", "plays": "Friend’s turn", "plays_sub": "The claw is in their court.", "gone": "Your friend left, the computer takes over.",
+	"dropped": "Your friend lost connection", "back": "Your friend is back", "awaited": "Waiting for a friend", "awaited_sub": "They return through Network game.", "awaited_for": "The computer steps in in %d s.", "stand_in": "Let the computer play",
+	"rejoin": "Return to the match", "reopen": "Open again", "reopen_sub": "%s, round %d", "returning": "Calling back…", "returning_about": "The connection dropped. The host keeps your seat for a while, and I keep trying.",
+	"closed": "The host closed the match. You can return once it’s open again.", "left": "The host ended the game."}
 const NETS := {"home": "home network", "hamachi": "Hamachi", "zerotier": "ZeroTier", "tailscale": "Tailscale", "radmin": "Radmin VPN"}
 const GAMES := [
 	["First game", "Walk, whack, rip, snap on."],
@@ -186,7 +189,7 @@ const TOYS := {
 		["Pfffffffff!", "Blow me up again. Please."]]},
 }
 const FINDS := {"title": "Finds", "count": "%d of %d", "link": "Finds %d of %d", "pop": "Find %d of %d!", "back": "Back", "unknown": "Not found yet", "hint": "Now and then something moves in the reef around the board."}
-const PAUSE := {"title": "Paused", "help": "Settings and help", "language": "Language / Jazyk", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_sub": "Network games are not saved", "leave_kept": "It stays saved, finish it later",
+const PAUSE := {"title": "Paused", "help": "Settings and help", "language": "Language / Jazyk", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_host": "It stays saved, reopen it in Network game", "leave_guest": "You can return while it’s being played", "leave_kept": "It stays saved, finish it later",
 	"music": "Music", "sound": "Sounds", "tempo": "Speed", "voice": "Ship computer", "on": "talks", "off": "keeps quiet", "comics": "Comics", "drawn": "drawings and banter", "plain": "off",
 	"updates": "New versions", "watch": "keeps an eye out", "ignore": "doesn’t check", "version": "Version %s"}
 const PICTURE := {"title": "Graphics", "open": "Graphics", "own": "Custom", "on": "on", "off": "off", "speed": "frames per second",

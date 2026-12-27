@@ -18,6 +18,7 @@ var view: BattleView
 var tiles: Array[Chip] = []         # base attack, claw module
 var bang_chip: Chip
 var end_chip: Chip
+var stand_in := Chip.new(Words.NET.stand_in, Vector2.ZERO, Vector2(COLUMN, 56), "solid")      # the host stops waiting for a friend
 var undo_chip: Chip
 var pops: Array[Dictionary] = []
 var banner_text := ""
@@ -88,6 +89,9 @@ func _ready() -> void:
 	end_chip.font_size = 36
 	end_chip.pressed.connect(func(): view.end_turn())
 	add_child(end_chip)
+	stand_in.font_size = 28
+	stand_in.pressed.connect(func(): view.impatient.emit(view.battle.side))
+	add_child(stand_in)
 
 func popup(at: Vector3, text: String, color: Color, size_value := 40) -> void:
 	pops.append({"at": at, "text": text, "color": color, "size": size_value, "age": 0.0, "side": randf_range(-14, 14)})
@@ -185,6 +189,8 @@ func _process(delta: float) -> void:
 	end_chip.position = Vector2(size.x - RIM - end_chip.size.x, size.y - RIM - BUTTON)
 	undo_chip.position = Vector2(size.x - RIM - COLUMN, end_chip.position.y)
 	for chip in [end_chip, undo_chip]: chip.tint = Ui.SIDES[view.battle.side]
+	stand_in.position = Vector2(RIM, size.y - RIM - 88 - GAP - 56)
+	stand_in.visible = not view.over and view.link != null and view.link.hosting and view.missing.has(view.battle.side)
 	count_points()
 	end_chip.disabled = view.busy
 	# Nothing useful left to do: the button itself says so.
@@ -692,11 +698,16 @@ func draw_points() -> void:
 	if view.guided: return
 	if view.away():
 		var friend := view.remote() and not view.brained()
+		var head: String = Words.NET.plays if friend else Words.BATTLE.thinks
+		var line: String = Words.NET.plays_sub if friend else Words.BATTLE.plans
+		if friend and view.missing.has(battle.side):
+			head = Words.NET.awaited
+			line = Words.NET.awaited_sub if view.missing[battle.side] == 0 else Words.NET.awaited_for % maxi(0, ceili((view.missing[battle.side] - Time.get_ticks_msec()) * 0.001))
 		var sign_rect := Rect2(RIM, size.y - RIM - 88, COLUMN, 88)
 		Ui.plate(self, sign_rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
 		Ui.icon(self, Ui.MARKS[battle.side], sign_rect.position + Vector2(44, 44), 22, Ui.SIDES[battle.side])
-		Ui.text(self, sign_rect.position + Vector2(88, 40), Words.NET.plays if friend else Words.BATTLE.thinks, 30, Ui.SIDES[battle.side], "head")
-		Ui.text(self, sign_rect.position + Vector2(88, 70), Words.NET.plays_sub if friend else Words.BATTLE.plans, Chip.fit(Words.NET.plays_sub if friend else Words.BATTLE.plans, 24, COLUMN - 100, "body"), Color(Ui.QUIET, 0.6 + 0.4 * sin(time * 5.0)))
+		Ui.text(self, sign_rect.position + Vector2(88, 40), head, Chip.fit(head, 30, COLUMN - 100, "head"), Ui.SIDES[battle.side], "head")
+		Ui.text(self, sign_rect.position + Vector2(88, 70), line, Chip.fit(line, 24, COLUMN - 100, "body"), Ui.PAPER if head == Words.NET.awaited else Color(Ui.QUIET, 0.6 + 0.4 * sin(time * 5.0)))
 		return
 	var rect := Rect2(RIM, size.y - RIM - TILE - GAP - 112 - (METER + GAP if battle.fury_full > 0 else 0.0), COLUMN, 112)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
