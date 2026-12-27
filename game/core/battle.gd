@@ -56,6 +56,50 @@ func clone() -> Battle:
 	b.rng.seed = rng.seed; b.rng.state = rng.state
 	return b
 
+# --- on the disk ---------------------------------------------------------------
+
+const PASSING := ["units", "rng", "log", "torn", "chain", "merit"]      # these are packed apart, or mean nothing between two actions
+
+## The variables of an object as plain data.
+static func fields(of: Object, but := []) -> Dictionary:
+	var data := {}
+	for one in of.get_property_list():
+		if one.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and one.name not in but: data[one.name] = of.get(one.name)
+	return data
+
+## And back. What an older version did not know yet stays as it is; false when something is of another kind.
+static func refill(into: Object, data: Dictionary, but := []) -> bool:
+	for key in fields(into, but):
+		if not data.has(key): continue
+		var now = into.get(key)
+		if typeof(now) != typeof(data[key]): return false
+		if now is Array and now.is_typed():
+			for one in data[key]: if typeof(one) != now.get_typed_builtin(): return false
+			now.assign(data[key])
+		else: into.set(key, data[key])
+	return true
+
+func pack() -> Dictionary:
+	var data := fields(self, PASSING)
+	data.units = units.map(func(u): return u.pack())
+	data.dice = [rng.seed, rng.state]
+	return data
+
+## A battle from what pack() gave, or null when this version of the game does not know everything in it.
+static func unpack(data: Dictionary) -> Battle:
+	var b := Battle.new()
+	if not refill(b, data, PASSING) or not data.get("units") is Array or not Link.numbers(data.get("dice"), 2, -0x7fffffffffffffff - 1, 0x7fffffffffffffff): return null
+	for one in data.units:
+		var unit: Borg = Borg.unpack(one) if one is Dictionary else null
+		if unit == null: return null
+		b.units.append(unit)
+	b.rng.seed = data.dice[0]
+	b.rng.state = data.dice[1]
+	if b.cells.is_empty() or b.units.is_empty() or b.game < 0 or b.game >= Defs.GAMES.size() or b.biome not in Defs.BIOMES or not Defs.MODES.has(b.mode): return null
+	if b.teams < 2 or b.side < 0 or b.side >= b.teams or [b.score, b.tears, b.perks, b.fury].any(func(list): return list.size() != b.teams): return null
+	if not b.modules.values().all(func(kind): return Defs.MODULES.has(kind) or kind in Defs.SUPPLIES): return null
+	return b
+
 func emit(type: String, data := {}) -> void:
 	data["type"] = type
 	log.append(data)

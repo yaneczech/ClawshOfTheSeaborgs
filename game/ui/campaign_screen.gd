@@ -5,6 +5,7 @@ extends SeaPage
 signal go(id: String)
 signal back
 signal again
+signal resume
 const MAP := 552.0
 const SHAFT := 72.0          # the lift
 const STOREY := 80.0
@@ -12,6 +13,7 @@ const FACE := 104.0
 const MOOD := {"reef": Color("4a6cff"), "vents": Color("ff6a2a"), "garden": Color("ff4fa8"), "wreck": Color("2fc8b0")}      # the light of each floor
 const PART := 80.0
 var campaign: Campaign
+var running := ""            # the mission that waits half done
 var here := ""               # the mission on the right
 var spots := []              # [Rect2, Callable, text]
 var hot := -1
@@ -21,13 +23,18 @@ var lift := -1.0             # on which floor it is just now
 var start := SeaPage.main_chip(Story.UI.go)
 var leave := Chip.new(Story.UI.back, Vector2.ZERO, Vector2(120, 64), "link")
 var anew := Chip.new(Story.UI.again, Vector2.ZERO, Vector2(200, 64), "link")
+var afresh := Chip.new(Story.UI.afresh, Vector2.ZERO, Vector2(200, 64), "link")
 var foe := Chip.new("", Vector2.ZERO, Vector2(400, 64), "dial")
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	main = start
 	out = leave
-	start.pressed.connect(func(): campaign.save(); go.emit(here))
+	start.pressed.connect(func():
+		campaign.save()
+		if here == running: resume.emit()
+		else: go.emit(here))
+	afresh.pressed.connect(func(): campaign.save(); go.emit(here))
 	leave.pressed.connect(func(): campaign.save(); back.emit())
 	anew.pressed.connect(func():
 		if sure: again.emit()
@@ -35,9 +42,9 @@ func _ready() -> void:
 		anew.caption = Story.UI.sure)
 	foe.font_size = 28
 	foe.stepped.connect(func(way: int): campaign.level = posmod(campaign.level + way, 3); campaign.save())
-	for chip in [start, leave, anew, foe]: add_child(chip)
+	for chip in [start, leave, anew, afresh, foe]: add_child(chip)
 	var open := campaign.open()
-	here = open[0] if not open.is_empty() else (campaign.done[-1] if not campaign.done.is_empty() else "gate")
+	here = running if running != "" else open[0] if not open.is_empty() else (campaign.done[-1] if not campaign.done.is_empty() else "gate")
 
 func storey() -> float: return Campaign.MISSIONS[here].at.y
 
@@ -52,10 +59,13 @@ func _process(delta: float) -> void:
 	lift = storey() if lift < 0.0 else lerpf(lift, storey(), 1.0 - exp(-delta * 7.0))
 	var area := side()
 	start.visible = ready_to_go()
+	start.caption = Story.UI.on if here == running else Story.UI.go
+	afresh.visible = here == running
 	foe.caption = "%s: %s" % [Story.UI.level, Story.UI.levels[campaign.level]]
 	foe.position = Vector2(area.position.x, size.y - Ui.FOOT + 16)
 	anew.visible = not campaign.done.is_empty() or not campaign.fails.is_empty()
 	foot([leave, anew])
+	afresh.position = Vector2(start.position.x - 20 - afresh.size.x, foe.position.y)
 	hot = -1
 	for i in spots.size():
 		if spots[i][0].has_point(get_local_mouse_position()): hot = i
@@ -174,6 +184,7 @@ func draw_brief() -> void:
 	if about == "":
 		about = Story.UI.hint
 		if campaign.ended != "": about = Story.UI.over
+		elif running != "" and ready_to_go(): about = Story.UI.running if here == running else Story.UI.replaces % Story.MISSIONS[running][0]
 		elif int(campaign.fails.get(here, 0)) > 1 and ready_to_go(): about = Story.UI.mercy
 	Ui.text(self, Vector2(from.x, strip + 38), about, Chip.fit(about, 26, wide - 24, "body"), Ui.PAPER if line != "" else Ui.MUTED)
 

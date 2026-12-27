@@ -58,7 +58,7 @@ func rest(toy: Toy) -> void:
 func board(biome: String, scenery: int) -> void:
 	app.swap_scene(func():
 		var setup := {"seed": scenery, "game": 2, "mode": "match", "biome": biome, "first": 0, "crews": [[{"kind": "crab", "module": "saw"}], [{"kind": "lobster", "module": "eel"}]]}
-		view = app.open_board(setup, [-1, -1], scenery)
+		view = app.open_board(LevelGen.make(setup), [-1, -1], scenery)
 		return view)
 	await app.swapped
 	await wait(2.5)

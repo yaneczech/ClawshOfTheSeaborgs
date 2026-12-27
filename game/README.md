@@ -118,6 +118,8 @@ Kolem hřiště žije sedm věcí, které se ozvou, když se na ně klikne: hře
 
 Každý další klik je další výstup téhož vtipu (`acts` ve `Words.TOYS`), po posledním se začíná znovu.
 
+Rozehraný zápas ukládá `core/saved.gd` po každé akci do `user://zapas.dat`, rozehranou misi zvlášť do `user://mise.dat`. Ukládá se celý stav: `Battle.pack()` bere všechny proměnné kromě těch v `PASSING`, takže nová proměnná v `Battle` nebo `Borg` se uloží sama, pokud drží jen obyčejná data. Cvičení a hra po síti se neukládají. Soubor, který nesedí s otiskem nebo který tahle verze nezná, se tiše ignoruje.
+
 Co už hráč našel, se ukládá do nastavení (`found`) a ukazuje na stránce Nálezy v menu (`ui/finds_screen.gd`). Nová drobnost = klíč v `Toy.KINDS`, tělo v `Toy.setup()`, pohyb v `Toy.poke()`, texty ve `Words.TOYS` a místo v `pick_nooks()`.
 
 ### Pravidla UI
@@ -194,6 +196,8 @@ DIR=/tmp ONLY=crab,saw godot --path . -s res://game/tests/lookbook.gd           
 ONLY=rules,duel,last3,last4,score,hill,levels GAMES=12 godot --headless --path . -s res://game/tests/modes_test.gd  # režimy a úrovně počítače
 ONLY=rules,boss GAMES=12 godot --headless --path . -s res://game/tests/campaign_test.gd                 # pravidla kampaně, úspěšnost misí
 PLAY=gate ROAD=0 DIR=/tmp godot --path . -s res://game/tests/campaign_play.gd     # celá kampaň v aplikaci, ROAD=1 druhá cesta a konec
+godot --headless --path . -s res://game/tests/saved_test.gd                       # uložený zápas pokračuje přesně stejně jako nepřerušený, poškozený soubor se ignoruje
+DIR=/tmp godot --path . -s res://game/tests/saved_play.gd                         # odchod z rozehraného zápasu a mise a návrat přes menu
 godot --headless --path . -s res://game/tests/link_test.gd                        # síť bez obrazu: kdo smí dovnitř, co se zahodí (chyby decode_variant jsou schválně)
 game/tests/net_play.sh 4 2 3 /tmp                                                 # tři spuštěné hry spolu: karta, počet kamarádů, po kolika tazích poslední odejde
 MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd     # počítače hrají na skutečné desce, MISSION=boss mise

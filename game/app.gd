@@ -20,6 +20,7 @@ var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
 var biome := "reef"
+var scenery := 1               # what the reef around looks like; a saved match comes back to the same one
 var worn := [[0, 1, 2, 3], [0, 1, 2, 3]]      # the factions and the colours of the match, also for its result
 var link: Link                # friends on other computers, or null
 static var SETTINGS: String:
@@ -126,6 +127,10 @@ func show_menu() -> void:
 	swap_scene(func():
 		var menu := MenuScreen.new()
 		menu.found = settings.found.size()
+		var kept := Saved.read(Saved.MATCH)
+		if not kept.is_empty(): menu.kept = Words.MENU.play_on % [Words.GAMES[kept.card][0], kept.battle.round_no]
+		menu.mission = running(Campaign.restore())
+		menu.resume.connect(resume_match)
 		add_child(menu)
 		menu.play.connect(show_pick)
 		menu.campaign.connect(open_campaign)
@@ -271,7 +276,8 @@ func show_match() -> void:
 	if Defs.GAMES[game].all: worn = worn.map(func(w): return seated(w, range(crews[plan[0].mode].size()).filter(func(k): return settings.drivers[k] > -2)))
 	swap_scene(func():
 		Ui.wear(worn[0], worn[1])
-		var view := open_board(plan[0], plan[1])
+		var view := open_board(LevelGen.make(plan[0]), plan[1])
+		keep_match(view)
 		# Lessons are for people; the computer has read the rules.
 		if not settings.taught[card] and not view.brained():
 			view.hud.teach(Words.LESSONS[card])
@@ -279,18 +285,51 @@ func show_match() -> void:
 		view.finished.connect(show_result)
 		return view)
 
-func open_board(setup: Dictionary, drivers: Array, scenery := randi_range(1, 999999), owners := []) -> BattleView:
+## Everything that is done from now on goes to the disk, with what a rematch needs.
+func keep_match(view: BattleView) -> void:
+	view.changed.connect(func(): Saved.write(Saved.MATCH, view.battle, {"drivers": view.brains, "scenery": scenery, "card": card, "first": first, "biome": biome,
+		"seats": settings.drivers, "crews": crews.get(Defs.CARDS[card], []), "worn": worn}))
+
+## Back to the match that was left, as if nothing had happened.
+func resume_match() -> void:
+	var kept := Saved.read(Saved.MATCH)
+	if kept.is_empty():
+		show_menu()
+		return
+	mission = ""
+	card = kept.card
+	game = mini(card, 2)
+	first = kept.first
+	biome = kept.biome
+	if not kept.crews.is_empty(): crews[Defs.CARDS[card]] = kept.crews
+	if kept.seats.size() == settings.drivers.size(): settings.drivers = kept.seats
+	worn = kept.worn
+	# The game went away while the winner was still cheering.
+	if kept.battle.winner >= 0:
+		show_result(kept.battle)
+		return
+	Sfx.tune("music_" + kept.battle.biome, -6.0)
+	swap_scene(func():
+		Ui.wear(worn[0], worn[1])
+		var view := open_board(kept.battle, kept.drivers, kept.scenery)
+		keep_match(view)
+		view.finished.connect(show_result)
+		return view)
+
+func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999), owners := []) -> BattleView:
+	scenery = around
 	var view := BattleView.new()
 	add_child(view)
 	battle_view = view
 	view.tempo = settings.tempo
 	view.voice = settings.voice
 	view.comics = settings.comics
-	view.setup(LevelGen.make(setup), scenery, drivers, link if not owners.is_empty() else null, owners)
+	view.setup(battle, scenery, drivers, link if not owners.is_empty() else null, owners)
 	view.toys.poked.connect(note_find)
 	return view
 
 func show_result(battle: Battle) -> void:
+	if link == null: Saved.drop(Saved.MATCH)
 	settings.played = int(settings.played) + 1
 	apply_settings()
 	Sfx.tune("music_menu")
@@ -474,7 +513,7 @@ func play_together(message: Dictionary) -> void:
 	worn = [message.flags, message.tones]
 	swap_scene(func():
 		Ui.wear(worn[0], worn[1])
-		var view := open_board(message.setup, message.drivers, message.scenery, message.owners)
+		var view := open_board(LevelGen.make(message.setup), message.drivers, message.scenery, message.owners)
 		view.finished.connect(show_result)
 		view.broken.connect(func():
 			if link != null and link.hosting: link.tell({"t": "no", "why": "fault"})
@@ -520,12 +559,15 @@ func show_campaign() -> void:
 		swap_scene(func():
 			var map := CampaignScreen.new()
 			map.campaign = campaign
+			map.running = running(campaign)
+			map.resume.connect(resume_mission)
 			map.back.connect(show_menu)
 			map.again.connect(func():
 				var level := campaign.level
 				campaign = Campaign.new()
 				campaign.level = level
 				campaign.save()
+				Saved.drop(Saved.MISSION)
 				tell("prologue", Story.PROLOGUE, show_campaign))
 			map.go.connect(func(id: String): tell(id, Story.TALES[id][0], show_mission.bind(id)))
 			return screen(map))
@@ -557,11 +599,33 @@ func show_mission(id: String) -> void:
 	mission = id
 	randomize()
 	var setup := campaign.setup(id, randi_range(1, 999999))
-	Sfx.tune("music_boss" if id in ["boss", "self", "lawyer"] else "music_" + setup.biome, -6.0)
+	board_mission(LevelGen.make(setup), campaign.level, randi_range(1, 999999))
+
+func board_mission(battle: Battle, level: int, around: int) -> void:
+	Sfx.tune("music_boss" if mission in ["boss", "self", "lawyer"] else "music_" + battle.biome, -6.0)
 	swap_scene(func():
-		var view := open_board(setup, [-1, campaign.level])
+		var view := open_board(battle, [-1, level], around)
+		# Who went and with what: on the map the crew may be changed meanwhile.
+		var fit := campaign.fit.duplicate(true)
+		view.changed.connect(func(): Saved.write(Saved.MISSION, view.battle, {"drivers": view.brains, "scenery": scenery, "mission": mission, "fit": fit}))
 		view.finished.connect(close_mission)
 		return view)
+
+## Which mission of this campaign waits half done, or "".
+func running(of: Campaign) -> String:
+	var id: String = Saved.read(Saved.MISSION).get("mission", "")
+	return id if id in of.open() else ""
+
+func resume_mission() -> void:
+	var kept := Saved.read(Saved.MISSION)
+	if kept.is_empty() or kept.mission not in campaign.open():
+		show_campaign()
+		return
+	mission = kept.mission
+	campaign.fit = kept.fit
+	campaign.tidy(false)
+	if kept.battle.winner >= 0: close_mission(kept.battle)
+	else: board_mission(kept.battle, kept.drivers[1], kept.scenery)
 
 func close_mission(battle: Battle) -> void:
 	var id := mission
@@ -569,6 +633,7 @@ func close_mission(battle: Battle) -> void:
 	if battle.winner == 0: campaign.win(id, battle)
 	else: campaign.lose(id)
 	campaign.save()
+	Saved.drop(Saved.MISSION)
 	Sfx.tune("music_menu")
 	swap_scene(func():
 		var result := DuelScreen.new()
@@ -590,6 +655,7 @@ func show_pause(menu := false) -> void:
 	pause.app = self
 	pause.in_menu = menu
 	pause.drill = battle_view != null and battle_view.drill >= 0
+	pause.shared = link != null
 	pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(pause)
 	layer.move_child(pause, 0)

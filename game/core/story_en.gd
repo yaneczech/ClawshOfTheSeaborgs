@@ -8,7 +8,7 @@ const PEOPLE := {
 	"diner": ["Hungry clerk", "lobster", 1], "cook": ["Chef Bouillon", "lobster", 1], "teacher": ["Teacher", "crab", 1], "lawyer": ["Mantis, Esq.", "boxer", 1],
 	"desk": ["Counter 7", "crab", 1], "boss": ["Dr. Bisque, PhD", "giant", 1],
 }
-const UI := {"title": "The Claim", "go": "Let’s go", "back": "To menu", "again": "Start over", "sure": "Really erase it?", "crew": "Who’s going", "stock": "In stock", "none": "nothing", "perks": "Perks", "foes": "Against", "skip": "Skip", "next": "Next",
+const UI := {"title": "The Claim", "go": "Let’s go", "on": "Continue", "afresh": "Restart", "running": "This mission is half done. Changes of crew and rival count once you restart it.", "replaces": "A new mission replaces the one you left: %s.", "back": "To menu", "again": "Start over", "sure": "Really erase it?", "crew": "Who’s going", "stock": "In stock", "none": "nothing", "perks": "Perks", "foes": "Against", "skip": "Skip", "next": "Next",
 	"level": "Rival", "levels": ["easy", "medium", "hard"], "tier": "Floor −%d", "ground": "Ground floor", "joined": "%s joins you", "claw": "claw", "backs": "back", "pocket": "pocket", "mercy": "Loyalty discount: your crew has extra lives.",
 	"hint": "Click a creature or a module to change it.", "over": "Case closed. You can start over and end up somewhere else.", "perk": "Pick one perk", "last": "What about the claim?", "wait": "Decide about the claim first.", "same": "your own copies"}
 const PERKS := {

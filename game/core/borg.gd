@@ -31,6 +31,13 @@ func clone() -> Borg:
 	b.used = used.duplicate(); b.strikes = strikes; b.belt = belt.duplicate(); b.boss = boss
 	return b
 
+## Everything about it as plain data, and back. Whatever is added above goes along by itself.
+func pack() -> Dictionary: return Battle.fields(self)
+
+static func unpack(data: Dictionary) -> Borg:
+	var b := Borg.new()
+	return b if Battle.refill(b, data) and (b.is_charger() or Defs.BORGS.has(b.kind)) else null
+
 ## Action points belong to this one alone: every step is one, every attack is one. The last attack gives up the steps that are left.
 func points() -> int: return budget().x + budget().y
 

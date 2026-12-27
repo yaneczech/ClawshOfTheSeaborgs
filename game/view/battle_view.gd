@@ -3,6 +3,7 @@ extends Node3D
 ## Connects the rules to the scene: input, previews and playback of events.
 
 signal finished(battle: Battle)
+signal changed                 # somebody did something and the rules know already; the picture may still be catching up
 signal settled(events: Array[Dictionary])      # an action was played and nobody has won
 
 const NOWHERE := Battle.NOWHERE
@@ -82,7 +83,8 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	halo = ring(Color.WHITE, 0.80, 0.085)
 	echo = ring(Color.WHITE, 0.72, 0.075)
 	for one in [halo, echo]: add_child(one)
-	for unit in battle.units: add_view(unit)
+	# A match that goes on after a break has its dead too.
+	for unit in battle.units: if unit.alive: add_view(unit)
 	sync()
 	hud = BattleHud.new()
 	hud.view = self
@@ -97,6 +99,7 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	fx.rehearse()
 	busy = away()
 	if away(): get_tree().create_timer(1.6 * pace).timeout.connect(hand_over)
+	elif battle.team(battle.side).is_empty(): end_turn.call_deferred()
 
 ## The same place once more from the start, without building the sea again.
 func replay(state: Battle) -> void:
@@ -475,10 +478,12 @@ func issue(command: Dictionary) -> bool:
 		if history.is_empty(): return false
 		step_back()
 		report(command)
+		changed.emit()
 		return true
 	var before := battle.clone()
 	if not carry_out(battle, command): return false
 	report(command)
+	changed.emit()
 	if command.has("id"): selected = battle.by_id(command.id)
 	if command.t in ["move", "swap"]: history.append(before)
 	else: history.clear()

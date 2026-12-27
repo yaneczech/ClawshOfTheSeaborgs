@@ -8,6 +8,9 @@ signal settings
 signal net
 signal finds
 signal train
+signal resume
+var kept := ""            # the match that waits half done, in words
+var mission := ""         # and the mission
 var found := 0            # how many toys of the reef were poked
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
@@ -216,9 +219,17 @@ class MenuFace extends Control:
 		var sub: String = Words.MENU.campaign_sub
 		if Campaign.exists():
 			var begun := Campaign.restore()
-			if not begun.done.is_empty() and not begun.open().is_empty(): sub = Words.MENU.campaign_on % Story.MISSIONS[begun.open()[0]][0]
+			if menu.mission != "": sub = Words.MENU.campaign_on % Story.MISSIONS[menu.mission][0]
+			elif not begun.done.is_empty() and not begun.open().is_empty(): sub = Words.MENU.campaign_on % Story.MISSIONS[begun.open()[0]][0]
 		add.call(Words.MENU.campaign, sub, func(): menu.campaign.emit())
-		add.call(Words.MENU.play, Words.MENU.play_sub, func(): menu.play.emit())
+		if menu.kept == "": add.call(Words.MENU.play, Words.MENU.play_sub, func(): menu.play.emit())
+		else:
+			add.call(Words.MENU.play, menu.kept, func(): menu.resume.emit())
+			var anew := Chip.new(Words.MENU.anew, Vector2(Ui.EDGE + 472, y[0] - 116.0), Vector2(160, 104), "solid")
+			anew.font_size = 36
+			anew.pressed.connect(func(): menu.play.emit())
+			anew.set_meta("drop", anew.position.y)
+			add_child(anew)
 		# The rest in pairs; what is long has a row of its own.
 		var rows := [[[Words.DRILL.menu, func(): menu.train.emit()], [Words.MENU.net, func(): menu.net.emit()]],
 			[[Words.MENU.help, func(): menu.settings.emit()]],

@@ -9,6 +9,7 @@ signal speak(language: String)
 var app: Node
 var in_menu := false
 var drill := false           # leaving an exercise loses nothing
+var shared := false          # a match with friends elsewhere cannot wait on this disk
 const LABEL := 240.0         # from the name of a setting to the setting
 const ROW := 48.0
 const SETTINGS := 572.0
@@ -31,7 +32,7 @@ func _ready() -> void:
 	add_child(looks)
 	if not in_menu:
 		var quit := Chip.new(Words.PAUSE.leave if not drill else Words.PAUSE.leave_drill, Vector2(area.position.x, foot + 8), Vector2(320, 80), "link")
-		if not drill: quit.sub = Words.PAUSE.leave_sub
+		if not drill: quit.sub = Words.PAUSE.leave_sub if shared else Words.PAUSE.leave_kept
 		quit.pressed.connect(func(): leave.emit())
 		add_child(quit)
 	var knob := make_knob()
@@ -105,7 +106,7 @@ func _draw() -> void:
 		Ui.rule(self, Vector2(area.position.x, y), width, Color(Ui.PAPER, 0.18))
 		Ui.text(self, Vector2(area.position.x, y + 42), entry[0], 34, Ui.GOLD, "head")
 		Ui.block(self, Vector2(area.position.x + 184, y + 40), entry[1], width - 184, 26, Ui.PAPER)
-		y += 128
+		y += 122
 	y = area.position.y
 	width = area.end.x - right()
 	Ui.rule(self, Vector2(right(), y), width, Color(Ui.PAPER, 0.18))

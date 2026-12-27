@@ -112,7 +112,7 @@ const GROUND := {
 }
 
 const MOTTO := "Rip off your rival’s claw. Then hit them with it."
-const MENU := {"campaign": "Campaign", "campaign_sub": "A warranty claim on the sea bed", "campaign_on": "Continue: %s", "play": "Match", "play_sub": "against friends or the computer", "net": "Network game", "help": "Settings and help", "quit": "Quit", "lift": "On the lift", "fresh": "Version %s is out", "fresh_sub": "Download from GitHub"}
+const MENU := {"campaign": "Campaign", "campaign_sub": "A warranty claim on the sea bed", "campaign_on": "Continue: %s", "play": "Match", "play_sub": "against friends or the computer", "play_on": "Continue: %s, round %d", "anew": "New", "net": "Network game", "help": "Settings and help", "quit": "Quit", "lift": "On the lift", "fresh": "Version %s is out", "fresh_sub": "Download from GitHub"}
 const PICK := {"title": "Which game?", "back": "Back", "tip": "Start here", "tip_next": "Try this next", "against": "Second player", "side": "You play", "learn": "Basics", "wild": "Gone wild",
 	"facts": ["3 on 3", "3 on 3", "3 on 3", "1 on 1", "2 to 4 players", "first to 7", "first to 4"]}
 const DRIVERS := ["nobody", "human", "computer: easy", "computer: medium", "computer: hard"]
@@ -186,7 +186,7 @@ const TOYS := {
 		["Pfffffffff!", "Blow me up again. Please."]]},
 }
 const FINDS := {"title": "Finds", "count": "%d of %d", "link": "Finds %d of %d", "pop": "Find %d of %d!", "back": "Back", "unknown": "Not found yet", "hint": "Now and then something moves in the reef around the board."}
-const PAUSE := {"title": "Paused", "help": "Settings and help", "language": "Language / Jazyk", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_sub": "The match will not be saved",
+const PAUSE := {"title": "Paused", "help": "Settings and help", "language": "Language / Jazyk", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_sub": "Network games are not saved", "leave_kept": "It stays saved, finish it later",
 	"music": "Music", "sound": "Sounds", "tempo": "Speed", "voice": "Ship computer", "on": "talks", "off": "keeps quiet", "comics": "Comics", "drawn": "drawings and banter", "plain": "off",
 	"updates": "New versions", "watch": "keeps an eye out", "ignore": "doesn’t check", "version": "Version %s"}
 const PICTURE := {"title": "Graphics", "open": "Graphics", "own": "Custom", "on": "on", "off": "off", "speed": "frames per second",
