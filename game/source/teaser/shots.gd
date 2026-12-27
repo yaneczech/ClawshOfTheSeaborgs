@@ -308,6 +308,81 @@ func bubble() -> void: await blow("reef", ["lobster", "bubble", Vector2i(-1, 0)]
 func magnet() -> void: await blow("wreck", ["crab", "magnet", Vector2i(-1, 0)], ["shrimp", "battery", Vector2i(1, 0)], "claw", 0.2, 6.6, 12.0, 14.0)
 func whirl() -> void: await blow("vents", ["lobster", "saw", Vector2i(0, 0)], ["boxer", "", Vector2i(1, 0)], "bang", 0.6, 5.8, 13.0, 18.0)
 
+## The giant from above in his mission, for the readme.
+func giant() -> void:
+	var plan: Dictionary = Campaign.MISSIONS.boss
+	var ours := [{"kind": "crab", "module": "hammer"}, {"kind": "shrimp", "module": "harpoon"}, {"kind": "boxer", "module": "armor"}]
+	var b := LevelGen.make({"mode": "match", "game": 2, "seed": 7, "first": 0, "biome": plan.biome, "goal": plan.goal, "rounds": plan.rounds, "chargers": false, "crews": [ours, plan.foes]})
+	var he: Borg = b.units.filter(func(u): return u.boss)[0]
+	he.pos = Vector2i(1, 0); he.dir = 3
+	b.cells[he.pos] = {"t": "sand", "flow": -1}
+	b.take_log()
+	open(b)
+	var node: BorgActor = view.node_of(he.id)
+	view.rings[he.id].visible = false
+	for i in int(3.5 * rate):
+		node.yaw_target = PI + 0.42; node.swing = 0.35; node.jaw = 0.8
+		look(node.position + Vector3(-0.35, 0.5, 0.15), 6.1, 45.0, 0.0)
+		await process_frame
+	note("in"); await rest(0.2)
+
+# The loops of the web page: somebody loses a saw and somebody else walks away with it.
+
+const AWAY := [Vector2i(-4, 4), Vector2i(4, -4)]      # somebody has to be there, but not in the picture
+
+func glide(at: Vector3, far: float, tilt: float, turn: float) -> void: stage.look_from(at, far, tilt, turn)
+
+func rob(biome: String, thief: Array, owner: Array, side: int, life := 0) -> void:
+	var crews := [[], []]
+	crews[side] = [thief, [owner[0], "", AWAY[side]]]
+	crews[1 - side] = [[owner[0], "saw", owner[1]], [thief[0], "", AWAY[1 - side]]]
+	board(biome, crews, [], {}, {"first": side})
+	view.battle.fury[side] = view.battle.fury_full
+	if life > 0: man(1 - side).hp = life
+	view.sync()
+
+func walk(unit: Borg, to: Vector2i) -> void:
+	while view.busy and not view.over: await process_frame
+	unit.used.clear(); unit.acted = false; unit.steps = 3
+	view.select(unit)
+	note("walk")
+	if not view.issue({"t": "move", "id": unit.id, "to": to}): print("REFUSED ", shot, " walk")
+	await idle()
+
+func gloat(unit: Borg) -> void:
+	var node: BorgActor = view.node_of(unit.id)
+	note("gloat")
+	if node.gadgets.has("claw"): node.gadgets.claw.running = 1.0
+	node.cheer()
+	await rest(1.7)
+	if node.gadgets.has("claw"): node.gadgets.claw.running = 0.0
+
+func crab() -> void:
+	rob("reef", ["crab", "weight", Vector2i(-2, 0)], ["lobster", Vector2i(-1, 0)], 1)
+	look(Vector3(-1.4, 0.7, 0), 10.0, 15.0, -26.0)
+	spin = 2.0
+	await rest(0.5); note("in"); await rest(1.6)
+	await act(man(1), "bang", Vector2i(-1, 0))
+	await rest(1.2)
+	glide(Vector3(1.8, 0.5, 0), 9.5, 15.0, -14.0)
+	await idle()
+	glide(Vector3(2.4, 0.75, 0), 5.6, 9.0, 8.0)
+	await rest(0.6)
+	await gloat(man(1)); await rest(3.0)
+
+func shrimp() -> void:
+	rob("garden", ["shrimp", "battery", Vector2i(-1, 0)], ["crab", Vector2i(0, 0)], 0, 1)
+	look(Vector3(-0.6, 0.4, 0), 12.0, 22.0, 26.0)
+	spin = -2.0
+	await rest(0.5); note("in"); await rest(1.6)
+	await act(man(0), "bang", Vector2i(0, 0))
+	await idle()
+	glide(Vector3(0.6, 0.5, 0), 7.4, 12.0, 10.0)
+	await walk(man(0), Vector2i(1, 0))
+	glide(Vector3(1.8, 0.75, 0), 5.0, 9.0, 24.0)
+	await rest(0.6)
+	await gloat(man(0)); await rest(3.0)
+
 func title() -> void:
 	MenuScreen.wish = {"kind": "lobster", "side": 0}
 	var menu := MenuScreen.new()

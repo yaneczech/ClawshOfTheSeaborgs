@@ -1,6 +1,6 @@
 # Podklady pro Microsoft Store
 
-Balíček dělá `build_store.sh`, obrázky `store_art.gd`, snímek cvičiště `store_drill.gd` a ostatní snímky jsou ze záběrů teaseru (`teaser/shots.gd`). Hotové soubory jsou v `dist/`, do repozitáře nepatří. Snímky s `-cs` patří k českému popisu, s `-en` k anglickému, ostatní k oběma.
+Balíček dělá `build_store.sh`, obrázky `store_art.gd`, snímek cvičiště `store_drill.gd` a ostatní snímky jsou ze záběrů teaseru (`teaser/shots.gd`), skládá je `web_media.py`. Hotové soubory jsou v `dist/`, do repozitáře nepatří. Snímky s `-cs` patří k českému popisu, s `-en` k anglickému, ostatní k oběma.
 
 ## Krátký popis
 Taktická hexová řež kyborgických korýšů na dně moře. Urvi soupeři klepeto, nacvakni si ho a pusť se s ním do něj.
@@ -44,7 +44,9 @@ tahová strategie, taktika, hexy, krab, humr, kyborg, lokální multiplayer
 - Cena: zdarma
 - Zásady soukromí: https://yaneczech.github.io/ClawshOfTheSeaborgs/soukromi.html
 - Web: https://yaneczech.github.io/ClawshOfTheSeaborgs/
-- Osobní údaje: hra žádné nesbírá ani neposílá autorovi
+- Osobní údaje (Does this product access, collect, or transmit personal information?): **Yes** a odkaz na zásady. Hra autorovi nic neposílá, ale Store chce zásady u každé hry pro Win32 (pravidlo 10.5.1) a při hře po síti si počítače vidí IP adresu.
+- Zásady anglicky: https://yaneczech.github.io/ClawshOfTheSeaborgs/en/privacy.html
+- Podpora: https://github.com/yaneczech/ClawshOfTheSeaborgs/issues
 
 ## Umělá inteligence
 Otázka v Partner Center míří na obsah, který AI tvoří za běhu podle hráče. Nic takového ve hře není, odpověď je ne. Hudba a textura vln na šéfovi vznikly předem s pomocí generativních nástrojů. Kdo to chce mít i v popisu, přidá na konec: „Hudba a jedna textura vznikly s pomocí generativních nástrojů.“ / “The music and one texture were made with the help of generative tools.”
