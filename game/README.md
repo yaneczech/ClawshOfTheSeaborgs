@@ -31,6 +31,7 @@ Všechna čísla jsou v `core/defs.gd`.
 | Raketový zadeček | záda | Přeletí skály, korýše i propast, přistát musí na volném poli |
 | Reaktivní pancíř | záda | Pohltí první přímou ránu; kdo ji dal ze sousedního pole, dostane 1 zpátky. Kdo do něj narazí, dostane navíc 2, nositel nic. Po prvním použití je pryč |
 | Lodní vrtule | záda | Útok nebere zbylé kroky, po něm se dá ještě dojít. Kdo o ni útokem přijde, končí jako ostatní |
+| Přísavka | klepeto | Druhý útok: chytne se první věci v řadě do 3 polí a přitáhne tě k ní, i přes propast. Soupeře zraní za 1, kamarád a skála jen drží. Přilepený zůstane stát |
 | Basová bedna | záda | Kamarádi vedle dávají první ránu útoku o 1 silnější. Sobě nepomůže, dvě bedny se nesčítají, u Třesku nehraje |
 
 **Třesk** (`Battle.fury`, zbraň `bang`) se plní tím, co tým ztratí: život nebo urvaný modul 1, pád do propasti 2. Plný je při 7 (`Defs.FURY`), v souboji a Posledním krabovi při 4. Smí ho použít jeden korýš místo útoku, ukazatel se tím vyprázdní a zapření proti němu neplatí. V první a druhé hře není.
@@ -70,6 +71,9 @@ Třesk na 1000 zápasech: 1,7 použití za zápas, korýši vyhrávají 46 až 5
 
 Lodní vrtule na 800 zápasech: vyhrává 49 %, ostatní moduly 45 až 57 % (nejméně pancíř, nejvíc harpuna). Po útoku ji boti použijí jen asi každý druhý zápas.
 Odpalovací pružina hází jen hned za záda: ve dvou měřeních po 800 zápasech vyhrává 53 a 56 %, patří tedy k silnějším.
+
+Přísavka na 640 zápasech: vyhrává 47 %. Boti s ní útočí ze všech klepet nejčastěji, zhruba ve čtvrtině případů se přitáhnou ke skále.
+
 Basová bedna na 800 zápasech: vyhrává 50 %. Boti ji využijí asi v každém třetím zápase, stavět se k ní cíleně moc neumějí.
 
 Houslista na 800 zápasech: vyhrává 52 %, ostatní 45 až 53 % (nejméně poustevníček). S Fackou o 2 pole to bylo 56 %, proto posouvá jen o 1. V kampani se přidá po Polední pauze.

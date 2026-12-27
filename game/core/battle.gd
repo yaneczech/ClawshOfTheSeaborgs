@@ -269,6 +269,11 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 				var other := at(cell)
 				if other != null and other.team != side and (how == "skewer" or Hex.distance(unit.pos, cell) == data.range): result.append(cell)
 		return result
+	if how == "plunger":
+		for dir in 6:
+			var to := grip(unit, dir, data.range)
+			if to != NOWHERE: result.append(to)
+		return result
 	for dir in 6:
 		var other := ray(unit.pos, dir, data.range)
 		if other == null: continue
@@ -388,6 +393,28 @@ func carousel(unit: Borg, crowd: Array[Borg], turn: int) -> Array[Borg]:
 		var d := posmod(from - way * step, 6)
 		if spots.has(d): result.append(spots[d])
 	return result
+
+## What the plunger sticks to that way: whoever stands there first, or a rock. Only a rival is worth it when there is nowhere to go.
+func grip(unit: Borg, dir: int, reach: int) -> Vector2i:
+	var cell := unit.pos
+	for step in reach:
+		cell = Hex.neighbor(cell, dir)
+		if not cells.has(cell): return NOWHERE
+		var other := at(cell)
+		if other == null and ground(cell) != "rock": continue
+		return cell if (other != null and other.team != unit.team) or not haul(unit, dir, cell).is_empty() else NOWHERE
+	return NOWHERE
+
+## The way to whatever the plunger holds, as far as there is something to stand on. Over the abyss it only flies.
+func haul(unit: Borg, dir: int, target: Vector2i) -> Array[Vector2i]:
+	var way: Array[Vector2i] = []
+	if unit.stuck: return way
+	var cell := Hex.neighbor(unit.pos, dir)
+	while cell != target:
+		way.append(cell)
+		cell = Hex.neighbor(cell, dir)
+	while not way.is_empty() and not walkable(way[-1]): way.pop_back()
+	return way
 
 ## Module that could be exchanged for one already worn, right where the unit stands.
 func swappable(unit: Borg) -> int:
@@ -528,6 +555,12 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 				emit("dug", {"id": victim.id})
 			if victim.team != side: strike(unit, victim, data.damage, dir)
 			push(victim, dir + 3, far, 0, true)
+		"plunger":
+			var way := haul(unit, dir, target)
+			if not way.is_empty():
+				travel(unit, way, "plunge")
+				if has(unit.pos, "anemone"): unit.steps = 0
+			if victim != null and victim.team != side: strike(unit, victim, data.damage, dir)
 		"hammer":
 			strike(unit, victim, data.damage, dir)
 			push(victim, dir, far)

@@ -32,6 +32,7 @@ const ATTACKS := {
 	"harpoon": {"range": 3, "damage": 1, "push": 0, "friends": true, "chargers": true},
 	"hammer": {"range": 1, "damage": 1, "push": 2, "friends": true, "chargers": true},
 	"catapult": {"range": 1, "damage": 1, "push": 1, "friends": true, "chargers": false},      # over its own back, braced or not; friends are not hurt
+	"plunger": {"range": 3, "damage": 1, "push": 0, "friends": true, "chargers": true},      # sticks to anybody or to a rock and pulls its owner there
 	"torch": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},
 	"eel": {"range": 2, "damage": 1, "push": 0, "friends": false, "chargers": true},
 	"mortar": {"range": 3, "damage": 2, "push": 0, "friends": false, "chargers": true},
@@ -72,6 +73,7 @@ const MODULES := {
 	"eel": {"slot": "claw"},
 	"mortar": {"slot": "claw"},
 	"catapult": {"slot": "claw"},
+	"plunger": {"slot": "claw"},
 	"battery": {"slot": "back"},
 	"weight": {"slot": "back"},
 	"rocket": {"slot": "back"},

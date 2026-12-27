@@ -266,6 +266,59 @@ func tether(gun: Gadget, prey: Node3D, flight: float, hold: float) -> void:
 		if is_instance_valid(spear): spear.visible = true
 		root.queue_free())
 
+## The bell of the plunger flies to `goal` on a rod that slides out of its sleeves, sticks, and stays there until it is told to let go.
+func pole(gun: Gadget, goal: Vector3, flight: float) -> Callable:
+	var root := Node3D.new()
+	add_child(root)
+	var sleeves: Array[MeshInstance3D] = []
+	for i in 3:
+		var pipe := CylinderMesh.new()
+		pipe.top_radius = 0.062 - i * 0.010
+		pipe.bottom_radius = pipe.top_radius
+		pipe.height = 1.0
+		pipe.radial_segments = 14
+		sleeves.append(solid(pipe, Coat.surface("Chrome" if i % 2 == 0 else "Alloy"), root))
+	var bell := Node3D.new()
+	root.add_child(bell)
+	var copy := gun.cup.duplicate(0) as Node3D
+	bell.add_child(copy)
+	copy.transform = Transform3D(gun.cup.basis, gun.cup.position - Vector3(Gadget.BELL.y, 0, 0))
+	var cup := gun.cup
+	cup.visible = false
+	var big := gun.global_basis.get_scale().x
+	var long := (Gadget.BELL.y - Gadget.BELL.x) * big
+	var seen := [gun.muzzle(), gun.global_transform * Vector3(Gadget.BELL.y, 0, 0)]
+	var first: Vector3 = (goal - (seen[0] as Vector3)).normalized()
+	var pose := func(t: float):
+		if is_instance_valid(gun) and gun.is_inside_tree(): seen[0] = gun.muzzle()
+		var from: Vector3 = seen[0]
+		var tip: Vector3 = (seen[1] as Vector3).lerp(goal, ease(clampf(t / flight, 0.0, 1.0), 0.8))
+		var tail := tip - first * long
+		# Its owner comes right behind it, so it may not look back.
+		var side := first.cross(Vector3.UP).normalized()
+		# Flat when it hits, then it shakes like jelly.
+		var after := maxf(0.0, t - flight)
+		var flat := 0.45 * exp(-after * 9.0) * cos(after * 34.0) if t >= flight else -0.10 * sin(t / flight * PI)
+		bell.transform = Transform3D(Basis(first, side.cross(first), side).orthonormalized() * Basis.from_scale(Vector3(1.0 - flat * 0.6, 1.0 + flat * 0.5, 1.0 + flat * 0.5) * big), tip)
+		var way := tail + first * 0.05 - from
+		var out := way.dot(first) > 0.04
+		for i in sleeves.size():
+			sleeves[i].visible = out
+			if not out: continue
+			var leg := way / 3.0
+			var x := leg.normalized().cross(Vector3(0.3, 0.9, 0.2)).normalized()
+			sleeves[i].transform = Transform3D(Basis(x, leg * 1.04, x.cross(leg.normalized())), from + leg * (i + 0.5))
+	pose.call(0.0)
+	var tween := create_tween()
+	tween.tween_method(pose, 0.0, flight + 4.0, flight + 4.0)
+	var let_go := func():
+		if is_instance_valid(cup): cup.visible = true
+		if not is_instance_valid(root) or root.is_queued_for_deletion(): return
+		tween.kill()
+		root.queue_free()
+	tween.tween_callback(let_go)
+	return let_go
+
 ## A trail that follows something flying.
 func trail(node: Node3D, color: Color, time: float, size := 0.34, add := false, at := Vector3(0, 0.35, 0)) -> void:
 	var smoke := burst(Vector3.ZERO, {"once": false, "explosive": 0.0, "amount": 90, "life": 0.45, "speed": 0.3, "gravity": Vector3.ZERO, "size": size, "puff": true, "add": add, "color": color, "end": Color(color, 0.0), "radius": 0.12})

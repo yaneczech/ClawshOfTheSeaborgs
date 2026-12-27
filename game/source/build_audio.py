@@ -248,7 +248,17 @@ def subwoofer():
     cone = sum(g*np.sin(h*way)*env(x, .003, d) for h, g, d in ((2, .40, .075), (3, .28, .065), (5, .14, .045), (7, .24, .055), (9, .16, .035)))
     save("bass", room((np.sin(way)*env(x, .004, .085)+cone)*np.minimum(1, (.36-x)/.04), .12, .05, 1400), .80)
 
-only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer").split(",")
+def plumber():
+    """The plunger: compressed air lets a rod go, and wet rubber grabs hold of something."""
+    x = t(.34); puff = noise(.34, 260, 2600)*env(x, .002, .050)+.35*noise(.34, 2200, 6500)*env(x, .004, .085)
+    rod = sum(g*np.sin(2*np.pi*f*x)*env(x, .002, d) for f, g, d in ((410, .30, .05), (980, .22, .06), (1530, .12, .04)))
+    save("plunger", room((1.9*puff+.50*thump(.34, 260, 105, .045)+1.3*rod)*np.minimum(1, (.34-x)/.04), .10, .06, 3000), .80)
+    x = t(.30); f = 300+620*np.exp(-((x-.055)/.030)**2)+160*np.minimum(1, x/.25)      # the vowel of a kiss
+    lips = np.sin(2*np.pi*np.cumsum(f)/SR)+.45*np.sin(4*np.pi*np.cumsum(f)/SR)+.2*np.sin(6*np.pi*np.cumsum(f)/SR)
+    wet = noise(.30, 500, 3400)*(.5+.5*np.sin(2*np.pi*np.cumsum(38+60*x/.30)/SR))
+    save("suck", room((.55*thump(.30, 300, 120, .028)+.70*lips*env(x, .010, .060)+1.1*wet*env(x, .006, .075))*np.minimum(1, (.30-x)/.05), .08, .05, 3200), .80)
+
+only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer,plumber").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
@@ -259,4 +269,5 @@ if "fence" in only: fence()
 if "outboard" in only: outboard()
 if "recoil" in only: recoil()
 if "subwoofer" in only: subwoofer()
+if "plumber" in only: plumber()
 print("AUDIO DONE", ",".join(only))

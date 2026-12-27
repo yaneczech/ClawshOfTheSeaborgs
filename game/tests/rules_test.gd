@@ -37,7 +37,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
 	attacks(); refusals(); batteries(); endings(); boards()
-	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); magnets(); bubbles(); rockets(); propellers(); catapults(); speakers(); armours(); bangs(); vents(); anemones(); biomes(); audited()
+	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); magnets(); bubbles(); rockets(); propellers(); catapults(); plungers(); speakers(); armours(); bangs(); vents(); anemones(); biomes(); audited()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
 	print("RULES PASS" if bad == 0 else "RULES FAILED")
@@ -731,6 +731,29 @@ func catapults() -> void:
 	b = board(); a = b.add_unit("lobster", 0, c(0, 0), "catapult"); foe = b.add_unit("crab", 1, c(1, 0)); foe.boss = true; go(b); foe.braced = true
 	b.do_attack(a, "claw", foe.pos)
 	expect(foe.pos == c(1, 0) and foe.braced, "nobody throws the manager")
+
+func plungers() -> void:
+	var b := board()
+	var a := b.add_unit("lobster", 0, c(-2, 0), "plunger"); var foe := b.add_unit("crab", 1, c(1, 0)); foe.braced = true; go(b); foe.braced = false
+	b.cells[c(-1, 0)].t = "abyss"
+	b.do_attack(a, "claw", foe.pos)
+	expect(a.pos == c(0, 0) and foe.pos == c(1, 0) and foe.hp == Defs.BORGS.crab.hp - 1 and a.acted and a.alive, "over the abyss right to whoever it holds: %s %d" % [a.pos, foe.hp])
+	b = board(); a = b.add_unit("lobster", 0, c(-2, 0), "plunger"); foe = b.add_unit("crab", 1, c(1, 0)); go(b); b.cells[c(0, 0)].t = "abyss"
+	b.do_attack(a, "claw", foe.pos)
+	expect(a.pos == c(-1, 0) and a.alive and foe.hp == Defs.BORGS.crab.hp - 1, "it never lands in the abyss: %s" % a.pos)
+	b = board(); a = b.add_unit("lobster", 0, c(-2, 0), "plunger"); foe = b.add_unit("crab", 1, c(3, 3)); go(b); b.cells[c(1, 0)].t = "rock"; b.cells[c(-2, 1)].t = "rock"
+	expect(c(1, 0) in b.targets(a, "claw") and c(-2, 1) not in b.targets(a, "claw"), "a rock holds, but not the one beside it: %s" % [b.targets(a, "claw")])
+	b.do_attack(a, "claw", c(1, 0))
+	expect(a.pos == c(0, 0) and a.acted, "and pulls it there: %s" % a.pos)
+	b = board(); a = b.add_unit("lobster", 0, c(-2, 0), "plunger"); var pal := b.add_unit("crab", 0, c(0, 0)); foe = b.add_unit("crab", 1, c(1, 0)); go(b)
+	b.do_attack(a, "claw", pal.pos)
+	expect(a.pos == c(-1, 0) and pal.hp == Defs.BORGS.crab.hp and foe.hp == Defs.BORGS.crab.hp, "a friend holds for free")
+	b = board(); a = b.add_unit("lobster", 0, c(-2, 0), "plunger"); foe = b.add_unit("crab", 1, c(1, 0)); go(b); a.stuck = true
+	b.do_attack(a, "claw", foe.pos)
+	expect(a.pos == c(-2, 0) and foe.hp == Defs.BORGS.crab.hp - 1, "whoever is stuck stays, but hits")
+	b = board(); a = b.add_unit("lobster", 0, c(-2, 0), "plunger"); foe = b.add_unit("crab", 1, c(0, 0), "armor"); go(b)
+	b.do_attack(a, "claw", foe.pos)
+	expect(foe.back == 0 and foe.hp == Defs.BORGS.crab.hp and a.hp == Defs.BORGS.lobster.hp - Defs.ARMOR_RETURN, "right up to the armour, and that hurts")
 
 func speakers() -> void:
 	var b := board()

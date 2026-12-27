@@ -333,6 +333,8 @@ func weapon_for(cell: Vector2i, state := battle, unit := selected) -> String:
 	var other := state.at(cell)
 	if unit == null: return ""
 	if other == null:
+		# A rock is only for whoever asks for it, so that a click on it does not fire the plunger by mistake.
+		if state.ground(cell) == "rock": return "claw" if armed == "claw" and cell in state.targets(unit, "claw") else ""
 		# The magnet also takes what nobody wears; a click on something within reach still means walking there.
 		if armed == "base" or state != battle or not battle.loose.has(cell) or (armed == "" and routes.has(cell)): return ""
 		return "claw" if cell in battle.targets(unit, "claw") else ""
@@ -428,7 +430,7 @@ static func digest(events: Array[Dictionary]) -> Dictionary:
 			"slide": result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"tear": result.tears.append(event)
 			"held": result.held.append(event.id)
-			"walk": if event.how in ["plow", "hop"]: result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
+			"walk": if event.how in ["plow", "hop", "plunge"]: result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"trade": result.trades.append(event)
 			"bubble", "stuck", "again": result[event.type].append(event.id)
 			"burst": result.tears.append({"id": event.id, "module": event.module, "from": event.at, "to": NOWHERE, "lost": true, "slot": "back"})
@@ -837,6 +839,15 @@ func fling() -> void:
 	sling.heave()
 	sling = null
 
+var bell := Callable()      # of the plunger, while it holds
+
+func unstick(at: Vector3) -> void:
+	if not bell.is_valid(): return
+	Sfx.play("pop", 0.05, 2.0, 0.55, at)
+	fx.bubbles(at, 8)
+	bell.call()
+	bell = Callable()
+
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds * pace).timeout
 
@@ -1038,6 +1049,13 @@ func play(event: Dictionary) -> void:
 				await done(node.toss(steps[-1], 0.75, 0.30 * pace, 0.0))
 				fx.dust(node.position, 8, 0.8)
 				Sfx.play("thud", 0.05, -8.0, 1.2, node.global_position)
+				return
+			if event.how == "plunge":       # the bell holds, so it is the owner who goes
+				sound("whoosh", 0.05, -3.0, 1.1)
+				fx.wake(node, steps.size() * 0.13)
+				await done(node.slide(steps, true))
+				fx.dust(node.position, 8, 0.8)
+				if coming.get("type", "") not in ["snap", "use"]: unstick(node.muzzle())
 				return
 			if event.how == "plow":
 				sound("scrape", 0.04, 0.0)
@@ -1571,6 +1589,26 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			sound("snip", 0.05, -4.0, 0.8)
 			stage.shake(0.3, -way)
 			node.strike("yank")
+		"plunger":
+			node.strike("plunger")
+			await wait(0.18)
+			sound("plunger", 0.03)
+			var far := Hex.distance(battle.by_id(event.id).pos, event.at)
+			var rock := prey == null
+			# On the near side of whatever it is, not in the middle.
+			var goal := ground(event.at) + Vector3(0, 0.55 if rock else 0.42, 0) - way * (0.62 if rock else 0.45)
+			var flight := (0.05 + 0.04 * far) * pace
+			bell = fx.pole(node.gadgets.claw, goal, flight)
+			await get_tree().create_timer(flight).timeout
+			heard = goal
+			sound("suck", 0.05)
+			fx.bubbles(goal, 12)
+			stage.shake(0.25, way)
+			if prey != null and battle.by_id(event.victim).team != battle.by_id(event.id).team: prey.recoil(way)
+			await wait(0.07)
+			if coming.get("type", "") != "walk":      # nowhere to go
+				await wait(0.10)
+				unstick(goal)
 
 ## Everybody has to see who lost their temper.
 func play_bang(event: Dictionary, node: BorgActor) -> void:

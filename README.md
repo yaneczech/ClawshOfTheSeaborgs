@@ -12,7 +12,7 @@
 
 [![Přehrát teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/)
 
-- **Devět korýšů, patnáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
+- **Devět korýšů, šestnáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
 - **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
 - **Myší i gamepadem,** Xbox nebo PlayStation. Nabídky projdeš i šipkami.
