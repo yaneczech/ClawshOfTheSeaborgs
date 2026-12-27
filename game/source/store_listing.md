@@ -55,7 +55,7 @@ Partner Center se ptá anglicky:
 > The game is a classic Win32 desktop application made with the Godot engine and packaged as MSIX. It needs runFullTrust to start its executable. It does not change system settings, install services or run anything in the background.
 
 ## Poznámka pro schvalování
-> The game is in English and Czech; the language follows the system and can be changed in the upper right corner of the menu. No account or sign-in is needed. To start a match: "Match", then the first card "First game". Network play is optional and works between computers on the same local network (TCP 24816, UDP 24817).
+> The game is in English and Czech; the language follows the system and can be changed in "Settings and help" in the menu. No account or sign-in is needed. To start a match: "Match", then the first card "First game". Network play is optional and works between computers on the same local network (TCP 24816, UDP 24817).
 
 # English listing
 

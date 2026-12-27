@@ -42,7 +42,7 @@ func run() -> void:
 	await tap(page.spots[spot + 1][0].get_center())
 	expect(page.crews[1][2].module == before, "one arrow back, one forward")
 	await tap(page.spots[1][0].get_center())
-	expect(page.flags == [1, 0, 2, 3], "a click changes the faction")
+	expect(page.flags == [2, 1, 0, 3], "a click changes the faction, past that of the rival")
 	await tap(page.spots[0][0].get_center())
 	expect(page.flags == [0, 1, 2, 3], "and back")
 	for i in 4:

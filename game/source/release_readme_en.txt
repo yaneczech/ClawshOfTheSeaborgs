@@ -22,7 +22,7 @@ The first start takes a while, the graphics are being prepared.
 
 START HERE
 
-The language is in the upper right corner of the menu (Cesky / English).
+To change the language, open "Settings and help" in the menu (Cesky / English).
 Choose Match and the first card, First game. It teaches you to walk, whack, rip and snap on.
 Play the computer or a friend at the same computer; you choose on the same screen.
 Not sure when to use which attack? Try Training in the menu: fifteen short drills, one trick each.
