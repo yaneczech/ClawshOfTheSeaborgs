@@ -51,7 +51,9 @@ var boiled := 0.0
 var luck := RandomNumberGenerator.new()
 var actor_id := -1           # who acts right now, so that the light can follow
 var rings := {}
+var base: MeshInstance3D     # what the rings under whoever acts lie on
 var halo: MeshInstance3D     # bright rim under whoever acts
+var outer: MeshInstance3D    # and a thin one around it in the colour of the crew
 var echo: MeshInstance3D     # and the wave running out of it
 var shade: MeshInstance3D    # shadow of the coming crate
 var glows := {}              # number -> hoop under a module on the floor
@@ -60,6 +62,7 @@ var toys := Toys.new()
 var crowd := Crowd.new()
 var echoing := false         # doing what a friend did, not our own
 var drill := -1              # which exercise this is, see Drills; -1 for a real match
+var guide: DrillGuide         # and who that is
 var guided := false          # the teacher holds the claws
 var settling := false
 var drift := 0               # how often the picture ended up different from the rules; tests want zero
@@ -82,9 +85,13 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	crowd.setup(terrain, battle, func(who: Node3D, joy: bool): if comics and not over and hud.speeches.is_empty(): hud.speech(who, Words.CROWD["joy" if joy else "woe"].pick_random(), 0.75))
 	add_child(toys)
 	toys.setup(terrain, fx, stage.camera, func(line: String, toy: Toy): if comics and not over: hud.speech(toy, line, toy.high))
+	# Two rings with a dark one under them: whoever plays has to stand out on light sand too.
+	base = ring(Ui.INK, 0.87, 0.30)
+	base.material_override.render_priority = 1
 	halo = ring(Color.WHITE, 0.80, 0.085)
+	outer = ring(Color.WHITE, 0.95, 0.055)
 	echo = ring(Color.WHITE, 0.72, 0.075)
-	for one in [halo, echo]: add_child(one)
+	for one in [base, halo, outer, echo]: add_child(one)
 	# A match that goes on after a break has its dead too.
 	for unit in battle.units: if unit.alive: add_view(unit)
 	sync()
@@ -130,7 +137,8 @@ func _exit_tree() -> void:
 func go_home() -> void:
 	var window := get_viewport().get_visible_rect().size
 	var narrow := clampf((1.78 - window.x / window.y) / 0.5, 0.0, 1.0)
-	stage.wide = 27.5 + narrow * 6.0
+	# Bigger letters make the columns at the sides wider, so the board steps back between them.
+	stage.wide = (27.5 + narrow * 6.0) * (1.13 if BattleHud.large else 1.0)
 	stage.look_from(stage.home_focus, stage.wide, 54.0, 0.0)
 
 func tint_side() -> void:
@@ -303,7 +311,9 @@ func arm(weapon: String) -> void:
 	if armed == weapon: armed = ""
 	elif battle.can_attack(selected, weapon):
 		armed = weapon
-		if battle.targets(selected, weapon).is_empty(): Sfx.play("deny", 0.0, -8.0)
+		if battle.targets(selected, weapon).is_empty():
+			Sfx.play("deny", 0.0, -8.0)
+			hud.popup(ground(selected.pos) + Vector3(0, 1.1, 0), Words.BATTLE.nobody, Ui.PAPER, 32)
 	else: Sfx.play("deny", 0.0, -6.0)
 	refresh()
 
@@ -443,7 +453,11 @@ func paint() -> void:
 	lines.outline("move", routes.keys(), 0.10, 0.07, Ui.SIDES[battle.side])
 	lines.outline("aim", targets_now(), 0.08, 0.10, Ui.RED)
 	lines.outline("reach", reach, 0.12, 0.06, Color("ff9a80"), 0.9)
-	lines.outline("hover", [aim.at if not aim.is_empty() else hover] if not plan.is_empty() else [], 0.20, 0.085, Color(1.0, 0.98, 0.92))
+	# The cursor of the gamepad is always there, only brighter where it would do something.
+	var under: Array = [aim.at if not aim.is_empty() else hover] if not plan.is_empty() or Pad.on else []
+	lines.outline("rim", under, 0.145, 0.20, Ui.INK, 0.9 if not plan.is_empty() else 0.6)
+	lines.layer("hover").material_override.render_priority = 3
+	lines.outline("hover", under, 0.20, 0.09, Color(1.0, 0.98, 0.92), 1.0 if not plan.is_empty() else 0.6)
 
 func click(cell: Vector2i) -> void:
 	if busy or over or selected == null: return
@@ -475,6 +489,7 @@ func swap() -> void:
 ## Everything a player does goes through here as plain data.
 func issue(command: Dictionary) -> bool:
 	if busy or over or (drill >= 0 and command.t == "end"): return false
+	hud.sure = 0.0
 	settling = false
 	if command.t == "undo":
 		if history.is_empty(): return false
@@ -610,6 +625,29 @@ func ponder() -> void:
 func undo() -> void: issue({"t": "undo"})
 func end_turn() -> void: issue({"t": "end"})
 
+## Can this one still do something useful? Whoever only stands there with nobody in reach cannot.
+func ready_for_more(unit: Borg) -> bool:
+	var left := unit.budget()
+	return left.x > 0 or (left.y > 0 and ["base", "claw", "bang"].any(func(weapon): return not battle.targets(unit, weapon).is_empty()))
+
+## Whoever still can, those who can strike apart from those who can only walk: [Borg], [Borg].
+func still_able() -> Array:
+	var team := battle.team(battle.side)
+	# A friend in reach is no reason to strike.
+	var rival := func(cell: Vector2i) -> bool: return battle.at(cell) != null and battle.at(cell).team != battle.side
+	var strikes := func(unit: Borg) -> bool: return unit.budget().y > 0 and ["base", "claw", "bang"].any(func(weapon): return battle.targets(unit, weapon).any(rival))
+	return [team.filter(strikes), team.filter(func(u): return u.budget().x > 0 and not strikes.call(u))]
+
+## From the keyboard: with somebody still able to act the first press only asks. A turn cannot be taken back.
+func close_turn() -> void:
+	if busy or over or drill >= 0: return
+	if hud.sure <= 0.0 and battle.team(battle.side).any(ready_for_more):
+		hud.sure = BattleHud.SURE
+		Sfx.play("select", 0.0, -8.0)
+		return
+	hud.sure = 0.0
+	end_turn()
+
 func step_back() -> void:
 	battle = history.pop_back()
 	terrain.battle = battle
@@ -636,16 +674,16 @@ func _process(_delta: float) -> void:
 	var tone := light_of(battle.by_id(id).team) if on else Vector3.ONE
 	terrain.material.set_shader_parameter("active_spot", Vector4(node.position.x, node.position.z, 1.0, 0) if on else Vector4.ZERO)
 	terrain.material.set_shader_parameter("active_light", tone)
-	halo.visible = on
-	echo.visible = on
+	for one in [base, halo, outer]: one.visible = on
+	echo.visible = on and not Stage.calm
 	if on:
 		var bright := Color(tone.x, tone.y, tone.z).lerp(Color(1.0, 0.95, 0.85), 0.75)
 		var beat := fmod(Time.get_ticks_msec() * 0.0008, 1.0)
-		for one in [halo, echo]: one.position = Vector3(node.position.x, maxf(terrain.stand_height(node.position.x, node.position.z), -0.12) + 0.055, node.position.z)
+		for one in [base, halo, outer, echo]: one.position = Vector3(node.position.x, maxf(terrain.stand_height(node.position.x, node.position.z), -0.12) + 0.055, node.position.z)
 		halo.material_override.set_shader_parameter("tint", Vector3(bright.r, bright.g, bright.b))
-		echo.material_override.set_shader_parameter("tint", tone)
+		for one in [outer, echo]: one.material_override.set_shader_parameter("tint", tone)
 		echo.material_override.set_shader_parameter("strength", (1.0 - beat) * 0.8)
-		echo.scale = Vector3.ONE * (1.14 + beat * 0.45)
+		echo.scale = Vector3.ONE * (1.34 + beat * 0.35)
 	for key in rings.keys():
 		var owner_node := node_of(key)
 		if owner_node == null or owner_node.dead or owner_node.naked:
@@ -686,7 +724,7 @@ func cell_under(mouse: Vector2) -> Vector2i:
 	return cell if battle.cells.has(cell) else NOWHERE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if paused or over or auto or guided: return
+	if paused or over or auto or guided or event.device == Pad.POINTER: return
 	if event is InputEventMouseMotion:
 		if held_at.x >= 0.0 and (panning or event.position.distance_to(held_at) > 8.0):
 			if not event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
@@ -744,14 +782,14 @@ func key(event: InputEventKey) -> void:
 		KEY_HOME, KEY_C: go_home()
 		KEY_TAB: cycle()
 		KEY_Z, KEY_BACKSPACE: undo()
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: end_turn()
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: close_turn()
 		KEY_1, KEY_KP_1: arm("base")
 		KEY_2, KEY_KP_2: arm("claw")
 		KEY_3, KEY_KP_3: arm("bang")
 
-func cycle() -> void:
+func cycle(way := 1) -> void:
 	var team := battle.team(battle.side)
-	if not busy and selected != null and not team.is_empty(): select(team[(team.find(selected) + 1) % team.size()])
+	if not busy and selected != null and not team.is_empty(): select(team[posmod(team.find(selected) + way, team.size())])
 
 # --- playback ------------------------------------------------------------------------
 
@@ -764,14 +802,14 @@ func done(tween: Tween) -> void:
 
 ## Hit stop: a few frozen frames make impacts readable and heavy.
 func freeze(seconds: float) -> void:
-	if auto: return
+	if auto or Stage.calm: return
 	Engine.time_scale = 0.04
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	Engine.time_scale = tempo if busy else 1.0
 
 ## Slow motion that runs beside the playback; `seconds` are real.
 func slow(scale_to: float, seconds: float) -> void:
-	if auto: return
+	if auto or Stage.calm: return
 	Engine.time_scale = scale_to
 	get_tree().create_timer(seconds, true, false, true).timeout.connect(func(): Engine.time_scale = tempo if busy else 1.0)
 
@@ -814,7 +852,7 @@ func run_log() -> void:
 		if not fresh.is_empty():
 			selected = fresh[0]
 			greet(selected)
-	hover = cell_under(get_viewport().get_mouse_position()) if not auto else NOWHERE
+	if not Pad.on: hover = cell_under(get_viewport().get_mouse_position()) if not auto else NOWHERE
 	busy = away()
 	refresh()
 	settling = true

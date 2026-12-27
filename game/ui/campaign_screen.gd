@@ -15,10 +15,12 @@ const PART := 80.0
 var campaign: Campaign
 var running := ""            # the mission that waits half done
 var here := ""               # the mission on the right
-var spots := []              # [Rect2, Callable, text]
+var spots := []              # [Rect2, Callable, text], and how it turns
 var hot := -1
 var line := ""
 var sure := false
+var touched := []            # whom of the crew the mouse is on: [index, "kind" or a slot]
+var taking := ""             # the module a click would take from the shelf
 var lift := -1.0             # on which floor it is just now
 var start := SeaPage.main_chip(Story.UI.go)
 var leave := Chip.new(Story.UI.back, Vector2.ZERO, Vector2(120, 64), "link")
@@ -68,8 +70,17 @@ func _process(delta: float) -> void:
 	afresh.position = Vector2(start.position.x - 20 - afresh.size.x, foe.position.y)
 	hot = -1
 	for i in spots.size():
-		if spots[i][0].has_point(get_local_mouse_position()): hot = i
+		if spots[i][0].has_point(Ui.mouse(self)): hot = i
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 and spots[hot][1].is_valid() else CURSOR_ARROW
+
+func targets() -> Array:
+	var list := []
+	for spot in spots:
+		if spot.size() > 3 and spot[3] is bool: continue
+		var one := {"rect": spot[0], "act": func(): if spot[1].is_valid(): spot[1].call()}
+		if spot.size() > 3: one.turn = spot[3]
+		list.append(one)
+	return list
 
 func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT): return
@@ -81,6 +92,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	sea()
 	line = spots[hot][2] if hot >= 0 and hot < spots.size() else ""
+	touched = spots[hot][4] if hot >= 0 and hot < spots.size() and spots[hot].size() > 4 else []
 	spots = []
 	Ui.neon(self, Vector2(frame().position.x - 4, 136), Story.UI.title, 96)
 	draw_map()
@@ -124,7 +136,7 @@ func draw_room(id: String, can: bool) -> void:
 	var spot := place(id)
 	var won: bool = id in campaign.done
 	var secret: bool = id == "self" and not won and not can
-	var over := spot.has_point(get_local_mouse_position()) and not secret
+	var over := spot.has_point(Ui.mouse(self)) and not secret
 	var mood: Color = MOOD[Campaign.MISSIONS[id].biome]
 	var narrow := spot.size.x < MAP * 0.5
 	# Nobody is there yet: dark. Whoever has been there left the light on.
@@ -182,10 +194,10 @@ func draw_brief() -> void:
 	draw_rect(Rect2(from.x, strip, wide, 2), Ui.LINE)
 	var about := line
 	if about == "":
-		about = Story.UI.hint
+		about = Words.by(Story.UI.hint) if not campaign.stock().is_empty() else (Words.by(Story.UI.hint_kind) if campaign.roster.size() > 1 else "") + Story.UI.bare
 		if campaign.ended != "": about = Story.UI.over
-		elif running != "" and ready_to_go(): about = Story.UI.running if here == running else Story.UI.replaces % Story.MISSIONS[running][0]
-		elif int(campaign.fails.get(here, 0)) > 1 and ready_to_go(): about = Story.UI.mercy
+		elif running not in ["", here] and ready_to_go(): about = Story.UI.replaces % Story.MISSIONS[running][0]
+		elif int(campaign.fails.get(here, 0)) > 1 and here != running and ready_to_go(): about = Story.UI.mercy
 	Ui.text(self, Vector2(from.x, strip + 38), about, Chip.fit(about, 26, wide - 24, "body"), Ui.PAPER if line != "" else Ui.MUTED)
 
 ## The name of a part of the page with a line to its end; both sides have their own colour.
@@ -223,6 +235,18 @@ func draw_foes(from: Vector2, y: float, wide: float, foes: Array) -> float:
 ## Everybody on a card of their own; whoever is not needed for this mission stays in the shade.
 func draw_crew(from: Vector2, y: float, wide: float, needed: int) -> float:
 	part_of(from + Vector2(0, y), Story.UI.crew, wide, Ui.GOLD)
+	# Right where it is changed, not at the bottom of the page.
+	if here == running:
+		var note: String = Story.UI.later
+		var room := Ui.wide(note, 24, "bold") + 32
+		draw_rect(Rect2(from + Vector2(wide - room, y - 8), Vector2(room, 38)), Ui.GOLD)
+		Ui.text(self, from + Vector2(wide - room + 16, y + 19), note, 24, Ui.INK, "bold")
+	# A click may move two things at once: both of them light up.
+	var both := []
+	taking = ""
+	if touched.size() == 2:
+		if touched[1] == "kind" and campaign.partner(touched[0]) >= 0: both = [touched[0], campaign.partner(touched[0])]
+		elif touched[1] != "kind": taking = campaign.next_part(touched[0], touched[1])
 	y += 38
 	var many := maxi(2, campaign.fit.filter(func(one): return one.kind != "").size())
 	var column := floorf((wide - (many - 1) * 16.0) / many)
@@ -232,6 +256,7 @@ func draw_crew(from: Vector2, y: float, wide: float, needed: int) -> float:
 		var one: Dictionary = campaign.fit[index]
 		var card := Rect2(from + Vector2(index * (column + 16.0), y), Vector2(column, TALL))
 		draw_rect(card, Color(Ui.SHELL, 0.75))
+		if index in both: draw_rect(card.grow(1), Ui.GOLD, false, 3.0)
 		if one.kind == "": continue
 		var at := card.position + Vector2(14, 14)
 		var fade := 1.0 if index < needed else 0.35
@@ -246,7 +271,7 @@ func draw_crew(from: Vector2, y: float, wide: float, needed: int) -> float:
 		# Only two of them: there is room to say what the attack does, beside the modules.
 		var past := slots.size() * (PART + 16)
 		if column - past > 260: Ui.block(self, at + Vector2(past, FACE + 18), attack[1], column - past - 28, 24, Color(Ui.MUTED, fade))
-		if turns: spots.append([face, campaign.turn_kind.bind(index, 1), CrewScreen.about(one.kind)])
+		if turns: spots.append([face, campaign.turn_kind.bind(index, 1), about_kind(index), func(way: int): campaign.turn_kind(index, way), [index, "kind"]])
 		for i in slots.size():
 			var kind: String = one[slots[i]]
 			var part := Rect2(at + Vector2(i * (PART + 16), FACE + 12), Vector2.ONE * PART)
@@ -254,8 +279,21 @@ func draw_crew(from: Vector2, y: float, wide: float, needed: int) -> float:
 			frame_it(part, fade)
 			var label: String = Words.SHORT[kind] if kind != "" else [Story.UI.claw, Story.UI.backs, Story.UI.pocket][i]
 			Ui.text(self, part.position + Vector2(-6, PART + 28), label, Chip.fit(label, 24, PART + 12, "head"), Color(Ui.PAPER if kind != "" else Ui.QUIET, fade), "head", HORIZONTAL_ALIGNMENT_CENTER, PART + 12)
-			spots.append([part, swap_part.bind(index, slots[i]), "%s: %s" % [Words.NAMES[kind], Words.MODULES[kind]] if kind != "" else Story.UI.hint])
+			spots.append([part, swap_part.bind(index, slots[i]), about_part(index, slots[i]), func(way: int): swap_part(index, slots[i], way), [index, slots[i]]])
 	return y + TALL
+
+func about_kind(index: int) -> String:
+	var other := campaign.partner(index)
+	var line_of := CrewScreen.about(campaign.fit[index].kind)
+	return line_of if other < 0 else Story.UI.trade % Words.NAMES[campaign.fit[other].kind] + " " + line_of
+
+## What it is, and what a click does with it: nobody is promised a spare that is not there.
+func about_part(index: int, slot: String) -> String:
+	var now: String = campaign.fit[index][slot]
+	var next := campaign.next_part(index, slot)
+	if now == "" and next == "": return Story.UI.bare
+	var what: String = Story.UI.put % Words.SHORT[next] if now == "" else (Story.UI.off if next == "" else Story.UI.change % Words.SHORT[next])
+	return what if now == "" else "%s: %s %s" % [Words.SHORT[now], Words.MODULES[now], what]
 
 ## What lies on the shelf, and on the right what holds for the whole crew.
 func draw_shelf(from: Vector2, wide: float) -> void:
@@ -263,10 +301,11 @@ func draw_shelf(from: Vector2, wide: float) -> void:
 	Ui.text(self, from + Vector2(0, 36), Story.UI.stock, 28, Ui.QUIET, "head")
 	var stock := campaign.stock()
 	var x := Ui.wide(Story.UI.stock, 28, "head") + 20
-	if stock.is_empty(): Ui.text(self, from + Vector2(x, 36), Story.UI.none, 26, Ui.QUIET)
+	if stock.is_empty(): Ui.text(self, from + Vector2(x, 36), Story.UI.none, Chip.fit(Story.UI.none, 26, wide - x - (0.0 if campaign.perks.is_empty() else campaign.perks.size() * 60.0 + 160.0), "body"), Ui.QUIET)
 	for kind in stock:
 		var rect := Rect2(from + Vector2(x, 0), Vector2.ONE * SIDE)
 		Ui.slot(self, kind, rect)
+		if kind == taking: draw_rect(rect.grow(3), Ui.GOLD, false, 3.0)
 		if stock[kind] > 1: Ui.text(self, rect.position + Vector2(SIDE + 6, 36), "×%d" % stock[kind], 26, Ui.PAPER, "head")
 		spots.append([rect, Callable(), "%s: %s" % [Words.NAMES[kind], Words.MODULES[kind]]])
 		x += SIDE + (12 if stock[kind] == 1 else 52)
@@ -281,9 +320,9 @@ func draw_shelf(from: Vector2, wide: float) -> void:
 
 ## The edge of whatever a click changes.
 func frame_it(rect: Rect2, fade: float) -> void:
-	var on := rect.has_point(get_local_mouse_position())
+	var on := rect.has_point(Ui.mouse(self))
 	draw_rect(rect.grow(1), Ui.GOLD if on else Color(Ui.AQUA, 0.5 * fade), false, 3.0 if on else 2.0)
 
-func swap_part(index: int, slot: String) -> void:
-	campaign.turn_part(index, slot)
+func swap_part(index: int, slot: String, way := 1) -> void:
+	campaign.turn_part(index, slot, way)
 	Sfx.play("snap", 0.04, -8.0)

@@ -286,86 +286,127 @@ def ribs():
 
 # --- the workshop on the title screen ---------------------------------------------------
 
+def ring(b, low, high, r0, r1, mat, m=None, seg=6, bevel=0.006):
+    return b.lathe([(low, r0), (low, r1), (high, r1), (high, r0), (low, r0)], mat, m or aim((0, 0, 0), Z), seg, bevel)
+
 def garage():
-    """A lift, a gantry with lamps and a rack for spare modules (the game hangs them on Peg_n)."""
-    b = Part("Body")
-    b.lathe([(0, 0), (0, 1.72), (0.12, 1.72), (0.16, 1.62), (0.16, 0)], "Concrete", aim((0, 0, -0.06), Z), 6, 0.03)
-    b.lathe([(0, 1.44), (0.13, 1.44), (0.13, 1.30), (0.10, 1.28), (0.10, 0)], "Steel", aim((0, 0, 0.10), Z), 6, 0.014)
-    for i in range(9):       # grating
-        y = (i - 4) * 0.25; long = 2 * min(1.22, (1.27 - abs(y) * 0.5) if abs(y) < 1.1 else 0.6)
-        b.box((0, y, 0.205), (long * 0.92, 0.10, 0.035), "Iron", 0.008)
+    """A tuning bay: lift with light in its joints, a wall of panels, four magnetic docks for modules (the game
+    hangs them on Peg_n), a frame for the screen (Screen) and a rack of blinking boxes. No rust, somebody pays for this."""
+    b = Part("Body"); wall = 2.15
+    # The lift: dark hexagons in each other, light between them.
+    b.lathe([(0, 0), (0, 1.74), (0.09, 1.74), (0.13, 1.66), (0.13, 0)], "Frame", aim((0, 0, -0.06), Z), 6, 0.02)
+    b.lathe([(0, 1.50), (0.10, 1.50), (0.145, 1.42), (0.145, 0)], "Hull", aim((0, 0, 0.07), Z), 6, 0.012)
+    ring(b, 0.19, 0.2225, 0.0, 0.60, "Deck"); ring(b, 0.19, 0.216, 0.60, 0.632, "Strip"); ring(b, 0.19, 0.2225, 0.632, 1.20, "Deck"); ring(b, 0.19, 0.216, 1.20, 1.235, "Strip"); ring(b, 0.17, 0.2225, 1.235, 1.34, "Frame")
     for k in range(6):
-        a = k * math.tau / 6 + math.tau / 12; c, d = math.cos(a), math.sin(a)
-        b.box((1.36, 0, 0.17), (0.10, 0.62, 0.05), "Lamp", 0.012, turn("Z", math.degrees(a)))
-        for o in (-0.52, 0.52): b.bolt((c * 1.46 - d * o, d * 1.46 + c * o, 0.09), Z, 0.04)
-    wall = 2.15
-    for s in (-1, 1):        # posts from ship girders
+        a = k * math.tau / 6; m = turn("Z", math.degrees(a))
+        b.box((0.916, 0, 0.2215), (0.50, 0.016, 0.006), "Frame", 0.002, m)                       # joints of the outer ring
+        n = m @ turn("Z", 30)
+        b.box((1.300, 0, 0.13), (0.03, 0.86, 0.045), "Strip", 0.008, n)
+        for o in (-0.56, 0.56): b.box((1.35, o, 0.09), (0.15, 0.10, 0.08), "Alloy", 0.015, n)      # feet that hold it level
+        b.box((1.47, 0, 0.065), (0.05, 0.34, 0.02), "Neon", 0.005, n)
+    # Posts and the beam.
+    for s in (-1, 1):
         x = s * 2.75
-        b.box((x, wall, 1.75), (0.09, 0.34, 3.6), "Rust", 0.015)
-        for o in (-1, 1): b.box((x, wall + o * 0.17, 1.75), (0.32, 0.05, 3.6), "Rust", 0.012)
-        b.box((x, wall, 0.06), (0.62, 0.62, 0.12), "Iron", 0.02)
-        for i in range(7): b.bolt((x + 0.10 * (-1) ** i, wall - 0.195, 0.4 + i * 0.45), -Y, 0.03)
-        b.tube([(x, wall - 0.05, 2.55), (x - s * 0.45, wall - 0.05, 3.05), (x - s * 0.8, wall - 0.05, 3.42)], [0.05] * 3, "Rust", 8, 3)
-    b.box((0, wall, 3.45), (6.1, 0.09, 0.34), "Rust", 0.015)
-    for o in (-1, 1): b.box((0, wall, 3.45 + o * 0.17), (6.1, 0.32, 0.05), "Rust", 0.012)
-    for x in (-1.5, 0.0, 1.5):     # lamps under the beam
-        b.tube([(x, wall - 0.05, 3.3), (x, wall - 0.35, 3.22), (x, wall - 0.5, 3.02)], [0.03] * 3, "Rubber", 8, 5)
-        m = aim((x, wall - 0.5, 3.04), (0, -0.25, -1))
-        b.lathe([(-0.02, 0.06), (0.06, 0.09), (0.22, 0.27), (0.24, 0.27), (0.20, 0.22), (0.10, 0.1), (0.10, 0)], "Steel", m, 28, 0.008)
-        b.lathe([(0.11, 0.0), (0.11, 0.13), (0.19, 0.10), (0.22, 0)], "Lamp", m, 20, 0.01)
-    for i in range(6):       # corrugated back wall, one sheet missing
-        if i == 4: continue
-        x = -2.15 + i * 0.86; b.box((x, wall + 0.12, 1.55), (0.83, 0.03, 2.7), "Iron", 0.006)
-        for k in range(5): b.box((x - 0.32 + k * 0.16, wall + 0.09, 1.55), (0.06, 0.05, 2.66), "Iron", 0.014)
-    b.box((0, wall - 0.03, 2.42), (4.9, 0.07, 0.10), "Steel", 0.012); b.box((0, wall - 0.03, 1.18), (4.9, 0.07, 0.10), "Steel", 0.012)
+        b.box((x, wall, 1.75), (0.34, 0.36, 3.6), "Frame", 0.035); b.box((x, wall, 0.08), (0.62, 0.62, 0.16), "Hull", 0.03)
+        for z, h in ((0.62, 0.72), (1.62, 1.04), (2.72, 0.92)): b.box((x, wall - 0.19, z), (0.25, 0.07, h), "Casing", 0.025)
+        b.box((x - s * 0.18, wall - 0.12, 1.75), (0.025, 0.045, 3.0), "Neon", 0.008)
+        for k in range(3): b.tube([(x + s * 0.20, wall - 0.1 + k * 0.08, 0.1), (x + s * (0.24 + 0.03 * k), wall - 0.1 + k * 0.08, 1.7), (x + s * 0.20, wall - 0.1 + k * 0.08, 3.4)], [0.028] * 3, "Rubber", 8, 5)
+    b.box((0, wall, 3.45), (5.9, 0.36, 0.30), "Frame", 0.03); b.box((0, wall - 0.20, 3.47), (5.3, 0.06, 0.16), "Casing", 0.02)
+    b.box((0, wall - 0.36, 3.28), (4.7, 0.20, 0.06), "Hull", 0.015); b.box((0, wall - 0.38, 3.245), (4.5, 0.075, 0.03), "Bar", 0.008)
+    # Panels with light in some of the joints, one of them is a window.
+    columns = [-2.12, -1.27, -0.42, 0.43, 1.28, 2.13]
+    for i, x in enumerate(columns):
+        cut = 1.24 + (0.10 if i % 2 else -0.10)
+        b.box((x, wall + 0.12, 0.10 + cut / 2), (0.82, 0.07, cut), "Hull", 0.02)
+        if i == 4:
+            for z in (1.50, 3.08): b.box((x, wall + 0.10, z), (0.82, 0.10, 0.10), "Frame", 0.02)
+            for o in (-0.39, 0.39): b.box((x + o, wall + 0.10, 2.3), (0.06, 0.10, 1.6), "Frame", 0.015)
+        else:
+            b.box((x, wall + 0.12, (cut + 3.38) / 2), (0.82, 0.07, 3.10 - cut), "Hull", 0.02)
+        for k in range(4): b.box((x - 0.21 + k * 0.14, wall + 0.075, 0.36), (0.07, 0.02, 0.24), "Frame", 0.006)    # vents
+        for o in (-0.34, 0.34): b.bolt((x + o, wall + 0.084, cut), -Y, 0.018, "Alloy")
+    for x in (-1.695, 0.005): b.box((x, wall + 0.10, 1.72), (0.022, 0.03, 2.9), "Strip", 0.006)
+    # A rail with docks: a plate, a coil that holds the module in the air, two fingers and a lamp below.
+    b.box((0, wall - 0.02, 1.95), (4.9, 0.10, 0.12), "Frame", 0.02); b.box((0, wall - 0.075, 1.95), (4.9, 0.012, 0.022), "Strip", 0.004)
     pegs = [(-1.75, 1.95), (-0.55, 1.95), (0.65, 1.95), (1.85, 1.95)]
     for x, z in pegs:
-        for o in (-0.22, 0.22): b.tube([(x + o, wall, z - 0.12), (x + o, wall - 0.30, z - 0.12), (x + o, wall - 0.36, z - 0.04)], [0.024] * 3, "Steel", 8, 3)
-    for i in range(6):       # spanners, from big to small
-        x, long = -2.1 + i * 0.24, 0.62 - i * 0.06; m = move(x, wall - 0.09, 1.12 - long * 0.5) @ turn("X", 90)
-        b.box((0, 0, 0), (0.050, long * 0.72, 0.022), "Edge", 0.008, m)
-        for e in (-1, 1):
-            w = 0.075 - i * 0.004
-            b.plate([(-w, -0.02), (-w * 1.05, w), (-w * 0.55, w * 1.7), (-w * 0.45, w * 0.55), (w * 0.45, w * 0.55), (w * 0.55, w * 1.7), (w * 1.05, w), (w, -0.02), (0, -w * 0.7)], 0.03, "Edge", m @ turn("Z", 0 if e > 0 else 180) @ move(0, long * 0.40, 0), 0.005)
-    for x, r, teeth, mat in ((1.2, 0.30, 18, "Brass"), (1.72, 0.20, 12, "Steel")):     # spare gears
-        cog = lambda k, seg, n=teeth: 1.0 if (k * n // seg * 2 + (1 if (k * n % seg) * 2 < seg else 0)) % 2 else 0.86
-        b.lathe([(-0.035, r * 0.3), (-0.035, r), (0.035, r), (0.035, r * 0.3), (-0.035, r * 0.3)], mat, aim((x, wall - 0.10, 0.80), -Y), teeth * 6, 0.004, cog)
-        b.lathe([(-0.055, r * 0.24), (-0.055, r * 0.42), (0.055, r * 0.42), (0.055, r * 0.24)], mat, aim((x, wall - 0.10, 0.80), -Y), 24, 0.006)
-    for i in range(13):      # hanging chain with a hook
-        c = Vector((2.25, wall - 0.55, 3.2 - i * 0.105)); way = X if i % 2 else Y
-        b.sweep([(*(c + way * math.sin(k * math.tau / 12) * 0.035 + Z * math.cos(k * math.tau / 12) * 0.068), 0.014, 0.014) for k in range(13)], "Iron", 8, 1, up=Z.cross(way))
-    b.tube([(2.25, wall - 0.55, 1.86), (2.25, wall - 0.55, 1.72), (2.35, wall - 0.55, 1.60), (2.27, wall - 0.55, 1.50), (2.16, wall - 0.55, 1.56)], [0.03, 0.04, 0.045, 0.035, 0.012], "Steel", 10, 5)
-    for s in (-1, 1): b.tube([(s * 1.2, 0.9, 0.05), (s * 1.7, 1.3, 0.04), (s * 1.5, 1.8, 0.05), (s * 2.5, 2.0, 0.3)], [0.045] * 4, "Rubber", 10, 8)
-    for i, (x, z) in enumerate(pegs): marker(f"Peg_{i}", (x, wall - 0.27, z))
+        b.box((x, wall - 0.05, z), (0.74, 0.10, 0.52), "Hull", 0.03)
+        for o in (-1, 1): b.box((x + o * 0.36, wall - 0.09, z), (0.07, 0.16, 0.44), "Casing", 0.02)
+        ring(b, 0.0, 0.035, 0.13, 0.18, "Alloy", aim((x, wall - 0.09, z), -Y), 32); ring(b, 0.0, 0.028, 0.10, 0.128, "Strip", aim((x, wall - 0.09, z), -Y), 32, 0.004)
+        b.box((x, wall - 0.12, z - 0.245), (0.50, 0.06, 0.03), "Bar", 0.008)
+    # The frame of the screen above them.
+    for s in (-1, 1):
+        b.box((s * 0.98, wall - 0.06, 2.80), (0.06, 0.12, 0.66), "Casing", 0.02); b.box((s * 0.80, wall - 0.06, 3.12), (0.40, 0.10, 0.045), "Frame", 0.012); b.box((s * 0.80, wall - 0.06, 2.48), (0.40, 0.10, 0.045), "Frame", 0.012)
+    b.box((0, wall + 0.05, 2.80), (1.92, 0.05, 0.62), "Lens", 0.012)
+    # Computers on the left, cells with coolant on the right.
+    b.box((-2.12, wall - 0.26, 0.62), (0.80, 0.46, 1.16), "Frame", 0.03); rng = random.Random(3)
+    for k in range(5):
+        z = 0.20 + k * 0.205; b.box((-2.12, wall - 0.495, z), (0.70, 0.03, 0.165), "Hull", 0.010)
+        for j in range(7): b.box((-2.40 + j * 0.052, wall - 0.515, z + 0.03), (0.028, 0.012, 0.016), rng.choice(("Strip", "Strip", "Neon", "Alloy", "Glow")), 0.003)
+        b.box((-1.90, wall - 0.515, z), (0.17, 0.012, 0.09), "Dark", 0.004); b.box((-2.25, wall - 0.515, z - 0.035), (0.33, 0.012, 0.010), "Frame", 0.003)
+    for k in range(3):
+        x = 1.98 + k * 0.27; m = aim((x, wall - 0.26, 0.08), Z)
+        b.lathe([(0, 0), (0, 0.115), (0.13, 0.115), (0.16, 0.095), (0.16, 0)], "Casing", m, 24, 0.010); b.lathe([(0.15, 0), (0.15, 0.085), (0.80, 0.085), (0.80, 0)], "Coolant", m, 24, 0.008)
+        b.lathe([(0.79, 0), (0.79, 0.095), (0.83, 0.115), (0.94, 0.115), (0.98, 0.06), (0.98, 0)], "Casing", m, 24, 0.010)
+        for z in (0.34, 0.58): b.lathe([(z, 0.084), (z, 0.098), (z + 0.03, 0.098), (z + 0.03, 0.084)], "Alloy", m, 24, 0.004)
+        b.tube([(x, wall - 0.26, 1.04), (x, wall - 0.20, 1.22), (x - 0.05, wall - 0.05, 1.34), (x - 0.10, wall + 0.05, 1.40)], [0.028] * 4, "Rubber", 8, 5)
+    for i, (x, sag) in enumerate(((-1.55, 0.30), (-1.35, 0.22), (1.45, 0.26), (1.75, 0.34))):      # cables under the beam
+        b.tube([(x, wall - 0.28, 3.30), (x + 0.16, wall - 0.34, 3.30 - sag), (x + 0.40, wall - 0.32, 3.30 - sag * 0.9), (x + 0.56, wall - 0.28, 3.30)], [0.020] * 4, "Rubber" if i % 2 else "Wire", 8, 6)
+    for s in (-1, 1):
+        for o in (0, 0.12): b.tube([(s * 1.2, 0.9 + o, 0.05), (s * (1.7 + o), 1.3, 0.04), (s * (1.5 + o), 1.8, 0.05), (s * 2.0, 2.0, 0.2)], [0.040] * 4, "Rubber", 10, 8)
+    b.text("07", 0.34, 0.006, "Casing", move(0, -1.02, 0.222) @ turn("Z", 0))
+    for i, (x, z) in enumerate(pegs): marker(f"Peg_{i}", (x, wall - 0.38, z))
+    marker("Screen", (0, wall - 0.03, 2.80))
+    return [b]
+
+def case():
+    """A transport case for expensive claws."""
+    b = Part("Body"); b.box((0, 0, 0.30), (1.10, 0.70, 0.54), "Hull", 0.03); b.box((0, 0, 0.40), (1.12, 0.72, 0.024), "Strip", 0.006)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            for z in (0.09, 0.53): b.box((x * 0.49, y * 0.29, z), (0.18, 0.18, 0.15), "Casing", 0.03)
+        b.box((x * 0.24, -0.355, 0.40), (0.12, 0.05, 0.16), "Alloy", 0.015)
+        b.tube([(x * 0.565, -0.12, 0.34), (x * 0.62, -0.10, 0.36), (x * 0.62, 0.10, 0.36), (x * 0.565, 0.12, 0.34)], [0.018] * 4, "Rubber", 8, 4)
+    b.box((0, 0, 0.585), (0.66, 0.40, 0.03), "Frame", 0.010)
+    b.text("07", 0.20, 0.006, "Casing", move(0, -0.352, 0.22) @ turn("X", 90))
     return [b]
 
 def robot(torch):
     """Bones point along +X: Upper 1.30 long, Fore 1.15, Head 0.42 to its tip."""
-    b = Part("Body"); b.lathe([(0, 0), (0, 0.36), (0.10, 0.36), (0.14, 0.28), (0.34, 0.24), (0.36, 0)], "Iron", aim((0, 0, -0.02), Z), 28, 0.014)
-    for k in range(6): b.bolt((math.cos(k * math.tau / 6) * 0.31, math.sin(k * math.tau / 6) * 0.31, 0.08), Z, 0.026)
-    t = Part("Turret", (0, 0, 0.34), "Body"); t.lathe([(0, 0), (0, 0.23), (0.14, 0.23), (0.16, 0)], "Plastic", aim((0, 0, 0.34), Z), 28, 0.014)
-    for s in (-1, 1): t.box((0, s * 0.155, 0.62), (0.26, 0.06, 0.36), "Plastic", 0.02)
-    t.hinge((0, 0, 0.68), Y, 0.13, 0.22)
+    glow = "Strip" if torch else "Neon"
+    b = Part("Body"); b.lathe([(0, 0), (0, 0.37), (0.09, 0.37), (0.13, 0.30), (0.30, 0.25), (0.36, 0.25), (0.36, 0)], "Frame", aim((0, 0, -0.02), Z), 32, 0.014)
+    b.lathe([(0.285, 0.245), (0.285, 0.262), (0.315, 0.262), (0.315, 0.245)], glow, aim((0, 0, -0.02), Z), 32, 0.004)
+    for k in range(6): b.bolt((math.cos(k * math.tau / 6) * 0.335, math.sin(k * math.tau / 6) * 0.335, 0.08), Z, 0.022, "Alloy")
+    t = Part("Turret", (0, 0, 0.34), "Body"); t.lathe([(0, 0), (0, 0.23), (0.14, 0.23), (0.17, 0.19), (0.17, 0)], "Casing", aim((0, 0, 0.34), Z), 32, 0.014)
+    for s in (-1, 1): t.box((0, s * 0.160, 0.63), (0.26, 0.055, 0.36), "Casing", 0.025)
+    t.hinge((0, 0, 0.68), Y, 0.13, 0.22, False, "Frame")
     u = Part("Upper", (0, 0, 0.68), "Turret")
-    u.box((0.65, 0, 0.68), (1.16, 0.17, 0.20), "Plastic", 0.03); u.box((0.65, 0, 0.68), (0.66, 0.185, 0.08), "Dark", 0.012)
-    u.lathe([(0, 0), (0, 0.055), (0.62, 0.055), (0.62, 0.028), (1.0, 0.028), (1.0, 0)], "Steel", aim((0.12, 0, 0.83), (1, 0, -0.02)), 16, 0.006)
-    u.hinge((1.30, 0, 0.68), Y, 0.115, 0.17)
+    u.box((0.65, 0, 0.68), (1.14, 0.12, 0.15), "Frame", 0.02)
+    for s in (-1, 1):        # two shells with the light between them
+        u.sweep([(0.16, s * 0.075, 0.68, 0.030, 0.100), (0.42, s * 0.085, 0.69, 0.036, 0.125), (0.85, s * 0.080, 0.685, 0.034, 0.105), (1.13, s * 0.070, 0.68, 0.028, 0.080)], "Casing", 14, 6, power=3.6)
+        u.box((0.64, s * 0.118, 0.69), (0.52, 0.012, 0.022), glow, 0.004)
+    u.lathe([(0, 0), (0, 0.045), (0.55, 0.045), (0.55, 0.022), (0.96, 0.022), (0.96, 0)], "Alloy", aim((0.14, 0, 0.845), (1, 0, -0.06)), 16, 0.006)
+    u.hinge((1.30, 0, 0.68), Y, 0.115, 0.17, False, "Frame")
+    for s in (-1, 1): u.lathe([(0, 0.060), (0, 0.082), (0.014, 0.082), (0.014, 0.060)], glow, aim((1.30, s * 0.166, 0.68), Y * s), 24, 0.003)
     f = Part("Fore", (1.30, 0, 0.68), "Upper")
-    f.lathe([(0.08, 0), (0.08, 0.10), (0.30, 0.105), (0.34, 0.075), (1.0, 0.055), (1.05, 0.075), (1.08, 0)], "Plastic", aim((1.30, 0, 0.68), X), 24, 0.012)
-    f.tube([(1.40, 0.10, 0.76), (1.75, 0.13, 0.86), (2.15, 0.10, 0.80), (2.42, 0.05, 0.72)], [0.022] * 4, "Rubber", 8, 6); f.hinge((2.45, 0, 0.68), Y, 0.075, 0.10)
-    h = Part("Head", (2.45, 0, 0.68), "Fore")
+    f.lathe([(0.08, 0), (0.08, 0.10), (0.30, 0.112), (0.40, 0.085), (0.98, 0.060), (1.02, 0.060), (1.02, 0)], "Casing", aim((1.30, 0, 0.68), X), 24, 0.012)
+    f.lathe([(0.52, 0.074), (0.52, 0.086), (0.56, 0.085), (0.56, 0.072)], glow, aim((1.30, 0, 0.68), X), 24, 0.003)
+    f.lathe([(0.98, 0.04), (0.98, 0.070), (1.08, 0.070), (1.08, 0)], "Frame", aim((1.30, 0, 0.68), X), 20, 0.008)
+    f.tube([(1.40, 0.10, 0.76), (1.75, 0.13, 0.86), (2.15, 0.10, 0.80), (2.42, 0.05, 0.72)], [0.020] * 4, "Rubber", 8, 6); f.tube([(1.40, 0.06, 0.78), (1.75, 0.08, 0.83), (2.15, 0.07, 0.77), (2.42, 0.03, 0.73)], [0.014] * 4, "Wire", 8, 6); f.hinge((2.45, 0, 0.68), Y, 0.075, 0.10, False, "Frame")
+    h = Part("Head", (2.45, 0, 0.68), "Fore"); m = aim((2.45, 0, 0.68), X)
     if torch:
-        m = aim((2.45, 0, 0.68), X); h.lathe([(0.05, 0), (0.05, 0.06), (0.20, 0.06), (0.22, 0.045), (0.34, 0.035), (0.42, 0.014), (0.42, 0)], "Brass", m, 18, 0.006)
-        h.box((2.58, 0, 0.75), (0.16, 0.07, 0.07), "Dark", 0.012)
+        h.lathe([(0.05, 0), (0.05, 0.062), (0.20, 0.062), (0.23, 0.045), (0.35, 0.034), (0.42, 0.014), (0.42, 0)], "Alloy", m, 20, 0.006)
+        for x in (0.10, 0.15): h.lathe([(x, 0.055), (x, 0.069), (x + 0.02, 0.069), (x + 0.02, 0.055)], glow, m, 20, 0.003)
+        h.box((2.58, 0, 0.76), (0.16, 0.07, 0.07), "Casing", 0.015); h.lathe([(0, 0), (0, 0.024), (0.012, 0.020), (0.012, 0)], "Lens", aim((2.66, 0, 0.76), X), 16, 0.003)
     else:
-        h.lathe([(0.04, 0), (0.04, 0.09), (0.12, 0.10), (0.14, 0)], "Iron", aim((2.45, 0, 0.68), X), 18, 0.008)
-        for s in (-1, 1): h.sweep([(2.56, s * 0.05, 0.68, 0.030, 0.045), (2.66, s * 0.15, 0.68, 0.030, 0.045), (2.80, s * 0.15, 0.68, 0.024, 0.040), (2.88, s * 0.07, 0.68, 0.014, 0.030)], "Steel", 10, 5, power=4.0)
+        h.lathe([(0.04, 0), (0.04, 0.09), (0.12, 0.10), (0.14, 0)], "Casing", m, 20, 0.008); h.lathe([(0.066, 0.088), (0.066, 0.105), (0.090, 0.108), (0.090, 0.090)], glow, m, 20, 0.003)
+        for s in (-1, 1): h.sweep([(2.56, s * 0.05, 0.68, 0.030, 0.045), (2.66, s * 0.15, 0.68, 0.030, 0.045), (2.80, s * 0.15, 0.68, 0.024, 0.040), (2.88, s * 0.07, 0.68, 0.014, 0.030)], "Alloy", 10, 5, power=4.0)
     return [b, t, u, f, h]
 
 MODELS = {
     **CREW, **MODULES, **SUPPLIES, **TOYS,
     "basalt": basalt, "basalt_b": lambda: basalt(8, 1.5), "vent": vent, "anemone": anemone, "drums": drums, "engine": engine, "ribs": ribs,
-    "garage": garage, "robot_torch": lambda: robot(True), "robot_grip": lambda: robot(False),
+    "garage": garage, "case": case, "robot_torch": lambda: robot(True), "robot_grip": lambda: robot(False),
     "charger": charger, "crate": crate, "reef": reef, "stone_a": lambda: rock(1), "stone_b": lambda: rock(4, 0.62), "stone_c": lambda: rock(7, 1.3, 0.7), "pebble": lambda: rock(9, 0.6, 0.3),
     "coral_a": lambda: coral_branch(1), "coral_b": lambda: coral_branch(6, "CoralC"), "coral_brain": coral_brain, "sponge": sponge, "polyps": polyps, "fan": fan, "ruffle": ruffle,
     "seagrass": lambda: seagrass(1), "kelp": kelp, "scallop": scallop, "starfish": starfish, "can": can, "tire": tire, "anchor": anchor,

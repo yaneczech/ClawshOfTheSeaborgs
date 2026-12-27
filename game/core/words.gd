@@ -42,6 +42,7 @@ static var NETS: Dictionary = WordsCs.NETS
 static var GAMES: Array = WordsCs.GAMES
 static var BATTLE: Dictionary = WordsCs.BATTLE
 static var GOALS: Dictionary = WordsCs.GOALS
+static var LEGEND: Dictionary = WordsCs.LEGEND
 static var RESULT: Dictionary = WordsCs.RESULT
 static var CROWD: Dictionary = WordsCs.CROWD
 static var TOYS: Dictionary = WordsCs.TOYS
@@ -50,6 +51,8 @@ static var PAUSE: Dictionary = WordsCs.PAUSE
 static var PICTURE: Dictionary = WordsCs.PICTURE
 static var HELP: Array = WordsCs.HELP
 static var KEYS: Array = WordsCs.KEYS
+static var KEYS_PAD: Array = WordsCs.KEYS_PAD
+static var PAD_MAP: Dictionary = WordsCs.PAD_MAP
 static var LESSONS: Array = WordsCs.LESSONS
 static var NEXT: String = WordsCs.NEXT
 static var SKIP: String = WordsCs.SKIP
@@ -88,6 +91,7 @@ static func speak(tongue: String) -> void:
 	GAMES = from.GAMES
 	BATTLE = from.BATTLE
 	GOALS = from.GOALS
+	LEGEND = from.LEGEND
 	RESULT = from.RESULT
 	CROWD = from.CROWD
 	TOYS = from.TOYS
@@ -96,6 +100,8 @@ static func speak(tongue: String) -> void:
 	PICTURE = from.PICTURE
 	HELP = from.HELP
 	KEYS = from.KEYS
+	KEYS_PAD = from.KEYS_PAD
+	PAD_MAP = from.PAD_MAP
 	LESSONS = from.LESSONS
 	NEXT = from.NEXT
 	SKIP = from.SKIP
@@ -105,13 +111,21 @@ static func speak(tongue: String) -> void:
 	COMPUTER = from.COMPUTER
 	CHAINS = from.CHAINS
 
+static var fork: RegEx
+## "{Click|Go to} a cell": the first for the mouse, the second for a gamepad.
+static func by(line: String) -> String:
+	if fork == null: fork = RegEx.create_from_string("\\{([^|}]*)\\|([^}]*)\\}")
+	return fork.sub(line, "$2" if Pad.on else "$1", true)
+
 static func count(number: int, forms: Array) -> String:
 	return forms[1] if number == 1 else (forms[2] if number in [2, 3, 4] else forms[0])
 
-## The line under the round: what this match is about, "" when it is the usual one.
-static func goal(b: Battle) -> String:
+## The line under the round: what this match is about. The usual goal is said in the first round only, then ""; `always` for a page that has room.
+static func goal(b: Battle, always := false) -> String:
 	if GOALS.has(b.mode) and b.goal == "crew": return GOALS[b.mode] % b.boil_from if b.mode == "last" else GOALS[b.mode]
 	match b.goal:
 		"score", "hill": return GOALS[b.goal] % b.target
 		"survive", "reach", "boss": return GOALS[b.goal] % b.rounds
-	return "" if b.boil_from == 0 else GOALS.boil % b.boil_from
+	if b.boil_from > 0: return GOALS.boil % b.boil_from
+	if not always and b.round_no > 1: return ""
+	return GOALS.chargers if b.units.any(func(u): return u.is_charger()) else GOALS.crew

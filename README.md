@@ -15,6 +15,8 @@
 - **Pět korýšů, dvanáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
 - **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
+- **Myší i gamepadem,** Xbox nebo PlayStation. Nabídky projdeš i šipkami.
+- **Větší text a klidný obraz,** kdo chce.
 - **U jednoho počítače i po síti,** proti kamarádům, proti počítači, nebo obojí najednou.
 
 | | |
@@ -81,6 +83,7 @@ Všechna práva vyhrazena. Hru smíš zdarma hrát, natáčet a sdílet v nezmě
 - Písma Sansation a Saira Condensed: SIL OFL.
 - Zvuky soubojů jsou složené z nahrávek VSCO 2 Community Edition: CC0. Další nahrávky pocházejí z freesound.org, také CC0: [seznam s autory](game/assets/audio/zdroje.md).
 - Hudba a kresba vln na krunýři vedoucího vznikly s pomocí generativních nástrojů Googlu.
+- Obrysy gamepadů vycházejí z kreseb v [game/source/pads](game/source/pads/README.txt): CC0.
 - Komiksové tvary vycházejí ze sady od Graphicooku s licencí pro komerční užití. Původní soubory sady v repozitáři nejsou.
 
 Sesterská hra Bug Bangu.

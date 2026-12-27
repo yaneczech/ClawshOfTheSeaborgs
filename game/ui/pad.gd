@@ -1,0 +1,329 @@
+class_name Pad
+extends CanvasLayer
+## The gamepad. In a match it leads the cursor from cell to cell, see PadBoard; on every other page it leads a frame
+## from one thing that can be clicked to the next. The layout is the usual one of tactics on consoles.
+## Whoever touches the mouse or the keyboard gets the mouse back at once, and all the little buttons disappear.
+## The arrows of a keyboard lead the same frame over the pages; over the board they move the camera, as always.
+
+const POINTER := 99                    # the device of our own mouse events
+const FIRST := 0.34                    # a held stick repeats after this
+const NEXT := 0.11
+const PUSHED := 0.55
+const LET_GO := 0.38
+const BUTTONS := {JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",
+	JOY_BUTTON_BACK: "view", JOY_BUTTON_START: "menu", JOY_BUTTON_RIGHT_STICK: "r3", JOY_BUTTON_LEFT_STICK: "l3"}
+const CROSS := {JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT, JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN}
+
+static var on := false                 # the last thing touched was a gamepad
+static var keys := false               # a page is led by the arrows of the keyboard
+static var paging := false             # the frame is on a page: only what it is on is filled, see Chip
+static var beside := false             # a list of settings: left and right change what is chosen
+static var chosen: Object               # the button in the frame
+var tight := false
+static var at := Vector2(-50, -50)     # what stands for the mouse meanwhile
+static var brand := 0                  # 0 Xbox, 1 PlayStation
+
+var app: Node
+var wish := 0                          # 0 by the gamepad, 1 Xbox, 2 PlayStation
+var axes := {}
+var down := {}                         # what is held
+var pushed := false
+var wait := 0.0
+var board: PadBoard
+var frame := PadFrame.new()
+var root: Node                         # the page the frame is on
+var focus := {}
+
+func _ready() -> void:
+	layer = 60
+	process_priority = 10              # after the pages have laid themselves out
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
+	Input.joy_connection_changed.connect(func(_device: int, there: bool): if not there and Input.get_connected_joypads().is_empty(): leave())
+
+func _exit_tree() -> void: leave()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		if not awake(): return
+		get_viewport().set_input_as_handled()
+		if event.pressed: take(event.device)
+		if CROSS.has(event.button_index): down[event.button_index] = event.pressed
+		elif BUTTONS.has(event.button_index): press(BUTTONS[event.button_index], event.pressed)
+	elif event is InputEventJoypadMotion:
+		if not awake(): return
+		var before: float = axes.get(event.axis, 0.0)
+		axes[event.axis] = event.axis_value
+		if absf(event.axis_value) > PUSHED: take(event.device)
+		for one in [[JOY_AXIS_TRIGGER_LEFT, "lt"], [JOY_AXIS_TRIGGER_RIGHT, "rt"]]:
+			if event.axis != one[0]: continue
+			if before <= PUSHED and event.axis_value > PUSHED: press(one[1], true)
+			elif down.get(one[1], false) and event.axis_value < LET_GO: press(one[1], false)
+	elif event.device != POINTER:
+		if led() and ((event is InputEventMouseMotion and event.relative.length() > 2.0) or (event is InputEventMouseButton and event.pressed)): leave()
+		elif event is InputEventKey and event.pressed:
+			if on: leave()
+			type(event)
+
+const ARROWS := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
+
+static func led() -> bool: return on or keys
+
+## The keyboard on a page: arrows lead the frame, Enter takes what is in it, Q and E turn it over.
+func type(event: InputEventKey) -> void:
+	if app.swapping or event.alt_pressed or event.ctrl_pressed or event.meta_pressed: return
+	var top := page()
+	if top == null or top == app.battle_view or top is StoryScreen or top is PadScreen: return
+	var writing := get_viewport().gui_get_focus_owner() is LineEdit
+	if ARROWS.has(event.physical_keycode):
+		if writing and ARROWS[event.physical_keycode].y == 0.0: return
+		get_viewport().gui_release_focus()
+		get_viewport().set_input_as_handled()
+		if keys:
+			follow()
+			move(ARROWS[event.physical_keycode])
+			return
+		keys = true
+		paging = true
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		root = null
+		follow()
+	elif not keys or writing or event.echo: return
+	elif event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not focus.is_empty():
+		get_viewport().set_input_as_handled()
+		focus.act.call()
+	elif event.physical_keycode in [KEY_Q, KEY_E]:
+		get_viewport().set_input_as_handled()
+		turn(-1 if event.physical_keycode == KEY_Q else 1)
+
+## A gamepad speaks to every window at once; only the one in front listens.
+func awake() -> bool: return get_window().has_focus() or OS.has_environment("SEABORGS_TEST")
+
+func take(device: int) -> void:
+	brand = wish - 1 if wish > 0 else brand_of(device)
+	if on: return
+	on = true
+	keys = false
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	root = null
+	point(Vector2(-50, -50))
+	if board != null: board.wake()
+
+func leave() -> void:
+	down = {}
+	axes = {}
+	paging = false
+	if not led(): return
+	on = false
+	keys = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	focus = {}
+	frame.queue_redraw()
+	if board != null and is_instance_valid(board.view): board.sleep()
+
+func rename(new_wish: int) -> void:
+	wish = new_wish
+	brand = wish - 1 if wish > 0 else brand_of(0)
+
+static func brand_of(device: int) -> int:
+	if device not in Input.get_connected_joypads(): return 0
+	if int(Input.get_joy_info(device).get("vendor_id", 0)) == 0x054c: return 1
+	return sony(Input.get_joy_name(device))
+
+static func sony(title: String) -> int:
+	title = title.to_lower()
+	for word in ["dualsense", "dualshock", "playstation", "sony", "ps3", "ps4", "ps5"]: if word in title: return 1
+	return 0
+
+## The pages know only a mouse, so whatever is chosen lies under one.
+func point(spot: Vector2) -> void:
+	at = spot
+	var move := InputEventMouseMotion.new()
+	move.device = POINTER
+	move.position = get_viewport().get_screen_transform() * spot
+	move.global_position = move.position
+	Input.parse_input_event(move)
+
+func stick(x: int, y: int) -> Vector2: return Vector2(axes.get(x, 0.0), axes.get(y, 0.0))
+
+## Where the cross or the left stick points to, or zero.
+func way() -> Vector2:
+	var result := Vector2.ZERO
+	for one in CROSS: if down.get(one, false): result += CROSS[one]
+	if result != Vector2.ZERO: return result.normalized()
+	var lean := stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
+	return lean.normalized() if lean.length() > (LET_GO if pushed else PUSHED) else Vector2.ZERO
+
+func _process(delta: float) -> void:
+	var view: BattleView = app.battle_view
+	if board != null and board.view != view: board = null
+	if view != null and board == null:
+		board = PadBoard.new()
+		board.view = view
+		board.pad = self
+		if on: board.wake()
+	if not led() or app.swapping: return
+	var real := delta / maxf(Engine.time_scale, 0.01)
+	var playing: bool = page() == view and view != null
+	# Over the board the mouse is needed again.
+	if playing and keys:
+		leave()
+		return
+	paging = not playing
+	beside = page() is PauseScreen or page() is PictureScreen
+	if not playing: follow()
+	else:
+		if not focus.is_empty(): point(Vector2(-50, -50))
+		focus = {}
+		root = null
+		board.process(real)
+	var key = focus.get("key")
+	chosen = key if key is Object else null
+	# Whoever has its two bumpers at the sides needs no arrow there.
+	frame.arrow = (beside or chosen != null or not focus.has("turn")) and not tight
+	frame.show_at(focus.get("rect", Rect2()), real)
+	if keys: return
+	var lean := way()
+	if lean == Vector2.ZERO:
+		pushed = false
+		return
+	wait -= real
+	if pushed and wait > 0.0: return
+	var fresh := not pushed
+	wait = FIRST if fresh else NEXT
+	pushed = true
+	if playing: board.step(lean, fresh)
+	else: move(lean)
+
+func press(key: String, now: bool) -> void:
+	var was: bool = down.get(key, false)
+	down[key] = now
+	if not now or was or app.swapping: return
+	var top := page()
+	if top == null: return
+	if top == app.battle_view:
+		if key == "menu":
+			if not app.battle_view.over: app.show_pause()
+		elif board != null: board.press(key)
+		return
+	match key:
+		"a":
+			if top is StoryScreen: top.advance()
+			elif not focus.is_empty(): focus.act.call()
+		"b": app.step_out()
+		"menu":
+			if top is SeaPage: top.press(KEY_ENTER)
+			elif top is PadScreen: app.close_graphics()
+			elif top == app.overlay: app.close_pause()
+		"lb", "rb":
+			if top is PauseScreen: top.flip(-1 if key == "lb" else 1)
+			else: turn(-1 if key == "lb" else 1)
+
+## What turns the chosen thing over, drawn in the place of its arrow. False when the arrows themselves say it.
+static func knob(c: CanvasItem, at_spot: Vector2, way: int) -> bool:
+	if not led() or beside: return false
+	if on: Glyph.draw(c, "lb" if way < 0 else "rb", at_spot)
+	else: Ui.key(c, at_spot - Vector2(18, 18), "Q" if way < 0 else "E")
+	return true
+
+func turn(by: int) -> void: if focus.has("turn"): focus.turn.call(by)
+
+# --- pages ------------------------------------------------------------------------------------
+
+## Whatever is on top just now.
+func page() -> Node:
+	if app.graphics != null: return app.graphics
+	if app.overlay != null: return app.overlay
+	return app.scene if is_instance_valid(app.scene) else null
+
+## Everything on the page that can be chosen: {rect, act, and turn when it goes both ways}.
+func targets() -> Array:
+	var top := page()
+	var list := []
+	if top == null or top is StoryScreen or top is PadScreen: return list
+	if top is SeaPage: list = top.targets()
+	for one in top.find_children("*", "Control", true, false):
+		if not one.is_visible_in_tree(): continue
+		var rect: Rect2 = one.get_global_rect()
+		if one is Chip:
+			if one.disabled: continue
+			var thing := {"rect": rect, "act": func(): one.way = 1; one.pressed.emit(), "key": one, "best": one.hot}
+			if one.look in ["dial", "switch"]: thing.turn = func(by: int): one.way = by; one.pressed.emit()
+			list.append(thing)
+		elif one is Slider: list.append({"rect": rect.grow(8), "act": func(): pass, "key": one, "turn": func(by: int): one.value += by * one.step})
+		elif one is Dyes:
+			for tone in 4:
+				if tone == one.mine or one.may.call(tone): list.append({"rect": Rect2(rect.position + one.spot(tone).position, one.spot(tone).size), "act": one.pick.bind(tone)})
+	return list
+
+## Keeps the frame on the same thing while the page moves or changes under it.
+func follow() -> void:
+	var top := page()
+	var list := targets()
+	if top != root:
+		root = top
+		focus = {}
+	if list.is_empty():
+		if not focus.is_empty(): point(Vector2(-50, -50))
+		focus = {}
+		return
+	var found := {}
+	if focus.has("key"): for one in list: if is_same(one.get("key"), focus.key): found = one
+	if found.is_empty() and focus.has("rect"):
+		var near := 90.0
+		for one in list:
+			var far: float = one.rect.get_center().distance_to(focus.rect.get_center())
+			if far < near and not one.has("key"): near = far; found = one
+	if found.is_empty():
+		var best := list.filter(func(one): return one.get("best", false))
+		found = best[0] if not best.is_empty() else list[0]
+	# No room for the arrow between two things standing close together: the frame has to do.
+	var arrow := Rect2(found.rect.position.x - 7 - 38, found.rect.get_center().y - 19, 38, 38)
+	tight = list.any(func(one): return not is_same(one, found) and one.rect.intersects(arrow))
+	var moved: bool = focus.is_empty() or found.rect.get_center().distance_to(focus.rect.get_center()) > 1.0
+	focus = found
+	if moved: point(found.rect.get_center())
+
+func move(lean: Vector2) -> void:
+	if focus.is_empty(): return
+	var axis := 0 if absf(lean.x) > absf(lean.y) else 1
+	var sense := signf(lean[axis])
+	# In a list of settings there is nothing beside, so left and right change what is chosen.
+	if axis == 0 and focus.has("turn") and beside:
+		turn(int(sense))
+		return
+	var from: Rect2 = focus.rect
+	var least := INF
+	var found := {}
+	for one in targets():
+		var rect: Rect2 = one.rect
+		var ahead := (rect.get_center()[axis] - from.get_center()[axis]) * sense
+		if ahead < 6.0: continue
+		var gap := (rect.position[axis] - from.end[axis]) if sense > 0 else (from.position[axis] - rect.end[axis])
+		if gap < -minf(rect.size[axis], from.size[axis]) * 0.5: continue
+		var side := maxf(0.0, maxf(rect.position[1 - axis] - from.end[1 - axis], from.position[1 - axis] - rect.end[1 - axis]))
+		var cost := maxf(0.0, gap) + side * (3.0 if axis == 0 else 1.6) + absf(rect.get_center()[1 - axis] - from.get_center()[1 - axis]) * 0.15
+		if cost < least: least = cost; found = one
+	if found.is_empty(): return
+	focus = found
+	point(found.rect.get_center())
+
+## What is chosen: a frame that slides from one thing to the next, and an arrow beside it that needs no colour to be seen.
+class PadFrame extends Control:
+	var at := Rect2()
+	var goal := Rect2()
+	var arrow := true
+	func show_at(rect: Rect2, delta: float) -> void:
+		goal = rect.grow(7) if rect.has_area() else Rect2()
+		var ease_in := 1.0 - exp(-delta * 26.0)
+		at = goal if not at.has_area() or not goal.has_area() else Rect2(at.position.lerp(goal.position, ease_in), at.size.lerp(goal.size, ease_in))
+		queue_redraw()
+	func _draw() -> void:
+		if not Pad.led() or not at.has_area(): return
+		draw_rect(at, Color(Ui.INK, 0.6), false, 6.0)
+		draw_rect(at, Ui.PAPER, false, 3.0)
+		if not arrow: return
+		var tip := Vector2(at.position.x - 9.0, at.get_center().y)
+		for one in [[19.0, Ui.INK, 4.0], [13.0, Ui.PAPER, 0.0]]:
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(one[2], 0), tip + Vector2(-one[0] * 1.5, -one[0]), tip + Vector2(-one[0] * 1.5, one[0])]), one[1])

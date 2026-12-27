@@ -42,6 +42,9 @@ static func wear(order := [0, 1, 2, 3], colours := [0, 1, 2, 3]) -> void:
 static func fair_flags(order: Variant) -> bool:
 	return order is Array and order.size() == 4 and order.all(func(f): return f is int) and range(4).all(func(f): return f in order)
 
+## Where the mouse is over this control, or what the gamepad has chosen instead of it.
+static func mouse(c: Control) -> Vector2: return c.get_global_transform().affine_inverse() * Pad.at if Pad.led() else c.get_local_mouse_position()
+
 static var fonts := {}
 static var loose: RegEx
 static var haze: GradientTexture2D

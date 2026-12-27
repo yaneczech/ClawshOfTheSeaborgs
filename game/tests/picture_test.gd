@@ -1,6 +1,7 @@
 extends SceneTree
 ## Graphics settings in the real game: what is clicked must reach the picture, and be there after a restart.
 ## DIR=/out also saves pictures.
+const App := preload("res://game/app.gd")
 var out := OS.get_environment("DIR")
 var bad := 0
 var app: Node
@@ -33,11 +34,11 @@ func click(chip: Chip, left := false) -> void:
 		tap.button_index = MOUSE_BUTTON_LEFT; tap.pressed = down; tap.position = at; tap.global_position = at
 		root.push_input(tap, true)
 	await process_frame
-func saved() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("user://test_nastaveni.json")).picture
+func saved() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string(App.SETTINGS)).picture
 
 func run() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
-	DirAccess.remove_absolute("user://test_nastaveni.json")
+	if FileAccess.file_exists(App.SETTINGS): DirAccess.remove_absolute(App.SETTINGS)
 	Picture.take({"window": -7, "fps": 99, "scale": "x", "edges": 1e9})
 	expect(Picture.now.window == 0 and Picture.now.fps == 4 and Picture.now.scale == 0 and Picture.now.edges == 3, "a damaged file brings nothing impossible")
 	for index in Picture.PRESETS.size():
@@ -173,6 +174,6 @@ func run() -> void:
 	await app.swapped
 	await wait(1.0)
 	expect(app.scene is MenuScreen, "and leaving it leads to the menu")
-	DirAccess.remove_absolute("user://test_nastaveni.json")
+	if FileAccess.file_exists(App.SETTINGS): DirAccess.remove_absolute(App.SETTINGS)
 	print("PICTURE ", "PASS" if bad == 0 else "FAILED %d" % bad)
 	quit(bad)

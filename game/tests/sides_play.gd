@@ -1,6 +1,7 @@
 extends SceneTree
 ## The faction is picked by clicking, before the simple games and at the table, and the whole match then wears it.
 ## DIR=/tmp keeps the pictures. godot --path . -s res://game/tests/sides_play.gd
+const App := preload("res://game/app.gd")
 var bad := 0
 var dir := OS.get_environment("DIR")
 
@@ -28,7 +29,7 @@ func worn(app: Node) -> Array:
 	return range(app.battle_view.battle.teams).map(func(t): return app.battle_view.views[units.filter(func(u): return u.team == t)[0].id].side)
 
 func run() -> void:
-	for file in ["user://test_nastaveni.json", "user://test_nastaveni.json.new"]: DirAccess.remove_absolute(file)
+	for file in [App.SETTINGS, App.SETTINGS + ".new"]: if FileAccess.file_exists(file): DirAccess.remove_absolute(file)
 	var app: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(app)
 	await app.swapped

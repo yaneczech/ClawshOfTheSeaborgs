@@ -15,6 +15,8 @@
 - **Five creatures, twelve modules, four sea beds.** Whatever your rival is wearing could soon be yours.
 - **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere.
 - **Five game modes and a campaign** with eleven missions and two endings.
+- **Mouse or gamepad,** Xbox or PlayStation. Menus work with the arrow keys too.
+- **Larger text and a calm picture,** for whoever wants them.
 - **On one computer or over a network,** against friends, against the computer, or both at once.
 
 | | |
@@ -80,6 +82,7 @@ All rights reserved. You may play, stream and share the unmodified packages for 
 - Godot Engine: MIT; the full text, including third parties, is in `LICENCE.txt` in every package.
 - The Sansation and Saira Condensed fonts: SIL OFL.
 - The sounds of a fight are layered from VSCO 2 Community Edition recordings: CC0. More recordings come from freesound.org, also CC0: [list with authors](game/assets/audio/zdroje.md).
+- The gamepad outlines are based on the drawings in [game/source/pads](game/source/pads/README.txt): CC0.
 - The music and the waves on the boss’s shell were made with the help of Google’s generative tools.
 - The comic shapes are based on a set by Graphicook licensed for commercial use. The original files are not in this repository.
 

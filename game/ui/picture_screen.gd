@@ -22,9 +22,18 @@ func _ready() -> void:
 		add_child(chip)
 		chips[key] = chip
 	var done := SeaPage.main_chip(Words.PAUSE.done)
+	done.pad = "b"
 	done.pressed.connect(func(): closed.emit())
 	add_child(done)
 	chips.done = done
+	var reset := Chip.new(Words.PICTURE.reset, Vector2.ZERO, Vector2(200, 56), "link")
+	reset.font_size = 26
+	reset.pressed.connect(func():
+		Picture.now.merge(Picture.BASE, true)
+		changed.emit()
+		name_all())
+	add_child(reset)
+	chips.reset = reset
 	arrange()
 	resized.connect(arrange)
 	name_all()
@@ -56,6 +65,7 @@ func arrange() -> void:
 	var left := Ui.frame(size).position.x
 	for index in ROWS.size():
 		if ROWS[index] != "": chips[ROWS[index]].position = Vector2(left + LABEL, row(index))
+	chips.reset.position = Vector2(left + WIDE - chips.reset.size.x, 92)
 	chips.done.position = Vector2(left + WIDE - Ui.MAIN.x, size.y - Ui.FOOT)
 	queue_redraw()
 

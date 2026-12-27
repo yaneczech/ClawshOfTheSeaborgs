@@ -19,7 +19,7 @@ func spot(tone: int) -> Rect2: return Rect2(Vector2(tone % columns, tone / colum
 
 func _process(_delta: float) -> void:
 	hot = -1
-	if is_visible_in_tree(): for tone in 4: if spot(tone).grow(GAP * 0.5).has_point(get_local_mouse_position()) and may.call(tone): hot = tone
+	if is_visible_in_tree(): for tone in 4: if spot(tone).grow(GAP * 0.5).has_point(Ui.mouse(self)) and may.call(tone): hot = tone
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 else CURSOR_ARROW
 	queue_redraw()
 
@@ -27,9 +27,12 @@ func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT): return
 	accept_event()
 	for tone in 4:
-		if spot(tone).grow(GAP * 0.5).has_point(event.position) and tone != mine and may.call(tone):
-			Sfx.play("select", 0.04, -8.0)
-			chosen.emit(tone)
+		if spot(tone).grow(GAP * 0.5).has_point(event.position): pick(tone)
+
+func pick(tone: int) -> void:
+	if tone == mine or not may.call(tone): return
+	Sfx.play("select", 0.04, -8.0)
+	chosen.emit(tone)
 
 func _draw() -> void:
 	for tone in 4:

@@ -17,9 +17,11 @@ var flags := [0, 1, 2, 3]    # the faction of each seat
 var tones := [0, 1, 2, 3]    # and its colour
 var owners := []             # over the network: whose computer each seat belongs to, 0 is the host
 var me := 0
-var spots := []              # [Rect2, Callable, text] of everything that can be clicked
+var spots := []              # [Rect2, Callable, text] of everything that can be clicked, and how it turns; false for an arrow
 var hot := -1
 var line := ""
+var pair := []               # the animal and the module under the mouse: who and which
+var traded := []             # what has just been changed: [who, index, what, what it was]
 var seats: Array[Chip] = []
 var dyes: Array[Dyes] = []
 var go := SeaPage.main_chip(Words.CREW.fight)
@@ -120,6 +122,7 @@ func turn(who: int, index: int, what: String, way: int) -> void:
 		at = posmod(at + way, all.size())
 		if what == "module" or (what == "kind" and crews[who].all(func(c): return c.kind != all[at])): break
 		if spare >= 0: break
+	traded = [who, index, what, one[what] if spare < 0 else one.spares[spare]]
 	if spare < 0: one[what] = all[at]
 	else: one.spares[spare] = all[at]
 	Sfx.play("select" if what == "kind" else "snap", 0.04, -8.0)
@@ -145,8 +148,18 @@ func _process(delta: float) -> void:
 		dyes[who].position = Vector2(page_rect(who).end.x - 24 - dyes[who].size.x, page_rect(who).position.y + 14) if narrow else Vector2(seats[who].position.x - 24 - dyes[who].size.x, page_rect(who).position.y + 32)
 	hot = -1
 	for i in spots.size():
-		if spots[i][0].has_point(get_local_mouse_position()): hot = i
+		if spots[i][0].has_point(Ui.mouse(self)): hot = i
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 and spots[hot][1].is_valid() else CURSOR_ARROW
+
+## The arrows are left out: beside a picture the bumpers do the same.
+func targets() -> Array:
+	var list := []
+	for spot in spots:
+		if spot.size() > 3 and spot[3] is bool: continue
+		var one := {"rect": spot[0], "act": func(): if spot[1].is_valid(): spot[1].call()}
+		if spot.size() > 3: one.turn = spot[3]
+		list.append(one)
+	return list
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -162,12 +175,15 @@ func page_rect(who: int) -> Rect2:
 	var gap := 32.0 if many == 2 else 20.0
 	var area := frame()
 	var wide := floorf((area.size.x - (many - 1) * gap) / many)
-	return Rect2(area.position.x + who * (wide + gap), area.position.y - 8, wide, 544)
+	return Rect2(area.position.x + who * (wide + gap), area.position.y - 8, wide, 520)
 
 func _draw() -> void:
 	sea()
 	var lit: Array = spots[hot] if hot >= 0 and hot < spots.size() else []
 	line = lit[2] if not lit.is_empty() else ""
+	var place: Array = lit[4] if lit.size() > 4 else []
+	pair = place.slice(0, 2)
+	if traded.slice(0, 3) != place: traded = []
 	spots = []
 	var title: String = Words.CREW.title if Defs.MODES[mode].crew > 1 else Words.CREW.solo
 	heading(title, Words.GAMES[Defs.CARDS.rfind(mode)][0])
@@ -175,36 +191,56 @@ func _draw() -> void:
 		if Defs.MODES[mode].crew > 1: draw_crew(who)
 		else: draw_loner(who)
 	draw_floors()
-	# One line explains whatever the mouse is on.
-	var about: String = line if line != "" else (Words.CREW.hint if owners.is_empty() else Words.NET.hint)
-	Ui.text(self, Vector2(page_rect(0).position.x, row() - 20), about, Chip.fit(about, 26, page_rect(crews.size() - 1).end.x - page_rect(0).position.x, "body"), Ui.PAPER if line != "" else Ui.MUTED)
+	# Two lines explain whatever the mouse is on: the animal and its module together, or what has just been given away.
+	var about := [line if line != "" else Words.by(Words.CREW.hint if owners.is_empty() else Words.NET.hint), ""]
+	if not pair.is_empty():
+		var one: Dictionary = crews[pair[0]][pair[1]]
+		if place[2] in ["kind", "module"]: about = [about_of("kind", one.kind), about_of("module", one.module)]
+		if not traded.is_empty():
+			about = [about_of(place[2], one.kind if place[2] == "kind" else (one.module if place[2] == "module" else one.spares[int(place[2])])), Words.CREW.before % about_of(place[2], traded[3])]
+	for i in 2:
+		if about[i] == "": continue
+		Ui.text(self, Vector2(page_rect(0).position.x, row() - 52 + i * 34), about[i], Chip.fit(about[i], 26, page_rect(crews.size() - 1).end.x - page_rect(0).position.x, "body"), Ui.MUTED if line == "" or (i == 1 and not traded.is_empty()) else Ui.PAPER)
+
+static func about_of(what: String, kind: String) -> String: return about(kind) if what == "kind" else "%s: %s" % [Words.NAMES[kind], Words.MODULES[kind]]
 
 ## A picture between two arrows. The picture itself goes on to the next one.
 func chooser(at: Vector2, r: float, who: int, index: int, what: String, text: String) -> void:
+	var whole := Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0)
+	var lit := whole.has_point(Ui.mouse(self))
 	for way in [-1, 1]:
 		var tip := at + Vector2(way * (r + 28.0), 0)
 		var rect := Rect2(tip - Vector2.ONE * ARROW * 0.5, Vector2.ONE * ARROW)
-		var on := rect.has_point(get_local_mouse_position())
-		if may(who): Ui.arrow(self, tip, 12.0, way, Ui.GOLD if on else Ui.QUIET)
-		spots.append([rect, turn.bind(who, index, what, way), text])
-	spots.append([Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0), turn.bind(who, index, what, 1), text])
+		var on := rect.has_point(Ui.mouse(self))
+		if may(who): knob(tip, way, on, lit)
+		spots.append([rect, turn.bind(who, index, what, way), text, false, [who, index, what]])
+	spots.append([whole, turn.bind(who, index, what, 1), text, func(way: int): turn(who, index, what, way), [who, index, what]])
+
+## One arrow, or the bumper that does the same for what the gamepad has chosen.
+func knob(at: Vector2, way: int, on: bool, lit: bool) -> void:
+	if not (lit and Pad.knob(self, at, way)): Ui.arrow(self, at, 12.0, way, Ui.GOLD if on else Ui.QUIET)
 
 func panel(who: int) -> Rect2:
 	var rect := page_rect(who)
-	page(rect)
-	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 6)), Ui.SIDES[who])
+	# The crew one is working on is lighter and has a thicker head.
+	var busy := rect.has_point(Ui.mouse(self)) and may(who)
+	page(rect, false)
+	if busy: draw_rect(rect, Color(Ui.SIDES[who], 0.07))
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 12 if busy else 6)), Ui.SIDES[who])
 	var label: String = Words.SIDES[Ui.flags[who]]
 	Ui.icon(self, Ui.MARKS[who], rect.position + Vector2(76, 48), 18, Ui.SIDES[who])
 	Ui.text(self, rect.position + Vector2(104, 61), label, 38, Ui.SIDES[who], "head")
 	# The arrows stay where they are however long the name is.
 	var room := 0.0
 	for one in Words.SIDES: room = maxf(room, Ui.wide(one, 38, "head"))
+	var whole := Rect2(rect.position + Vector2(56, 24), Vector2(room + 48, ARROW))
+	var lit := whole.has_point(Ui.mouse(self))
 	for way in [-1, 1]:
 		var tip := rect.position + Vector2(36.0 if way < 0 else 124.0 + room, 48)
 		var spot := Rect2(tip - Vector2.ONE * ARROW * 0.5, Vector2.ONE * ARROW)
-		if may(who): Ui.arrow(self, tip, 12.0, way, Ui.GOLD if spot.has_point(get_local_mouse_position()) else Ui.QUIET)
-		spots.append([spot, dye.bind(who, way), Words.CREW.side])
-	spots.append([Rect2(rect.position + Vector2(56, 24), Vector2(room + 48, ARROW)), dye.bind(who, 1), Words.CREW.side])
+		if may(who): knob(tip, way, spot.has_point(Ui.mouse(self)), lit)
+		spots.append([spot, dye.bind(who, way), Words.CREW.side, false])
+	spots.append([whole, dye.bind(who, 1), Words.CREW.side, func(way: int): dye(who, way)])
 	return rect
 
 static func about(kind: String) -> String:
@@ -218,6 +254,11 @@ func draw_crew(who: int) -> void:
 		var one: Dictionary = crews[who][index]
 		var x := roundf(rect.position.x + 16 + column * (index + 0.5))
 		var y := rect.position.y + 112 + FACE * 0.5
+		# Who and with what is one choice, so both light up together.
+		if pair == [who, index]:
+			var whole := Rect2(x - column * 0.5 + 4, rect.position.y + 96, column - 8, 412)
+			draw_rect(whole, Color(Ui.RAISED, 0.8))
+			draw_rect(whole, Ui.SIDES[who], false, 3.0)
 		specimen(one.kind, Vector2(x, y), FACE, who)
 		chooser(Vector2(x, y), FACE * 0.5, who, index, "kind", about(one.kind))
 		Ui.text(self, Vector2(x - column * 0.5, y + FACE * 0.5 + 40), Words.NAMES[one.kind], 32, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, column)
@@ -269,7 +310,7 @@ func draw_floors() -> void:
 		var kind: String = Defs.BIOMES.keys()[i]
 		var rect := Rect2(from + i * (wide + 16), row(), wide, ROW)
 		var on := kind == biome
-		var over := rect.has_point(get_local_mouse_position())
+		var over := rect.has_point(Ui.mouse(self))
 		Ui.plate(self, rect, Ui.RAISED if on or over else Color(Ui.RAISED, 0.45), Color(0, 0, 0, 0), false)
 		var face := Portraits.of(kind)
 		if face != null: draw_texture_rect(face, Rect2(rect.position + Vector2(12, 8), Vector2(88, 88)), false)

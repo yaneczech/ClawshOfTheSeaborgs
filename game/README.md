@@ -89,10 +89,33 @@ Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hl�
 - Cvak, Raz dva a Pila nejdou použít na vlastní. Na vlastní nabíječky nejde útočit ničím.
 
 ## Ovládání
-Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu, `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` nebo `Alt+Enter` celá obrazovka, `Esc` pauza.
+Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu (dokud může někdo ještě něco udělat, chce stisknout dvakrát), `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` nebo `Alt+Enter` celá obrazovka, `Esc` pauza. Dokud někdo může něco udělat, dotaz na konec tahu ho i jmenuje (`BattleView.still_able()`).
+
+Nabídky jdou projít i bez myši: šipky vedou rámeček, `Enter` potvrdí, `Q` a `E` mění volbu. Je to stejné vedení jako u ovladače (`Pad.keys`), jen bez značek jeho tlačítek. Když vede rámeček, je zlatě vyplněné jen to, na čem stojí, a hlavní tlačítko má zlatý okraj.
+
+**Gamepad** (`ui/pad.gd`, `view/pad_board.gd`) zvládne celou hru. Rozložení je to obvyklé u tahových taktik na konzolích:
+
+| Xbox | PlayStation | V zápase | Na ostatních stránkách |
+|---|---|---|---|
+| levá páčka, kříž | totéž | kurzor po polích; nový stisk na kraji sáhne po drobnosti v útesu | rámeček na další věc |
+| A | křížek | jít, udeřit, vyměnit | potvrdit |
+| B | kolečko | zrušit, jinak krok zpět | zpět |
+| X, Y | čtverec, trojúhelník | první a druhý útok, kurzor skočí na nejbližšího soupeře, další stisk na dalšího | |
+| RT | R2 | Třesk | |
+| LB, RB | L1, R1 | další korýš | měnit vybranou volbu |
+| View, podržet | Create | konec tahu; při držení ukáže, co přinese | |
+| LT | L2 | tlačítko v kartě učitele, zastoupení kamaráda | |
+| Menu | Options | pauza | hlavní tlačítko |
+| pravá páčka | totéž | otočit a přiblížit, stisk celé hřiště | |
+
+- Ikonky tlačítek (`ui/glyph.gd`) jsou vidět, jen když se na gamepad sahá, a jen u toho, co dělají. Jsou jednobarevné, protože barvy patří hráčům, a nikdy větší než text vedle. Pohyb myší nebo klávesa je hned schová.
+- Xbox nebo PlayStation pozná podle ovladače, změnit to jde v nastavení na záložce Ovládání (Tlačítka).
+- Stránka Ovladač (`ui/pad_screen.gd`, ze záložky Ovládání) kreslí jeho siluetu s popsaným mapováním. Co držíš, se rozsvítí, takže poslouží i jako zkouška ovladače. Popisky jsou v `Words.PAD_MAP`.
+- Stránky o gamepadu nevědí: `Pad` si posbírá všechny `Chip`, posuvníky a barvy, zbytek mu dá `SeaPage.targets()`. Vybraná věc leží pod myší, kterou zastupuje `Ui.mouse()`; nová stránka se proto ptá na `Ui.mouse(self)`, ne na myš.
+- Text, který mluví o myši, má obě znění: `{Klikni na|Vyber páčkou}`, vybírá `Words.by()`.
 
 ## Vzhled
-Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod nimi tmavá mechanika a kabely, popisky a čárové kódy, svítící oči a porty, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly.
+Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod nimi tmavá mechanika a kabely, popisky a čárové kódy, svítící oči a porty, kontrastní světlo. Humor je v situacích a v hláškách palubního počítače, ne v roztomilosti. Bojiště je nejsvětlejší místo obrazu a okolní útes tmavne. Na úvodní obrazovce stojí v dílně na zvedáku pokaždé jiný korýš (nikdy dvakrát po sobě stejný), jedno rameno ho svařuje a druhé mu mění moduly z magnetických doků na stěně; obrazovka nad nimi ukazuje, co se nasazuje. Modul má v doku, v rameni i na korýši tutéž velikost (`MenuScreen.hang()`), rameno ho cestou jen natáčí (`RobotArm.twist()`). Model dílny je `garage()` v `source/build_models.py`, světla a barvy jsou `Casing`, `Hull`, `Deck`, `Strip`, `Neon` a `Bar` v `view/coat.gd`.
 
 ### Korýši a moduly
 - Každý druh drží stavbu skutečného zvířete: krab je širší než delší a má jedno obří klepeto, kreveta je vysoká a zlomená v zádech, humr nízký a dlouhý, poustevníček nese stočenou ulitu a strašek drží kyj zdvižený před sebou. **Na bojišti se poznají podle siluety**, detail je až pro zblízka.
@@ -148,7 +171,13 @@ Při startu se hra jednou zeptá GitHubu na poslední vydání (`core/updates.gd
 ### Microsoft Store
 `source/build_store.sh` udělá `dist/Clawsh-X-store.msix` pro Partner Center a `dist/Clawsh-X-store-zkouska.zip`, stejné soubory rozbalené na zkoušku ve Windows. Hra se vyváží nastavením `Store` s vlastností `store`, podle které `Updates.store` vypne hlídání nových verzí. Store nebere verzi od nuly, takže 0.4.1 je tam 1.4.1.0. Nepodepisuje se, podepíše ji Store. Texty a odpovědi do formuláře jsou v `source/store_listing.md`.
 
-### Grafika
+### Nastavení
+
+Pauza a nastavení jsou jedna stránka (`ui/pause_screen.gd`) se záložkami Hra, Ovládání, Pravidla a Grafika. V zápase nejdřív řekne, o co se právě hraje (`Words.goal()`). Pro pohodlí jsou tu dvě volby: **Text v zápase** zvětší vše přes hřiště o pětinu (`BattleHud.enlarge()`) a kamera kvůli širším sloupcům poodstoupí a **Pohyb obrazu** vypne otřesy, houpání kamery, zpomalené záběry a blikání (`Stage.calm`). Nový efekt, který trhá obrazem nebo bliká, se musí na `Stage.calm` ptát.
+
+Popisky nad deskou se neumisťují napevno: `BattleHud.clear_spot()` vybere místo, kde nezakryjí panely (`panels()`), životy, korýše ani šipky (`marks`). Co nového se nad deskou nakreslí a nemá se zakrýt, patří do `marks`.
+
+## Grafika
 Nastavení je v `view/picture.gd` (volby, čtyři stupně kvality, použití) a `ui/picture_screen.gd` (stránka, otevírá se z pauzy i z nastavení v menu). Ukládá se s ostatním nastavením. „Vysoká“ je výchozí vzhled hry. „Bez okrajů“ je jen na Windows a Linuxu, „Celá obrazovka“ tam zabere monitor výhradně pro hru. Světlo se stínem zakládej přes `Picture.shadow()`, jinak ho nastavení nevypne.
 
 Při rozlišení scény „Automaticky“ si hra sama ubere, když nestíhá 40 snímků za sekundu (`Picture.tire()`): nejdřív rozlišení až na 60 %, pak vyhlazení hran, nakonec stíny v koutech. Zkouší to `tests/picture_test.gd`.
@@ -166,7 +195,7 @@ Kód čte texty jen přes `Words` a `Story`. Samotné věty jsou ve `words_cs.gd
 | `core/` | Pravidla bez grafiky. Čísla v `defs.gd`, desky v `level_gen.gd`, počítačový soupeř v `brain.gd`, síť v `link.gd`, kampaň v `campaign.gd`, texty přes `words.gd` a `story.gd` (viz Jazyky). |
 | `view/`, `shaders/` | Bojiště, korýši, moduly, efekty a kamera. Přehrávají události z pravidel. |
 | `ui/` | Menu, výběr hry, hra po síti, sestavení posádky, ovládání zápasu, výsledek, pauza, mapa kampaně, příběh a výběr výhod. |
-| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši a vedoucí), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuky rozhraní a prostředí; zvuky soubojů jsou vrstvené nahrávky, viz Hudba a zvuky), `build_comics.py` (komiksové tvary, bez Blenderu), `build_icons.py` (ikony, bez Blenderu), `build_logo.py` (logo `assets/logo.svg` z předlohy v `source/logo/`, bez Blenderu; `neon.*` je záložní návrh). |
+| `source/` | Generátory pro Blender: `build_models.py` (kulisy a spuštění), `crew.py` (korýši a vedoucí), `modules.py` (moduly), `kit.py` (společné díly: pláty, kabely, čočky, samolepky), `build_audio.py` (zvuky rozhraní a prostředí; zvuky soubojů jsou vrstvené nahrávky, viz Hudba a zvuky), `build_comics.py` (komiksové tvary, bez Blenderu), `build_icons.py` (ikony, bez Blenderu), `build_pads.py` (obrysy gamepadů z CC0 kreseb v `source/pads/`, bez Blenderu), `build_logo.py` (logo `assets/logo.svg` z předlohy v `source/logo/`, bez Blenderu; `neon.*` je záložní návrh). |
 | `assets/fonts/` | Sansation a Saira Condensed, licence SIL OFL musí zůstat u hry. |
 | `tests/` | Viz níže. |
 
@@ -196,6 +225,7 @@ PARTS=1 godot --path . -s res://game/tests/speed.gd                             
 godot --path . -s res://game/tests/toys_test.gd                                  # drobnosti v útesu a sbírka nálezů, klikáním; po částech PART=floors, acts, rest a ONLY=can
 OUT=/tmp godot --path . -s res://game/tests/look.gd                              # obrázky všech den, na porovnání vzhledu před a po
 DIR=/tmp godot --path . -s res://game/tests/clicks.gd                             # skutečné kliknutí myší: krok, zpět, strk, výměna, urvání
+PART=fight BRAND=2 DIR=/tmp godot --path . -s res://game/tests/pad_play.gd         # celá hra jen gamepadem, PART=pages, fight, exercise; BRAND=1 Xbox, 2 PlayStation
 DIR=/tmp ONLY=crab,saw godot --path . -s res://game/tests/lookbook.gd              # korýši a moduly zblízka, NAKED=1 bez krunýře
 ONLY=rules,duel,last3,last4,score,hill,levels GAMES=12 godot --headless --path . -s res://game/tests/modes_test.gd  # režimy a úrovně počítače
 ONLY=rules,boss GAMES=12 godot --headless --path . -s res://game/tests/campaign_test.gd                 # pravidla kampaně, úspěšnost misí

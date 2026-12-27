@@ -132,10 +132,10 @@ class Part:
         self.lathe([(-0.004, r * 1.35), (r * 0.25, r * 1.35), (r * 0.25, 0.0)], mat, m, 16, r * 0.12)
         return self.lathe([(0, r), (r * (0.25 + tall), r), (r * (0.25 + tall), 0.0)], mat, m, 6, r * 0.14)
 
-    def hinge(self, at, way, r, wide, brass=True):
+    def hinge(self, at, way, r, wide, brass=True, drum="Iron"):
         """A machined joint: dark drum, brass band and caps with a bolt."""
         m = aim(at, way, X if abs(Vector(way).normalized().x) < 0.8 else Z); w = wide
-        self.lathe([(-w, 0), (-w, r * 0.66), (-w * 0.80, r * 0.70), (-w * 0.80, r), (w * 0.80, r), (w * 0.80, r * 0.70), (w, r * 0.66), (w, 0)], "Iron", m, 18, r * 0.10)
+        self.lathe([(-w, 0), (-w, r * 0.66), (-w * 0.80, r * 0.70), (-w * 0.80, r), (w * 0.80, r), (w * 0.80, r * 0.70), (w, r * 0.66), (w, 0)], drum, m, 18, r * 0.10)
         if brass:
             self.lathe([(-w * 0.20, r * 0.98), (-w * 0.20, r * 1.10), (w * 0.20, r * 1.10), (w * 0.20, r * 0.98)], "Brass", m, 18, r * 0.05)
             for s in (-1, 1): self.lathe([(w * 0.97, r * 0.46), (w * 1.10, r * 0.42), (w * 1.10, r * 0.20), (w * 1.02, r * 0.18), (w * 1.02, 0)], "Brass", m @ turn("Z", 0 if s > 0 else 180), 14, r * 0.05)

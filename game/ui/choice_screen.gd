@@ -20,16 +20,22 @@ func spot(index: int) -> Rect2:
 func _process(delta: float) -> void:
 	super(delta)
 	hot = -1
-	for i in options.size(): if spot(i).has_point(get_local_mouse_position()): hot = i
+	for i in options.size(): if spot(i).has_point(Ui.mouse(self)): hot = i
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 else CURSOR_ARROW
+
+func targets() -> Array: return range(options.size()).map(func(i): return {"rect": spot(i), "act": take.bind(i)})
+
+func take(index: int) -> void:
+	if closed: return
+	closed = true
+	Sfx.play("reward", 0.0, -6.0)
+	chosen.emit(index)
 
 func _gui_input(event: InputEvent) -> void:
 	if closed or not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT): return
 	for i in options.size():
 		if not spot(i).has_point(event.position): continue
-		closed = true
-		Sfx.play("reward", 0.0, -6.0)
-		chosen.emit(i)
+		take(i)
 		return
 
 func _draw() -> void:

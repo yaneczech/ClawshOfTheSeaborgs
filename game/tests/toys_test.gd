@@ -1,6 +1,7 @@
 extends SceneTree
 ## The small things around the board: every one answers a real click, goes to the collection and leaves the match alone.
 ## DIR=/out also saves pictures. PART=floors, acts or rest runs one part, ONLY=can,duck the acts of some; several at once need their own HOME each.
+const App := preload("res://game/app.gd")
 var out := OS.get_environment("DIR")
 var bad := 0
 var app: Node
@@ -65,7 +66,7 @@ func board(biome: String, scenery: int) -> void:
 
 func run() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
-	for file in ["user://test_nastaveni.json", "user://test_nastaveni.json.new"]: DirAccess.remove_absolute(file)
+	for file in [App.SETTINGS, App.SETTINGS + ".new"]: if FileAccess.file_exists(file): DirAccess.remove_absolute(file)
 	app = load("res://game/main.tscn").instantiate()
 	root.add_child(app)
 	await app.swapped

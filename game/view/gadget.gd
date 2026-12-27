@@ -34,6 +34,9 @@ func is_supply() -> bool: return Defs.slot(kind) == "use"
 
 func muzzle() -> Vector3: return global_transform * (MUZZLE.get(kind, Vector3(0, 0.22, 0)) as Vector3)
 
+## Where to grab it.
+func middle() -> Vector3: return Vector3(0.55, 0, 0) if is_claw() else Vector3(0, 0.22, 0)
+
 ## Pose on the floor: long things lie, heavy things stand crooked.
 func rest() -> void:
 	resting = true

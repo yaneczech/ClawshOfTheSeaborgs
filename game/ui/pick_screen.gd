@@ -70,15 +70,20 @@ func _process(delta: float) -> void:
 	driver.position = signs[1].position - Vector2(driver.size.x + 16, 0)
 	hot = -1
 	for i in Defs.CARDS.size():
-		if spot(i).has_point(get_local_mouse_position()): hot = i
+		if spot(i).has_point(Ui.mouse(self)): hot = i
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 else CURSOR_ARROW
+
+func targets() -> Array: return range(Defs.CARDS.size()).map(func(i): return {"rect": spot(i), "act": take_card.bind(i), "best": i == advised})
+
+func take_card(index: int) -> void:
+	Sfx.play("click")
+	chosen.emit(index)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		for i in Defs.CARDS.size():
 			if spot(i).has_point(event.position):
-				Sfx.play("click")
-				chosen.emit(i)
+				take_card(i)
 				return
 
 func _draw() -> void:
@@ -95,14 +100,22 @@ func _draw() -> void:
 		var wide := Ui.wide(fact, 24, "head") + 24.0
 		draw_rect(Rect2(band.end - Vector2(wide, 36), Vector2(wide, 36)), Color(Ui.PANEL, 0.92))
 		Ui.text(self, band.end - Vector2(wide - 12, 10), fact, 24, Ui.PAPER, "head")
+		# Against whom, right on the card one is about to take.
+		if alone and hot == i:
+			var foes: String = Words.PICK.versus[rival + 1] if i != 4 else Words.PICK.crowd
+			var line := Rect2(band.position + Vector2(0, 6), Vector2(rect.size.x, 40))
+			draw_rect(line, Color(Ui.GOLD, 0.94))
+			Ui.text(self, line.position + Vector2(16, 29), foes, Chip.fit(foes, 26, rect.size.x - 32, "head"), Ui.INK, "head")
 		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 6 if hot == i else 3)), Ui.GOLD if hot == i else Color(Ui.AQUA, 0.55))
 		if i != advised: continue
 		var tip: String = Words.PICK.tip if i == 0 else Words.PICK.tip_next
 		# On the edge of the card, so that it covers no picture.
 		var room := Ui.wide(tip, 24, "head") + 32
-		draw_rect(Rect2(rect.end.x - room, rect.position.y - 40, room, 40), Ui.GOLD)
+		# The frame of whoever chooses without a mouse goes around the card, so the label steps over it.
+		var up := 12.0 if Pad.paging and hot == i else 0.0
+		draw_rect(Rect2(rect.end.x - room, rect.position.y - 40 - up, room, 40), Ui.GOLD)
 		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 6)), Ui.GOLD)
-		Ui.text(self, Vector2(rect.end.x - room + 16, rect.position.y - 11), tip, 24, Ui.INK, "head")
+		Ui.text(self, Vector2(rect.end.x - room + 16, rect.position.y - 11 - up), tip, 24, Ui.INK, "head")
 
 ## What each game is about, over the whole upper part of its card.
 func picture(index: int, band: Rect2, zoom: float) -> void:

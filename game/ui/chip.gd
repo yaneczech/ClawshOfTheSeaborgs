@@ -19,6 +19,8 @@ var sub := "":
 var icon_name := ""
 var number := ""             # damage, in the corner of a tile
 var key_hint := ""
+var pad := ""                # the button of a gamepad that does the same, shown only when one is used
+var held := 0.0             # how long it has been held, of 1
 var font_size := 30
 var active := false
 var hot := false            # lights a solid button: this is the thing to do now
@@ -43,14 +45,26 @@ func _init(label := "", at := Vector2.ZERO, dimensions := Vector2(200, 64), new_
 
 ## A link is as wide as its words, also when they change later.
 func hug() -> void:
-	if look == "link": size.x = roundf(maxf(Ui.wide(caption, font_size, "head"), Ui.wide(sub, 24) if sub != "" else 0.0) + 56.0)
+	if look == "link": size.x = roundf(maxf(Ui.wide(caption, font_size, "head") + lead(), Ui.wide(sub, 24) if sub != "" else 0.0) + 56.0)
+
+## The button of the gamepad is never bigger than the words beside it.
+func badge() -> float: return clampf(font_size * 0.8, 26.0, 34.0)
+func lead() -> float: return Glyph.wide(pad, badge()) + 12.0 if Pad.on and pad != "" else 0.0
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse: way = -1 if look == "dial" and event.position.x < size.y else 1
 
+var padded := ""
 func _process(delta: float) -> void:
-	glow = move_toward(glow, 1.0 if is_hovered() and not disabled else 0.0, delta * 8.0)
+	var now := pad if Pad.on else ""
+	if now != padded:
+		padded = now
+		hug()
+	glow = move_toward(glow, 1.0 if pointed() and not disabled else 0.0, delta * 8.0)
 	queue_redraw()
+
+## Under the mouse, or in the frame that stands for it.
+func pointed() -> bool: return Pad.chosen == self if Pad.paging else is_hovered()
 
 func _draw() -> void:
 	var fore := Ui.PAPER
@@ -64,7 +78,8 @@ func _draw() -> void:
 	if look == "dial":
 		Ui.plate(self, rect, Ui.RAISED, edge(), false, 2.0)
 		for side in [-1, 1]:
-			var on: bool = glow > 0.0 and way == side
+			if pointed() and Pad.knob(self, Vector2(size.y * 0.5 if side < 0 else size.x - size.y * 0.5, rect.get_center().y), side): continue
+			var on: bool = glow > 0.0 and (way == side or Pad.paging)
 			Ui.arrow(self, Vector2(size.y * 0.5 if side < 0 else size.x - size.y * 0.5, rect.get_center().y), 11.0, side, Ui.AQUA.lerp(Ui.PAPER, glow if on else 0.0))
 		Ui.text(self, rect.position + Vector2(size.y, size.y * 0.5 + font_size * 0.35), caption, fit(caption, font_size, size.x - size.y * 2, "head"), fore, "head", HORIZONTAL_ALIGNMENT_CENTER, size.x - size.y * 2)
 		return
@@ -77,25 +92,40 @@ func _draw() -> void:
 		Ui.text(self, rect.position + Vector2(76, size.y * 0.5 + font_size * 0.35), caption, font_size, (Ui.PAPER if active else Ui.QUIET).lerp(Ui.GOLD, glow))
 		return
 	var ink := fore
+	# Led by a frame, only what it is on is filled; the main action keeps a golden edge.
+	var lit := hot and (not Pad.paging or glow > 0.0)
+	var rim := edge() if lit == hot else Color(tint, 0.9)
 	match look:
 		"solid":
-			ink = Ui.INK if hot or glow >= 0.5 else fore
+			ink = Ui.INK if lit or glow >= 0.5 else fore
 			if disabled: ink = Color(fore, 0.55)
-			elif hot: Ui.shine(self, rect, tint, 0.38 + 0.22 * glow, 26)
-			Ui.plate(self, rect, Color(Ui.PANEL, 0.92) if disabled else (tint.lerp(tint.lightened(0.3), glow) if hot else Ui.RAISED.lerp(tint, glow)), Color(0, 0, 0, 0) if hot or disabled else edge(), true, 2.0)
+			elif lit: Ui.shine(self, rect, tint, 0.38 + 0.22 * glow, 26)
+			Ui.plate(self, rect, Color(Ui.PANEL, 0.92) if disabled else (tint.lerp(tint.lightened(0.3), glow) if lit else Ui.RAISED.lerp(tint, glow)), Color(0, 0, 0, 0) if lit or disabled else rim, true, 2.0 if lit == hot else 4.0)
 		"quiet":
 			Ui.plate(self, rect, Color(Ui.PANEL, 0.92) if disabled else Ui.RAISED.lerp(tint, glow), Color(0, 0, 0, 0) if disabled else edge(), false, 2.0)
 			if glow >= 0.5: ink = Ui.INK
 			if disabled: ink = Color(fore, 0.75 if icon_name == "" else 0.3)
+			# One of several pages: this one is open.
+			if active: draw_rect(Rect2(rect.position + Vector2(0, size.y - 6.0), Vector2(size.x, 6)), Ui.INK if glow >= 0.5 else Ui.GOLD)
 		"link":
 			Ui.plate(self, rect, Color(Ui.PANEL, 0.78).lerp(tint, glow), Color(Ui.LINE, 0.5) if disabled else edge(), false, 2.0)
 			ink = Color(fore, 0.4) if disabled else (Ui.INK if glow >= 0.5 else fore)
 	if icon_name != "" and caption == "":
-		Ui.icon(self, icon_name, rect.get_center(), size.y * 0.24, Color(ink, 0.3 if disabled else 1.0))
+		var both := Pad.on and pad != ""
+		Ui.icon(self, icon_name, rect.get_center() + (Vector2(7, 7) if both else Vector2.ZERO), size.y * 0.24, Color(ink, 0.3 if disabled else 1.0))
+		if both: Glyph.draw(self, pad, rect.position + Vector2(17, 17), 24, 0.4 if disabled else 1.0)
 		return
 	# Two lines are set as one block: the same air above and below, less between them.
 	var base := size.y * 0.5 + font_size * 0.35 - (0.0 if sub == "" else 16.0)
-	Ui.text(self, rect.position + Vector2(0, base), caption, fit(caption, font_size, size.x - 24.0, "head"), ink, "head", HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var before := lead()
+	var letters := fit(caption, font_size, size.x - 24.0 - before, "head")
+	if held > 0.0: draw_rect(Rect2(rect.position + Vector2(0, size.y - 6.0), Vector2(size.x * held, 6)), Ui.PAPER if not lit else Ui.INK)
+	if before > 0.0:
+		# The button and the words are set as one line.
+		var from := roundf((size.x - before - Ui.wide(caption, letters, "head")) * 0.5)
+		Glyph.draw(self, pad, rect.position + Vector2(from + Glyph.wide(pad, badge()) * 0.5, base - font_size * 0.35), badge(), 0.5 if disabled else 1.0)
+		Ui.text(self, rect.position + Vector2(from + before, base), caption, letters, ink, "head")
+	else: Ui.text(self, rect.position + Vector2(0, base), caption, letters, ink, "head", HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if sub != "": Ui.text(self, rect.position + Vector2(0, base + 31.0), sub, 24, Color(ink, 0.8), "body", HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 func draw_tile(rect: Rect2) -> void:
@@ -106,7 +136,7 @@ func draw_tile(rect: Rect2) -> void:
 	var middle := Vector2(rect.size.x * 0.5, rect.position.y + rect.size.y * 0.40)
 	if icon_name != "": Ui.icon(self, icon_name, middle, 27, ink)
 	else: draw_rect(Rect2(middle - Vector2.ONE * 24, Vector2.ONE * 48), Color(Ui.PAPER, 0.16), false, 2.0)
-	if key_hint != "": Ui.text(self, rect.position + Vector2(12, 28), key_hint, 20, Color(ink, ink.a * 0.7), "bold")
+	hint(rect, ink)
 	if number != "":
 		var room := maxf(32.0, Ui.wide(number, 26, "head") + 14.0)
 		draw_rect(Rect2(rect.position + Vector2(rect.size.x - room, 0), Vector2(room, 34)), Color(Ui.RED, fade))
@@ -119,11 +149,16 @@ func draw_meter(rect: Rect2) -> void:
 	if lit: Ui.shine(self, rect, tint, 0.55 if active else 0.25 + 0.15 * sin(Time.get_ticks_msec() * 0.006), 22)
 	Ui.plate(self, rect, tint if active else (Color(Ui.PANEL, 0.96) if disabled else Ui.RAISED.lerp(Ui.RAISED.lightened(0.16), glow)), Color(0, 0, 0, 0) if active or disabled else edge(), false, 2.0)
 	var ink := Ui.INK if active else Color(Ui.PAPER, 1.0 if full else 0.6)
-	if key_hint != "": Ui.text(self, rect.position + Vector2(12, 28), key_hint, 20, Color(ink, ink.a * 0.7), "bold")
-	if icon_name != "": Ui.icon(self, icon_name, rect.position + Vector2(52, rect.size.y * 0.5), 20, ink)
+	hint(rect, ink)
+	if icon_name != "": Ui.icon(self, icon_name, rect.position + Vector2(64 if Pad.on and pad != "" else 52, rect.size.y * 0.5), 18 if Pad.on and pad != "" else 20, ink)
 	Ui.text(self, rect.position + Vector2(88, 33), caption, fit(caption, 28, rect.size.x - 104 - 104, "head"), ink, "head")
 	Ui.text(self, rect.position + Vector2(rect.size.x - 116, 32), sub, fit(sub, 24, 100.0), ink, "bold", HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	Ui.gauge(self, Rect2(rect.position + Vector2(88, 44), Vector2(rect.size.x - 104, 10)), filled, parts, Ui.INK if active else tint, Color(Ui.INK if active else Ui.PAPER, 0.2), 4.0)
+
+## What else does the same: a key, or a button of the gamepad.
+func hint(rect: Rect2, ink: Color) -> void:
+	if Pad.on and pad != "": Glyph.draw(self, pad, rect.position + Vector2(5 + Glyph.wide(pad, 24) * 0.5, 17), 24 if look == "tile" else 22, 0.45 if disabled else 1.0)
+	elif key_hint != "": Ui.text(self, rect.position + Vector2(12, 28), key_hint, 20, Color(ink, ink.a * 0.7), "bold")
 
 ## Whatever can be clicked has a lit edge, and more of it under the mouse.
 func edge() -> Color: return Color(Ui.AQUA, 0.42 + 0.58 * glow)

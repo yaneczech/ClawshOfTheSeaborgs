@@ -8,7 +8,12 @@ var water: ColorRect
 var main: Chip               # Enter presses it
 var out: Chip                # Escape presses it
 
+## Whatever else than a Chip can be chosen here, for the gamepad: {rect, act}, "turn" when it goes both ways, "best" for the first choice.
+func targets() -> Array: return []
+
 func _process(delta: float) -> void:
+	if main != null: main.pad = "menu"
+	if out != null: out.pad = "b"
 	time += delta
 	queue_redraw()
 

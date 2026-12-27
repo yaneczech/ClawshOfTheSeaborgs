@@ -149,7 +149,10 @@ float comb = 0.6 + 0.4 * sin(UV.x * 17.0 + seed * 5.0 + TIME * 0.25); ALBEDO = v
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(ray)
 
+static var calm := false      # the player wants no shaking, swaying or slow motion
+
 func shake(amount: float, direction := Vector3.ZERO) -> void:
+	if calm: return
 	trauma = minf(1.0, trauma + amount)
 	kick += direction * amount * 0.5
 
@@ -213,7 +216,7 @@ func _process(delta: float) -> void:
 	place()
 
 func place() -> void:
-	var yaw := deg_to_rad(orbit + sin(time * 0.17) * drift)
+	var yaw := deg_to_rad(orbit + sin(time * 0.17) * (0.0 if calm else drift))
 	var tilt := deg_to_rad(pitch)
 	var back := Vector3(sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt))
 	camera.position = focus + back * distance + kick

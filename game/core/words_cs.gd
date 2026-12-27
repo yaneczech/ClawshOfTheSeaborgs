@@ -16,7 +16,7 @@ const BIOMES := {
 	"garden": ["Sasanky", "Koho do nich strčíš, ten se přilepí."],
 	"wreck": ["Vrakoviště", "Hodně zdí a víc modulů na zemi."],
 }
-const CREW := {"title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "Šipkami vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce: znak a jméno, umí všechny totéž. Barvu si vybereš vedle.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
+const CREW := {"before": "Předtím %s", "title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "{Šipkami|Tlačítky po stranách} vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce: znak a jméno, umí všechny totéž. Barvu si vybereš vedle.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
 const ATTACKS := {
 	"shove": ["Strk", "Souseda zraní za 1 a odstrčí do strany, kterou vybereš."],
 	"blast": ["Prásk", "První v řadě do 3 polí odletí o 2. Samo to nezraní."],
@@ -62,7 +62,7 @@ const TIP := "Kdy: %s"
 ## The training ground: name, what to do, and what it is good for.
 const DRILLS := {
 	"snip": ["Urvi a nacvakni", "Humr cvakne krabovi kladivo. Pak pro něj dojdi svým krabem.", "Kdo přišel o klepeto, ztratil druhý útok. Modul padá za něj, tak měj poblíž někoho s prázdným klepetem."],
-	"shove": ["Do skály", "Natlač humra do skály, ať mu odletí baterie. Krab strká šikmo a stranu vybíráš myší.", "Náraz bere modul ze zad a ještě ubere život. Napřed najdi skálu, pak teprve místo, odkud strčit."],
+	"shove": ["Do skály", "Natlač humra do skály, ať mu odletí baterie. Krab strká šikmo a stranu vybíráš {myší|páčkou}.", "Náraz bere modul ze zad a ještě ubere život. Napřed najdi skálu, pak teprve místo, odkud strčit."],
 	"blast": ["Do propasti", "Krab má plno životů. Jednou ranou je po něm: odfoukni ho do propasti.", "Propast nekouká na životy. Kreveta fouká rovně o 2 pole, takže si stoupni přesně naproti."],
 	"roll": ["Z velké dálky", "Dokutálej se s poustevníčkem do krevety a shoď ji.", "Kutálka tě doveze a ještě strčí o 1. Cesta musí být rovná a volná."],
 	"punch": ["Dva za jeden tah", "Strašek má vyřadit oba dva. Koho vyřadí, po tom smí o krok dál a znovu.", "Strašek dorazí všechno, co má 2 životy a míň. Nech si ho nakonec."],
@@ -75,10 +75,12 @@ const DRILLS := {
 	"magnet": ["Svlékni ho", "Pancíř pohltí první ránu. Seber ho magnetem, pak ať udeří humr pilou.", "Pořadí rozhoduje: napřed ten, kdo svléká, pak ten, kdo bije."],
 	"bubble": ["Zapřený krab", "Krab se zapřel a nejde odstrčit. Zavři ho do bubliny a pak do něj foukni.", "Bublina zruší zapření a oběť letí, dokud do něčeho nenarazí. Nebo nespadne."],
 	"friend": ["Hoď kamaráda", "Na straška je humr daleko. Vyber krevetu, zmáčkni Prásk a foukni do humra.", "Kamaráda to nebolí a kroky mu zůstanou. Na svoje musíš útok napřed zmáčknout tlačítkem."],
-	"bang": ["Třesk", "Všichni tři jsou zapření. Doběhni mezi ně, zmáčkni Tsunami a klikni na sebe.", "Proti Třesku se nikdo nezapře. Šetři si ho na chvíli, kdy trefí víc soupeřů."],
+	"bang": ["Třesk", "Všichni tři jsou zapření. Doběhni mezi ně, zmáčkni Tsunami a {klikni na sebe|potvrď}.", "Proti Třesku se nikdo nezapře. Šetři si ho na chvíli, kdy trefí víc soupeřů."],
 }
-const DRILL := {"title": "Cvičiště", "menu": "Cvičiště", "rows": ["Vlastní útoky", "Moduly", "Dohromady"], "status": "Cvičení %d z %d", "count": "%d z %d", "back": "Zpět", "start": "Začít", "on": "Pokračovat", "again": "Projít znovu",
-	"show": "Ukaž mi to", "watch": "Dívej se", "yours": "A teď ty", "retry": "Znovu", "won": "Povedlo se!", "missed": "Tudy ne", "missed_about": "Nic se neděje, dej Znovu. Nebo si to nech ukázat.", "next": "Další", "all": "Přehled"}
+const DRILL := {"title": "Cvičiště", "menu": "Cvičiště", "rows": ["Vlastní útoky", "Moduly", "Dohromady"], "status": "Cvičení %d z %d", "count": "%d z %d", "back": "Zpět", "start": "Začít %d. cvičení", "here": "Začni tady", "on": "Pokračuj tady", "again": "Projít znovu",
+	"show": "Ukaž mi to", "watch": "Dívej se", "yours": "A teď ty", "retry": "Znovu", "won": "Povedlo se!", "missed": "Tudy ne", "missed_about": "Dej Znovu. Nebo si to nech ukázat.", "onto": "Do kampaně", "more": "Další cvičení", "step": "Krok %d z %d", "pause": "Krokovat", "go": "Další krok", "walks": "%s jde na označené pole.", "hits": "%s použije %s.",
+	"why": {"far": "%s už nemá kroky a na nikoho nedosáhne. Napřed se přibliž, pak teprve útoč.", "fall_none": "Nikdo do propasti nespadl. Stoupni si tak, aby byla přesně ve směru rány.", "fall_held": "Soupeř se zapřel a nikdo ho neposune. Napřed zruš zapření.", "fall_some": "Do propasti spadl jen %d z %d. Najdi místo, odkud je zasáhneš všechny.",
+		"out": "Vyřazeno %d z %d. Zkus jiné místo nebo jiné pořadí.", "claw": "Klepeto mu zůstalo. Urve ho jen rána za 2 a víc.", "wear": "Klepeto je dole, ale nikdo si pro něj nedošel. Šlápni na něj tím, kdo má prázdno.", "back": "Modul na zádech zůstal. Soupeř musí do něčeho narazit.", "back_some": "O záda přišel jen %d z %d. Naraz jednoho do druhého."}, "next": "Další", "all": "Přehled"}
 const BANG := {"name": "Třesk", "about": "Plní se tím, co tvůj tým ztratí. Plný smí použít jeden korýš a nikdo se proti němu nezapře.", "ready": "Nabito!"}
 const MODULES := {
 	"saw": "Druhý útok: 3 zranění sousedovi.",
@@ -113,17 +115,17 @@ const GROUND := {
 }
 
 const MOTTO := "Urvi soupeři klepeto a pusť se s ním do něj."
-const MENU := {"campaign": "Kampaň", "campaign_sub": "Reklamace na dně moře", "campaign_on": "Pokračovat: %s", "play": "Zápas", "play_sub": "proti kamarádům i počítači", "play_on": "Pokračovat: %s, %d. kolo", "anew": "Nový", "net": "Hra po síti", "help": "Nastavení a nápověda", "quit": "Ukončit", "lift": "Na zvedáku", "fresh": "Verze %s je venku", "fresh_sub": "Stáhnout z GitHubu"}
-const PICK := {"title": "Kterou hru?", "back": "Zpět", "tip": "Začni tady", "tip_next": "Teď tuhle", "against": "Druhý hráč", "side": "Hraješ za", "learn": "Základ", "wild": "Na divoko",
+const MENU := {"campaign": "Kampaň", "campaign_sub": "Reklamace na dně moře", "campaign_on": "Pokračovat: %s", "play": "Zápas", "play_sub": "proti kamarádům i počítači", "resume": "Pokračovat", "play_on": "%s · %d. kolo", "learn": "Naučit se hrát · 1. cvičení", "anew": "Nový zápas", "net": "Hra po síti", "help": "Nastavení a nápověda", "quit": "Ukončit", "lift": "Na zvedáku", "fresh": "Verze %s je venku", "fresh_sub": "Stáhnout z GitHubu"}
+const PICK := {"crowd": "Soupeře si vybereš dál", "versus": ["Dva hráči u jednoho počítače", "Ty proti počítači · lehký", "Ty proti počítači · střední", "Ty proti počítači · těžký"], "title": "Kterou hru?", "back": "Zpět", "tip": "Začni tady", "tip_next": "Teď tuhle", "against": "Druhý hráč", "side": "Hraješ za", "learn": "Základ", "wild": "Na divoko",
 	"facts": ["3 na 3", "3 na 3", "3 na 3", "1 na 1", "2 až 4 hráči", "do 7 bodů", "do 4 bodů"]}
 ## Who holds the claws; index is the level of the computer + 2.
 const DRIVERS := ["nikdo", "člověk", "počítač: lehký", "počítač: střední", "počítač: těžký"]
 const NET := {"title": "Hra po síti", "host_title": "Založit hru", "host_about": "Ostatní se připojí k tobě. Hru, dno a kola vybíráš ty.", "host": "Založit",
-	"join_title": "Připojit se", "join_about": "Opiš adresu od toho, kdo hru založil.", "join": "Připojit",
+	"join_title": "Připojit se", "join_about": "Hra v okolí se tu ukáže sama.", "by_hand": "Není tu? Opiš adresu od toho, kdo hru založil:", "join": "Připojit",
 	"vpn": "Jste každý jinde? Zapněte si všichni stejnou VPN, třeba Hamachi, ZeroTier nebo Tailscale. Hra ji pak bere jako domácí síť.",
-	"looking": "Hledám hry v okolí…", "around": "Hry v okolí, stačí kliknout:",
-	"address": "Tvoje adresa", "address_about": "Pošli ji ostatním. Kliknutím se zkopíruje.", "copied": "Zkopírováno, pošli ji dál.", "offline": "Tenhle počítač není v žádné síti.",
-	"crowd": "Kdo je tady", "you": "Ty", "friend": "Kamarád %d", "boss": "Hostitel", "hint": "Šipkami vyměň svoje korýše i moduly. O ostatní se starají ostatní.", "free": "volné místo", "pick": "Vybrat hru",
+	"looking": "Hledám hry v okolí…", "around": "Hry v okolí, stačí {kliknout|vybrat}:",
+	"address": "Tvoje adresa", "address_about": "Pošli ji ostatním. {Kliknutím|Potvrzením} se zkopíruje.", "copied": "Zkopírováno, pošli ji dál.", "offline": "Tenhle počítač není v žádné síti.",
+	"crowd": "Kdo je tady", "you": "Ty", "friend": "Kamarád %d", "boss": "Hostitel", "hint": "{Šipkami|Tlačítky po stranách} vyměň svoje korýše i moduly. O ostatní se starají ostatní.", "free": "volné místo", "pick": "Vybrat hru",
 	"calling": "Volám…", "calling_about": "Když to trvá dlouho, zkontroluj adresu a jestli hru nestopnul firewall.",
 	"inside": "Jsi uvnitř", "inside_about": "Čeká se, až hostitel vybere hru.",
 	"nobody": "Na téhle adrese nikdo neodpovídá.", "lost": "Spojení se přerušilo.", "address_bad": "Tohle není adresa. Vypadá třeba takhle: 25.10.20.30",
@@ -142,11 +144,16 @@ const GAMES := [
 	["Šrotovné", "Body za všechno, co urveš. Bedny padají každé kolo."],
 	["Král hromady", "Drž střed hřiště. Kdo tam stojí, ten vládne."],
 ]
-const BATTLE := {"end": "Konec tahu", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "line": "Jen v přímé řadě", "blocked": "Něco je v cestě", "done": "Už útočil",
+const BATTLE := {"end": "Konec tahu", "sure": "Ještě jednou", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "line": "Jen v přímé řadě", "blocked": "Něco je v cestě", "done": "Už útočil",
 	"held": "Drží!", "torn": "Urváno!", "out": "Vyřazen", "fall": "Do propasti", "broken": "Nabíječka v háji", "lost": "Pryč", "soon": "příští kolo", "chain": "Řetěz ×%d", "vent": "bouchne!", "stuck": "Přilepen!", "burst": "Bum!", "again": "Znovu!", "swap": "Vyměnit", "brew": ["+%d kroků", "+%d krok", "+%d kroky"], "glue": "Přilepeno!", "empty": "Hotovo?",
+	"steps": ["%d kroků", "%d krok", "%d kroky"], "hits": ["%d útoků", "%d útok", "%d útoky"], "wasted": ["%d kroků propadne", "%d krok propadne", "%d kroky propadnou"], "yes": "potvrdit", "no": "zrušit", "aim": "klikni: potvrdit · pravé tlačítko: zrušit", "can_hit": "Ještě může útočit: %s", "can_walk": "Ještě může jít: %s", "nobody": "Nikdo není na dosah", "target": "cíl",
 	"boss": "Vedoucí", "pocket": "Z kapsy!", "belt": "v kapse", "no_belt": "kapsa prázdná", "exit": "Podáno!", "boil": "Voda vře!", "thinks": "Hraje počítač", "plans": "Přemýšlí, kam s klepetem."}
 ## What a player should do, over the board.
+## What the marks on the upper sign mean.
+const LEGEND := {"rounds": "Ještě %d kol do konce, pak rozhodnou zbylé životy.", "last": "Poslední kolo. Rozhodnou zbylé životy.", "score": "Čísla jsou body. Vyhrává %d.", "chargers": "Blesky jsou nabíječky, které ještě stojí. Kdo přijde o obě, prohrál."}
 const GOALS := {
+	"crew": "Vyřaď všechny soupeře.",
+	"chargers": "Vyřaď všechny soupeře, nebo znič obě nabíječky.",
 	"score": "Urvaný modul 1 bod, vyřazený 2. Vyhrává %d.",
 	"hill": "Kdo má na hromadě víc korýšů, bere v kole bod. Vyhrává %d.",
 	"survive": "Vydrž do konce %d. kola.",
@@ -156,7 +163,7 @@ const GOALS := {
 	"duel": "Jeden na jednoho. Za tah dva různé útoky.",
 	"boil": "Vyřaď všechny. Od %d. kola vře voda od kraje.",
 }
-const RESULT := {"won": "Vyhráli %s", "draw": "Remíza", "again": "Odveta", "menu": "Menu", "torn": "urvané moduly", "rounds": ["kol", "kolo", "kola"], "chain": "nejdelší řetěz",
+const RESULT := {"out": "vyřazení soupeři", "blown": "zničené nabíječky", "won": "Vyhráli %s", "draw": "Remíza", "again": "Odveta", "menu": "Menu", "torn": "urvané moduly", "rounds": ["kol", "kolo", "kola"], "chain": "nejdelší řetěz",
 	"team": "Soupeři utekli bez krunýře.", "chargers": "Soupeřům došla šťáva, obě nabíječky jsou pryč.", "limit": "Došla kola, rozhodly zbylé životy.", "even": "Dno je zatím neutrální.",
 	"last": "Ostatní jsou uvaření, urvaní nebo na útěku.", "score": "Nejvíc šrotu na hromadě.", "hill": "Hromada má nového krále.", "points": "body", "go": "Pokračovat", "retry": "Zkusit znovu", "map": "Na mapu",
 	"mission_won": "Vyřízeno", "mission_lost": "Zamítnuto"}
@@ -193,38 +200,48 @@ const TOYS := {
 		["Pfffffffff!", "Nafoukni mě. Prosím."]]},
 }
 const FINDS := {"title": "Nálezy", "count": "%d z %d", "link": "Nálezy %d z %d", "pop": "Nález %d z %d!", "back": "Zpět", "unknown": "Ještě nenalezeno", "hint": "V útesu kolem hřiště se občas něco hýbe."}
-const PAUSE := {"title": "Pauza", "help": "Nastavení a nápověda", "language": "Jazyk / Language", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_host": "Zůstane uložený, znovu ho otevřeš v Hře po síti", "leave_guest": "Vrátit se můžeš, dokud se hraje", "leave_kept": "Zůstane uložený, dohraješ ho později",
-	"music": "Hudba", "sound": "Zvuky", "tempo": "Rychlost", "voice": "Palubní počítač", "on": "mluví", "off": "mlčí", "comics": "Komiks", "drawn": "kreslí a žvaní", "plain": "vypnutý",
-	"updates": "Nové verze", "watch": "hlídá", "ignore": "nehlídá", "version": "Verze %s"}
-const PICTURE := {"title": "Grafika", "open": "Grafika", "own": "Vlastní", "on": "zapnuto", "off": "vypnuto", "speed": "snímků za sekundu",
+const PAUSE := {"title": "Pauza", "help": "Nastavení a nápověda", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_host": "Zůstane uložený, znovu ho otevřeš v Hře po síti", "leave_guest": "Vrátit se můžeš, dokud se hraje", "leave_kept": "Zůstane uložený, dohraješ ho později",
+	"tabs": ["Hra", "Ovládání", "Pravidla", "Grafika"], "goal": "Teď jde o tohle", "keyboard": "Klávesnice a myš",
+	"names": {"language": "Jazyk / Language", "music": "Hudba", "sound": "Zvuky", "tempo": "Rychlost", "voice": "Palubní počítač", "comics": "Komiks", "large": "Text v zápase", "calm": "Pohyb obrazu", "updates": "Nové verze"},
+	"states": {"voice": ["mluví", "mlčí"], "comics": ["kreslí a žvaní", "vypnutý"], "large": ["větší", "běžný"], "calm": ["klidný", "plný"], "updates": ["hlídá", "nehlídá"]},
+	"abouts": {"language": "Celá hra se přepne hned.", "music": "Hudba v menu i v zápase.", "sound": "Rány, moře a tlačítka.", "tempo": "Jak rychle se odehraje, co kdo udělá. Na přemýšlení máš času, kolik chceš.", "voice": "Suché poznámky lodi nad hřištěm.", "comics": "Kresby při ráně a hlášky v bublinách.", "large": "Karty, čísla a nápověda přes hřiště budou o pětinu větší. Hodí se na malé obrazovce i na gauči.", "calm": "Bez otřesů, houpání kamery, zpomalených záběrů a blikání.", "updates": "Hra se při spuštění podívá, jestli na GitHubu není novější. Nic víc neposílá."},
+	"version": "Verze %s", "hold": "Podrž…", "buttons": "Tlačítka", "marks": ["Automaticky", "Xbox", "PlayStation"],
+	"pad": "Ovladač", "pad_try": "Zmáčkni cokoliv a rozsvítí se to.", "pad_none": "žádný není připojený"}
+const PICTURE := {"title": "Grafika", "own": "Vlastní", "on": "zapnuto", "off": "vypnuto", "speed": "snímků za sekundu", "reset": "Vrátit výchozí",
 	"names": {"window": "Zobrazení", "vsync": "Synchronizace (VSync)", "fps": "Nejvíc snímků za sekundu", "preset": "Kvalita", "scale": "Rozlišení scény", "edges": "Vyhlazení hran", "shadows": "Stíny", "ao": "Stíny v koutech", "glow": "Záře", "blur": "Rozostření dálky", "fans": "Fanoušci na útesu"},
 	"window": ["V okně", "Bez okrajů", "Celá obrazovka"], "fps": ["Bez omezení", "30", "60", "120", "144"], "preset": ["Nízká", "Střední", "Vysoká", "Nejvyšší"],
 	"scale": ["Automaticky", "100 %", "85 %", "70 %", "55 %"], "edges": ["Vypnuté", "2×", "4×", "8×"], "shadows": ["Vypnuté", "Hrubé", "Jemné", "Nejjemnější"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
 	["Tah", "Každý korýš má svoje akční body: 3 na kroky a 1 na útok. Půjčit je nejde. Kdo zaútočí, končí: nevyužité kroky mu propadnou."],
 	["Urvání", "Rána za 2 a víc bere klepeto, náraz do skály nebo korýše bere záda. Urvaný modul ránu ztlumí: ubere jen 1 život."],
-	["Moduly", "Šlápni na modul a je tvůj. Máš plno? Klikni na svého korýše a vyměň ho. Bílé zásoby pomůžou hned."],
+	["Moduly", "Šlápni na modul a je tvůj. Máš plno? {Klikni na|Potvrď na} {svého korýše|svém korýši} a vyměň ho. Bílé zásoby pomůžou hned."],
 	["Zapření", "Kdo v tahu neútočil, zapře se: nikdo ho neposune a rána ho bolí o 1 méně. Platí od druhé hry."],
 	["Třesk", "Každá ztráta tvůj tým rozzlobí. Plný ukazatel vystřelí jeden korýš a zapření proti němu nepomůže. Od volné hry."],
 	["Výhra", "Vyřaď tři korýše, nebo znič obě nabíječky. Po dvanácti kolech rozhodnou zbylé životy. Jiné hry mají svůj cíl napsaný nahoře."],
 ]
-const KEYS := [["1  2  3", "dva útoky a Třesk"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["F11", "celá obrazovka"]]
+const KEYS := [["1  2  3", "dva útoky a Třesk"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["F11", "celá obrazovka"], ["Šipky  Enter", "nabídky bez myši, Q a E mění volbu"]]
+## The same for a gamepad; the names of buttons are those of Glyph.
+const KEYS_PAD := [["ls  dpad", "vybrat pole"], ["a", "jít, udeřit, vyměnit"], ["b", "zrušit, krok zpět"], ["x  y", "dva útoky"], ["rt", "Třesk"], ["lb  rb", "další korýš"], ["view", "podržet: konec tahu"], ["rs", "kamera, stisk: celé hřiště"]]
+## The page with the outline: what a button does in a match, and in the menus.
+const PAD_MAP := {"lt": ["poradit, další rada", ""], "lb": ["předchozí korýš", "v menu: měnit volbu"], "ls": ["vybrat pole", "v menu: výběr"], "dpad": ["vybrat pole", "v menu: výběr"],
+	"rt": ["Třesk", ""], "rb": ["další korýš", "v menu: měnit volbu"], "y  x": ["dva útoky", "znovu: další cíl"], "b": ["zrušit, krok zpět", "v menu: zpět"], "a": ["jít, udeřit, vyměnit", "v menu: potvrdit"],
+	"rs": ["otočit a přiblížit", "stisk: celé hřiště"], "view": ["konec tahu", "podržet"], "menu": ["pauza", "v menu: hlavní tlačítko"]}
 
 ## [title, one sentence, what the player does to move on]
 const LESSONS := [
 	[
-		["Jdi", "Klikni na svítící pole.", "move"],
-		["Prašť", "Dojdi k soupeři a klikni na něj. Napřed uvidíš, co se stane.", "attack"],
+		["Jdi", "{Klikni na|Vyber páčkou} svítící pole{.| a potvrď.}", "move"],
+		["Prašť", "Dojdi k soupeři a {klikni na něj|vyber ho}. Napřed uvidíš, co se stane.", "attack"],
 		["Urvi", "Humr rve klepeta. Kreveta a krab srážejí věci ze zad: strč soupeře do skály.", "read"],
 		["Nacvakni", "Šlápni na modul na zemi a je tvůj.", "read"],
-		["Konec tahu", "Hotovo? Pusť k myši soupeře.", "turn"],
+		["Konec tahu", "Hotovo? {Pusť k myši soupeře|Podrž tlačítko a předej ovladač}.", "turn"],
 	],
 	[
 		["Bedna", "Kde je stín, tam příští kolo spadne modul nebo krabička, která vrátí životy. Buď tam první!", "read"],
 		["Zapření", "Kdo neútočil, zapře se. Neposuneš ho a rána ho bolí míň.", "turn"],
 	],
 	[
-		["Kdo co umí", "Najeď myší na korýše nebo na pole a přečti si to.", "read"],
+		["Kdo co umí", "Najeď {myší|páčkou} na korýše nebo na pole a přečti si to.", "read"],
 		["Třesk", "Každá ztráta tvůj tým rozzlobí. Až se ukazatel naplní, má jeden korýš svou největší ránu.", "read"],
 		["Tvoje posádka", "Každý umí něco jiného. Zkus je spojit do řetězu!", "attack"],
 	],

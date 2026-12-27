@@ -24,6 +24,8 @@ var field := LineEdit.new()
 var scout := Link.new()      # looks for games around while nothing is decided
 var rows: Array[Chip] = []
 var addresses := Link.addresses()
+var typing := false          # with a gamepad the address is put together from these
+var digits: Array[Chip] = []
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
@@ -63,10 +65,25 @@ func _ready() -> void:
 		row.pressed.connect(press_row.bind(i))
 		add_child(row)
 		rows.append(row)
+	for i in 12:
+		var sign: String = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "←"][i]
+		var digit := Chip.new(sign, Vector2.ZERO, Vector2(128, 56), "quiet")
+		digit.pressed.connect(func(): field.text = field.text.left(-1) if sign == "←" else (field.text + sign).left(field.max_length))
+		add_child(digit)
+		digits.append(digit)
 	scout.search()
+
+func targets() -> Array: return [{"rect": Rect2(field.position, field.size), "act": func(): if Pad.on: typing = not typing else: field.grab_focus()}] if field.visible else []
+
+func press(code: int) -> bool:
+	if typing and code == KEY_ESCAPE:
+		typing = false
+		return true
+	return super(code)
 
 func go() -> void:
 	trouble = ""
+	typing = false
 	join.emit(field.text)
 
 ## A row is a game found nearby, or an address of this computer to be copied.
@@ -97,18 +114,23 @@ func _process(delta: float) -> void:
 	home.visible = choosing and seat
 	field.visible = choosing
 	connect_chip.visible = choosing
+	typing = typing and choosing and Pad.on
+	for i in digits.size():
+		digits[i].visible = typing
+		digits[i].position = Vector2(half(1).position.x + 40 + i % 3 * 136, half(1).position.y + 200 + i / 3 * 64)
 	pick.visible = hosting
 	pick.disabled = not hosting or link.count == 0
 	create.position = Vector2(half(0).position.x + 40, half(0).end.y - 120)
 	again.position = create.position + Vector2(create.size.x + 16, 0)
-	home.position = Vector2(half(1).position.x + 40, half(1).end.y - 120)
-	field.position = half(1).position + Vector2(40, 224)
+	home.position = Vector2(half(1).position.x + 40, half(1).end.y - 96)
+	# The list of what was found comes first, an address is for the rest.
+	field.position = Vector2(half(1).position.x + 40, half(1).end.y - (184 if home.visible else 120))
 	connect_chip.position = field.position + Vector2(field.size.x + 16, 0)
 	for i in rows.size():
-		rows[i].visible = i < scout.found.size() if choosing else (hosting and i < addresses.size())
+		rows[i].visible = (i < scout.found.size() and not typing) if choosing else (hosting and i < addresses.size())
 		if not rows[i].visible: continue
 		rows[i].caption = scout.found.keys()[i] if choosing else addresses[i][0]
-		rows[i].position = Vector2(half(1).position.x + 40, half(1).position.y + 384 + i * 72) if choosing else Vector2(half(0).position.x + 40, half(0).position.y + 200 + i * 84)
+		rows[i].position = Vector2(half(1).position.x + 40, half(1).position.y + 200 + i * 68) if choosing else Vector2(half(0).position.x + 40, half(0).position.y + 200 + i * 84)
 
 func _draw() -> void:
 	sea()
@@ -123,14 +145,15 @@ func _draw() -> void:
 			Ui.text(self, half(index).position + Vector2(38, 80), [Words.NET.host_title, Words.NET.join_title][index], 52, Ui.PAPER, "title")
 			Ui.block(self, half(index).position + Vector2(40, 132), [Words.NET.host_about, Words.NET.join_about][index], wide, 28, Ui.MUTED)
 		Ui.block(self, left.position + Vector2(40, 300), Words.NET.vpn, wide, 26, Ui.QUIET)
-		Ui.text(self, right.position + Vector2(40, 364), Words.NET.around if not scout.found.is_empty() else Words.NET.looking, 26, Ui.QUIET)
+		if not typing: Ui.text(self, right.position + Vector2(40, 180), Words.by(Words.NET.around) if not scout.found.is_empty() else Words.NET.looking, 26, Ui.PAPER if not scout.found.is_empty() else Ui.QUIET)
+		Ui.text(self, field.position - Vector2(0, 16), Words.NET.by_hand, 26, Ui.QUIET)
 	elif link != null and link.hosting:
 		page(left)
 		page(right)
 		draw_rect(Rect2(left.position, Vector2(left.size.x, 6)), Ui.GOLD)
 		draw_rect(Rect2(right.position, Vector2(right.size.x, 6)), Ui.AQUA)
 		Ui.text(self, left.position + Vector2(38, 80), Words.NET.address, 52, Ui.PAPER, "title")
-		Ui.block(self, left.position + Vector2(40, 132), Words.NET.address_about if copied <= 0.0 else Words.NET.copied, wide, 28, Ui.MUTED if copied <= 0.0 else Ui.GOOD)
+		Ui.block(self, left.position + Vector2(40, 132), Words.by(Words.NET.address_about) if copied <= 0.0 else Words.NET.copied, wide, 28, Ui.MUTED if copied <= 0.0 else Ui.GOOD)
 		for i in mini(rows.size(), addresses.size()): Ui.text(self, rows[i].position + Vector2(424, 40), Words.NETS[addresses[i][1]], 26, Ui.MUTED)
 		if addresses.is_empty(): Ui.block(self, left.position + Vector2(40, 230), Words.NET.offline, wide, 28, Ui.PAPER)
 		Ui.text(self, right.position + Vector2(38, 80), Words.NET.crowd, 52, Ui.PAPER, "title")

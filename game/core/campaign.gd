@@ -11,7 +11,7 @@ const MISSIONS := {
 	"depot": {"at": Vector2(0.24, 1), "next": ["queue"], "crew": 3, "biome": "wreck", "goal": "score", "target": 6, "crates": 1, "loot": 1, "gain": "hermit", "perk": true,
 		"foes": [{"kind": "hermit", "module": "magnet"}, {"kind": "crab", "module": "battery"}, {"kind": "hermit", "module": "armor", "hp": 4}]},
 	"mail": {"at": Vector2(0.76, 1), "next": ["queue"], "crew": 3, "biome": "reef", "goal": "crew", "chargers": [1], "gain": "hermit", "perk": true,
-		"foes": [{"kind": "shrimp", "module": "bubble"}, {"kind": "shrimp", "module": "weight"}, {"kind": "lobster", "module": "battery"}]},
+		"foes": [{"kind": "shrimp", "module": "bubble"}, {"kind": "shrimp", "module": "weight", "hp": 3}, {"kind": "lobster", "module": "battery"}]},
 	"queue": {"at": Vector2(0.5, 2), "next": ["lunch"], "crew": 3, "biome": "vents", "goal": "hill", "target": 4, "perk": true,
 		"foes": [{"kind": "crab", "module": "weight"}, {"kind": "hermit", "module": "bubble"}, {"kind": "boxer", "module": "rocket"}]},
 	"lunch": {"at": Vector2(0.5, 3), "next": ["canteen", "nursery"], "crew": 3, "biome": "garden", "goal": "survive", "rounds": 6, "loot": 1,
@@ -94,13 +94,22 @@ func turn_kind(index: int, way: int) -> void:
 	for one in fit: if one.kind == next: one.kind = here
 	fit[index].kind = next
 
-func turn_part(index: int, slot: String, way := 1) -> void:
+## Who else is moved when this place takes the next one: they would change places. -1 for nobody.
+func partner(index: int, way := 1) -> int:
+	var next: String = roster[posmod(roster.find(fit[index].kind) + way, roster.size())]
+	for i in fit.size(): if i != index and fit[i].kind == next: return i
+	return -1
+
+func turn_part(index: int, slot: String, way := 1) -> void: fit[index][slot] = next_part(index, slot, way)
+
+## What this slot would take next; "" takes off what is there.
+func next_part(index: int, slot: String, way := 1) -> String:
 	var left := stock()
 	var choices := [""] + left.keys().filter(func(k): return slot == "pocket" or Defs.MODULES[k].slot == slot)
 	var now: String = fit[index][slot]
 	if now != "" and now not in choices: choices.insert(1, now)
 	choices.sort_custom(func(a, b): return Defs.MODULES.keys().find(a) < Defs.MODULES.keys().find(b))
-	fit[index][slot] = choices[posmod(choices.find(now) + way, choices.size())]
+	return choices[posmod(choices.find(now) + way, choices.size())]
 
 # --- the matches ------------------------------------------------------------------------
 

@@ -41,13 +41,27 @@ func jump(to: Vector3) -> void:
 	upper.rotation.z = lift
 	fore.rotation.z = bend
 	head.rotation.z = DROOP - lift - bend
-	if cargo != null: cargo.global_position = tip() + offset
+	carry()
 
 func tip() -> Vector3: return head.global_transform * Vector3(HEAD, 0, 0)
 
+## The gripper holds a module by its middle, from above; nothing jumps, whatever way it was turned.
 func hold(one: Gadget) -> void:
 	cargo = one
-	offset = one.global_position - tip()
+	offset = one.global_transform * one.middle() - tip()
+
+func carry() -> void:
+	if cargo != null: cargo.global_position = tip() + offset - cargo.global_basis * cargo.middle()
+
+## Turns what it holds on the way, and never changes its size.
+func twist(to: Quaternion, time: float) -> void:
+	var from := cargo.global_basis.get_rotation_quaternion()
+	var size := cargo.global_basis.get_scale()
+	var one := cargo
+	create_tween().tween_method(func(t: float):
+		if cargo != one: return
+		one.global_basis = Basis(from.slerp(to, t)).scaled_local(size)
+		carry(), 0.0, 1.0, time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func let_go(under: Node3D) -> void:
 	if cargo.get_parent() != under: cargo.reparent(under, true)

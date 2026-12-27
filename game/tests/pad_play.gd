@@ -1,0 +1,291 @@
+extends SceneTree
+## Goes through the whole game with a gamepad only: every page, a match and an exercise. Nothing is clicked with a mouse until the end.
+## DIR=/out BRAND=2 SEABORGS_LANG=en Godot --path . -s res://game/tests/pad_play.gd
+var app
+var bad := 0
+const PARTS := ["pages", "fight", "exercise"]      # PART=fight plays only one of them
+var out := OS.get_environment("DIR")
+func _initialize() -> void:
+	OS.set_environment("SEABORGS_TEST", "1")
+	call_deferred("run")
+func expect(ok: bool, what: String) -> void:
+	print("ok    " if ok else "FAIL  ", what)
+	if not ok: bad += 1
+func rest(sec: float) -> void: await create_timer(sec, true, false, true).timeout
+func shot(label: String, wait := 0.25) -> void:
+	if out == "": return
+	if wait > 0.0: await rest(wait)
+	RenderingServer.force_draw(false)
+	root.get_texture().get_image().save_jpg("%s/p_%s.jpg" % [out, label], 0.92)
+func next(old, type: Variant) -> Node:
+	var late := Time.get_ticks_msec() + 40000
+	while Time.get_ticks_msec() < late:
+		if is_instance_valid(app.scene) and app.scene != old and app.curtain.color.a <= 0.0 and not app.swapping:
+			expect(is_instance_of(app.scene, type), "the right page comes")
+			await rest(0.1)
+			return app.scene
+		await process_frame
+	expect(false, "something comes next"); return null
+func button(index: int, down: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = index; event.pressed = down
+	Input.parse_input_event(event)
+	for i in 3: await process_frame
+func tap(index: int) -> void:
+	await button(index, true)
+	await button(index, false)
+func axis(index: int, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = index; event.axis_value = value
+	Input.parse_input_event(event)
+	for i in 3: await process_frame
+const LEFT := JOY_BUTTON_DPAD_LEFT
+const RIGHT := JOY_BUTTON_DPAD_RIGHT
+const UP := JOY_BUTTON_DPAD_UP
+const DOWN := JOY_BUTTON_DPAD_DOWN
+const A := JOY_BUTTON_A
+const B := JOY_BUTTON_B
+const MENU := JOY_BUTTON_START
+const VIEW := JOY_BUTTON_BACK
+## Finds the way to a thing on the page, and then goes it with the cross.
+func walk(to: Callable) -> bool:
+	var start: Dictionary = app.pad.focus
+	if start.is_empty(): return false
+	var todo := [[start, []]]
+	var seen := [start.rect]
+	var path = null
+	while not todo.is_empty() and path == null:
+		var now: Array = todo.pop_front()
+		if to.call(now[0]): path = now[1]; break
+		for lean in [[Vector2.LEFT, LEFT], [Vector2.RIGHT, RIGHT], [Vector2.UP, UP], [Vector2.DOWN, DOWN]]:
+			app.pad.focus = now[0]
+			if settings_page() and lean[0].y == 0 and now[0].has("turn"): continue
+			app.pad.move(lean[0])
+			if app.pad.focus.rect in seen: continue
+			seen.append(app.pad.focus.rect)
+			todo.append([app.pad.focus, now[1] + [lean[1]]])
+	app.pad.focus = start
+	if path == null: return false
+	for one in path: await tap(one)
+	return not app.pad.focus.is_empty() and to.call(app.pad.focus)
+func key(code: int) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code; event.keycode = code; event.pressed = down
+		Input.parse_input_event(event)
+		await rest(0.1)
+func settings_page() -> bool: return app.pad.page() is PauseScreen or app.pad.page() is PictureScreen
+func named(caption: String) -> Callable: return func(f): return f.get("key") is Chip and f.key.caption == caption
+## Every target can be reached from the first one with the cross alone.
+func reachable(label: String) -> void:
+	var list: Array = app.pad.targets()
+	var seen := [app.pad.focus.rect]
+	var todo := [app.pad.focus]
+	while not todo.is_empty():
+		var from: Dictionary = todo.pop_back()
+		for lean in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			app.pad.focus = from
+			if settings_page() and lean.y == 0 and from.has("turn"): continue
+			app.pad.move(lean)
+			if app.pad.focus.rect not in seen: seen.append(app.pad.focus.rect); todo.append(app.pad.focus)
+	var lost := list.filter(func(one): return one.rect not in seen)
+	expect(lost.is_empty(), "%s: everything can be reached (%d of %d) %s" % [label, list.size() - lost.size(), list.size(), lost.map(func(l): return l.rect)])
+	app.pad.focus = {}
+	await process_frame
+	await process_frame
+func calm(view: BattleView) -> void:
+	var late := Time.get_ticks_msec() + 30000
+	while is_instance_valid(view) and view.busy and Time.get_ticks_msec() < late: await process_frame
+	await rest(0.15)
+## The cursor goes to a cell step by step.
+func lead(view: BattleView, cell: Vector2i) -> bool:
+	for i in 14:
+		if view.hover == cell: return true
+		var to := Hex.to_world(cell) - Hex.to_world(view.hover)
+		var lean := Vector3(to.x, 0, to.y).rotated(Vector3.UP, -deg_to_rad(view.stage.orbit_target))
+		var push := Vector2(lean.x, lean.z).normalized()
+		await axis(JOY_AXIS_LEFT_X, push.x)
+		await axis(JOY_AXIS_LEFT_Y, push.y)
+		await axis(JOY_AXIS_LEFT_X, 0.0)
+		await axis(JOY_AXIS_LEFT_Y, 0.0)
+	return view.hover == cell
+
+func run() -> void:
+	for slot in [Saved.MATCH, Saved.MISSION]: Saved.drop(slot)
+	if Campaign.exists(): DirAccess.remove_absolute(Campaign.SAVE)
+	app = load("res://game/main.tscn").instantiate()
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
+	root.add_child(app)
+	app.settings.pad = int(OS.get_environment("BRAND"))
+	app.pad.rename(app.settings.pad)
+	app.settings.taught = Defs.CARDS.map(func(_i): return false)
+	app.settings.drivers = [-1, -1, -2, -2]
+	app.settings.drilled = []
+	expect(Pad.sony("Sony DualSense Wireless Controller") == 1 and Pad.sony("PS4 Controller") == 1 and Pad.sony("Xbox Series X Controller") == 0 and Pad.sony("") == 0, "the names of gamepads are told apart")
+	var menu := await next(null, MenuScreen)
+	expect(not Pad.on, "nobody has touched a gamepad yet")
+	await key(KEY_DOWN)
+	expect(Pad.keys and not Pad.on and Pad.chosen is Chip, "the arrows of a keyboard lead over the menu")
+	var first := Pad.chosen
+	await key(KEY_DOWN)
+	expect(Pad.chosen is Chip and Pad.chosen != first and Pad.chosen.glow > 0.0 and first.glow < 1.0, "and only the chosen button is filled")
+	await tap(DOWN)
+	expect(not Pad.keys and Pad.on and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN, "the first press wakes it and hides the mouse")
+	await shot("menu")
+	await reachable("menu")
+	for part in PARTS if OS.get_environment("PART") == "" else [OS.get_environment("PART")]: await call(part)
+	var move := InputEventMouseMotion.new()
+	move.position = Vector2(400, 400); move.global_position = move.position; move.relative = Vector2(30, 0)
+	Input.parse_input_event(move)
+	for i in 3: await process_frame
+	expect(not Pad.on and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "the mouse takes over at once")
+	print("PAD PLAY ", "PASS" if bad == 0 else "FAILED")
+	quit(bad)
+
+func pages() -> void:
+	var menu: Node = app.scene
+	expect(await walk(named(Words.MENU.help)), "to the settings"); await tap(A); await rest(0.2)
+	expect(app.overlay != null, "they open")
+	await shot("settings")
+	await reachable("settings")
+	expect(await walk(func(f): return f.get("key") is Slider), "to a slider")
+	var slider: Slider = app.pad.focus.key
+	var much := slider.value
+	await tap(LEFT)
+	expect(slider.value < much, "left takes away"); await tap(RIGHT)
+	expect(await walk(named(Words.PAUSE.tabs[3])), "to the graphics"); await tap(A); await rest(0.2)
+	expect(app.graphics != null, "they open"); await shot("graphics"); await reachable("graphics")
+	await tap(B); expect(app.graphics == null and app.overlay != null, "one back")
+	await tap(JOY_BUTTON_RIGHT_SHOULDER); await rest(0.1); expect(app.overlay.open == "keys", "a bumper turns the page"); await shot("keys"); await reachable("keys")
+	expect(await walk(named(Words.PAUSE.pad)), "to the outline of the gamepad"); await tap(A); await rest(0.2)
+	expect(app.graphics is PadScreen, "it opens"); await shot("outline")
+	await button(JOY_BUTTON_X, true); await rest(0.1); expect(app.graphics.held("x") and not app.graphics.held("y"), "what is held lights up"); await shot("outline_x"); await button(JOY_BUTTON_X, false)
+	await tap(A); expect(app.graphics is PadScreen, "trying the buttons does not leave the page")
+	await tap(B); expect(app.graphics == null and app.overlay != null, "only the one for back"); await tap(B); await rest(0.1)
+	expect(app.overlay == null, "and one more")
+	expect(await walk(named(Words.MENU.net)), "to the network"); await tap(A)
+	var net := await next(menu, NetScreen)
+	await reachable("network")
+	expect(await walk(func(f): return not f.has("key")), "to the address"); await tap(A)
+	expect(net.typing, "the digits appear")
+	for one in ["1", "0", "."]: expect(await walk(named(one)), "to " + one); await tap(A)
+	expect(net.field.text == "10.", "an address is written: " + net.field.text)
+	await shot("network")
+	await tap(B); expect(not net.typing, "back closes only the digits"); await tap(B)
+	menu = await next(net, MenuScreen)
+	await tap(DOWN)
+	expect(await walk(named(Words.MENU.campaign)), "to the campaign"); await tap(A)
+	var story := await next(menu, StoryScreen)
+	await shot("story")
+	var line: int = story.index
+	await tap(A); await tap(A); expect(story.index == line + 1, "one line further"); await tap(B)
+	var map := await next(story, CampaignScreen)
+	await rest(0.3); await shot("campaign"); await reachable("campaign")
+	await tap(B); menu = await next(map, MenuScreen)
+	expect(await walk(named(Words.MENU.play)), "to a match"); await tap(A)
+	var pick := await next(menu, PickScreen)
+	await rest(0.2); await shot("pick"); await reachable("pick")
+	var flag: int = pick.flags[0]
+	expect(await walk(func(f): return is_same(f.get("key"), pick.signs[0])), "to the faction"); await shot("dial"); await tap(JOY_BUTTON_RIGHT_SHOULDER)
+	expect(pick.flags[0] != flag, "the bumper turns it"); await tap(JOY_BUTTON_LEFT_SHOULDER); expect(pick.flags[0] == flag, "and back")
+	expect(await walk(func(f): return f.rect == pick.spot(2)), "to the third game"); await tap(A)
+	var crew := await next(pick, CrewScreen)
+	await rest(0.2); await reachable("crew")
+	var who: String = crew.crews[0][1].kind
+	var face: Rect2 = crew.targets()[3].rect
+	expect(await walk(func(f): return f.rect == face), "to the second animal"); await rest(0.1); expect(crew.line.contains(Words.NAMES[who]), "and reads about it"); await shot("crew"); await tap(JOY_BUTTON_RIGHT_SHOULDER)
+	expect(crew.crews[0][1].kind != who, "the bumper changes it"); await tap(JOY_BUTTON_LEFT_SHOULDER); expect(crew.crews[0][1].kind == who, "and back")
+	await tap(MENU)
+	var view := await next(crew, BattleView)
+	await calm(view); await shot("lesson")
+	await tap(MENU); await rest(0.2); expect(app.overlay != null and view.paused, "the menu button pauses"); await shot("pause"); await tap(MENU); expect(app.overlay == null, "and goes on")
+	app.show_menu(); await next(view, MenuScreen)
+
+func fight() -> void:
+	# A floor where every shove has a known end.
+	var old: Node = app.scene
+	var battle := LevelGen.match_for_two(7, 1, 0)
+	for cell in battle.cells: battle.cells[cell] = {"t": "sand", "flow": -1}
+	battle.crate = {}
+	for unit in battle.units:
+		if not unit.is_charger(): unit.pos = {0: {"crab": Vector2i(-2, 1), "shrimp": Vector2i(-3, 3), "lobster": Vector2i(-1, 3)}, 1: {"crab": Vector2i(3, -3), "shrimp": Vector2i(1, -1), "lobster": Vector2i(1, 0)}}[unit.team][unit.kind]
+	var spare: int = battle.loose.values()[0]
+	battle.loose = {Vector2i(-1, 2): spare}
+	battle.fury_full = 7
+	app.swap_scene(func(): return app.open_board(battle, [-1, -1]))
+	var view: BattleView = await next(old, BattleView)
+	await calm(view); await rest(1.0)
+	expect(view.hover == view.selected.pos, "the cursor starts on whoever plays")
+	while view.selected.kind != "crab": await tap(JOY_BUTTON_RIGHT_SHOULDER)
+	expect(view.hover == view.selected.pos, "the bumper leads the cursor along")
+	var crab := view.selected
+	var prey: Borg = battle.team(1).filter(func(u): return u.kind == "shrimp")[0]
+	var there := Vector2i(0, 0)
+	expect(await lead(view, there), "the stick leads the cursor to a cell")
+	expect(view.plan.get("t") == "move" and view.preview != null, "and a walk is planned"); await shot("walk")
+	var points := view.selected.points()
+	await tap(A); await calm(view)
+	expect(view.battle.by_id(crab.id).pos == there, "A walks there")
+	await tap(B); await rest(0.1)
+	expect(view.battle.by_id(crab.id).pos == Vector2i(-2, 1) and view.selected.points() == points and view.hover == view.selected.pos, "B takes it back, the cursor too")
+	await lead(view, there); await tap(A); await calm(view)
+	await tap(JOY_BUTTON_X)
+	expect(view.armed == "base" and view.battle.at(view.hover) != null and view.battle.at(view.hover).team == 1, "X takes the first attack and finds a rival"); await shot("armed")
+	var first := view.hover
+	await tap(JOY_BUTTON_X); expect(view.hover != first and view.battle.at(view.hover) != null, "once more, the next one")
+	await tap(B); expect(view.armed == "", "B puts it away")
+	expect(await lead(view, prey.pos), "to the victim"); await tap(A)
+	expect(not view.aim.is_empty(), "the crab asks which way")
+	var turns := {}
+	for lean in [LEFT, RIGHT, UP, DOWN]: await tap(lean); turns[view.plan.turn] = lean
+	expect(turns.size() == 2, "the cross picks the side"); await shot("aim")
+	var life := prey.hp
+	await tap(A); await calm(view)
+	expect(view.battle.by_id(prey.id).hp < life, "and A shoves")
+	expect(view.hover == view.selected.pos and view.selected.id != crab.id, "the cursor is on the next one")
+	var orbit := view.stage.orbit_target
+	await axis(JOY_AXIS_RIGHT_X, 1.0); await rest(0.3); await axis(JOY_AXIS_RIGHT_X, 0.0)
+	expect(view.stage.orbit_target > orbit + 10, "the right stick turns the camera")
+	await axis(JOY_AXIS_RIGHT_Y, -1.0); await rest(0.6); await axis(JOY_AXIS_RIGHT_Y, 0.0)
+	expect(view.stage.distance_target < view.stage.wide * 0.7, "and comes closer"); await shot("close")
+	await tap(JOY_BUTTON_RIGHT_STICK); expect(is_equal_approx(view.stage.distance_target, view.stage.wide), "pressed it shows the whole board")
+	await tap(VIEW); expect(view.battle.side == 0, "a mere tap does not end the turn")
+	await button(VIEW, true); await rest(0.25)
+	expect(view.facts.has("end_turn") and view.hud.holding > 0.0, "held, it first shows what the end will bring"); await shot("hold", 0.0)
+	await rest(0.7); await button(VIEW, false)
+	expect(view.battle.side == 1, "and then the turn ends"); await calm(view); await rest(0.3)
+	expect(view.hover == view.selected.pos and view.selected.team == 1, "the other player has the cursor")
+	# Over the edge to the toys.
+	var seen := false
+	for lean in [UP, RIGHT, LEFT]:
+		for i in 14: await tap(lean); if app.pad.board.toy != null: break
+		seen = seen or app.pad.board.toy != null
+		if app.pad.board.toy != null: break
+	expect(seen, "from the edge the cursor reaches for a toy"); await shot("toy")
+	var poked := []
+	view.toys.poked.connect(func(t): poked.append(t))
+	await tap(A); expect(not poked.is_empty(), "and pokes it")
+	await tap(B); expect(app.pad.board.toy == null and view.battle.cells.has(view.hover), "and comes back")
+	await axis(JOY_AXIS_TRIGGER_RIGHT, 1.0); expect(view.armed == "" and view.hud.about("bang"), "the trigger explains a tantrum that is not ready"); await shot("bang"); await axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	app.show_menu(); await next(view, MenuScreen)
+
+func exercise() -> void:
+	var menu: Node = app.scene
+	expect(await walk(named(Words.DRILL.menu)), "to the training"); await tap(A)
+	var list := await next(menu, DrillsScreen)
+	await rest(0.2); await reachable("training"); await tap(MENU)
+	var view: BattleView = await next(list, BattleView)
+	await rest(1.0); await shot("drill")
+	await axis(JOY_AXIS_TRIGGER_LEFT, 1.0); await axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	expect(view.guide.state == "watch", "the teacher shows it")
+	var late := Time.get_ticks_msec() + 40000
+	while view.guide.state == "watch" and Time.get_ticks_msec() < late: await process_frame
+	for command in Drills.commands(0):
+		await calm(view)
+		await lead(view, command.to if command.t == "move" else command.at)
+		await tap(A)
+		if not view.aim.is_empty(): await tap(A)
+	await calm(view)
+	expect(view.guide.state == "won", "done with the gamepad"); await shot("won")
+	await tap(A); view = await next(view, BattleView)
+	expect(view.drill == 1, "A goes to the next one")

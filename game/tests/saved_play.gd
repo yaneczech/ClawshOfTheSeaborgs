@@ -75,6 +75,11 @@ func open_match(menu: Node) -> void:
 	var there := view.battle.checksum()
 	var place := view.terrain.stands
 	var around: int = app.scenery
+	var left := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	for i in 5:
+		app.show_pause(); await rest(0.05)
+		app.close_pause(); await rest(0.05)
+	expect(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == left, "a pause leaves nothing behind")
 	app.show_pause(); await rest(0.3); await shot("pause")
 	chip(app.overlay, Words.PAUSE.leave).pressed.emit()
 	menu = await next(view, MenuScreen)
@@ -83,7 +88,7 @@ func open_match(menu: Node) -> void:
 	# Meanwhile everything else may change.
 	app.settings.flags = [0, 1, 2, 3]; app.settings.tones = [0, 1, 2, 3]; app.card = 4
 	Ui.wear()
-	chip(menu, Words.MENU.play).pressed.emit()
+	chip(menu, Words.MENU.resume).pressed.emit()
 	view = await next(menu, BattleView)
 	expect(view.battle.checksum() == there and app.scenery == around and app.card == 1 and view.terrain.stands == place, "and it is the same match in the same reef")
 	expect(Ui.flags[0] == 2 and Ui.tones[0] == 3, "in the same colours")

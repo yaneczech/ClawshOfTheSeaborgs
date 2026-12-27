@@ -7,7 +7,7 @@ var scene: Node
 var layer := CanvasLayer.new()
 var curtain := ColorRect.new()
 var overlay: Control
-var graphics: PictureScreen    # over the overlay
+var graphics: Control          # over the overlay: PictureScreen or PadScreen
 var battle_view: BattleView
 var swapping := false
 var slow := 1.0 / 60.0         # length of a frame, smoothed
@@ -15,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": ""}
+var settings := {"music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": "", "pad": 0, "large": false, "calm": false}
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
@@ -23,12 +23,15 @@ var biome := "reef"
 var scenery := 1               # what the reef around looks like; a saved match comes back to the same one
 var worn := [[0, 1, 2, 3], [0, 1, 2, 3]]      # the factions and the colours of the match, also for its result
 var link: Link                # friends on other computers, or null
+var pad := Pad.new()
 static var SETTINGS: String:
-	get: return "user://%snastaveni.json" % ("test_" if OS.has_environment("SEABORGS_TEST") else "")
+	get: return "user://%snastaveni.json" % ("test_%d_" % OS.get_process_id() if OS.has_environment("SEABORGS_TEST") else "")
 
 func _ready() -> void:
 	add_child(Sfx.new())
 	get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pad.app = self
+	add_child(pad)
 	load_settings()
 	layer.layer = 50
 	add_child(layer)
@@ -87,12 +90,19 @@ func speak() -> void:
 	Words.talk(wish)
 
 func apply_settings() -> void:
+	Stage.calm = settings.calm
+	var resized: bool = BattleHud.large != settings.large
+	BattleHud.large = settings.large
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Hudba"), linear_to_db(maxf(0.0001, settings.music)))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Zvuky"), linear_to_db(maxf(0.0001, settings.sound)))
 	if battle_view != null:
 		battle_view.tempo = settings.tempo
 		battle_view.voice = settings.voice and battle_view.drill < 0
 		battle_view.comics = settings.comics
+		for one in [battle_view.hud, battle_view.guide]: if one != null: BattleHud.enlarge(one)
+		if resized: battle_view.go_home()
+	settings.pad = clampi(settings.pad, 0, 2)
+	pad.rename(settings.pad)
 	Store.write(SETTINGS, settings)
 
 func swap_scene(make: Callable) -> void:
@@ -131,6 +141,8 @@ func show_menu() -> void:
 		var kept := Saved.read(Saved.MATCH)
 		if not kept.is_empty(): menu.kept = Words.MENU.play_on % [Words.GAMES[kept.card][0], kept.battle.round_no]
 		menu.mission = running(Campaign.restore())
+		menu.fresh = settings.played < 1 and settings.drilled.is_empty() and settings.found.is_empty() and menu.kept == "" and not Campaign.exists()
+		menu.learn.connect(show_drill.bind(0, true))
 		menu.resume.connect(resume_match)
 		add_child(menu)
 		menu.play.connect(show_pick)
@@ -165,7 +177,8 @@ func show_drills() -> void:
 		page.chosen.connect(show_drill)
 		return screen(page))
 
-func show_drill(index: int) -> void:
+## `lead`: straight from the menu, before the campaign.
+func show_drill(index: int, lead := false) -> void:
 	mission = ""
 	Sfx.tune("music_reef", -8.0)
 	swap_scene(func():
@@ -181,6 +194,9 @@ func show_drill(index: int) -> void:
 		var guide := DrillGuide.new()
 		guide.view = view
 		guide.index = index
+		guide.lead = lead
+		guide.onto.connect(func(): if not swapping: open_campaign())
+		view.guide = guide
 		view.hud.get_parent().add_child(guide)
 		guide.solved.connect(func(which: int):
 			var key: String = Drills.LIST[which].key
@@ -872,6 +888,7 @@ func show_pause(menu := false) -> void:
 	overlay = pause
 	pause.closed.connect(close_pause)
 	pause.picture.connect(show_graphics)
+	pause.gamepad.connect(show_gamepad)
 	# Every caption is made with its screen, so both come anew.
 	pause.speak.connect(func(language: String):
 		settings.language = language
@@ -901,6 +918,16 @@ func show_graphics() -> void:
 	graphics.changed.connect(change_picture)
 	graphics.closed.connect(close_graphics)
 
+func show_gamepad() -> void:
+	if overlay == null or graphics != null: return
+	overlay.visible = false
+	graphics = PadScreen.new()
+	graphics.app = self
+	graphics.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(graphics)
+	layer.move_child(graphics, 0)
+	graphics.closed.connect(close_graphics)
+
 func close_graphics() -> void:
 	if graphics != null: graphics.queue_free()
 	graphics = null
@@ -916,7 +943,7 @@ func change_picture() -> void:
 func toggle_full() -> void:
 	Picture.now.window = 0 if Picture.full(get_window()) else 2
 	change_picture()
-	if graphics != null: graphics.name_all()
+	if graphics is PictureScreen: graphics.name_all()
 
 ## Out of a match that is not over. It stays paused, so that it cannot end while the curtain falls.
 func give_up() -> void:
@@ -938,12 +965,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		# Otherwise the same Enter would also end the turn.
 		get_viewport().set_input_as_handled()
 		toggle_full()
-	elif overlay == null and not swapping and is_instance_valid(scene) and scene is SeaPage and scene.press(event.physical_keycode): pass
 	elif event.physical_keycode == KEY_ESCAPE:
-		if graphics != null: close_graphics()
-		elif overlay != null: close_pause()
-		elif battle_view != null and not battle_view.over:
-			if not battle_view.cancel(): show_pause()
+		if not step_out() and battle_view != null and not battle_view.over and not battle_view.cancel(): show_pause()
+	elif overlay == null and not swapping and is_instance_valid(scene) and scene is SeaPage: scene.press(event.physical_keycode)
+
+## One page back; false when there is only a match.
+func step_out() -> bool:
+	if graphics != null: close_graphics()
+	elif overlay != null: close_pause()
+	elif swapping or not is_instance_valid(scene) or not scene is SeaPage: return false
+	else: scene.press(KEY_ESCAPE)
+	return true
 
 class Splash extends Control:
 	func _process(_delta: float) -> void: queue_redraw()

@@ -1,6 +1,7 @@
 extends SceneTree
 ## The training ground with real clicks: from the menu through every exercise, a miss, a demonstration and back.
 ## DIR=/out also saves pictures. FROM and TO run only some of the exercises.
+const App := preload("res://game/app.gd")
 var out := OS.get_environment("DIR")
 var bad := 0
 var app: Node
@@ -68,7 +69,7 @@ func carry(command: Dictionary) -> void:
 
 func run() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
-	for file in ["user://test_nastaveni.json", "user://test_nastaveni.json.new"]: DirAccess.remove_absolute(file)
+	for file in [App.SETTINGS, App.SETTINGS + ".new"]: if FileAccess.file_exists(file): DirAccess.remove_absolute(file)
 	app = load("res://game/main.tscn").instantiate()
 	root.add_child(app)
 	await app.swapped
@@ -81,7 +82,7 @@ func run() -> void:
 	var from := int(OS.get_environment("FROM"))
 	var to := int(OS.get_environment("TO")) if OS.has_environment("TO") else Drills.LIST.size() - 1
 	var page: DrillsScreen = root.find_children("*", "DrillsScreen", true, false)[0]
-	if from == 0: await tap(Words.DRILL.start)
+	if from == 0: await tap(Words.DRILL.start % 1)
 	else: await click(page.spot(from).get_center())
 	for index in range(from, to + 1):
 		await app.swapped

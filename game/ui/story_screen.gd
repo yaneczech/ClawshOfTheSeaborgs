@@ -26,7 +26,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT: advance()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo() and event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]: advance()
+	if event.is_pressed() and not event.is_echo() and event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and not event.alt_pressed: advance()
 
 ## The first click finishes the sentence, the second one moves on.
 func advance() -> void:
@@ -70,7 +70,14 @@ func _draw() -> void:
 	Ui.text(self, panel.position + Vector2(48, 72), person[0], 44, tone, "head")
 	Ui.block(self, panel.position + Vector2(48, 132), lines[index][1].substr(0, int(age * SPEED)), panel.size.x - 96, 42, Ui.PAPER)
 	Ui.gauge(self, Rect2(panel.position + Vector2(48, 256), Vector2(minf(lines.size() * 40.0, 480.0), 6)), index + 1, lines.size(), tone, Color(Ui.PAPER, 0.16), 4.0)
-	if not talks: Ui.arrow(self, Vector2(panel.end.x - 64 + sin(time * 5.0) * 4.0, panel.position.y + 250), 16, 1, tone)
+	# What a click does just now, always in the same place.
+	var hint: String = Story.UI.whole if talks else (Story.UI.onward if index == lines.size() - 1 else Story.UI.more)
+	var edge := panel.end.x - 96
+	if not talks: Ui.arrow(self, Vector2(panel.end.x - 64 + (0.0 if Stage.calm else sin(time * 5.0) * 4.0), panel.position.y + 250), 16, 1, tone)
+	Ui.text(self, Vector2(edge - 600, panel.position.y + 259), hint, 26, Ui.MUTED, "body", HORIZONTAL_ALIGNMENT_RIGHT, 600)
+	edge -= Ui.wide(hint, 26) + 12
+	if Pad.on: Glyph.draw(self, "a", Vector2(edge - 16, panel.position.y + 250), 32)
+	else: Ui.text(self, Vector2(edge - 300, panel.position.y + 259), Story.UI.click, 26, Ui.PAPER, "bold", HORIZONTAL_ALIGNMENT_RIGHT, 300)
 
 static func tone_of(who: String) -> Color: return Ui.GOOD if who == "ship" else Ui.SIDES[Story.PEOPLE[who][2]]
 

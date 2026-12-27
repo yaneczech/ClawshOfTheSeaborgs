@@ -65,6 +65,14 @@ const LOOK := {
 	"Ruffle": {"base": "e8702c", "second": "a82a50", "tip": "ffc8e0", "mottle": 0.5, "mottle_scale": 6.0, "rough": 0.5, "wet": 0.6, "bump": 0.2, "bump_scale": 40.0, "dirt": 0.0, "skin": 0.6, "vary": 0.60},
 	"Pearl": {"base": "e6cdb6", "second": "b8705a", "mottle": 0.7, "mottle_scale": 7.0, "rough": 0.42, "wet": 0.5, "bump": 0.2},
 	"Star": {"base": "e0501c", "second": "7a1838", "mottle": 0.6, "rough": 0.75, "wet": 0.3, "bump": 1.0, "bump_scale": 30.0},
+	# The workshop: composite, dark panels and tubes of light.
+	"Casing": {"base": "aab2c0", "second": "868e9e", "under": "24272c", "under_metal": 0.7, "mottle": 0.2, "wear": 0.17, "rough": 0.34, "wet": 0.6, "bump": 0.0, "dirt": 0.5, "etched": 0.8, "etched_scale": 1.7},
+	"Hull": {"base": "30333f", "second": "20222c", "under": "4a5060", "under_metal": 0.8, "mottle": 0.3, "wear": 0.12, "metal": 0.35, "rough": 0.34, "wet": 0.5, "bump": 0.0, "dirt": 0.35, "etched": 1.0, "etched_scale": 1.1},
+	"Deck": {"base": "1c1e25", "second": "121318", "under": "5a606c", "under_metal": 0.8, "mottle": 0.4, "wear": 0.2, "metal": 0.2, "rough": 0.62, "wet": 0.12, "bump": 0.0, "dirt": 0.4, "etched": 0.8, "etched_scale": 1.6, "shagreen": 0.2},
+	"Frame": {"base": "2b2e38", "second": "1a1c24", "mottle": 0.4, "metal": 0.7, "rough": 0.42, "wet": 0.3, "bump": 0.0, "dirt": 0.4, "shagreen": 0.12},
+	"Strip": {"base": "0a4a58", "second": "083a48", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "0a9cff", "glow_power": 1.5},
+	"Bar": {"base": "8a94a0", "second": "7a8490", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "bcd8ff", "glow_power": 1.3},
+	"Coolant": {"base": "0a4a30", "second": "083a24", "mottle": 0.6, "rough": 0.12, "wet": 1.0, "bump": 0.0, "dirt": 0.0, "glow_color": "10e070", "glow_power": 0.55},
 	# Lacquer and lamps of the small things in the reef; see source/toys.py.
 	"Rosy": {"base": "d8386e", "second": "8a1c58", "under": "1f2226", "under_metal": 0.7, "tip": "d8386e", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},
 	"Crabby": {"base": "e8541c", "second": "9a2a10", "under": "1f2226", "under_metal": 0.7, "tip": "e8541c", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},

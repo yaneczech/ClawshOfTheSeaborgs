@@ -43,6 +43,15 @@ func run() -> void:
 		await rest(0.15)
 		if here is StoryScreen:
 			told += 1
+			if told == 1:
+				var both := InputEventKey.new()
+				both.physical_keycode = KEY_ENTER; both.pressed = true; both.alt_pressed = true
+				here.age = 1000.0
+				here._unhandled_key_input(both)
+				expect(here.index == 0, "Alt+Enter is for the window, not for the story")
+				both.alt_pressed = false
+				here._unhandled_key_input(both)
+				expect(here.index == 1, "Enter alone turns the page")
 			for i in here.lines.size() * 2 + 2:
 				if here.closed: break
 				if told in [1, 3, 16, 17] and i in [1, 3, 5]: await rest(0.4); await shot("story")

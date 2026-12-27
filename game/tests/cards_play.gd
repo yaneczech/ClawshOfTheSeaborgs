@@ -1,5 +1,6 @@
 extends SceneTree
 ## Every game on offer is picked by a real click and has to open a board: the first two have no crews and no floor to choose.
+const App := preload("res://game/app.gd")
 var bad := 0
 
 func _initialize() -> void:
@@ -16,7 +17,7 @@ func settled(app: Node) -> void:
 	await create_timer(0.3, true, false, true).timeout
 
 func run() -> void:
-	for file in ["user://test_nastaveni.json", "user://test_nastaveni.json.new"]: DirAccess.remove_absolute(file)
+	for file in [App.SETTINGS, App.SETTINGS + ".new"]: if FileAccess.file_exists(file): DirAccess.remove_absolute(file)
 	var app: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(app)
 	await app.swapped

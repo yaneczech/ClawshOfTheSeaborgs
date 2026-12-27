@@ -75,6 +75,13 @@ func camera() -> void:
 	view.go_home()
 	await still()
 
+func space() -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_SPACE; event.keycode = KEY_SPACE; event.pressed = down
+		root.push_input(event)
+	await frames()
+
 func put(unit: Borg, cell: Vector2i) -> void: unit.pos = cell
 
 func run() -> void:
@@ -188,9 +195,26 @@ func run() -> void:
 	await camera()
 	await mouse(view.hud.end_chip.position + Vector2(100, 40))
 	expect(view.facts.get("end_turn", false), "hovering the end button shows what the end of the turn brings")
+	# The keyboard asks first, for as long as somebody can still act.
+	await mouse(on(Vector2i(-4, 2)))
+	expect(view.battle.team(0).any(view.ready_for_more), "somebody can still act")
+	await space()
+	expect(view.battle.side == 0 and view.hud.end_chip.caption == Words.BATTLE.sure and view.facts.get("end_turn", false), "the first press only asks, and shows what the end brings")
+	await shot("sure")
+	view.hud.sure = 0.01
+	await frames()
+	expect(view.hud.end_chip.caption == Words.BATTLE.end and not view.facts.has("end_turn"), "the question goes away by itself")
+	await space()
+	await space()
+	await calm()
+	expect(view.battle.side == 1, "the second press ends the turn, the other side plays")
+	for unit in view.battle.team(1): unit.acted = true
+	await space()
+	await calm()
+	expect(view.battle.side == 0, "with nothing left to do one press is enough")
 	await mouse(view.hud.end_chip.position + Vector2(100, 40), true)
 	await calm()
-	expect(view.battle.side == 1, "the other side plays")
+	expect(view.battle.side == 1, "and so is one click, always")
 	# Somebody has had enough: the button, then the victim.
 	view.battle.fury_full = 4
 	view.battle.fury = [0, 4]
