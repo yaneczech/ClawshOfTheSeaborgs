@@ -13,10 +13,12 @@ signal ended(why: String)          # guest: the connection is over; a key of Wor
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 8                # raise whenever the rules or the messages change
+const PROTOCOL := 9                # raise whenever the rules or the messages change
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
+const CROWD := 12                 # lines at once, those who have not said a word yet included
+const BACKLOG := 200               # moves nobody has seen yet; more than that is no game
 const ROOM := 1 << 18              # bytes a message may take; a whole board needs a few thousand
 
 class Peer:
@@ -56,7 +58,7 @@ func host(port := PORT) -> bool:
 	open = true
 	me = 0
 	ear = PacketPeerUDP.new()
-	if ear.bind(CALL) != OK: ear = null      # another game on this computer answers already
+	if ear.bind(CALL, "0.0.0.0") != OK: ear = null      # another game on this computer answers already
 	return true
 
 ## "10.0.0.5", or with a port "10.0.0.5:24816". False when it cannot be an address.
@@ -75,8 +77,8 @@ func join(address: String) -> bool:
 func search() -> void:
 	hush()
 	ear = PacketPeerUDP.new()
-	ear.set_broadcast_enabled(true)
-	if ear.bind(0) != OK: ear = null
+	if ear.bind(0, "0.0.0.0") != OK: ear = null
+	else: ear.set_broadcast_enabled(true)
 	next_call = 0
 
 func hush() -> void:
@@ -116,6 +118,9 @@ func _process(_delta: float) -> void:
 		while server.is_connection_available():
 			var peer := Peer.new(server.take_connection())
 			peer.id = -1
+			if peers.size() >= CROWD:
+				peer.stream.disconnect_from_host()
+				continue
 			peer.stream.set_no_delay(true)
 			peers.append(peer)
 	if ear != null: listen_around(now)
@@ -192,6 +197,9 @@ func hear(peer: Peer, message: Dictionary) -> void:
 				joined.emit()
 		"do":
 			if not message.get("command") is Dictionary or not message.get("sum") is int: return
+			if inbox.size() >= BACKLOG:
+				lose(peer, "fault")
+				return
 			inbox.append({"from": peer.id if hosting else -1, "command": message.command, "sum": message.sum})
 			if hosting: tell(message, peer.id)
 		_: news.emit(peer.id, message)
@@ -248,11 +256,44 @@ func listen_around(now: int) -> void:
 ## Where to shout: every network this computer is in, the wide ones of VPNs included.
 static func shouts() -> Array:
 	var list := ["255.255.255.255", "127.0.0.1"]
+	# Godot's interface list has no prefix lengths. Linux exposes the real
+	# directly connected IPv4 routes, including /16 and other wider LANs.
+	if OS.get_name() == "Linux" and FileAccess.file_exists("/proc/net/route"):
+		# procfs reports a file size of zero even when it contains data.
+		var route_text := ""
+		var routes := FileAccess.open("/proc/net/route", FileAccess.READ)
+		if routes != null:
+			while not routes.eof_reached():
+				route_text += routes.get_line() + "\n"
+			routes.close()
+		for address in linux_broadcasts(route_text):
+			if address not in list: list.append(address)
 	for one in addresses():
 		var bits: PackedStringArray = one[0].split(".")
-		list.append("%s.%s.%s.255" % [bits[0], bits[1], bits[2]])
-		if bits[0] in ["25", "26"]: list.append("%s.255.255.255" % bits[0])
+		var usual := "%s.%s.%s.255" % [bits[0], bits[1], bits[2]]
+		if usual not in list: list.append(usual)
+		if bits[0] in ["25", "26"]:
+			var vpn := "%s.255.255.255" % bits[0]
+			if vpn not in list: list.append(vpn)
 	return list
+
+static func linux_broadcasts(routes: String) -> Array[String]:
+	var result: Array[String] = []
+	for line in routes.split("\n", false):
+		var columns := line.split("\t", false)
+		if columns.size() < 8 or columns[0] == "Iface": continue
+		if not [1, 2, 3, 7].all(func(index): return columns[index].strip_edges().is_valid_hex_number(false)): continue
+		var destination := columns[1].strip_edges().hex_to_int()
+		var gateway := columns[2].strip_edges().hex_to_int()
+		var flags := columns[3].strip_edges().hex_to_int()
+		var mask_bits := columns[7].strip_edges().hex_to_int()
+		# Only active, on-link routes. Avoid the default route and point-to-point hosts.
+		if gateway != 0 or not (flags & 1) or (flags & 2) or mask_bits in [0, 0xffffffff]: continue
+		var broadcast := (destination | (~mask_bits & 0xffffffff)) & 0xffffffff
+		# /proc/net/route lists these numbers in little-endian byte order.
+		var address := "%d.%d.%d.%d" % [broadcast & 255, (broadcast >> 8) & 255, (broadcast >> 16) & 255, (broadcast >> 24) & 255]
+		if kind_of(address) != "" and address not in result: result.append(address)
+	return result
 
 ## Under which addresses others may reach this computer: [address, key of Words.NETS]. VPNs first.
 static func addresses() -> Array:

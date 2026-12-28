@@ -4,6 +4,7 @@ extends Control
 ## each new one lands on the pile as a staff pass. It never makes the start longer.
 
 const PASS := Vector2(400, 540)
+const LARGE := 420.0          # the square of somebody in it
 const HOLD := 0.95            # seconds, so that the remark can be read
 const PILE := 4               # how many lie on each other
 
@@ -30,7 +31,7 @@ func take() -> void:
 	since = 0.0
 	var parts := pick.split("/")
 	var step := pile.size() + seen
-	pile.append({"kind": last, "shot": Portraits.cache[pick], "line": line_of(last), "tone": int(parts[1]) if parts.size() > 1 else -1,
+	pile.append({"kind": last, "shot": Portraits.cache[pick], "whole": Portraits.wholes.get(pick, []), "line": line_of(last), "tone": int(parts[1]) if parts.size() > 1 else -1,
 		"tilt": 0.0 if Stage.calm else [-0.07, 0.05, -0.03, 0.08, 0.02][step % 5], "at": Vector2([-14, 18, 4, -20, 12][step % 5], [8, -6, 12, -10, 2][step % 5]), "age": 0.0})
 	if pile.size() > PILE: pile.pop_front()
 
@@ -81,6 +82,8 @@ func draw_pass(one: Dictionary, middle: Vector2) -> void:
 		"toy":
 			draw_rect(photo, Color(Ui.INK, land))
 			Ui.text(self, Vector2(photo.position.x, photo.get_center().y + 14), Words.LOADING.secret, 40, Color(Ui.PAPER, land), "head", HORIZONTAL_ALIGNMENT_CENTER, photo.size.x)
+		# Stands on the lower edge; claws and feelers reach out over the frame.
+		_ when not one.whole.is_empty(): Ui.reach_out(self, one.whole, Rect2(photo.get_center().x - LARGE * 0.5, photo.end.y - 10 - one.whole[1].end.y * LARGE, LARGE, LARGE), false, land)
 		_: draw_texture_rect(shot, Rect2(photo.get_center() - Vector2.ONE * 160, Vector2.ONE * 320), false, Color(1, 1, 1, land))
 	# The flash of the camera, only over the picture.
 	if not Stage.calm and one.age < 0.3: draw_rect(photo, Color(1, 1, 1, 0.75 * land * (1.0 - one.age / 0.3)))

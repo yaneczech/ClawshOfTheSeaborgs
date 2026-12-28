@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	banner_time = maxf(0.0, banner_time - delta)
 	chain_time = maxf(0.0, chain_time - delta)
-	said_time = maxf(0.0, said_time - real)
+	if banner_time <= 0.0: said_time = maxf(0.0, said_time - real)      # it waits for the big sign to go
 	for pop in pops: pop.age += delta
 	pops = pops.filter(func(p): return p.age < 1.1)
 	for one in comics + speeches: one.age += real
@@ -1043,7 +1043,7 @@ func tall_of(lines: Array[String], wide: float) -> float:
 	return tall
 
 func draw_computer() -> void:
-	if said_time <= 0.0 or legend_on(): return
+	if said_time <= 0.0 or banner_time > 0.0 or legend_on(): return
 	var t := 4.2 - said_time
 	var alpha := smoothstep(0.0, 0.15, t) * smoothstep(0.0, 0.4, said_time)
 	var line := said.substr(0, int(t * 60.0))      # types itself out

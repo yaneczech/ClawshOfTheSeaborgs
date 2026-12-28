@@ -49,7 +49,7 @@ static func make(setup: Dictionary) -> Battle:
 		keep.append_array(b.hill)
 	for cell in setup.get("exits", []):
 		b.exits.append(cell)
-		keep.append(cell)
+		keep.append_array(orbit(cell, b.teams))      # whatever is built on the other side is built here too
 	while true:
 		b.cells = floor_plan(rng, biome, b.teams, keep)
 		if connected(b.cells, starts[0][0]): break

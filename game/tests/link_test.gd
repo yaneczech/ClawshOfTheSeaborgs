@@ -103,5 +103,7 @@ func run() -> void:
 	for wrong in [{}, {"t": "move"}, {"t": "move", "id": b.team(1)[0].id, "to": Vector2i.ZERO}, {"t": "move", "id": mine, "to": "x"}, {"t": "attack", "id": mine, "weapon": "nuke", "at": Vector2i.ZERO, "turn": 0}, {"t": "attack", "id": mine, "weapon": "base", "at": Vector2i(900, 0), "turn": 0}]:
 		expect(not Link.fair_command(wrong, b), "but not %s" % [wrong])
 	expect(Link.kind_of("25.1.2.3") == "hamachi" and Link.kind_of("100.101.1.1") == "tailscale" and Link.kind_of("192.168.1.4") == "home" and Link.kind_of("10.147.1.2", "ZeroTier One") == "zerotier" and Link.kind_of("127.0.0.1") == "" and Link.kind_of("fe80::1") == "", "addresses are told apart")
+	var routes := "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\neth0\t00001FAC\t00000000\t0001\t0\t0\t0\t0000FFFF\neth1\t0001A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\neth0\t00000000\t01001FAC\t0003\t0\t0\t0\t00000000"
+	expect(Link.linux_broadcasts(routes) == ["172.31.255.255", "192.168.1.255"], "Linux discovery uses the actual LAN subnet masks")
 	print("LINK TEST %s" % ("PASS" if bad == 0 else "FAILED"))
 	quit(bad)

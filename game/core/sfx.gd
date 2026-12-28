@@ -12,7 +12,7 @@ const GAIN := {
 	"crate": -3, "current": -1, "danger": 8, "emerge": -2, "equip": -4, "erupt": -4,
 	"fall": -2, "flee": -2, "found": 6, "harpoon": -2, "hit": 2, "hover": -4,
 	"hug": -4, "ignite": -3, "joined": 7, "kick": 1, "left": 7, "lob": -6,
-	"bass": -4, "catapult": -2, "cheer": -3, "lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "plunger": -3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -5,
+	"bass": -4, "catapult": -1, "cheer": -3, "lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "plunger": -3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -3,
 	"punch": -4, "ready": 6, "reward": -5, "roll": -3, "scrape": -1, "select": -9,
 	"shadow": 1, "shield": 4, "skewer": -2, "slap": 2, "slash": -4, "slurp": -3, "snap": -5, "snapclaw": -5,
 	"snip": -1, "spit": 3, "splash": -2, "squeak": -4, "steam": -5, "step": 6,
@@ -23,12 +23,14 @@ const GAIN := {
 # Offset measured loudness differences between the front and binaural renders.
 # Per-song trim: the same mixer position gives about -14.8 LUFS before game gain.
 const MUSIC_TRIM := {
-	"music_boss": [-0.7, -0.7], "music_garden": [0.2, 0.2], "music_menu": [-0.1, -0.1],
-	"music_reef": [0.1, 0.1], "music_vents": [-0.2, -0.2], "music_wreck": [-0.4, -0.4]
+	"music_boss": [-0.7, 0.01], "music_garden": [0.2, 0.18], "music_menu": [-0.1, 0.74],
+	"music_reef": [0.1, 0.86], "music_vents": [-0.2, 2.32], "music_wreck": [-0.4, 0.02]
 }
+const SEA_TRIM := {"boss": 0.01, "garden": 0.20, "menu": 0.11, "reef": 0.26, "vents": 0.04, "wreck": 0.06}
 const BED_DB := {"boss": -13.0, "garden": -15.5, "menu": -15.0, "reef": -17.0, "vents": -14.0, "wreck": -14.0}
 const ASIDE := -17.0          # how loud effects have to be to push the music back
 const PANNING := 1.35
+const HALL_DB := -7.0        # quiet reflections under the unchanged front stereo
 const PLACED := -3.0          # allow for a hit, armour and debris sounding together
 
 static var me: Sfx
@@ -36,12 +38,14 @@ var players: Array[AudioStreamPlayer] = []
 var placed: Array[AudioStreamPlayer3D] = []      # for sounds with a place on the board: left, right, and behind in a home cinema
 var bank := {}
 var music := AudioStreamPlayer.new()
+var hall := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
 var sea := AudioStreamPlayer.new()
 var detail := AudioStreamPlayer.new()
 var mode := 0
 var song := ""
 var song_db := -4.0
+var ambience_db := -18.5
 var fade: Tween
 var wash: Tween
 var aside: AudioEffectCompressor      # effects push the music back with it
@@ -50,7 +54,7 @@ var small_in := 6.0
 var distant_in := 26.0
 var dice := RandomNumberGenerator.new()
 var last := {}
-const VARIANTS := {"hit": 5, "tear": 4, "snap": 3, "bump": 4, "clang": 4, "bubble": 3, "boom": 3, "click": 2, "motor": 5, "groan": 3, "fizz": 4}
+const VARIANTS := {"hit": 5, "tear": 4, "snap": 3, "bump": 4, "clang": 4, "bubble": 3, "boom": 3, "click": 2, "motor": 5, "groan": 3, "fizz": 4, "catapult": 3, "propeller": 3}
 var next := 0
 var next_placed := 0
 const NOWHERE := Vector3.INF
@@ -63,12 +67,35 @@ func _enter_tree() -> void:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, pair[0])
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, pair[1])
-		if not cinema() or pair[1] == "Master": continue
+		if not cinema() or pair[1] == "Master" or pair[0] == "Sál": continue
 		# The engine sends all of it to the subwoofer too, and receivers add 10 dB there. So the lows go down by as much.
 		var lows := AudioEffectEQ6.new()
 		lows.set_band_gain_db(0, -10.0)      # 32 Hz
 		lows.set_band_gain_db(1, -9.0)       # 100 Hz
 		AudioServer.add_bus_effect(AudioServer.bus_count - 1, lows)
+	# Home cinema keeps the dry music entirely in the two front channels. Only
+	# quiet, band-limited room reflections go to the surround mix (including LFE).
+	var hall_bus := AudioServer.get_bus_index("Sál")
+	if AudioServer.get_bus_effect_count(hall_bus) == 0:
+		var high_pass := AudioEffectHighPassFilter.new()
+		high_pass.cutoff_hz = 180.0
+		high_pass.db = AudioEffectFilter.FILTER_24DB
+		high_pass.resonance = 0.7
+		AudioServer.add_bus_effect(hall_bus, high_pass)
+		var low_pass := AudioEffectLowPassFilter.new()
+		low_pass.cutoff_hz = 7800.0
+		low_pass.resonance = 0.7
+		AudioServer.add_bus_effect(hall_bus, low_pass)
+		var reflections := AudioEffectDelay.new()
+		reflections.dry = 0.0
+		reflections.tap1_delay_ms = 31.0
+		reflections.tap1_level_db = -4.0
+		reflections.tap1_pan = -0.55
+		reflections.tap2_delay_ms = 49.0
+		reflections.tap2_level_db = -7.0
+		reflections.tap2_pan = 0.55
+		reflections.feedback_active = false
+		AudioServer.add_bus_effect(hall_bus, reflections)
 	var band := AudioServer.get_bus_index("Hudba")
 	if AudioServer.get_bus_effect_count(band) == 0:
 		# A big blow pushes the music aside for a moment.
@@ -101,6 +128,9 @@ func _enter_tree() -> void:
 	ambience.bus = "Moře"
 	ambience.mix_target = AudioStreamPlayer.MIX_TARGET_SURROUND      # the sea is on all sides; the music plays from the front
 	add_child(music)
+	hall.bus = "Sál"
+	hall.mix_target = AudioStreamPlayer.MIX_TARGET_SURROUND
+	add_child(hall)
 	add_child(ambience)
 	for layer in [sea, detail]:
 		layer.bus = "Moře"
@@ -160,11 +190,16 @@ func variant(label: String) -> String:
 	last[label] = pick
 	return label + str(pick)
 
-# 0 = front stereo, 1 = pre-rendered IEM binaural, 2 = speaker distribution.
+# 0 = front stereo, 1 = pre-rendered IEM binaural, 2 = front stereo with surround reflections.
 static func output(which: int) -> void:
 	if me == null or me.mode == which: return
 	me.mode = which
-	if me.song != "": me.change_track(true)
+	var spread := AudioStreamPlayer.MIX_TARGET_STEREO if which == 1 else AudioStreamPlayer.MIX_TARGET_SURROUND
+	for layer in [me.ambience, me.sea, me.detail]: layer.mix_target = spread
+	me.ambience.volume_db = me.ambience_db - (5.0 if cinema() and which != 1 else 0.0)
+	if me.song != "":
+		me.change_track(true)
+		me.change_water(me.song.trim_prefix("music_"), true)
 
 static func tune(label: String, volume := -4.0) -> void:
 	if me == null or label == me.song: return
@@ -184,28 +219,42 @@ func change_track(same: bool) -> void:
 	# Switching output during a pending song change must not seek the new song.
 	var resume := same and music.playing and music.stream in [stream(song), bank.get("phones_" + song)]
 	fade = create_tween()
-	fade.tween_property(music, "volume_db", -55.0, (0.08 if same else 0.5) if music.playing else 0.01)
+	var out_time := (0.08 if same else 0.5) if music.playing else 0.01
+	fade.tween_property(music, "volume_db", -55.0, out_time)
+	fade.parallel().tween_property(hall, "volume_db", -55.0, out_time)
 	fade.tween_callback(func():
 		var at := music.get_playback_position() if resume else 0.0
-		music.bus = "Sál" if surround else "Hudba"
-		music.mix_target = AudioStreamPlayer.MIX_TARGET_SURROUND if surround else AudioStreamPlayer.MIX_TARGET_STEREO
+		hall.stop()
 		music.stream = track
-		music.play(at))
-	fade.tween_property(music, "volume_db", song_db + MUSIC_TRIM[song][int(mode == 1)] - (5.0 if surround else 0.0), 0.15 if same else 1.2)
+		music.play(at)
+		if surround:
+			hall.stream = track
+			hall.play(at))
+	var target: float = song_db + MUSIC_TRIM[song][int(mode == 1)]
+	var in_time := 0.15 if same else 1.2
+	fade.tween_property(music, "volume_db", target, in_time)
+	if surround: fade.parallel().tween_property(hall, "volume_db", target + HALL_DB, in_time)
 
-func change_water(place: String) -> void:
-	var bed := stream("sea_" + place) as AudioStreamOggVorbis
+func change_water(place: String, same := false) -> void:
+	var label := "sea_" + place
+	var bed := stream(("phones_" if mode == 1 else "") + label) as AudioStreamOggVorbis
+	if bed == null: bed = stream(label) as AudioStreamOggVorbis
 	if bed == null: return
+	if same and sea.playing and sea.stream == bed and (wash == null or not wash.is_running()): return
 	bed.loop = true
 	if wash != null: wash.kill()
+	var resume := same and sea.playing and sea.stream in [stream(label), bank.get("phones_" + label)]
 	wash = create_tween()
-	wash.tween_property(sea, "volume_db", -60.0, 0.4 if sea.playing else 0.01)
+	wash.tween_property(sea, "volume_db", -60.0, (0.10 if same else 0.4) if sea.playing else 0.01)
 	wash.tween_callback(func():
+		var at := sea.get_playback_position() if resume else dice.randf_range(0.0, 55.0)
 		sea.stream = bed
-		sea.play(dice.randf_range(0.0, 55.0)))
-	wash.tween_property(sea, "volume_db", BED_DB.get(place, -16.0) - (5.0 if cinema() else 0.0), 1.2)
-	small_in = dice.randf_range(5.0, 15.0)
-	distant_in = dice.randf_range(25.0, 60.0)
+		sea.play(at))
+	var trim: float = SEA_TRIM.get(place, 0.0) if mode == 1 else 0.0
+	wash.tween_property(sea, "volume_db", BED_DB.get(place, -16.0) + trim - (5.0 if cinema() and mode != 1 else 0.0), 0.18 if same else 1.2)
+	if not same:
+		small_in = dice.randf_range(5.0, 15.0)
+		distant_in = dice.randf_range(25.0, 60.0)
 
 func _process(delta: float) -> void:
 	if song.is_empty(): return
@@ -224,7 +273,7 @@ func _process(delta: float) -> void:
 	else: small_in = dice.randf_range(5.0, 15.0)
 	detail.stream = stream(variant(label))
 	detail.pitch_scale = dice.randf_range(0.66, 0.94)
-	detail.volume_db = (-14.0 if label in VARIANTS else -24.0) - (5.0 if cinema() else 0.0)
+	detail.volume_db = (-14.0 if label in VARIANTS else -24.0) - (5.0 if cinema() and mode != 1 else 0.0)
 	detail.play()
 
 static func background(label: String, volume := -18.5) -> void:
@@ -234,5 +283,6 @@ static func background(label: String, volume := -18.5) -> void:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_end = int(s.get_length() * s.mix_rate)
 	me.ambience.stream = s
-	me.ambience.volume_db = volume - (5.0 if cinema() else 0.0)      # more speakers, the same sea
+	me.ambience_db = volume
+	me.ambience.volume_db = volume - (5.0 if cinema() and me.mode != 1 else 0.0)      # more speakers, the same sea
 	me.ambience.play()

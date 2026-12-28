@@ -171,11 +171,12 @@ static func key(c: CanvasItem, at: Vector2, label: String, size := 24) -> float:
 	text(c, at + Vector2(0, 26), label, size, PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, room)
 	return room
 
-## Whoever it is, in a square of the player's colour.
-static func badge(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0) -> void:
+## Whoever it is, in a square of the player's colour. `free`: claws reach out of it, but not under its lower edge.
+static func badge(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0, free := false) -> void:
 	c.draw_rect(rect, Color(SIDES[side].lerp(INK, 0.80), fade))
 	c.draw_texture_rect(glare(), rect, false, Color(SIDES[side].lerp(HOT, 0.25), 0.42 * fade))
-	face(c, kind, rect, side, fade)
+	if free: whole(c, kind, rect, side, fade, rect.end.y)
+	else: face(c, kind, rect, side, fade)
 
 ## The portrait alone. Whoever sits on the right looks to the left.
 static func face(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0) -> void:
@@ -183,6 +184,23 @@ static func face(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.
 	var shot := Portraits.of(kind, tones[side], flags[side], left)
 	if left and kind != "giant" and Portraits.FACES.has(kind): rect.size.x = -rect.size.x      # mirrored
 	if shot != null: c.draw_texture_rect(shot, rect, false, Color(1, 1, 1, fade))
+
+## The same with everything that the square cuts off: claws and feelers reach out of `rect`, but never under `floor`, where the words are.
+static func whole(c: CanvasItem, kind: String, rect: Rect2, side := 0, fade := 1.0, floor := INF) -> void:
+	var left := side % 2 == 1
+	var name := Portraits.label([kind, tones[side], flags[side], left and kind == "giant"])
+	if Portraits.wholes.has(name): reach_out(c, Portraits.wholes[name], rect, left and kind != "giant", fade, floor)
+	else: face(c, kind, rect, side, fade)
+
+static func reach_out(c: CanvasItem, picture: Array, rect: Rect2, mirrored := false, fade := 1.0, floor := INF) -> void:
+	var shot: Texture2D = picture[0]
+	var part: Rect2 = picture[1]
+	if mirrored: part.position.x = 1.0 - part.end.x
+	var to := Rect2(rect.position + part.position * rect.size, part.size * rect.size)
+	var seen := clampf((floor - to.position.y) / to.size.y, 0.0, 1.0)
+	to.size.y *= seen
+	if mirrored: to.size.x = -to.size.x
+	c.draw_texture_rect_region(shot, to, Rect2(Vector2.ZERO, shot.get_size() * Vector2(1, seen)), Color(1, 1, 1, fade))
 
 ## A module, or the empty place for one.
 static func slot(c: CanvasItem, kind: String, rect: Rect2, fade := 1.0) -> void:

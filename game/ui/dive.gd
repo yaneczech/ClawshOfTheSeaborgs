@@ -29,4 +29,4 @@ func _draw() -> void:
 	Ui.block(self, Vector2(Ui.EDGE, y + 178), "„%s“" % line if Words.language == "cs" else "“%s”" % line, size.x * 0.5 - Ui.EDGE, 36)
 	var photo := Rect2(size.x - Ui.EDGE - 640, y - 320, 640, 640)
 	draw_texture_rect(Ui.glare(), photo.grow(80), false, Color(Ui.SIDES[side], 0.30))
-	Ui.face(self, who, photo, side)
+	Ui.whole(self, who, photo, side)

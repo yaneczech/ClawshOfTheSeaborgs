@@ -47,7 +47,8 @@ static func assets_missing() -> Array[String]:
 			var path := "res://game/assets/audio/%s.wav" % name
 			if not ResourceLoader.exists(path) and not missing.has(path): missing.append(path)
 	for song in Sfx.AGAIN:
-		for name in [song, "phones_" + song, song.replace("music_", "sea_")]:
+		var bed: String = song.replace("music_", "sea_")
+		for name in [song, "phones_" + song, bed, "phones_" + bed]:
 			var path := "res://game/assets/audio/%s.ogg" % name
 			if not ResourceLoader.exists(path): missing.append(path)
 	if not ResourceLoader.exists("res://game/assets/audio/ambience.wav"):

@@ -8,7 +8,7 @@
 
 ![Humr s motorovou pilou urve krabovi kladivo](docs/urvi.webp)
 
-**▶ Teaser, 40 sekund se zvukem.** Klikni na obrázek, přehraje se na [stránce hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/):
+**▶ Teaser, minuta se zvukem.** Klikni na obrázek, přehraje se na [stránce hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/):
 
 [![Přehrát teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/)
 
@@ -26,13 +26,13 @@
 | ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
 
 ## Jak si zahrát
-Ve [vydání 0.5](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.5) jsou tři balíčky. Instalovat se nic nemusí.
+Ve [vydání 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6) jsou tři balíčky. Instalovat se nic nemusí.
 
 | Počítač | Soubor | První spuštění |
 |---|---|---|
-| Mac (Apple i Intel) | `Clawsh-0.5-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
-| Windows (64 bitů) | `Clawsh-0.5-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
-| Linux (64 bitů, x86-64) | `Clawsh-0.5-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
+| Mac (Apple i Intel) | `Clawsh-0.6-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
+| Windows (64 bitů) | `Clawsh-0.6-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
+| Linux (64 bitů, x86-64) | `Clawsh-0.6-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
 
 První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 
@@ -51,7 +51,7 @@ Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí
 ![Čtyři dna: útes, sopouchy, sasanky a vrakoviště](docs/dna.jpg)
 
 ### Cvičiště
-Patnáct krátkých situací na jeden tah, každá na jeden trik: jak urvat klepeto, kam strkat, k čemu je harpuna, magnet nebo bublina a jak útoky spojit. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
+Třiadvacet krátkých situací na jeden tah, každá na jeden trik: jak urvat klepeto, kam strkat, k čemu je harpuna, magnet nebo bublina a jak útoky spojit. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
 
 ### Další režimy
 - **Souboj:** jeden na jednoho, dva různé útoky za tah, tři náhradní moduly v kapse.
@@ -78,6 +78,9 @@ Otevři projekt v Godotu 4.8 a dej F5, nebo ze složky projektu na Macu:
 ## Dál
 - [KONCEPT.md](KONCEPT.md): čím se hra liší a kam má růst
 - [game/README.md](game/README.md): pravidla do detailu, kód a testy
+
+## Něco nefunguje?
+[Nahlas chybu](https://github.com/yaneczech/ClawshOfTheSeaborgs/issues/new) a připiš verzi hry, počítač a co se stalo předtím.
 
 ## Licence
 Všechna práva vyhrazena. Hru smíš zdarma hrát, natáčet a sdílet v nezměněných balíčcích, celé znění je v [LICENSE.md](LICENSE.md). Vlastní licence mají:

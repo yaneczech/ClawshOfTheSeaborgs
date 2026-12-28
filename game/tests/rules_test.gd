@@ -20,6 +20,7 @@ func board(game := 1) -> Battle:
 	var b := Battle.new()
 	b.cells = LevelGen.plain()
 	b.game = game
+	b.rng.seed = 5      # a crate with a battery must not change what is counted here
 	for who in 2:
 		b.add_unit("charger", who, LevelGen.mirror(Vector2i(-4, 0), who))
 		b.add_unit("charger", who, LevelGen.mirror(Vector2i(-4, 4), who))
@@ -1121,6 +1122,38 @@ func audited() -> void:
 	b = made[0]; a = made[1]
 	foe = b.add_unit("lobster", 1, c(2, 0)); foe.boss = true
 	expect(foe.pos not in b.targets(a, "bang"), "the manager is not hugged from afar")
+	# The current drowns one and the last other one boils: nobody is left, so nobody wins.
+	b = Battle.new()
+	b.cells = LevelGen.plain(); b.game = 0      # nobody braces
+	a = b.add_unit("crab", 0, c(1, 0)); foe = b.add_unit("crab", 1, c(-4, 0))
+	b.cells[c(1, 0)].flow = 0; b.cells[Hex.neighbor(c(1, 0), 0)].t = "abyss"
+	b.start()
+	foe.hp = 1; b.boil = 3
+	b.end_turn(); b.end_turn()
+	expect(b.winner == Battle.DRAW and not a.alive and not foe.alive, "the sea takes everybody at once")
+	# However somebody gets into an anemone, it stops them.
+	b = board()
+	a = b.add_unit("crayfish", 0, c(0, 0), "propeller"); foe = b.add_unit("lobster", 1, c(1, 0))
+	b.cells[c(-1, 0)].anemone = true
+	go(b)
+	b.do_attack(a, "base", foe.pos)
+	expect(a.pos == c(-1, 0) and a.steps == 0, "hopping back into an anemone costs the steps, propeller or not")
+	made = angry("hermit")
+	b = made[0]; a = made[1]
+	foe = b.add_unit("lobster", 1, c(2, 0))
+	expect(foe.pos in b.targets(a, "bang"), "the hermit moves in with anybody near")
+	a.stuck = true
+	expect(b.targets(a, "bang").is_empty(), "but not out of an anemone")
+	# Everything but the loudspeaker is there and everybody is alone: a crate still brings something.
+	b = Battle.new()
+	b.cells = LevelGen.plain(); b.game = 2
+	for who in 2: b.add_unit("crab", who, c(4 - who * 8, 0))
+	for kind in Defs.MODULES: if kind != "speaker": b.units[0].belt.append(b.add_module(kind))
+	for i in 60: expect(b.next_drop() not in ["", "speaker"], "a crate always has something in it")
+	# What is built on one side is built on the other, so the way out has to be free on both.
+	for level_seed in range(1, 121):
+		b = LevelGen.make(Campaign.new().trial("stamp", level_seed))
+		expect(b.exits.size() == 2 and b.exits.all(func(e): return b.ground(e) == "sand"), "both ways out of mission %d are open" % level_seed)
 
 func biomes() -> void:
 	for biome in Defs.BIOMES:

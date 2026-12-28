@@ -215,9 +215,11 @@ static func restore() -> Campaign:
 		elif data[key] is float and c.get(key) is int: c.set(key, int(data[key]))
 	var sound: bool = c.done.all(func(m): return MISSIONS.has(m)) and c.roster.all(func(k): return Defs.BORGS.has(k)) and c.garage.all(func(m): return Defs.MODULES.has(m)) \
 		and c.perks.all(func(p): return p in Defs.PERKS) and c.offer.all(func(p): return p in Defs.PERKS) and c.roster.size() >= 2 and c.ended in ["", "peace", "screw"] \
-		and c.fit.all(func(f): return f is Dictionary and f.has_all(["kind", "claw", "back", "pocket"]) and (f.kind == "" or f.kind in c.roster))
+		and c.fit.all(func(f): return f is Dictionary and f.has_all(["kind", "claw", "back", "pocket"]) and (f.kind == "" or f.kind in c.roster and c.fit.filter(func(o): return o is Dictionary and o.get("kind") == f.kind).size() == 1))
 	if not sound: return fresh
 	c.level = clampi(c.level, 0, 2)
+	# A campaign from an older version: whoever joins after a mission that is already done has not come yet.
+	for id in c.done: if MISSIONS[id].has("gain") and MISSIONS[id].gain not in c.roster: c.roster.append(MISSIONS[id].gain)
 	c.tidy(false)
 	return c
 
