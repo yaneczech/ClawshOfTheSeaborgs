@@ -18,8 +18,8 @@ const BORGS := {
 	"boxer": {"hp": 4, "attack": "punch", "bang": "uppercut", "module": "rocket"},
 	"fiddler": {"hp": 5, "attack": "slap", "bang": "clap", "module": "bubble"},
 	"crayfish": {"hp": 5, "attack": "kick", "bang": "tow", "module": "hammer"},
-	"isopod": {"hp": 6, "attack": "press", "bang": "hug", "module": "weight", "steps": 2},       # a heavy one never walks farther
-	"spiny": {"hp": 4, "attack": "lunge", "bang": "skewer", "module": "battery"},
+	"isopod": {"hp": 7, "attack": "press", "bang": "hug", "module": "weight", "steps": 2},       # a heavy one never walks farther
+	"spiny": {"hp": 6, "attack": "lunge", "bang": "skewer", "module": "battery"},
 }
 
 ## `range` counts cells in a straight line. `friends`: may also be used on your own.

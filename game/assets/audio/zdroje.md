@@ -1,6 +1,6 @@
 # Zdroje zvuků
 
-Nahrávky z freesound.org, všechny s licencí CC0 (ověřeno na stránce každé z nich 26. 12. 2026). Jsou sestříhané a navrstvené, často přes nahrávky z VSCO 2 Community Edition (také CC0).
+Nahrávky z freesound.org, všechny s licencí CC0 (ověřeno na stránce každé z nich 26. až 28. 12. 2026). Jsou sestříhané a navrstvené, často přes nahrávky z VSCO 2 Community Edition (také CC0).
 
 | Nahrávka | Autor | Ve zvucích |
 |---|---|---|
@@ -18,7 +18,9 @@ Nahrávky z freesound.org, všechny s licencí CC0 (ověřeno na stránce každ�
 | [159399](https://freesound.org/people/noirenex/sounds/159399/) | noirenex | powerdown |
 | [160421](https://freesound.org/people/BigKahuna360/sounds/160421/) | BigKahuna360 | magnet |
 | [163458](https://freesound.org/people/LeMudCrab/sounds/163458/) | LeMudCrab | lob |
+| [164683](https://freesound.org/s/164683/) | smazaný účet (Plunger_5) | suck |
 | [167917](https://freesound.org/people/ani_music/sounds/167917/) | ani_music | harpoon, chain |
+| [186950](https://freesound.org/s/186950/) | ReadeOnly | plunger |
 | [187542](https://freesound.org/people/qubodup/sounds/187542/) | qubodup | rocket, lob |
 | [207321](https://freesound.org/people/PatrickLieberkind/sounds/207321/) | PatrickLieberkind | powerdown |
 | [212941](https://freesound.org/people/nuckan/sounds/212941/) | nuckan | brace |
@@ -31,6 +33,7 @@ Nahrávky z freesound.org, všechny s licencí CC0 (ověřeno na stránce každ�
 | [278205](https://freesound.org/people/IanStarGem/sounds/278205/) | IanStarGem | snip |
 | [336023](https://freesound.org/people/adamgryu/sounds/336023/) | adamgryu | erupt, roll, tunnel |
 | [349398](https://freesound.org/people/sevenbsb/sounds/349398/) | sevenbsb | equip |
+| [386885](https://freesound.org/s/386885/) | michorvath | suck |
 | [392883](https://freesound.org/people/clif_creates/sounds/392883/) | clif_creates | crunch, snapclaw, snap |
 | [403507](https://freesound.org/people/LamaMakesMusic/sounds/403507/) | LamaMakesMusic | squeak |
 | [406562](https://freesound.org/people/Anthousai/sounds/406562/) | Anthousai | hit |
@@ -50,6 +53,7 @@ Nahrávky z freesound.org, všechny s licencí CC0 (ověřeno na stránce každ�
 | [530486](https://freesound.org/people/Rickplayer/sounds/530486/) | Rickplayer | block, clang, magnet |
 | [539823](https://freesound.org/people/ristooooo1/sounds/539823/) | ristooooo1 | bubble |
 | [543625](https://freesound.org/people/belanhud/sounds/543625/) | belanhud | scrape |
+| [568043](https://freesound.org/people/benkenart/sounds/568043/) | benkenart | slurp |
 | [640204](https://freesound.org/people/7of9Designs/sounds/640204/) | 7of9Designs | boom, punch, bump, thud, brace |
 | [651292](https://freesound.org/people/f3bbbo/sounds/651292/) | f3bbbo | thud, tunnel |
 | [654171](https://freesound.org/people/lowpolygon/sounds/654171/) | lowpolygon | boom, burst, erupt |

@@ -52,6 +52,11 @@ def update_page(page, language, version, sizes):
         text, count = anchor_pattern(platform).subn(replace, text)
         if count != 2:
             raise ValueError(f"{page}: expected two {platform} links, found {count}")
+    text, count = re.subn(r"(<b data-version>)[^<]*(</b>)", rf"\g<1>{version}\g<2>", text)
+    if count != 2:
+        raise ValueError(f"{page}: expected two version labels, found {count}")
+    if f' {version}</h3>' not in text.split('id="novinky"')[-1]:
+        raise ValueError(f"{page}: version {version} is missing from the list of news")
     if "linux" in sizes:
         _, _, instructions, before, after = LINUX[language]
         text = text.replace(before + ".", after + ".")

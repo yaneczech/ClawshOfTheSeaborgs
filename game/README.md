@@ -12,8 +12,8 @@ Všechna čísla jsou v `core/defs.gd`.
 | Strašek | 4 | Raz dva: souseda zraní dvakrát za 1. Koho vyřadí, po tom smí o krok dál a znovu útočit | podle výběru |
 | Houslista | 5 | Facka: souseda (i vlastního) zraní za 1 a posune o 1 pole kolem sebe, stranu si vybere | podle výběru |
 | Rak | 5 | Kopanec: souseda zraní za 2 a odskočí o pole dozadu; když nemá kam, zraní jen za 1. Do propasti nikdy neskočí | podle výběru |
-| Langusta | 4 | Výpad: zraní za 2 přesně na 2 pole v řadě, i přes korýše, nabíječku a propast. Skála ho zastaví a na souseda nedosáhne | podle výběru |
-| Stejnonožec | 6 | Lis: souseda zraní za 1, a když má přímo za sebou skálu, okraj, korýše nebo nabíječku, za 3. Nikým nehne. Za tah ujde jen 2 pole (Baterie a káva přidávají i jemu) | podle výběru |
+| Langusta | 6 | Výpad: zraní za 2 přesně na 2 pole v řadě, i přes korýše, nabíječku a propast. Skála ho zastaví a na souseda nedosáhne | podle výběru |
+| Stejnonožec | 7 | Lis: souseda zraní za 1, a když má přímo za sebou skálu, okraj, korýše nebo nabíječku, za 3. Nikým nehne. Za tah ujde jen 2 pole (Baterie a káva přidávají i jemu) | podle výběru |
 
 | Modul | Kam | Co dělá |
 |---|---|---|
@@ -82,9 +82,9 @@ Houslista na 800 zápasech: vyhrává 52 %, ostatní 45 až 53 % (nejméně pous
 
 Rak na 480 zápasech: vyhrává 46 %, ostatní 45 až 55 %. V kampani se přidá po Frontě na čísla.
 
-Stejnonožec na 400 zápasech botů: vyhrává 43 %, ostatní 45 až 56 %, je tedy nejslabší. Objetí za 3 místo za 2 na tom nic nezměnilo (43 %). V kampani se přidá po Závodní jídelně nebo Podnikové školce.
+Stejnonožec na 600 zápasech botů: se 6 životy vyhrával 47 %, se 7 vyhrává 51 % (±2), proto jich má 7. Lis za 2 místo za 1 dal 49 %, třetí krok 54 %, a s ním by už nebyl těžkou vahou. V kampani se přidá po Závodní jídelně nebo Podnikové školce.
 
-Langusta na 240 zápasech botů: vyhrává 49 %, ostatní 46 až 58 %. V kampani se přidá po Přepážce číslo 7.
+Langusta na 600 zápasech botů: se 4 životy vyhrávala 42 %, s 5 47 %, se 6 vyhrává 52 % (±2), proto jich má 6. Výpad za 3 místo za 2 dal při 4 životech jen 46 %. V kampani se přidá po Přepážce číslo 7.
 
 ## Režimy
 Čísla jsou v `Defs.MODES`, cíle vyhodnocuje `Battle.beaten()` a `settle()`.
@@ -300,7 +300,7 @@ GodotSteam 4.24 a Steamworks SDK 1.65 jsou součástí projektu. Skript `game/so
 ```bash
 PYTHON=<python s numpy a Pillow> game/source/teaser/build.sh
 ```
-Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` a anglický `clawsh-teaser-en.mp4` (jen na Macu). Vedle každého leží menší `-web.mp4` pro stránku hry (`docs/teaser.mp4` a `docs/teaser-en.mp4`). Hudbu ze hry pro něj připraví `source/teaser/tunes.gd`; střih běží na její doby, 120 za minutu, a oba velké nástupy (začátek bitky a šéf) jsou skutečné nástupy skladby šéfa. Přehlídka den, korýšů a modulů má schválně klidnější tempo, ať si jich divák všimne. Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky a smyčky v `docs/web/` jsou ze záběrů teaseru, korýše s moduly pro dílnu na stránce (`docs/web/dilna/`) kreslí `source/web_art.gd`. Složka `docs/` je zároveň [stránka hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/) na GitHub Pages; při novém vydání uprav v `docs/index.html` a `docs/en/index.html` odkazy ke stažení a velikosti (jsou tam dvakrát).
+Natočí ve hře jednotlivé záběry a sestříhá z nich `dist/clawsh-teaser.mp4` a anglický `clawsh-teaser-en.mp4` (jen na Macu). Vedle každého leží menší `-web.mp4` pro stránku hry (`docs/teaser.mp4` a `docs/teaser-en.mp4`). Celý hraje na jednu skladbu, „Pod soubojem“ z `docs/web/hudba/fight.m4a`: střih běží na její doby, 120 za minutu, začátek bitky, šéf i logo padnou na její skutečné nástupy a pod Basovou bednou hraje sama, bez zvuků hry. Přehlídka den, korýšů a modulů má schválně klidnější tempo, ať si jich divák všimne. Záběry režíruje `source/teaser/shots.gd`: připraví dno a posádky a děj nechá na pravidlech. Pořadí, délky v dobách hudby a titulky jsou nahoře v `build.py`. S `FILM=<složka>` záběry zůstanou a jde znovu natočit jen některé (`build.sh tear boss`). Komiksové kresby jsou v teaseru vypnuté (`view.comics` v `shots.gd`), zblízka by zakrývaly děj. Obrázky a smyčky v `docs/web/` jsou ze záběrů teaseru, korýše s moduly pro dílnu na stránce (`docs/web/dilna/`) kreslí `source/web_art.gd`. Složka `docs/` je zároveň [stránka hry](https://yaneczech.github.io/ClawshOfTheSeaborgs/) na GitHub Pages; při novém vydání uprav v `docs/index.html` a `docs/en/index.html` odkazy ke stažení a velikosti (jsou tam dvakrát).
 
 ## Co tu není
 Výprava, online zápas a počítačový soupeř z Bug Bangu jsou odstraněné, protože stály na broučích pravidlech; kampaň a soupeř jsou tu nové. Původní kód je v commitu `3cde1f3` a v Bug Bangu. Zbylé modely, textury, shadery a zvuky brouků v `assets/`, `shaders/` a `source/build_bugs.py` hra nepoužívá.

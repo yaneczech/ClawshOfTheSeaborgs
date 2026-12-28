@@ -578,7 +578,7 @@ func isopods() -> void:
 	var a := b.add_unit("isopod", 0, c(0, 0))
 	var foe := b.add_unit("lobster", 1, c(1, 0))
 	b.start()
-	expect(a.hp == 6 and a.steps == 2, "the isopod is tough and slow")
+	expect(a.hp == 7 and a.steps == 2, "the isopod is tough and slow")
 	b.do_attack(a, "base", foe.pos)
 	expect(foe.hp == 4 and foe.pos == c(1, 0), "in the open the press only pinches")
 	for what in ["rock", "friend", "foe", "charger"]:
@@ -631,7 +631,7 @@ func spinies() -> void:
 	a = b.add_unit("spiny", 0, c(0, 0)); foe = b.add_unit("lobster", 1, c(2, 0), "armor")
 	go(b)
 	b.do_attack(a, "base", foe.pos)
-	expect(foe.hp == 5 and foe.back == 0 and a.hp == 4, "armor does not reach back that far")
+	expect(foe.hp == 5 and foe.back == 0 and a.hp == a.max_hp, "armor does not reach back that far")
 
 func boxers() -> void:
 	var b := board()
