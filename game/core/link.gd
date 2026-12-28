@@ -13,10 +13,12 @@ signal ended(why: String)          # guest: the connection is over; a key of Wor
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 8                # raise whenever the rules or the messages change
+const PROTOCOL := 9                # raise whenever the rules or the messages change
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
+const CROWD := 12                 # lines at once, those who have not said a word yet included
+const BACKLOG := 200               # moves nobody has seen yet; more than that is no game
 const ROOM := 1 << 18              # bytes a message may take; a whole board needs a few thousand
 
 class Peer:
@@ -116,6 +118,9 @@ func _process(_delta: float) -> void:
 		while server.is_connection_available():
 			var peer := Peer.new(server.take_connection())
 			peer.id = -1
+			if peers.size() >= CROWD:
+				peer.stream.disconnect_from_host()
+				continue
 			peer.stream.set_no_delay(true)
 			peers.append(peer)
 	if ear != null: listen_around(now)
@@ -192,6 +197,9 @@ func hear(peer: Peer, message: Dictionary) -> void:
 				joined.emit()
 		"do":
 			if not message.get("command") is Dictionary or not message.get("sum") is int: return
+			if inbox.size() >= BACKLOG:
+				lose(peer, "fault")
+				return
 			inbox.append({"from": peer.id if hosting else -1, "command": message.command, "sum": message.sum})
 			if hosting: tell(message, peer.id)
 		_: news.emit(peer.id, message)

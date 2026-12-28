@@ -3,6 +3,7 @@ extends Node
 ## Renders every crustacean and every module once into a small transparent texture.
 
 static var cache := {}
+static var wholes := {}         # label -> [picture, where it lies when the square one is Rect2(0, 0, 1, 1)]: with every claw and feeler that the square cuts off
 static var wanted := []       # signs in other colours are only taken when somebody wears them
 var busy := false
 const FLOORS := {"reef": "reef", "vents": "vent", "garden": "anemone", "wreck": "engine"}      # what stands for each floor
@@ -41,6 +42,8 @@ func _process(_delta: float) -> void:
 	await take(list)
 	for one in list: wanted.erase(one)
 
+const SQUARE := 768           # pixels a square picture is taken in
+const ROUND := 1.5            # how much more the camera sees
 const AT_ONCE := 3            # each picture waits for a few frames; so they wait together
 
 func build() -> void:
@@ -63,14 +66,19 @@ func take(list: Array) -> void:
 		# Not frame_post_draw: a covered window draws nothing and the start would wait for ever.
 		RenderingServer.force_draw(false)
 		for index in group.size():
-			cache[label(group[index])] = develop(booths[index].get_texture().get_image(), group[index][0])
+			var shot := booths[index].get_texture().get_image()
+			var name := label(group[index])
+			if FACES.has(group[index][0]):
+				if group[index][0] != "giant": wholes[name] = whole(shot)      # he does not fit in anyway
+				shot = shot.get_region(Rect2i(Vector2i.ONE * int(SQUARE * (ROUND - 1.0) * 0.5), Vector2i.ONE * SQUARE))
+			cache[name] = develop(shot, group[index][0])
 			sitters[index].queue_free()
 	for one in booths: one.queue_free()
 	busy = false
 
 func booth() -> SubViewport:
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(768, 768)
+	viewport.size = Vector2i.ONE * int(SQUARE * ROUND)
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_4X
@@ -78,7 +86,7 @@ func booth() -> SubViewport:
 	light_up(viewport)
 	var camera := Camera3D.new()
 	camera.name = "Camera"
-	camera.fov = 32      # wide enough for the raised claw and the feelers; the crop below tightens it
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(16.0)) * ROUND))      # the square in the middle sees 32 degrees
 	viewport.add_child(camera)
 	return viewport
 
@@ -124,6 +132,14 @@ func seat(viewport: SubViewport, entry: Array) -> Node3D:
 		node.position = Vector3(-0.04, -0.12 if node.is_claw() else 0.0, 0)
 		camera.look_at_from_position(Vector3(0, far * 0.42 + 0.2, far), Vector3(0, 0.12 if node.is_claw() else 0.30, 0))
 	return node
+
+## Only what is there, at the size of the square one.
+static func whole(shot: Image) -> Array:
+	var used := shot.get_used_rect()
+	var cut := shot.get_region(used)
+	cut.resize(maxi(1, used.size.x * 512 / SQUARE), maxi(1, used.size.y * 512 / SQUARE), Image.INTERPOLATE_BILINEAR)
+	var corner := Vector2.ONE * SQUARE * (ROUND - 1.0) * 0.5
+	return [ImageTexture.create_from_image(cut), Rect2((Vector2(used.position) - corner) / SQUARE, Vector2(used.size) / SQUARE)]
 
 func develop(shot: Image, kind: String) -> Texture2D:
 	if not FACES.has(kind):

@@ -49,6 +49,11 @@ func rules() -> void:
 	expect(again.done == c.done and again.garage == c.garage and again.fit == c.fit and again.level == 1, "it can be saved")
 	var file := FileAccess.open(Campaign.SAVE, FileAccess.WRITE); file.store_string('{"done": ["nic"], "level": 7}'); file.close()
 	expect(Campaign.restore().done.is_empty(), "a damaged file starts again")
+	c.done.append("depot"); c.done.append("queue"); c.roster.erase("crayfish"); c.save()
+	expect("crayfish" in Campaign.restore().roster, "whoever joins since a newer version is there after an old campaign too")
+	c.done = c.done.slice(0, 1); c.fit[1].kind = c.fit[0].kind; c.save()
+	expect(Campaign.restore().done.is_empty(), "nobody goes twice")
+	c.fit[1].kind = "shrimp" if c.fit[0].kind != "shrimp" else "crab"
 	DirAccess.remove_absolute(Campaign.SAVE)
 	c.lose("depot"); c.lose("depot"); c.lose("depot")
 	expect(c.setup("depot", 1).crews[0][0].hp == Defs.BORGS[c.fit[0].kind].hp + 2, "whoever keeps losing gets a discount")

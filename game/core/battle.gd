@@ -99,6 +99,9 @@ static func unpack(data: Dictionary) -> Battle:
 	if b.cells.is_empty() or b.units.is_empty() or b.game < 0 or b.game >= Defs.GAMES.size() or b.biome not in Defs.BIOMES or not Defs.MODES.has(b.mode): return null
 	if b.teams < 2 or b.side < 0 or b.side >= b.teams or [b.score, b.tears, b.perks, b.fury].any(func(list): return list.size() != b.teams): return null
 	if not b.modules.values().all(func(kind): return Defs.MODULES.has(kind) or kind in Defs.SUPPLIES): return null
+	if b.crate_every < 1 or not b.loose.values().all(func(m): return b.modules.has(m)): return null
+	for unit in b.units:
+		if unit.team < 0 or unit.team >= b.teams or not ([unit.claw, unit.back].filter(func(m): return m != 0) + Array(unit.belt)).all(func(m): return b.modules.has(m)): return null
 	return b
 
 func emit(type: String, data := {}) -> void:
@@ -249,6 +252,7 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 	var how := attack_of(unit, weapon)
 	var data: Dictionary = Defs.ATTACKS[how]
 	if how == "magnet": return pulls(unit)
+	if how == "trade" and unit.stuck: return result      # no attack takes it out of an anemone
 	if how == "mortar":
 		for other in units:
 			if other.alive and other.team != side and Hex.distance(unit.pos, other.pos) == data.range: result.append(other.pos)
@@ -430,7 +434,6 @@ func do_move(unit: Borg, to: Vector2i) -> bool:
 	begin()
 	unit.steps -= paths[to].size()
 	travel(unit, paths[to], "fly" if wears(unit, "rocket") else "walk")
-	if has(unit.pos, "anemone"): unit.steps = 0      # it stops everybody, not only for one click
 	rest(unit)
 	arrive(unit)
 	return true
@@ -460,6 +463,7 @@ func travel(unit: Borg, path: Array, how: String) -> void:
 			pick_up(unit)
 			walked = [cell]
 	if walked.size() > 1: emit("walk", {"id": unit.id, "path": walked, "how": how})
+	if has(unit.pos, "anemone"): unit.steps = 0      # it stops everybody, however they got there
 
 func do_swap(unit: Borg) -> bool:
 	var found := swappable(unit)
@@ -560,7 +564,6 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			var way := haul(unit, dir, target)
 			if not way.is_empty():
 				travel(unit, way, "plunge")
-				if has(unit.pos, "anemone"): unit.steps = 0
 			if victim != null and victim.team != side: strike(unit, victim, data.damage, dir)
 		"hammer":
 			strike(unit, victim, data.damage, dir)
@@ -617,6 +620,7 @@ func trade(unit: Borg, other: Borg) -> void:
 	var here := unit.pos
 	unit.pos = other.pos
 	other.pos = here
+	if has(unit.pos, "anemone"): unit.steps = 0
 	for slot in ["claw", "back"]:
 		var mine: int = unit.get(slot)
 		unit.set(slot, other.get(slot))
@@ -962,9 +966,7 @@ func end_turn() -> void:
 		pop(unit)
 	var next := next_side()
 	if posmod(next - first, teams) <= posmod(side - first, teams):
-		by_the_sea(flow)
-		if winner < 0 and rumbling(): by_the_sea(erupt)
-		if winner < 0: by_the_sea(scald)
+		by_the_sea()
 		if winner < 0 and goal == "hill": count_hill()
 		if winner >= 0: return
 		round_no += 1
@@ -983,9 +985,12 @@ func end_turn() -> void:
 	side = next
 	start_turn()
 
-func by_the_sea(what: Callable) -> void:
+## All of it counts as one blow: whoever the current takes and whoever boils in the same round end together.
+func by_the_sea() -> void:
 	merit = false
-	what.call()
+	flow()
+	if rumbling(): erupt()
+	scald()
 	merit = true
 	judge()
 
@@ -1107,9 +1112,9 @@ func next_drop() -> String:
 	var kinds: Array = Defs.MODULES.keys() if rule("all") else Defs.BASIC
 	if rng.randf() < Defs.SUPPLY_SHARE or lying >= Defs.CLUTTER: kinds = ["kit", "kit", "brew", "glue"] if rule("all") else ["kit"]
 	if "glue" in kinds and fury_full > 0: kinds.append("espresso")
-	var least: int = kinds.map(func(k): return there.get(k, 0)).min()
 	# Nobody has anybody to play for when all are alone.
 	if range(teams).all(func(who): return team(who).size() < 2): kinds = kinds.filter(func(k): return k != "speaker")
+	var least: int = kinds.map(func(k): return there.get(k, 0)).min()
 	kinds = kinds.filter(func(k): return there.get(k, 0) == least)
 	return kinds[rng.randi_range(0, kinds.size() - 1)]
 

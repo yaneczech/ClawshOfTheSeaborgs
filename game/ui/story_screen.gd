@@ -93,7 +93,7 @@ func face(who: String, area: Rect2, bottom: float, side: float, away: float, tal
 	var x := area.end.x - 48 - side if right else area.position.x + 48
 	var rect := Rect2(Vector2(x + away * (60.0 if right else -60.0), bottom - side).round(), Vector2.ONE * roundf(side))
 	if who == "ship": machine(self, rect, time, talks)
-	else: Ui.badge(self, Story.PEOPLE[who][1], rect, Story.PEOPLE[who][2], 1.0 - away)
+	else: Ui.badge(self, Story.PEOPLE[who][1], rect, Story.PEOPLE[who][2], 1.0 - away, speaks)
 	if not speaks: draw_rect(rect, Color(Ui.INK, 0.62))
 
 ## The ship has no face, only a green eye that listens and a line that talks.

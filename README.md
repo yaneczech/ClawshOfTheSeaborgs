@@ -79,6 +79,9 @@ Otevři projekt v Godotu 4.8 a dej F5, nebo ze složky projektu na Macu:
 - [KONCEPT.md](KONCEPT.md): čím se hra liší a kam má růst
 - [game/README.md](game/README.md): pravidla do detailu, kód a testy
 
+## Něco nefunguje?
+[Nahlas chybu](https://github.com/yaneczech/ClawshOfTheSeaborgs/issues/new) a připiš verzi hry, počítač a co se stalo předtím.
+
 ## Licence
 Všechna práva vyhrazena. Hru smíš zdarma hrát, natáčet a sdílet v nezměněných balíčcích, celé znění je v [LICENSE.md](LICENSE.md). Vlastní licence mají:
 - Godot Engine: MIT, plné znění včetně částí třetích stran je v každém balíčku v `LICENCE.txt`.

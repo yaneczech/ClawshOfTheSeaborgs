@@ -79,6 +79,9 @@ Open the project in Godot 4.8 and press F5, or from the project folder on a Mac:
 - [KONCEPT.md](KONCEPT.md): what sets the game apart and where it should grow (in Czech)
 - [game/README.md](game/README.md): rules in detail, code and tests (in Czech)
 
+## Something broken?
+[Report a bug](https://github.com/yaneczech/ClawshOfTheSeaborgs/issues/new) and add the game version, your computer and what happened just before.
+
 ## License
 All rights reserved. You may play, stream and share the unmodified packages for free; the full text is in [LICENSE.md](LICENSE.md) (in Czech, with a short English summary). These parts have licenses of their own:
 - Godot Engine: MIT; the full text, including third parties, is in `LICENCE.txt` in every package.

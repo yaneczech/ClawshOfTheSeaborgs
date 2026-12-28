@@ -29,7 +29,7 @@ static func read(slot: String) -> Dictionary:
 		var data = bytes_to_var(all.slice(4))
 		if not data is Dictionary or not sound(data): continue
 		data.battle = Battle.unpack(data.battle)
-		if data.battle != null and data.drivers.size() == data.battle.teams: return data
+		if data.battle != null and Link.numbers(data.drivers, data.battle.teams, -2, 2): return data
 	return {}
 
 static func drop(slot: String) -> void:

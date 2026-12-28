@@ -57,7 +57,7 @@ Všechna čísla jsou v `core/defs.gd`.
 
 Zásoby (`Defs.SUPPLIES`) leží v `Battle.loose` jako moduly, ale nikdo je nenosí, magnet je nebere a do skladu kampaně nejdou. Kdo na nich stojí, dostane je na začátku svého tahu.
 
-Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odnese o 1 pole všechno, co v něm je. Sopouch na konci každého druhého kola odhodí sousedy o 2, celé to kolo předem bublá. Sasanka zastaví každého, zbylé kroky tím propadnou; kdo do ní byl vhozen, ten ve svém příštím tahu nikam nedojde, ani útokem (Kutálka jen na souseda, Buldozer hrne, ale neběží). Co udělá moře na konci kola, to se vyhodnotí najednou: kdo se uvaří spolu, má remízu.
+Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odnese o 1 pole všechno, co v něm je. Sopouch na konci každého druhého kola odhodí sousedy o 2, celé to kolo předem bublá. Sasanka zastaví každého, zbylé kroky tím propadnou; kdo do ní byl vhozen, ten ve svém příštím tahu nikam nedojde, ani útokem (Kutálka jen na souseda, Buldozer hrne, ale neběží). Přilepený poustevníček se nesmí ani stěhovat. Co udělá moře na konci kola (proud, sopouchy i vařící voda), to se vyhodnotí najednou: kdo zmizí spolu, má remízu.
 
 | Dno | Čím je jiné |
 |---|---|
