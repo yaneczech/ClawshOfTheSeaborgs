@@ -11,12 +11,12 @@ BEAT = 60/120        # of every song
 TONGUE = os.environ.get("LANGUAGE", "cs")
 FONT = "game/assets/fonts/SairaCondensed-Black.ttf"
 WORDS = {
-    "cs": {"calm": "Na dně moře býval klid.", "motor": "Pak si humr koupil motorovku.", "tear": "Urvi", "snap": "Nacvakni", "fall": "Shoď", "table": "Každý tah vidíš předem", "bang": "Třesk!",
-        "came": "A pak přišel…", "boss": "Šéf", "floors": "4 mořská dna", "crew": "5 korýšů", "gear": "12 modulů", "campaign": "Kampaň", "drill": "Cvičiště", "net": "Hra po síti",
-        "motto": "Urvi soupeři klepeto a pusť se s ním do něj.", "where": "Mac a Windows"},
-    "en": {"calm": "The sea bed used to be quiet.", "motor": "Then the lobster bought a chainsaw.", "tear": "Rip", "snap": "Snap on", "fall": "Shove", "table": "See every move before you make it", "bang": "Tantrum!",
-        "came": "And then came…", "boss": "The boss", "floors": "4 sea beds", "crew": "5 crustaceans", "gear": "12 modules", "campaign": "Campaign", "drill": "Training", "net": "Network game",
-        "motto": "Rip off your rival’s claw. Then hit them with it.", "where": "Mac and Windows"},
+    "cs": {"calm": "Na dně moře býval klid.", "motor": "Pak si humr koupil motorovku.", "tear": "Urvi", "snap": "Nacvakni", "fall": "Shoď", "reel": "Přicucni se", "toss": "Přehoď", "dart": "Udeř a uplav", "bass": "Přidej basy", "cafe": "Dej si kafe", "table": "Každý tah vidíš předem", "bang": "Třesk!",
+        "came": "A pak přišel…", "boss": "Šéf", "floors": "4 mořská dna", "crew": "9 korýšů", "gear": "16 modulů", "campaign": "Kampaň", "drill": "Cvičiště", "net": "Hra po síti",
+        "motto": "Urvi soupeři klepeto a pusť se s ním do něj.", "where": "Mac, Windows a Linux"},
+    "en": {"calm": "The sea bed used to be quiet.", "motor": "Then the lobster bought a chainsaw.", "tear": "Rip", "snap": "Snap on", "fall": "Shove", "reel": "Latch on", "toss": "Toss", "dart": "Hit and run", "bass": "Turn it up", "cafe": "Grab a coffee", "table": "See every move before you make it", "bang": "Tantrum!",
+        "came": "And then came…", "boss": "The boss", "floors": "4 sea beds", "crew": "9 crustaceans", "gear": "16 modules", "campaign": "Campaign", "drill": "Training", "net": "Network game",
+        "motto": "Rip off your rival’s claw. Then hit them with it.", "where": "Mac, Windows and Linux"},
 }[TONGUE]
 # Ink, paper and neon of the logo; a loud title is coloured like its claw.
 INK, PLUM, NEON, AQUA = (8, 7, 20), (160, 24, 122), (255, 46, 160), (34, 226, 255)
@@ -31,31 +31,41 @@ OPEN = [
     ("calm", 6, [(0, "in", 0), (6, "in", 2.65)], [(.7, 5.8, "calm", 88, None, MID, 880)], []),
     ("motor", 6, [(0, "in", .3), (3, "in", 1.6), (6, "in", 2.9)], [(.4, 5.9, "motor", 88, None, MID, 880)], [(3, .5)]),
 ]
+# The song goes in sentences of 32 beats and so does the fight: the picture turns a page where the music does.
 FIGHT = [
+    # 1: what one does here; the box comes with the second half
     ("tear", 4, [(0, "tear", -.72), (1.6, "tear", -.06), (2, "tear", 0), (2.7, "tear", .2), (4, "tear", 1.0)], [(2, 4, "tear", 330, CLAW, 560, LOW)], [(0, .5), (2, 1)]),
-    ("snap", 2, [(0, "snap", -.12), (1, "snap", .38), (2, "snap", .55)], [(1, 2, "snap", 290, CLAW, MID, LOW)], [(1, .6)]),
-    ("snap", 4, [(0, "hurt", -.45), (1, "hurt", -.03), (1.8, "hurt", .1), (4, "hurt", 1.3)], [(0, 3.8, "snap", 290, CLAW, MID, LOW)], [(1, 1)]),
+    ("snap", 1.5, [(0, "snap", -.12), (1, "snap", .38), (1.5, "snap", .5)], [(1, 1.5, "snap", 290, CLAW, MID, LOW)], [(1, .6)]),
+    ("snap", 2.5, [(0, "hurt", -.27), (.5, "hurt", -.03), (1.2, "hurt", .12), (2.5, "hurt", .75)], [(0, 2.4, "snap", 290, CLAW, MID, LOW)], [(.5, 1)]),
     ("fall", 4, [(0, "slide", -.64), (1, "slide", -.16), (2, "slide", .12), (4, "slide", 1.25)], [(1, 3.8, "fall", 330, CLAW, 560, LOW)], [(1, 1)]),
-    ("saw", 4, [(0, "hurt", -.85), (2, "hurt", -.03), (2.7, "hurt", .1), (4, "hurt", .8)], [], [(2, 1)]),
-    ("table", 6, [(0, "in", .1), (4, "hurt", -.1), (6, "hurt", .9)], [(.4, 5.7, "table", 118, ICE, MID, 890)], [(4, .6)]),
-    ("plow", 4, [(0, "hurt", -.6), (1, "hurt", -.1), (1.7, "hurt", .08), (4, "hurt", 1.3)], [(1, 3.8, "bang", 330, HOT, MID, LOW)], [(1, 1.2)]),
-    ("boom", 4, [(0, "hurt", -.9), (1, "hurt", -.5), (2, "hurt", -.15), (3, "hurt", .15), (4, "hurt", .65)], [], [(2, 1.2)]),
-    # The music holds its breath for a bar and falls in again with the giant.
+    ("reel", 4, [(0, "attack", .02), (1, "walk", -.12), (2, "hurt", 0), (4, "hurt", 1.0)], [(.5, 3.8, "reel", 290, CLAW, MID, LOW)], [(2, 1)]),
+    # Here the song has the word: no sounds of the game, and the box beats with it.
+    ("bass", 8, [(0, "in", 0), (8, "in", 4.0)], [(0, 7.8, "bass", 290, HOT, MID, LOW)], [(0, .7), (4, .5)]),
+    ("toss", 4, [(0, "hurt", -.35), (1, "slide", 0), (2.6, "slide", .75), (4, "slide", 1.5)], [(1, 3.8, "toss", 330, CLAW, 1200, LOW)], [(1, 1)]),
+    ("dart", 4, [(0, "attack", .05), (1, "tear", -.03), (1.6, "tear", .12), (2, "away", 0), (4, "away", 1.1)], [(1, 3.8, "dart", 270, CLAW, MID, LOW)], [(1, 1)]),
+    # 2: the song takes a breath, time for coffee, for a look at the game and around; its last bar rises to the giant
+    ("cafe", 4, [(0, "walk", -.1), (1, "use", 0), (4, "use", 1.7)], [(1, 3.8, "cafe", 250, ICE, MID, LOW)], [(1, .4)]),
+    ("table", 8, [(0, "in", .02), (5, "hurt", -.1), (6, "hurt", .25), (8, "hurt", 1.2)], [(.4, 7.7, "table", 118, ICE, MID, 890)], [(5, .6)]),
+    ("reef", 4, [(0, "in", 0), (4, "in", 2.0)], [(0, 4, "floors", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("vents", 4, [(0, "in", 0), (4, "in", 2.0)], [(-4, 4, "floors", 210, ICE, MID, LOW)], []),
+    ("garden", 4, [(0, "in", 0), (4, "in", 2.0)], [(-8, 4, "floors", 210, ICE, MID, LOW)], []),
+    ("wreck", 4, [(0, "in", 0), (4, "in", 2.0)], [(-12, 3.9, "floors", 210, ICE, MID, LOW)], []),
     ("kanji", 4, [(0, "in", 0), (4, "in", 2.2)], [(.5, 3.8, "came", 100, None, MID, 930)], []),
+    # 3: the climax, up to the last blow of the song, which is the logo
     ("boss", 4, [(0, "in", .12), (4, "in", 2.2)], [(0, 3.9, "boss", 370, HOT, MID, 880)], [(0, 1.3)]),
-    # Long enough to look around: a second and a half for a floor, four for the crew and for the modules.
-    ("reef", 3, [(0, "in", 0), (3, "in", 1.5)], [(0, 3, "floors", 210, ICE, MID, LOW)], [(0, .5)]),
-    ("vents", 3, [(0, "in", 0), (3, "in", 1.5)], [(-3, 3, "floors", 210, ICE, MID, LOW)], []),
-    ("garden", 3, [(0, "in", 0), (3, "in", 1.5)], [(-6, 3, "floors", 210, ICE, MID, LOW)], []),
-    ("wreck", 3, [(0, "in", 0), (3, "in", 1.5)], [(-9, 2.9, "floors", 210, ICE, MID, LOW)], []),
-    ("crew", 8, [(0, "in", 0), (8, "in", 4.0)], [(0, 7.9, "crew", 210, ICE, MID, LOW)], [(0, .5)]),
-    ("gear", 8, [(0, "in", 0), (8, "in", 4.0)], [(0, 7.9, "gear", 210, ICE, MID, LOW)], [(0, .5)]),
-    ("hammer", 4, [(0, "hurt", -.75), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "campaign", 250, CLAW, MID, LOW)], [(2, .9)]),
-    ("eel", 4, [(0, "hurt", -.75), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "drill", 250, CLAW, MID, LOW)], [(2, .9)]),
-    ("whirl", 4, [(0, "hurt", -.75), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "net", 250, CLAW, MID, LOW)], [(2, .9)]),
+    ("plow", 4, [(0, "hurt", -.6), (1, "hurt", -.1), (1.7, "hurt", .08), (4, "hurt", 1.3)], [(1, 3.8, "bang", 330, HOT, MID, LOW)], [(1, 1.2)]),
+    ("crew", 6, [(0, "in", .4), (6, "in", 4.6)], [(0, 5.9, "crew", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("gear", 6, [(0, "in", .4), (6, "in", 4.0)], [(0, 5.9, "gear", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("press", 4, [(0, "hurt", -.9), (1, "hurt", -.3), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "campaign", 250, CLAW, MID, LOW)], [(2, .9)]),
+    ("lunge", 4, [(0, "tear", -.55), (1, "tear", -.2), (2, "tear", 0), (4, "tear", .7)], [(0, 3.9, "drill", 250, CLAW, MID, LOW)], [(2, .9)]),
+    ("slap", 4, [(0, "hurt", -.5), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "net", 250, CLAW, MID, LOW)], [(2, .9)]),
 ]
-# music_boss under the fight: from which second and how many beats. Both times it falls in with all it has.
-DROP, SONG = 48.09, [(48.09, 32), (110.09, 48)]
+# One song from beginning to end, "Under the fight" from the soundtrack: from which second and how many beats.
+# Its sentences begin at 80.12, 96.12, 112.12 (the breath), 128.12 (the climax) and 144.12 (the climax said again), and at 160.12
+# it ends by itself. What is left out is only what it says twice: a half of the first pair and one of the two climaxes.
+LEAD, LOUD = 74.12, .72
+SONG, LAST = [(80.12, 16), (104.12, 48), (144.12, 32)], 160.12
+SILENT = {"bass"}    # the song plays alone
 END = 5.4            # seconds of the last picture
 
 class Shot:
@@ -212,7 +222,13 @@ def picture(n):
     if n < 40: frame = Image.blend(Image.new("RGB", (W, H)), frame, n/40)
     return frame
 
-def tune(name): return np.fromfile(f"{FILM}/{name}.raw", "<f4").reshape(-1, 2)      # from tunes.gd
+def surface(a):
+    """The song as heard from the bottom: muffled and quiet, clearer and clearer until it falls in."""
+    n = len(a); f = np.fft.rfftfreq(n, 1/SR); s = np.fft.rfft(a, axis=0); x = np.arange(n)/n
+    layers = [np.fft.irfft(s/np.sqrt(1+(f/cut)**6)[:, None], n, axis=0) for cut in (160, 420, 1100, 3200)]+[a]
+    place = np.interp(x, [0, .5, .8, 1], [0, 1.2, 2.6, 4]); out = np.zeros_like(a)
+    for k, layer in enumerate(layers): out += layer*np.clip(1-np.abs(place-k), 0, 1)[:, None]
+    return out*np.interp(x, [0, .6, 1], [.50, .60, .60])[:, None]
 
 def sound():
     mix = np.zeros((round(total/FPS*SR), 2))
@@ -230,6 +246,7 @@ def sound():
         a = load_wav(c.shot.at+"/f.wav")
         t = np.arange(round((c.b-c.a+.05)*SR))/SR+c.a
         at = np.interp(t, c.x, c.y)*SR
+        if c.name in SILENT: continue
         lay(np.stack([np.interp(at, np.arange(len(a)), a[:, i]) for i in (0, 1)], 1), c.a, 1.0, .006, .05)
         for when, hard in c.blows:
             if hard >= .5 and c.part is FIGHT: lay(fx["thud"], when, .55*hard, .001)
@@ -242,14 +259,17 @@ def sound():
     for k in range(len(aside)): held = max(press[min(len(press)-1, k*441)], held*fall); aside[k] = 1-.42*held
     aside = np.interp(np.arange(len(mix)), np.arange(len(aside))*441, aside)[:, None]
     struck_too, mix = mix, np.zeros_like(mix)
-    song = tune("music_boss"); at = drop
-    lay(part(song, DROP-2, 2.01), drop-2, .8, .5, .01)      # the breath before the first of them
+    song = load_wav(f"{FILM}/song.wav"); at = drop
+    lay(surface(part(song, LEAD, drop+.01)), 0, LOUD, .5, .01)
     for first, beats in SONG:
-        lay(part(song, first, beats*BEAT+.008), at, .8, .004, .008); at += beats*BEAT
+        lay(part(song, first, beats*BEAT+.008), at, LOUD, .004, .008); at += beats*BEAT
+    for c in cuts:
+        if c.name in SILENT:      # it steps forward
+            n = np.arange(len(mix))/SR; mix *= 1+.42*np.clip(np.minimum(n-c.a, c.b-n)/.06+1, 0, 1)[:, None]
     mix = mix*aside+struck_too
     lay(fx["ult"], drop-.05, .5)
     for name, gain in (("boom", .95), ("clang", .5), ("thud", .8)): lay(fx[name], now, gain, .001)
-    lay(part(tune("music_menu"), 48.085, END), now, .72, .004, 1.2)
+    lay(part(song, LAST, END), now, LOUD*1.35, .004, 1.2)      # it is fading there already
     lay(part(load_wav(shot("title").at+"/f.wav"), begin, END), now, .5, .3, 1.0)
     print("peak before the limiter %.2f" % np.abs(mix).max())
     mix = np.tanh(mix*1.25)*.93

@@ -192,6 +192,67 @@ func upper() -> void:
 	await act(man(0), "bang", Vector2i(1, 0))
 	await idle(); await rest(1.5)
 
+## The plunger pulls whoever shoots it.
+func reel() -> void:
+	board("reef", [[["fiddler", "plunger", Vector2i(-2, 0)], ["shrimp", "", FAR[0]]], [["crab", "torch", Vector2i(1, 0)], ["hermit", "", FAR[1]]]])
+	look(Vector3(-1.4, 0.6, 0), 7.2, 11.0, -16.0)
+	spin = 8.0; slide = Vector3(0.95, 0, 0)
+	await rest(0.6)
+	await act(man(0), "claw", Vector2i(1, 0))
+	await idle(); await rest(1.5)
+
+## The catapult throws over the back, here into a chasm.
+func toss() -> void:
+	var holes := [Vector2i(-1, 0), Vector2i(-2, 0), Vector2i(-1, -1), Vector2i(-2, 1), Vector2i(-1, 1), Vector2i(-3, 1), Vector2i(-3, 0), Vector2i(0, -1)]
+	board("wreck", [[["lobster", "catapult", Vector2i(0, 0)], ["shrimp", "", Vector2i(3, 1)]], [["shrimp", "saw", Vector2i(1, 0)], ["crab", "", Vector2i(3, -3)]]], holes)
+	look(Vector3(-0.3, 0.6, 0), 8.2, 18.0, 16.0)
+	spin = -8.0
+	await rest(0.6)
+	await act(man(0), "claw", Vector2i(1, 0))
+	await idle(); await rest(1.5)
+
+## With a propeller: a blow and away.
+func dart() -> void:
+	board("vents", [[["crayfish", "propeller", Vector2i(0, 0)], ["shrimp", "", FAR[0]]], [["crab", "hammer", Vector2i(1, 0)], ["hermit", "", FAR[1]]]])
+	look(Vector3(0.2, 0.6, 0), 8.0, 15.0, 24.0)
+	spin = -8.0
+	await rest(0.6)
+	await act(man(0), "base", Vector2i(1, 0))
+	while view.busy and not view.over: await process_frame
+	view.select(man(0)); note("away")
+	glide(Vector3(-3.6, 0.7, -1.2), 7.6, 14.0, 4.0)
+	if not view.issue({"t": "move", "id": man(0).id, "to": Vector2i(-2, -1)}): print("REFUSED dart away")
+	await idle(); await rest(1.5)
+
+## The bass box plays and its friend hits harder. Without the sound: the film has its own music.
+func bass() -> void:
+	board("garden", [[["crab", "speaker", Vector2i(-1, 0)], ["lobster", "saw", Vector2i(0, 0)], ["fiddler", "", Vector2i(-2, 0)]], [["hermit", "weight", Vector2i(1, 0)], ["shrimp", "", FAR[1]]]])
+	look(Vector3(-1.5, 0.75, 0), 5.8, 13.0, -12.0)
+	spin = -4.0; push = 0.12
+	await rest(0.6)
+	view.cheered = 1 << 40      # its own dance keeps the real clock, this one the beat of the film
+	var box: Gadget = view.node_of(man(0, 0).id).gadgets.back
+	note("in")
+	for beat in 14:
+		box.running = 1.0
+		if beat % 2 == 0: view.fx.wave(box.global_position, Color(1.0, 0.30, 0.75, 0.9), 1.9, 0.35)
+		if beat % 4 == 0: view.node_of(man(0, 2).id).cheer()
+		if beat % 4 == 2: view.node_of(man(0, 0).id).cheer()
+		if beat == 2: act(man(0, 1), "claw", Vector2i(1, 0))
+		await rest(0.5)
+
+## One espresso and the whole team is ready to blow up.
+func cafe() -> void:
+	board("reef", [[["isopod", "weight", Vector2i(-1, 0)], ["shrimp", "", FAR[0]]], [["crab", "", FAR[1]]]], [], {Vector2i(0, 0): "espresso"})
+	view.battle.fury = [5, 0]
+	view.sync()
+	look(Vector3(0.1, 0.45, 0), 5.0, 14.0, -24.0)
+	spin = 9.0
+	await rest(0.6)
+	view.select(man(0)); note("act")
+	if not view.issue({"t": "move", "id": man(0).id, "to": Vector2i(0, 0)}): print("REFUSED cafe")
+	await idle(); await rest(1.8)
+
 ## The game as it is played, with everything a player sees.
 func table() -> void:
 	var portraits := Portraits.new()
@@ -259,26 +320,29 @@ func saw() -> void: await blow("reef", ["lobster", "saw", Vector2i(0, 0)], ["cra
 
 ## Everybody in a row, each greets as the camera passes.
 func crew() -> void:
-	var row := [["crab", "weight", Vector2i(-2, 0)], ["shrimp", "battery", Vector2i(-1, 0)], ["lobster", "saw", Vector2i(0, 0)], ["hermit", "armor", Vector2i(1, 0)], ["boxer", "rocket", Vector2i(2, 0)]]
-	board("garden", [row, [["shrimp", "", Vector2i(4, -4)]]])
-	look(Vector3(-3.4, 0.25, 0), 6.0, 9.0, 20.0)
-	slide = Vector3(1.5, 0, 0)
+	var rows := [[], []]      # nobody has nine in one crew
+	for i in Defs.BORGS.size():
+		var kind: String = Defs.BORGS.keys()[i]
+		rows[int(i > 4)].append([kind, ["weight", "battery", "saw", "armor", "rocket", "speaker", "hammer", "catapult", "propeller"][i % 9], Vector2i(i - 3, 1) if i < 5 else Vector2i(i - 6, -1)])
+	board("garden", rows)
+	look(Vector3(-2.9, 0.3, 0.3), 7.6, 19.0, 8.0)
+	slide = Vector3(0.95, 0, 0)
 	await rest(0.5); note("in")
-	for i in 5:
-		view.node_of(man(0, i).id).cheer()
-		await rest(0.75)
-	await rest(1.2)
+	for i in Defs.BORGS.size():
+		view.node_of(man(int(i > 4), i % 5).id).cheer()
+		await rest(0.5)
+	await rest(1.4)
 
 ## Every module there is.
 func gear() -> void:
 	var things := {}
 	var spots := []
-	for r in range(-1, 2): for q in 4: spots.append(Vector2i(q - 1 - int(floor(r / 2.0)) - 1, r))
-	for i in 12: things[spots[i]] = Defs.MODULES.keys()[i]
-	board("wreck", [[["crab", "", FAR[0]]], [["shrimp", "", FAR[1]]]], [], things)
-	look(Vector3(-1.1, 0.2, 1.3), 9.2, 40.0, -10.0)
+	for r in range(-1, 3): for q in 4: spots.append(Vector2i(q - 1 - int(floor(r / 2.0)) - 1, r))
+	for i in Defs.MODULES.size(): things[spots[i]] = Defs.MODULES.keys()[i]
+	board("wreck", [[["crab", "", Vector2i(4, -4)]], [["shrimp", "", Vector2i(0, -4)]]], [], things)
+	look(Vector3(-1.1, 0.2, 1.7), 10.2, 42.0, -10.0)
 	slide = Vector3(0.3, 0, 0); spin = 3.0
-	await rest(0.5); note("in"); await rest(4.8)
+	await rest(0.5); note("in"); await rest(5.6)
 
 ## KIND and MODULE from outside: how a module is picked up.
 func pick() -> void:
@@ -306,6 +370,9 @@ func hook() -> void: await blow("garden", ["boxer", "harpoon", Vector2i(-1, 0)],
 func mortar() -> void: await blow("reef", ["hermit", "mortar", Vector2i(-2, 0)], ["crab", "", Vector2i(1, 0)], "claw", 1.6, 5.8, 10.0, -16.0)
 func bubble() -> void: await blow("reef", ["lobster", "bubble", Vector2i(-1, 0)], ["crab", "", Vector2i(1, 0)], "claw", 0.2, 6.6, 12.0, 14.0)
 func magnet() -> void: await blow("wreck", ["crab", "magnet", Vector2i(-1, 0)], ["shrimp", "battery", Vector2i(1, 0)], "claw", 0.2, 6.6, 12.0, 14.0)
+func press() -> void: await blow("reef", ["isopod", "weight", Vector2i(0, 0)], ["crab", "", Vector2i(1, 0)], "bang", 0.9, 5.8)
+func lunge() -> void: await blow("garden", ["spiny", "battery", Vector2i(-1, 0)], ["shrimp", "saw", Vector2i(1, 0)], "base", 0.2, 7.4, 12.0, 18.0)
+func slap() -> void: await blow("wreck", ["fiddler", "bubble", Vector2i(0, 0)], ["lobster", "", Vector2i(1, 0)], "base", 0.8, 5.8, 11.0, -22.0)
 func whirl() -> void: await blow("vents", ["lobster", "saw", Vector2i(0, 0)], ["boxer", "", Vector2i(1, 0)], "bang", 0.6, 5.8, 13.0, 18.0)
 
 ## The giant from above in his mission, for the readme.

@@ -47,7 +47,7 @@ function pick(index) {
 	track = index;
 	const one = songs[track];
 	songs.forEach(other => other.setAttribute("aria-pressed", other === one));
-	$("title").textContent = one.querySelector("b").textContent; $("cover").src = one.dataset.picture;
+	$("title").textContent = one.querySelector("b").textContent; $("title").lang = one.querySelector("b").lang; $("cover").src = one.dataset.picture;
 	$("clock").textContent = "0:00"; seek.value = 0;
 	song.src = one.dataset.song; song.play().catch(() => {});
 }
