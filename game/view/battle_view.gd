@@ -833,7 +833,7 @@ var sling: BorgActor       # has its shovel under somebody
 func fling() -> void:
 	if sling == null or not is_instance_valid(sling): return
 	var spring: Gadget = sling.gadgets.get("claw")
-	sound("catapult", 0.04, 0.0)
+	Sfx.play("catapult", 0.04, 0.0, 1.0, spring.global_position if spring != null else sling.global_position)
 	stage.shake(0.45)
 	if spring != null and spring.coil != null: spring.release()
 	sling.heave()
@@ -1072,7 +1072,7 @@ func play(event: Dictionary) -> void:
 			var screw: Gadget = node.gadgets.get("back") if node is BorgActor else null
 			var driven := screw != null and screw.kind == "propeller" and screw.running > 0.0
 			if driven:       # after the blow it does not walk, it is driven
-				sound("propeller", 0.04, -2.0)
+				Sfx.play("propeller", 0.04, -2.0, 1.0, screw.global_position)
 				fx.wake(node, steps.size() * 0.13 * pace)
 			var stride: Tween = node.walk(steps, (0.13 if driven else 0.2) * pace)
 			# A module lies at the end: it reaches for it while still on the last step.
@@ -1195,7 +1195,7 @@ func play(event: Dictionary) -> void:
 			if screw != null: screw.running = 1.0
 			hud.popup(node.position + Vector3(0, 1.4, 0), Words.BATTLE.spin, Ui.GOLD, 40)
 			fx.bubbles(screw.muzzle() if screw != null else node.position, 10, 0.7)
-			sound("propeller", 0.03, -8.0, 1.2)
+			Sfx.play("propeller", 0.03, -8.0, 1.2, screw.global_position if screw != null else node.global_position)
 			await wait(0.2)
 		"again":
 			hud.popup(node.position + Vector3(0, 1.4, 0), Words.BATTLE.again, Ui.GOLD, 48)
@@ -1512,8 +1512,8 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			get_tree().create_timer(0.9 * pace).timeout.connect(fling)      # whoever cannot be thrown
 		"hammer":
 			await wait(0.36)
-			sound("thud", 0.03, 2.0, 0.8)
-			sound("clang", 0.05, -4.0, 0.7)
+			sound("thud", 0.03, -1.0, 0.8)
+			sound("clang", 0.05, -7.0, 0.7)
 			fx.hit(prey.position - way * 0.3 + Vector3(0, 0.5, 0), 4)
 			fx.wave(prey.position, Color(1.0, 0.85, 0.5, 0.8), 1.6, 0.3)
 			fx.dust(prey.position, 14, 1.4)

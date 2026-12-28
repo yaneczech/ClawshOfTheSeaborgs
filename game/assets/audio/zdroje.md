@@ -77,6 +77,10 @@ Pro tyto nové efekty jsme použili jen nahrávky označené na Freesoundu jako 
 | [547522 – Underwater](https://freesound.org/people/colorsCrimsonTears/sounds/547522/) | colorsCrimsonTears | Bubliny, pohyb, útes a sasanky |
 | [398937 – Metal Footsteps](https://freesound.org/people/SoftDistortionFX/sounds/398937/) | SoftDistortionFX | Došlapy, kovové údery, nacvaknutí a utržení |
 
+| [249755 – 140816_Brela_HarborSub2.wav](https://freesound.org/people/blaukreuz/sounds/249755/) | blaukreuz | Hydrofonový záznam odplouvajícího motorového člunu, tři varianty lodního šroubu |
+| [94127 – Clank1.wav](https://freesound.org/people/BMacZero/sounds/94127/) | BMacZero | Uvolnění pružinové páky, katapult |
+| [667279 – Spring Mechanism](https://freesound.org/people/alegemaate/sounds/667279/) | alegemaate | Západka pružinového mechanismu, varianty katapultu |
+
 Skladby pro sluchátka vycházejí z původních hudebních souborů hry. Zpracování proběhlo přes [IEM Plug-in Suite](https://plugins.iem.at/) 1.16.0. Licence nahrávek CC0 se na hudbu nevztahuje.
 
 ## Boombox

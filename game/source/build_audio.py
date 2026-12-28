@@ -1,6 +1,6 @@
 """Synthesises every sound of the game; the music and the sounds of a fight are recordings, see game/README.md.
 Run: Blender --background --factory-startup --python game/source/build_audio.py
-Everything is generated from oscillators and noise, so there are no licences to track; only the plunger and the slurp are CC0 recordings, see recording()."""
+Most generated cues use oscillators and noise. The layered mechanical effects also use CC0 recordings, see recording() and zdroje.md."""
 import hashlib, os, subprocess, tempfile, wave
 import numpy as np
 SR = 44100
@@ -225,22 +225,63 @@ def fence():
         loud = min(.93/np.abs(out).max(), .86*np.linalg.norm(heard("step"))/np.linalg.norm(out)); cut = 300; out[-cut:] *= np.linspace(1, 0, cut)
         with wave.open(os.path.join(OUT, f"walk_spiny{j}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out*loud*32767).astype("<i2").tobytes())
 
+def natural(name, sig, peak, rms_db):
+    """Keep the recorded transients intact; these cues need no waveshaping."""
+    sig = np.asarray(sig, float).copy()
+    sig[-400:] *= np.linspace(1, 0, 400)
+    sig *= min(peak / np.max(np.abs(sig)), 10 ** (rms_db / 20) / np.sqrt(np.mean(sig * sig)))
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((sig * 32767).astype("<i2").tobytes())
+
+def local_recording(name):
+    with wave.open(os.path.join(OUT, name + ".wav")) as w:
+        assert w.getnchannels() == 1 and w.getframerate() == SR
+        return np.frombuffer(w.readframes(-1), "<i2") / 32768.0
+
+def texture(sig, lo, hi, rms):
+    sig = band(sig, lo, hi)
+    return sig * rms / max(np.sqrt(np.mean(sig * sig)), 1e-8)
+
 def outboard():
-    """The propeller: two blades gather speed, whip the water and let go."""
-    x = t(.76); up = np.minimum(1, x/.045)*np.clip((.70-x)/.18, 0, 1)**1.5
-    way = 2*np.pi*np.cumsum(20+48*(1-np.exp(-x/.065))*np.clip((.76-x)/.22, 0, 1))/SR
-    motor = .13*np.sin(way)+.20*np.sin(2*way)+.065*np.sin(4*way)      # sines, so that it bears being played higher
-    water = (.60+.40*np.cos(2*way))*(.95*noise(.76, 220, 1800)+.22*noise(.76, 1800, 4300))      # two blades, two pulses a turn
-    bubbles = np.zeros(len(x))
-    for j in range(9): f = rng.uniform(450, 1050); bubbles = at(bubbles, sweep(.055, f, f*1.35)*env(t(.055), .002, .015), rng.uniform(.06, .53), .13)[:len(x)]
-    save("propeller", room((motor+water+bubbles)*up, .10, .07, 2200), .73)
+    """Hydrophone recording of a departing motorboat, water cavitation and a small motor starting under load."""
+    harbor = recording(249755, "f102d3440ba883a63561bda33c7ea6663d01798fb24237d09f7da3b3eb89cd09")
+    for i, start in enumerate((35.8, 36.9, 38.0)):
+        x = t(.76)
+        shape = np.minimum(1, x/.065) * np.clip((.76-x)/.18, 0, 1)**1.4
+        # Preserve the irregular blade and water sound in the real recording.
+        wake = cut(harbor, start, start+.76, .07)
+        wake = texture(np.pad(wake, (0, max(0, len(x)-len(wake))))[:len(x)], 110, 5100, .15)
+        phase = 2*np.pi*np.cumsum(24+42*(1-np.exp(-x/.085))*np.clip((.76-x)/.18, 0, 1))/SR
+        bearing = .032*np.sin(phase)+.055*np.sin(2*phase)+.020*np.sin(4*phase)
+        rotor = (0.82+.18*np.cos(2*phase)) * wake
+        servo = texture(local_recording(f"motor{i}"), 180, 4000, .055)
+        water = texture(local_recording(f"bubble{i}")[:len(x)], 400, 4600, .050)
+        water *= np.sin(np.pi*x/.76)**2
+        out = at((rotor+bearing+water)*shape, servo, .012, .8)[:len(x)]
+        cue = room(out, .10, .055, 2800)
+        natural(f"propeller{i}", cue, .90, -19.0)
+        if i == 0: natural("propeller", cue, .90, -19.0)
 
 def recoil():
-    """The spring: a catch snaps, heavy steel lets go, shakes and hits its stop. It leaves room for the whoosh and for the landing."""
-    x = t(.45); catch = noise(.45, 1100, 4800)*env(x, .0008, .009)
-    ring = sum(g*np.sin(2*np.pi*f*x+1.2*np.exp(-x*24)*np.sin(2*np.pi*23*x))*env(x, .002, d) for f, g, d in ((148, .30, .080), (317, .40, .110), (583, .46, .100), (947, .42, .075), (1670, .34, .050), (2710, .22, .032)))
-    out = at(.95*catch+.60*thump(.45, 185, 75, .045)+ring, noise(.065, 450, 2400)*env(t(.065), .001, .012), .028, .65)[:len(x)]
-    save("catapult", room(out*np.minimum(1, (.45-x)/.05), .12, .08, 4200), .80)
+    """Real spring-loaded lever, a spring catch and a damped steel stop."""
+    lever = recording(94127, "ccb35e9bf81114b01c5f2dea996c64ac5450f5ed0999b142c04829c65c0bdf29")
+    spring = recording(667279, "db52b882dfc8990368e0c0ad2b8808cdbfed981927a53aba38cba193e2fd28f5")
+    for i, start in enumerate((.11, 1.26, 4.42)):
+        x = t(.45)
+        # Slowing the lever slightly makes it feel like a larger mechanism.
+        snap = cut(lever, .055, .38, .08)
+        snap = np.interp(np.arange(0, len(snap)-1, .82+.04*i), np.arange(len(snap)), snap)
+        catch = texture(cut(spring, start, start+.18, .04), 500, 7000, .105)
+        stop = texture(local_recording(f"clang{i}")[:int(.26*SR)], 160, 4200, .085)
+        body = .16*thump(.45, 160, 64, .060)
+        out = at(body, texture(snap, 170, 6800, .19), 0.0)
+        out = at(out, catch, .008, .85)
+        out = at(out, stop, .088, .65)[:len(x)]
+        out *= np.minimum(1, (.45-x)/.055)
+        cue = room(out, .12, .055, 3500)
+        natural(f"catapult{i}", cue, .90, -21.5)
+        if i == 0: natural("catapult", cue, .90, -21.5)
 
 def subwoofer():
     """The bass box: one note of something electric that drops, and a cone that rattles enough to be heard on a laptop."""

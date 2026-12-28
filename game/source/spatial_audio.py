@@ -1,9 +1,10 @@
 """Offline stereo -> binaural. Python 3.11+, dawdreamer 0.9, scipy, soundfile, imageio-ffmpeg.
-IEM_VST points at the VST directory of the IEM Plug-in Suite 1.16.0. Names of songs as arguments, none means all.
+IEM_VST points at the VST directory of the IEM Plug-in Suite 1.16.0. Names of songs as arguments, none means all. --sea renders the looped ambience beds.
 
 The song plays from two loudspeakers at +-45 degrees in a room. No plain stereo is mixed in above the bass:
 the two versions of the same thing cancelled each other and the music sounded as if under a blanket.
-One equalizer, the same for both ears, gives back what the head model takes away and leaves the directions alone.
+Common equalization for both ears restores the original tonal balance without changing interaural cues.
+A measured correction for each song compensates for its own stereo content, including the bass crossover.
 """
 import os
 import subprocess
@@ -55,12 +56,12 @@ def smooth(power, octaves=1 / 3):
     return (total[high] - total[low]) / (high - low)
 
 
-def scene():
+def scene(angle=ANGLE, room_level=ROOM):
     """[loudspeaker, time, ear], already equalized."""
-    direct = [response(ANGLE), response(-ANGLE)]
+    direct = [response(angle), response(-angle)]
     start = min(np.argmax(abs(ir).max(1) > abs(ir).max() * .1) for ir in direct)
     room = [response(spot=.53), response(spot=.40)]
-    quiet = ROOM * np.linalg.norm(direct[0]) / np.linalg.norm(room[0])
+    quiet = room_level * np.linalg.norm(direct[0]) / np.linalg.norm(room[0])
     irs = np.array([(d + r * quiet)[start:] for d, r in zip(direct, room)])
     spectrum = np.fft.rfft(irs, N, axis=1)
     middle, sides = spectrum[0] + spectrum[1], spectrum[0] - spectrum[1]
@@ -86,32 +87,63 @@ def loudness(x):
     return np.sqrt(np.mean(signal.sosfilt(signal.butter(2, 38, 'highpass', fs=SR, output='sos'), shelf, axis=0) ** 2))
 
 
-def render(path, irs):
+def tonal_match(original, spatial, loop=False):
+    """Apply the same smooth, minimum-phase correction to both ears."""
+    f, ref = signal.welch(original, SR, nperseg=N, axis=0)
+    _, actual = signal.welch(spatial, SR, nperseg=N, axis=0)
+    ref = smooth(ref.sum(axis=1), 1 / 4)
+    actual = smooth(actual.sum(axis=1), 1 / 4)
+    floor = max(ref.max(), actual.max()) * 1e-10
+    gain = .5 * np.log(np.maximum(ref, floor) / np.maximum(actual, floor))
+    gain[f < 28] = gain[np.searchsorted(f, 28)]
+    gain[f > 18000] = gain[np.searchsorted(f, 18000)]
+    # Broad tonal correction only, not a sharp inverse of the HRTF.
+    gain = np.clip(gain, -np.log(10) * 4 / 20, np.log(10) * 4 / 20)
+    cepstrum = np.fft.irfft(gain, N)
+    cepstrum[1:N // 2] *= 2
+    cepstrum[N // 2 + 1:] = 0
+    eq = np.fft.irfft(np.exp(np.fft.rfft(cepstrum)), N)[:4096]
+    if loop:
+        padded = np.concatenate((spatial[-len(eq):], spatial), axis=0)
+        return signal.oaconvolve(padded, eq[:, None], axes=0)[len(eq):len(eq)+len(original)]
+    return signal.oaconvolve(spatial, eq[:, None], axes=0)[:len(original)]
+
+
+def render(path, irs, loop=False):
     x, rate = sf.read(path, dtype='float64')
     assert rate == SR and x.shape[1] == 2
-    high = signal.sosfilt(signal.butter(2, BASS, 'highpass', fs=SR, output='sos'), x, axis=0)
-    y = x - high
+    # Pre-roll from the loop end keeps the ambience seamless at the boundary.
+    pre = SR if loop else 0
+    source = np.concatenate((x[-pre:], x), axis=0) if loop else x
+    high = signal.sosfilt(signal.butter(2, BASS, 'highpass', fs=SR, output='sos'), source, axis=0)
+    y = source - high
     for side in range(2):
-        for ear in range(2): y[:, ear] += signal.oaconvolve(high[:, side], irs[side, :, ear])[:len(x)]
+        for ear in range(2): y[:, ear] += signal.oaconvolve(high[:, side], irs[side, :, ear])[:len(source)]
+    y = tonal_match(x, y[pre:], loop)
     y *= loudness(x) / loudness(y)
-    # Soft knee only for outlying peaks. Keep the master length and loop cue.
-    mask = abs(y) > .84
-    y[mask] = np.sign(y[mask]) * (.84 + .10 * np.tanh((abs(y[mask]) - .84) / .10))
+    # Uniform headroom preserves transients and avoids nonlinear soft clipping.
+    true_peak = np.max(np.abs(signal.resample_poly(y, 4, 1, axis=0)))
+    y *= min(1.0, 10 ** (-1.0 / 20) / true_peak)
     dest = BANK / ('phones_' + path.stem + '.ogg')
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
-                    '-c:a', 'libvorbis', '-q:a', '7', str(dest)], input=y.astype('<f4').tobytes(), check=True)
+                    '-c:a', 'libvorbis', '-q:a', '5' if loop else '8', str(dest)], input=y.astype('<f4').tobytes(), check=True)
     decoded, sr = sf.read(dest, dtype='float64')
     assert decoded.shape == x.shape and sr == SR
-    edges = [150, 300, 600, 1200, 2500, 4000, 6000, 8000, 11000, 15000]
+    edges = [25, 50, 100, 150, 300, 600, 1200, 2500, 4000, 6000, 8000, 11000, 15000, 19500]
     bands = []
     for sound in (decoded, x):
         f, p = signal.welch(sound, SR, nperseg=8192, axis=0)
         bands.append([10 * np.log10(p[(f >= a) & (f < b)].sum()) for a, b in zip(edges, edges[1:])])
-    print(dest.name, 'loudness', round(20 * np.log10(loudness(decoded) / loudness(x)), 2), 'softened', round(mask.mean() * 100, 3), '% against stereo',
-          ' '.join(f'{v:+.1f}' for v in np.subtract(*bands)), flush=True)
+    level = 20 * np.log10(loudness(decoded) / loudness(x))
+    print(dest.name, 'trim', round(-level, 2), 'dB; relative tonal balance',
+          ' '.join(f'{v:+.1f}' for v in np.subtract(*bands) - level), flush=True)
 
 
 if __name__ == '__main__':
-    irs = scene()
-    for path in sorted(BANK.glob('music_*.ogg')):
-        if len(sys.argv) < 2 or path.stem.removeprefix('music_') in sys.argv[1:]: render(path, irs)
+    sea = '--sea' in sys.argv[1:]
+    prefix = 'sea_' if sea else 'music_'
+    names = [name for name in sys.argv[1:] if name != '--sea']
+    irs = scene(80, .20) if sea else scene()
+    for path in sorted(BANK.glob(prefix + '*.ogg')):
+        if not names or path.stem.removeprefix(prefix) in names:
+            render(path, irs, loop=sea)
