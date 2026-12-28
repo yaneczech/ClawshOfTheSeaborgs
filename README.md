@@ -26,7 +26,7 @@
 | ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
 
 ## Jak si zahrát
-Ve [vydání 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6) jsou tři balíčky. Instalovat se nic nemusí.
+Ve [vydání 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6) jsou tři balíčky. Instalovat se nic nemusí. Pro Windows je hra i v [Microsoft Storu](https://apps.microsoft.com/detail/9NXKVMG64CM2), tam žádné varování nevyskočí, jen nové verze přijdou o něco později.
 
 | Počítač | Soubor | První spuštění |
 |---|---|---|

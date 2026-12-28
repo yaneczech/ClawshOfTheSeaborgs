@@ -26,7 +26,7 @@
 | ![A hermit crab flying into a chasm](docs/propast.jpg) | ![The campaign boss](docs/sef.jpg) |
 
 ## How to get it
-There are three packages in [release 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6). Nothing to install. The game speaks Czech and English.
+There are three packages in [release 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6). Nothing to install. For Windows the game is also in the [Microsoft Store](https://apps.microsoft.com/detail/9NXKVMG64CM2), without any warning, though new versions get there a little later. The game speaks Czech and English.
 
 | Computer | File | First start |
 |---|---|---|
