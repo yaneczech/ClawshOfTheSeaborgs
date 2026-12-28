@@ -13,13 +13,14 @@ Clawsh of the Seaborgs je tahová taktika na šestiúhelnících. Dvě party kyb
 Zahraješ si proti počítači, s kamarády u jednoho počítače i po síti. Hra je v češtině a angličtině.
 
 ## Vlastnosti
-- Pět korýšů a dvanáct modulů, které jde soupeři urvat
+- Devět korýšů a šestnáct modulů, které jde soupeři urvat
 - Čtyři různá dna: útes, sopouchy, sasanky a vrakoviště
 - Každý tah vidíš předem, nic není náhoda
 - Pět herních režimů pro jednoho až čtyři hráče
 - Kampaň s jedenácti misemi a dvěma konci
-- Cvičiště: patnáct krátkých úloh na útoky a jejich spojování
+- Cvičiště: třiadvacet krátkých úloh na útoky a jejich spojování
 - Vlastní hudba pro každé dno a zvuky ze skutečných nahrávek
+- Myš, klávesnice i gamepad Xbox a PlayStation
 - Hra po místní síti nebo přes VPN, bez účtu a bez serveru
 - Bez reklam, nákupů a sbírání údajů
 
@@ -72,13 +73,14 @@ Clawsh of the Seaborgs is a turn-based tactics game on hexagons. Two crews of cy
 Play against the computer, with friends at one computer, or over a network. The game is in English and Czech.
 
 ## Features
-- Five creatures and twelve modules to rip off your rivals
+- Nine creatures and sixteen modules to rip off your rivals
 - Four different sea beds: reef, vents, anemones and wreckage
 - You see every move in advance, nothing is left to chance
 - Five game modes for one to four players
 - A campaign with eleven missions and two endings
-- Training: fifteen short drills on attacks and how to combine them
+- Training: twenty-three short drills on attacks and how to combine them
 - Its own music for every sea bed and sounds from real recordings
+- Mouse, keyboard, and Xbox or PlayStation gamepads
 - Play over a local network or a VPN, no account and no server
 - No ads, no purchases, no data collection
 

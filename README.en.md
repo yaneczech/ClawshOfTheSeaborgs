@@ -8,7 +8,7 @@
 
 ![A lobster with a chainsaw rips off a crab’s hammer](docs/urvi.webp)
 
-**▶ Teaser, 40 seconds with sound.** Click the picture to play it on the [game’s page](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/):
+**▶ Teaser, one minute with sound.** Click the picture to play it on the [game’s page](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/):
 
 [![Play the teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/)
 
@@ -26,13 +26,13 @@
 | ![A hermit crab flying into a chasm](docs/propast.jpg) | ![The campaign boss](docs/sef.jpg) |
 
 ## How to get it
-There are three packages in [release 0.5](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.5). Nothing to install. The game speaks Czech and English.
+There are three packages in [release 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6). Nothing to install. The game speaks Czech and English.
 
 | Computer | File | First start |
 |---|---|---|
-| Mac (Apple and Intel) | `Clawsh-0.5-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
-| Windows (64-bit) | `Clawsh-0.5-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
-| Linux (64-bit, x86-64) | `Clawsh-0.5-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
+| Mac (Apple and Intel) | `Clawsh-0.6-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
+| Windows (64-bit) | `Clawsh-0.6-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
+| Linux (64-bit, x86-64) | `Clawsh-0.6-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
 
 The first start takes a while, the graphics are being prepared. Begin with the **First game** card, it teaches you all you need.
 
@@ -51,7 +51,7 @@ Before you click, the game shows the damage, the direction of the push, and whic
 ![Four sea beds: reef, vents, anemones and wreckage](docs/dna.jpg)
 
 ### Training
-Fifteen short one-turn situations, one trick each: how to rip off a claw, where to push, what the harpoon, magnet or bubble is good for, and how to combine attacks. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
+Twenty-three short one-turn situations, one trick each: how to rip off a claw, where to push, what the harpoon, magnet or bubble is good for, and how to combine attacks. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
 
 ### Other modes
 - **Duel:** one on one, two different attacks per turn, three spare modules in your pocket.
