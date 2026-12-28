@@ -2,6 +2,7 @@ extends SceneTree
 ## One shot of the teaser, played by the real rules on a prepared board. See build.sh.
 ## SHOT=tear RATE=120 Godot --path . --fixed-fps 120 --write-movie /out/tear/f.png -s res://game/source/teaser/shots.gd
 ## Blows are filmed at 120 frames, so that build.py can slow them down. LANGUAGE=en films the texts in English.
+## TALL=1 films for a phone held upright: a wider lens, the camera further back and the action a little above the middle.
 
 ## Only the speech balloons: signs and numbers would spoil a close shot.
 class Quiet extends BattleHud:
@@ -15,12 +16,20 @@ var push := 0.0              # metres per second towards the action
 var slide := Vector3.ZERO     # metres per second
 var stage: Stage
 var told := ""
+var tall := OS.get_environment("TALL") == "1"
+## What a tall picture needs otherwise than the rest: how many times further the camera stands, how much more from above
+## and how much more from the side. Fighters stand one behind the other there, so that both fit in and are big.
+const UPRIGHT := {"calm": [1.05, 1.0, -8.0], "motor": [1.3, 1.0, 14.0], "kanji": [1.4, 0.0, 0.0], "boss": [1.2, 2.0, 0.0], "crew": [2.05, 16.0, -8.0], "gear": [1.7, 10.0, 10.0],
+	"cafe": [1.1, 4.0, -8.0], "bass": [1.6, 6.0, -14.0], "title": [1.25, 0.0, 0.0], "reef": [1.25, 6.0, -20.0], "vents": [1.25, 6.0, -60.0], "garden": [1.25, 6.0, -35.0], "wreck": [1.25, 6.0, -75.0]}
+const MIDDLE := {"motor": 0.25, "fall": -0.45, "plow": -0.45, "snap": -0.3, "toss": 0.4, "lunge": 0.4, "boss": 0.45, "gear": 0.35, "crew": 0.15, "tear": 0.1, "press": -0.1, "slap": -0.15}      # metres to the right
+var aside := 0.0
 
 func _initialize() -> void:
 	OS.set_environment("SEABORGS_TEST", "1")
 	seed(7)
 	Words.speak(OS.get_environment("LANGUAGE") if OS.get_environment("LANGUAGE") != "" else "cs")
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
+	if tall: root.content_scale_size = Vector2i(864, 1536)      # speech balloons for a small screen
 	process_frame.connect(tick)
 	RenderingServer.frame_pre_draw.connect(dim)
 	go.call_deferred()
@@ -95,7 +104,7 @@ func open(b: Battle, whole := false) -> void:
 	layer.add_child(view.hud)
 	view.terrain.fade_overlay(0.0)
 
-func look(at: Vector3, far: float, tilt: float, turn: float) -> void: stage.look_from(at, far, tilt, turn, true)
+func look(at: Vector3, far: float, tilt: float, turn: float) -> void: glide(at, far, tilt, turn, true)
 
 func man(who: int, index := 0) -> Borg: return view.battle.team(who)[index]
 
@@ -173,7 +182,7 @@ func plow() -> void:
 	await rest(0.6)
 	await act(man(0), "bang", Vector2i(-1, 0))
 	await rest(1.2)
-	stage.look_from(Vector3(1.6, 0.5, 0), 7.8, 17.0, stage.orbit_target)
+	glide(Vector3(1.6, 0.5, 0), 7.8, 17.0, stage.orbit_target - aside)
 	await idle(); await rest(1.5)
 
 func boom() -> void:
@@ -324,9 +333,11 @@ func crew() -> void:
 	for i in Defs.BORGS.size():
 		var kind: String = Defs.BORGS.keys()[i]
 		rows[int(i > 4)].append([kind, ["weight", "battery", "saw", "armor", "rocket", "speaker", "hammer", "catapult", "propeller"][i % 9], Vector2i(i - 3, 1) if i < 5 else Vector2i(i - 6, -1)])
+	if tall: for i in 9: rows[int(i > 4)][i % 5][2] = Vector2i(i % 3 - 2 + int(i / 3.0), 2 - 2 * int(i / 3.0))      # three rows of three
 	board("garden", rows)
-	look(Vector3(-2.9, 0.3, 0.3), 7.6, 19.0, 8.0)
-	slide = Vector3(0.95, 0, 0)
+	look(Vector3(0, 0.3, 0.2) if tall else Vector3(-2.9, 0.3, 0.3), 7.6, 19.0, 8.0)
+	if tall: spin = -5.0
+	else: slide = Vector3(0.95, 0, 0)
 	await rest(0.5); note("in")
 	for i in Defs.BORGS.size():
 		view.node_of(man(int(i > 4), i % 5).id).cheer()
@@ -397,7 +408,14 @@ func giant() -> void:
 
 const AWAY := [Vector2i(-4, 4), Vector2i(4, -4)]      # somebody has to be there, but not in the picture
 
-func glide(at: Vector3, far: float, tilt: float, turn: float) -> void: stage.look_from(at, far, tilt, turn)
+func glide(at: Vector3, far: float, tilt: float, turn: float, instant := false) -> void:
+	if tall:
+		if instant: aside = UPRIGHT[shot][2] if shot in UPRIGHT else signf(turn) * 28.0
+		var way: Array = UPRIGHT.get(shot, [1.15, 7.0])
+		far *= way[0]; tilt += way[1]; turn += aside
+		stage.camera.fov = 42.0
+		at += Vector3(MIDDLE.get(shot, 0.0), -far * 0.06, 0)
+	stage.look_from(at, far, tilt, turn, instant)
 
 func rob(biome: String, thief: Array, owner: Array, side: int, life := 0) -> void:
 	var crews := [[], []]
@@ -456,4 +474,5 @@ func title() -> void:
 	root.add_child(menu)
 	for layer in menu.get_children().filter(func(n): return n is CanvasLayer): layer.visible = false
 	stage = menu.stage
+	if tall: look(MenuScreen.LIFT + Vector3(0, 2.3, 0), 9.6, 9.0, 8.0)      # the logo goes above the guest
 	await rest(1.5); note("in"); await rest(7.0)
