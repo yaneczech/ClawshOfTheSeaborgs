@@ -135,12 +135,22 @@ func band(tool: SurfaceTool, line: Array[Vector2], width: float) -> void:
 	var before := []
 	for i in points.size():
 		var side := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized().orthogonal() * width * 0.5
-		var here := [laid(points[i] - side), laid(points[i] + side)]
+		# Both widths share the centerline height. Sampling their rims separately
+		# tilts the two layers differently on sloping terrain.
+		var y := laid(points[i]).y
+		var left := points[i] - side
+		var right := points[i] + side
+		var here := [Vector3(left.x, y, left.y), Vector3(right.x, y, right.y)]
 		if not before.is_empty(): quad(tool, before + here)
 		before = here
 
 func disc(tool: SurfaceTool, at: Vector2, radius: float) -> void:
-	for i in 20: flat(tool, [at, at + Vector2.from_angle(i * TAU / 20) * radius, at + Vector2.from_angle((i + 1) * TAU / 20) * radius])
+	# The inner dot and its rim must be concentric even on a slope.
+	var y := laid(at).y
+	for i in 32:
+		for point in [at, at + Vector2.from_angle(i * TAU / 32) * radius, at + Vector2.from_angle((i + 1) * TAU / 32) * radius]:
+			tool.set_uv(Vector2(0.0, 0.5))
+			tool.add_vertex(Vector3(point.x, y, point.y))
 
 func flat(tool: SurfaceTool, corners: Array) -> void:
 	for p in corners:

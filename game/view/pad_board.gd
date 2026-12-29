@@ -78,6 +78,7 @@ func step(lean: Vector2, fresh: bool) -> void:
 	var turned := Vector3(lean.x, 0, lean.y).rotated(Vector3.UP, deg_to_rad(view.stage.orbit_target))
 	var way := Vector2(turned.x, turned.z)
 	if view.over: return
+	view.stir()
 	if not view.aim.is_empty():
 		view.mouse_at = Hex.to_world(view.aim.at) + way
 		view.look_at_cell(view.hover)
@@ -129,6 +130,7 @@ func from_toy(lean: Vector2, way: Vector2) -> void:
 
 func press(key: String) -> void:
 	if view.over: return
+	view.stir()
 	var guide := view.guide
 	match key:
 		"a":

@@ -15,10 +15,10 @@ const UI := {"title": "Reklamace", "go": "Do toho", "on": "Pokračovat", "afresh
 const PERKS := {
 	"tank": ["Větší nádrž", "Každý má o život víc."],
 	"coffee": ["Silné kafe", "V prvním kole máte všichni o krok víc."],
-	"grip": ["Protiskluzové nohy", "Proud, sopouch ani sasanka s vámi nehnou."],
-	"crowbar": ["Páčidlo", "Klepeto urve i rána za 1."],
-	"spring": ["Pružiny", "Koho strčíte, ten letí o pole dál."],
-	"tape": ["Lepicí páska", "Ve 3., 6. a 9. kole spraví každému 1 život."],
+	"grip": ["Protiskluzové nohy", "Proud ani sopouch vás neposune. Sasanka vás zastaví, ale nepřilepí na další tah."],
+	"crowbar": ["Páčidlo", "Zásah do soupeře silou už 1 urve jeho klepetní modul."],
+	"spring": ["Pružiny", "Odhoz a přesun soupeře útokem mají o 1 pole delší dosah."],
+	"tape": ["Lepicí páska", "Na začátku vlastního tahu ve 3., 6. a 9. kole vrátí každému zraněnému 1 život."],
 	"pocket": ["Hluboké kapsy", "Každý unese v kapse jeden modul navíc."],
 }
 const RESULT := {"reach": "Formulář leží na přepážce. Dokonce správnou stranou nahoru.", "survive": "Polední pauza skončila. Vy ne.", "boss": "Vedoucí je momentálně mimo kancelář i mimo krunýř.", "lost": "Vaši žádost jsme pečlivě zvážili a pak vás vyhodili."}
@@ -148,6 +148,7 @@ const TALES := {
 		["lawyer", "Námitka! Vlastně ne. To bylo krásné."],
 		["crab", "A co teď ta stížnost?"],
 		["boxer", "Beru si vás za klienty. Firma mi stejně dvanáct let dluží stravenky."],
+		["boxer", "Moje kancelář je v Novém Strašecí, okres Rakovník. Specializace je asi jasná."],
 		["ship", "Právník přidán do posádky. Hodinová sazba: dvě rány."],
 	]],
 	"stamp": [[

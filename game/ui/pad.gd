@@ -32,6 +32,7 @@ static var twice := false              # the end of the turn by two presses inst
 static var swift := 1.0                # how fast the camera goes
 static var flipped := false            # zoom the other way round
 static var dead := 0.25                # a worn stick leans a little by itself: this much does not move the camera
+static var team_lights := true
 static var buzz := 1.0                 # how strong the vibrations are
 static var hand := 0                   # the gamepad that was touched last
 static var felt := []                  # for the tests: what has been felt
@@ -47,8 +48,166 @@ var board: PadBoard
 var frame := PadFrame.new()
 var root: Node                         # the page the frame is on
 var focus := {}
+# Per-match controller assignment. IDs are local to this running process.
+static var active: Pad
+const KEYBOARD := "keyboard"
+var seat_inputs := {}
+var pending_inputs := {}
+var seat_view: BattleView
+var seat_turn := -1
+var seat_round := -1
+var seated_on_board := false
+var turn_input := ""
+var raw_held := {}
+var wait_neutral := {}
+static var vibration_epoch := 0
+var light_tick := 0.0
+var last_light_pad := ""
+var applied_lights := {}      # physical output -> last colour actually sent
+const NEUTRAL_LIGHT := Color("2060ff")
+
+static func joy_source(device: int) -> String: return "joy:%d" % device
+static func steam_source(handle: int) -> String: return "steam:%d" % handle
+static func current_source() -> String:
+	if not on: return KEYBOARD
+	return steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)
+
+
+static func sources() -> Array[String]:
+	var result: Array[String] = ["", KEYBOARD]
+	for device in Input.get_connected_joypads():
+		if not steam.owns_joypad(Input.get_joy_info(device)): result.append(joy_source(device))
+	for handle in steam.controllers: result.append(steam_source(handle))
+	return result
+
+static func controllers() -> Array: return sources().slice(2)
+
+## What people call it: the make, and a number only when there are two of a kind.
+static func source_name(source: String) -> String:
+	if source == "": return Words.PAUSE.input_shared
+	if source == KEYBOARD: return Words.PAUSE.input_keyboard
+	var all := controllers()
+	return named(all.map(make), all.find(source)) if source in all else Words.PAUSE.input_missing
+
+static func named(makes: Array, index: int) -> String:
+	var number := str(makes.slice(0, index + 1).count(makes[index])) if makes.count(makes[index]) > 1 else ""
+	var inside: String = (makes[index] + " " + number).strip_edges()
+	if makes[index] == "": return (Words.PAUSE.input_pad + " " + number).strip_edges()
+	return "%s (%s)" % [Words.PAUSE.input_pad, inside]
+
+static func make(source: String) -> String:
+	var device := int(source.get_slice(":", 1))
+	var which: int = steam.brand_of(device) if source.begins_with("steam:") else detect(Input.get_joy_name(device), Input.get_joy_info(device))
+	return ["Xbox", "PlayStation", "PlayStation", "Switch", "Steam Deck", ""][which]
+
+static func next_source(assignments: Dictionary, who: int, way: int) -> String:
+	var choices := sources().filter(func(source): return source == "" or not assignments.values().has(source) or assignments.get(who, "") == source)
+	return choices[posmod(choices.find(assignments.get(who, "")) + way, choices.size())]
+
+func hotseat(view) -> bool:
+	return is_instance_valid(view) and view.battle != null and view.link == null and view.drill < 0 and view.brains.count(-1) > 1 and not view.over
+
+func sync_turn() -> void:
+	var view: BattleView = app.battle_view
+	if not is_instance_valid(seat_view): seat_view = null
+	if view != seat_view:
+		seat_view = view
+		seat_inputs = pending_inputs.duplicate() if hotseat(view) else {}
+		if view != null: pending_inputs.clear()
+		seat_turn = -1
+		turn_input = ""
+	if not hotseat(view) or app.swapping or page() != view:
+		seated_on_board = false
+		return
+	var new_turn := seat_turn != view.battle.side or seat_round != view.battle.round_no
+	if not new_turn and seated_on_board: return
+	seated_on_board = true
+	seat_turn = view.battle.side
+	seat_round = view.battle.round_no
+	if new_turn: turn_input = ""
+	vibration_epoch += 1
+	stop_hand()
+	let_go()
+	pushed = false
+	wait = 0.0
+	view.let_go()
+	view.drag_orbit = false
+	for source in raw_held:
+		if not raw_held[source].is_empty(): wait_neutral[source] = true
+	for handle in steam.controllers: steam.needs_neutral[handle] = true
+	var assigned: String = seat_inputs.get(seat_turn, "")
+	if assigned == "": assigned = turn_input
+	if assigned == KEYBOARD: leave()
+	elif assigned.begins_with("joy:") and assigned in sources(): take(int(assigned.get_slice(":", 1)))
+	elif assigned.begins_with("steam:") and assigned in sources():
+		steam.active_handle = int(assigned.get_slice(":", 1))
+		steam.origins = steam.controllers[steam.active_handle]
+		steam_take()
+	elif assigned != "" and assigned not in sources() and not OS.has_environment("SEABORGS_TEST"):
+		app.show_pause()
+		if app.overlay is PauseScreen: app.overlay.lost = true
+	if board != null and is_instance_valid(board.view): board.chosen = -1
+
+func allowed_source(source: String, claim := false) -> bool:
+	sync_turn()
+	if app.overlay == null and is_instance_valid(app.scene) and app.scene is CrewScreen and app.scene.player_step >= 0:
+		return app.scene.takes(source, claim)
+	if not hotseat(seat_view) or page() != seat_view: return true
+	if seat_view.brained() or wait_neutral.has(source): return false
+	var assigned: String = seat_inputs.get(seat_turn, "")
+	if assigned != "": return assigned == source
+	if reserved(seat_inputs, seat_turn, source): return false
+	if turn_input != "": return turn_input == source
+	if claim: turn_input = source
+	return true
+
+## Whether it belongs to somebody else. With nothing else left to play with, even that has to go round the table.
+static func reserved(given: Dictionary, who: int, source: String) -> bool:
+	if source == "" or given.get(who, "") == source or not given.values().has(source): return false
+	return given.get(who, "") in sources().slice(1) or sources().any(func(one): return one != "" and not given.values().has(one))
+
+## What is still held when the page goes to the next player does nothing until it is let go.
+func change_hands() -> void:
+	for source in raw_held: if not raw_held[source].is_empty(): wait_neutral[source] = true
+	for handle in steam.controllers: steam.needs_neutral[handle] = true
+	let_go()
+	reset_focus()
+
+func steam_allowed(handle: int, activity: bool) -> bool: return allowed_source(steam_source(handle), activity)
+
+func pause_for_input() -> bool:
+	if not hotseat(seat_view) or page() != seat_view or app.swapping: return false
+	app.show_pause()
+	return true
+
+static func keyboard_allowed(view: BattleView, claim := false) -> bool:
+	return not is_instance_valid(active) or active.app.battle_view != view or active.allowed_source(KEYBOARD, claim)
+
+func track_raw(source: String, key: String, held: bool) -> bool:
+	if not raw_held.has(source): raw_held[source] = {}
+	if held: raw_held[source][key] = true
+	else: raw_held[source].erase(key)
+	if not wait_neutral.has(source): return true
+	if raw_held[source].is_empty(): wait_neutral.erase(source)
+	return false
+
+func stop_hand() -> void:
+	if hand == STEAM_HAND: steam.rumble(0.0, 0.0, 0.0)
+	else: Input.stop_joy_vibration(hand)
+
+func assign(who: int, source: String) -> void:
+	if source != "":
+		for other in seat_inputs.keys():
+			if other != who and seat_inputs[other] == source: seat_inputs.erase(other)
+	seat_inputs[who] = source
+	if who == seat_turn and app.overlay is PauseScreen: app.overlay.lost = false
+	turn_input = ""
+	seat_turn = -1
+	let_go()
+
 
 func _ready() -> void:
+	active = self
 	layer = 60
 	process_priority = 10              # after the pages have laid themselves out
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -57,20 +216,32 @@ func _ready() -> void:
 	frame.clear()
 	Input.joy_connection_changed.connect(plugged)
 	steam.start()
-	get_window().focus_exited.connect(func(): if not awake(): let_go())
+	get_window().focus_exited.connect(func():
+		if not awake():
+			let_go()
+			raw_held.clear()
+			wait_neutral.clear())
 
 func _exit_tree() -> void:
+	release_lights()
+	if active == self: active = null
 	leave()
 	steam.stop()
 
 ## The one in hand is gone, perhaps an empty battery: a match at one computer waits.
 func plugged(device: int, there: bool) -> void:
+	applied_lights.erase(joy_source(device))
+	light_tick = 0.0
+	if not there and last_light_pad == joy_source(device): last_light_pad = ""
+	raw_held.erase(joy_source(device))
+	wait_neutral.erase(joy_source(device))
 	if only >= 0 and device < only: return
 	refresh_layout()
 	if there:
-		if app.overlay is PauseScreen: app.overlay.lost = false
+		if app.overlay is PauseScreen and (seat_inputs.get(seat_turn, "") in ["", joy_source(device)]): app.overlay.lost = false
 		return
-	if not on or device != hand: return
+	var assigned: String = seat_inputs.get(seat_turn, "")
+	if (not on or device != hand) and assigned != joy_source(device): return
 	lost_controller()
 
 func lost_controller() -> void:
@@ -86,29 +257,139 @@ func let_go() -> void:
 	axes = {}
 	if board != null and is_instance_valid(board.view): board.calm()
 
+## Controller colours follow the same ownership as input, rather than the last device
+## that happened to press a button. Dedicated pads retain their own team's colour.
+func desired_lights(available: Array, preferred: String) -> Dictionary:
+	var players := []
+	var assigned := {}
+	var colors := []
+	var shared := -1
+	var claimed := false
+	var view: BattleView = app.battle_view
+	if is_instance_valid(view) and view.battle != null and not view.over:
+		players = range(view.battle.teams).filter(func(who):
+			return who < view.brains.size() and view.brains[who] == -1 and (view.link == null or (who < view.owners.size() and view.owners[who] == view.link.me)))
+		colors = Ui.SIDES
+		assigned = seat_inputs if hotseat(view) else {}
+		if players.size() == 1: shared = players[0]
+		elif view.battle.side in players: shared = view.battle.side
+		if hotseat(view) and turn_input != "":
+			preferred = turn_input
+			claimed = true
+	elif is_instance_valid(app.scene) and app.scene is CrewScreen:
+		var crew: CrewScreen = app.scene
+		players = crew.humans().filter(func(who): return crew.owners.is_empty() or crew.owners[who] == crew.me)
+		colors = crew.tones.map(func(tone): return Ui.FACTIONS[tone])
+		assigned = crew.inputs
+		if crew.player_step in players: shared = crew.player_step
+		elif players.size() == 1: shared = players[0]
+	var result := {}
+	for who in players:
+		var source: String = assigned.get(who, "")
+		if source in available and source != "" and source != KEYBOARD: result[source] = colors[who]
+	if shared >= 0 and assigned.get(shared, "") == "" and preferred != KEYBOARD:
+		var free := available.filter(func(source): return source != "" and source != KEYBOARD and source not in assigned.values())
+		if preferred in free: result[preferred] = colors[shared]
+		elif not claimed and free.size() == 1: result[free[0]] = colors[shared]
+	return result
+
+## Device identity, never the manually selected glyph layout.
+static func sony_rgb(title: String, info: Dictionary) -> bool:
+	var vendor := int(info.get("vendor_id", 0))
+	var product := int(info.get("product_id", 0))
+	if vendor == 0x054c and product in [0x05c4, 0x09cc, 0x0ba0, 0x0ce6, 0x0df2]: return true
+	title = title.to_lower()
+	return "dualshock 4" in title or "ps4" in title or "playstation 4" in title or "dualsense" in title or "ps5" in title or "playstation 5" in title
+
+## A legacy Steam virtual Xbox device may still be a physical DualSense.
+func light_output(source: String) -> String:
+	var device := int(source.get_slice(":", 1))
+	if source.begins_with("steam:"): return source if steam.supports_light(device) else ""
+	if not source.begins_with("joy:") or device not in Input.get_connected_joypads(): return ""
+	return light_for_joypad(device, Input.get_joy_name(device), Input.get_joy_info(device))
+
+static func light_for_joypad(device: int, title: String, info: Dictionary) -> String:
+	var handle := steam.handle_for_joypad(info)
+	if handle != 0 and steam.supports_light(handle): return steam_source(handle)
+	if info.has("steam_input_index") or handle != 0: return ""
+	if Input.has_method("set_joy_light") and sony_rgb(title, info): return joy_source(device)
+	return ""
+
+func write_light(output: String, color: Variant) -> bool:
+	var device := int(output.get_slice(":", 1))
+	if output.begins_with("steam:"): return steam.light_on(device, color)
+	if device not in Input.get_connected_joypads() or not Input.has_method("set_joy_light"): return false
+	# Godot cannot read the previous RGB colour; use a neutral blue outside play.
+	Input.call("set_joy_light", device, NEUTRAL_LIGHT if color == null else color)
+	return true
+
+func apply_lights(desired: Dictionary) -> void:
+	for output in applied_lights.keys():
+		if output not in desired:
+			write_light(output, null)
+			applied_lights.erase(output)
+	for output in desired:
+		if applied_lights.get(output) == desired[output]: continue
+		if write_light(output, desired[output]): applied_lights[output] = desired[output]
+
+func release_lights() -> void: apply_lights({})
+
+func sync_lights(delta: float) -> void:
+	light_tick -= delta
+	if light_tick > 0.0: return
+	light_tick = 0.18
+	if not team_lights or app.swapping or not awake():
+		release_lights()
+		return
+	var preferred := current_source() if on else last_light_pad
+	var desired := {}
+	var targets := desired_lights(sources(), preferred)
+	for source in targets:
+		var output := light_output(source)
+		if output != "": desired[output] = targets[source]
+	apply_lights(desired)
+
 ## How the gamepad shakes in the hand: weak and strong motor of 1, for so many seconds.
 const FEEL := {"select": [0.18, 0.0, 0.05], "hit": [0.35, 0.25, 0.12], "snap": [0.45, 0.0, 0.06], "tear": [0.6, 0.9, 0.16], "bump": [0.2, 0.8, 0.26], "bang": [1.0, 1.0, 0.5]}
 
-static func feel(what: String) -> void:
-	if not on or buzz <= 0.0: return
-	if OS.has_environment("SEABORGS_TEST"): felt.append(what)
-	if what == "fall":
-		# Weaker and weaker on the way down.
-		for i in 4: later(i * 0.13, [0.1, 0.7 - i * 0.18, 0.14])
-	elif what == "snap": for i in 2: later(i * 0.12, FEEL.snap)
-	else: later(0.0, FEEL[what])
+static func vibration_source() -> String:
+	if is_instance_valid(active):
+		active.sync_turn()
+		if active.hotseat(active.seat_view) and active.page() == active.seat_view:
+			if active.seat_view.brained(): return ""
+			var assigned: String = active.seat_inputs.get(active.seat_turn, "")
+			var source: String = assigned if assigned != "" else active.turn_input
+			return "" if source == KEYBOARD else source
+	return (steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)) if on else ""
 
-static func later(wait_for: float, how: Array) -> void:
-	var whose := hand
-	var steam_handle: int = steam.active_handle
+static func test_vibration() -> void:
+	var source := vibration_source()
+	if source == "":
+		for option in sources():
+			if option != "" and option != KEYBOARD: source = option; break
+	feel("tear", source)
+
+static func feel(what: String, source := "") -> void:
+	if buzz <= 0.0: return
+	if source == "": source = vibration_source()
+	if source == "": return
+	if OS.has_environment("SEABORGS_TEST"): felt.append(what)
+	var epoch := vibration_epoch
+	if what == "fall":
+		for i in 4: later(i * 0.13, [0.1, 0.7 - i * 0.18, 0.14], source, epoch)
+	elif what == "snap":
+		for i in 2: later(i * 0.12, FEEL.snap, source, epoch)
+	elif FEEL.has(what): later(0.0, FEEL[what], source, epoch)
+
+static func later(wait_for: float, how: Array, source: String, epoch: int) -> void:
 	if wait_for > 0.0: await Engine.get_main_loop().create_timer(wait_for, true, false, true).timeout
-	if on and whose == hand:
-		if hand == STEAM_HAND:
-			if steam_handle == steam.active_handle: steam.rumble(how[0] * buzz, how[1] * buzz, how[2])
-		else: Input.start_joy_vibration(whose, how[0] * buzz, how[1] * buzz, how[2])
+	if vibration_epoch != epoch or buzz <= 0.0: return
+	var device := int(source.get_slice(":", 1))
+	if source.begins_with("steam:"): steam.rumble_on(device, how[0] * buzz, how[1] * buzz, how[2])
+	elif source.begins_with("joy:"): Input.start_joy_vibration(device, how[0] * buzz, how[1] * buzz, how[2])
 
 func _input(event: InputEvent) -> void:
-	if steam.overlay_active:
+	if steam.overlay_active or (app.get("chat") != null and app.chat.steam_typing):
 		get_viewport().set_input_as_handled()
 		return
 	if only >= 0 and event.device not in [only, POINTER]:
@@ -119,6 +400,16 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if not awake(): return
+		sync_turn()
+		var source := joy_source(event.device)
+		var neutral := track_raw(source, "b%d" % event.button_index, event.pressed)
+		if neutral and event.pressed and event.button_index == JOY_BUTTON_START and not allowed_source(source) and pause_for_input():
+			get_viewport().set_input_as_handled()
+			take(event.device)
+			return
+		if not neutral or not allowed_source(source, event.pressed and (BUTTONS.has(event.button_index) or CROSS.has(event.button_index))):
+			get_viewport().set_input_as_handled()
+			return
 		get_viewport().set_input_as_handled()
 		if event.pressed: take(event.device)
 		elif event.device != hand: return
@@ -129,7 +420,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if not awake(): return
-		if absf(event.axis_value) > PUSHED: take(event.device)
+		sync_turn()
+		var source := joy_source(event.device)
+		var strength: float = event.axis_value if event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] else absf(event.axis_value)
+		if not track_raw(source, "a%d" % event.axis, strength > LET_GO) or not allowed_source(source, strength > PUSHED):
+			get_viewport().set_input_as_handled()
+			return
+		if strength > PUSHED: take(event.device)
 		elif event.device != hand: return        # another one that lies on the table and drifts
 		var before: float = axes.get(event.axis, 0.0)
 		axes[event.axis] = event.axis_value
@@ -138,6 +435,24 @@ func _input(event: InputEvent) -> void:
 			if before <= PUSHED and event.axis_value > PUSHED: press(one[1], true)
 			elif down.get(one[1], false) and event.axis_value < LET_GO: press(one[1], false)
 	elif event.device != POINTER:
+		var key := event is InputEventKey
+		var mouse := event is InputEventMouse
+		if key or mouse or event is InputEventGesture:
+			sync_turn()
+			var neutral := true
+			if key: neutral = track_raw(KEYBOARD, "k%d" % event.physical_keycode, event.pressed)
+			elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+				neutral = track_raw(KEYBOARD, "m%d" % event.button_index, event.pressed)
+			var claim: bool = (key and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or event is InputEventGesture
+			# Escape remains available to open settings and recover a disconnected pad.
+			var emergency: bool = key and event.physical_keycode in [KEY_ESCAPE, KEY_F11]
+			if key and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE and not allowed_source(KEYBOARD) and pause_for_input():
+				get_viewport().set_input_as_handled()
+				leave()
+				return
+			if not emergency and (not neutral or not allowed_source(KEYBOARD, claim)):
+				get_viewport().set_input_as_handled()
+				return
 		if led() and ((event is InputEventMouseMotion and event.relative.length() > 2.0) or (event is InputEventMouseButton and event.pressed)): leave()
 		elif event is InputEventKey and event.pressed:
 			if on: leave()
@@ -150,6 +465,9 @@ static func led() -> bool: return on or keys
 ## The keyboard on a page: arrows lead the frame, Enter takes what is in it, Q and E turn it over.
 func type(event: InputEventKey) -> void:
 	if app.swapping or event.alt_pressed or event.ctrl_pressed or event.meta_pressed: return
+	if not event.echo and app.has_method("cheat_input") and app.cheat_input(String.chr(event.keycode) if event.keycode >= KEY_A and event.keycode <= KEY_Z else "", KEYBOARD):
+		get_viewport().set_input_as_handled()
+		return
 	var top := page()
 	if top == null or top == app.battle_view or top is StoryScreen or top is PadScreen: return
 	var writing := get_viewport().gui_get_focus_owner() is LineEdit
@@ -175,14 +493,19 @@ func type(event: InputEventKey) -> void:
 		turn(-1 if event.physical_keycode == KEY_Q else 1)
 
 ## A gamepad speaks to every window at once; only the one in front listens.
-func awake() -> bool: return not steam.overlay_active and (get_window().has_focus() or OS.has_environment("SEABORGS_TEST"))
+func awake() -> bool: return not steam.overlay_active and not (app.get("chat") != null and app.chat.steam_typing) and (get_window().has_focus() or OS.has_environment("SEABORGS_TEST"))
 
 func take(device: int) -> void:
 	if device != STEAM_HAND and steam.native():
 		steam.rumble(0.0, 0.0, 0.0)
 		steam.clear()
-	if device != hand: let_go()                  # what the other one holds is nobody's any more
+	if device != hand:
+		vibration_epoch += 1
+		stop_hand()
+		let_go()                  # what the other one holds is nobody's any more
 	hand = device
+	last_light_pad = steam_source(steam.active_handle) if device == STEAM_HAND else joy_source(device)
+	light_tick = 0.0
 	if not on or last_layout_device != device: refresh_layout()
 	if on: return
 	on = true
@@ -225,8 +548,8 @@ func leave() -> void:
 	reset_focus(false)
 	if not led(): return
 	if on:
-		if hand == STEAM_HAND: steam.rumble(0.0, 0.0, 0.0)
-		else: Input.stop_joy_vibration(hand)
+		vibration_epoch += 1
+		stop_hand()
 	on = false
 	keys = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -330,7 +653,9 @@ func watch_steam_overlay() -> bool:
 	return steam_overlay_open
 
 func _process(delta: float) -> void:
+	sync_turn()
 	steam.poll(self, delta / maxf(Engine.time_scale, 0.01))
+	sync_lights(delta / maxf(Engine.time_scale, 0.01))
 	if watch_steam_overlay(): return
 	var view: BattleView = app.battle_view
 	if board != null and board.view != view: board = null
@@ -358,7 +683,8 @@ func _process(delta: float) -> void:
 		if not focus.is_empty(): point(Vector2(-50, -50))
 		focus = {}
 		root = null
-		board.process(real)
+		if allowed_source(steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)): board.process(real)
+		else: board.calm()
 	var key = focus.get("key")
 	chosen = key if key is Object else null
 	# Whoever has its two bumpers at the sides needs no arrow there.
@@ -377,8 +703,13 @@ func _process(delta: float) -> void:
 	var fresh := not pushed
 	wait = FIRST if fresh else NEXT
 	pushed = true
-	if playing: board.step(lean, fresh)
-	else: move(lean)
+	if playing:
+		if allowed_source(steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)): board.step(lean, fresh)
+	else:
+		if fresh and app.has_method("cheat_input"):
+			var direction := "left" if lean == Vector2.LEFT else "right" if lean == Vector2.RIGHT else "up" if lean == Vector2.UP else "down" if lean == Vector2.DOWN else ""
+			app.cheat_input(direction, current_source())
+		move(lean)
 
 func press(key: String, now: bool) -> void:
 	var was: bool = down.get(key, false)
@@ -386,6 +717,10 @@ func press(key: String, now: bool) -> void:
 	# Let go and pressed again within one frame is still a new press.
 	if key == "view" and not now and board != null and is_instance_valid(board.view): board.calm()
 	if not now or was or app.swapping: return
+	if app.has_method("cheat_input") and app.cheat_input(key, current_source()): return
+	if key == "l3" and app.overlay == null and app.graphics == null:
+		if app.get("chat") != null: app.chat.toggle()
+		return
 	var top := page()
 	if top == null: return
 	if top == app.battle_view:
@@ -404,7 +739,8 @@ func press(key: String, now: bool) -> void:
 			elif top is PadScreen: app.close_graphics()
 			elif top == app.overlay: app.close_pause()
 		"lb", "rb":
-			if top is PauseScreen: top.flip(-1 if key == "lb" else 1)
+			if top is Chat.Sheet: top.chat.leaf(1 if key == "lb" else -1)
+			elif top is PauseScreen: top.flip(-1 if key == "lb" else 1)
 			else: turn(-1 if key == "lb" else 1)
 
 ## What turns the chosen thing over, drawn in the place of its arrow. False when the arrows themselves say it.
@@ -422,6 +758,7 @@ func turn(by: int) -> void: if focus.has("turn"): focus.turn.call(by)
 func page() -> Node:
 	if app.graphics != null: return app.graphics
 	if app.overlay != null: return app.overlay
+	if app.get("chat") != null and app.chat.open: return app.chat.sheet
 	return app.scene if is_instance_valid(app.scene) else null
 
 ## Everything on the page that can be chosen: {rect, act, and turn when it goes both ways}.

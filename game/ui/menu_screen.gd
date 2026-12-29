@@ -13,6 +13,9 @@ signal learn
 var fresh := false        # nobody has played here yet: the first exercise is offered right away
 var kept := ""            # the match that waits half done, in words
 var mission := ""         # and the mission
+var cheat_until := 0
+func cheer_cheat() -> void: cheat_until = Time.get_ticks_msec() + 5500
+
 var found := 0            # how many toys of the reef were poked
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
@@ -304,6 +307,9 @@ class MenuFace extends Control:
 	var menu: MenuScreen
 	var news: Chip           # a newer version is out
 	func _process(_delta: float) -> void:
+		if menu.cheat_until > 0:
+			if Time.get_ticks_msec() >= menu.cheat_until: menu.cheat_until = 0
+			queue_redraw()
 		if news != null or Updates.fresh == "": return
 		news = Chip.new(Words.MENU.fresh % Updates.fresh, Vector2.ZERO, Vector2(400, 88), "solid")
 		news.sub = Words.MENU.fresh_sub
@@ -365,6 +371,12 @@ class MenuFace extends Control:
 		var base := roundf(size.y * 0.5) - 62.0
 		Ui.logo(self, Vector2(Ui.EDGE - 52, base - 440), 880)
 		Ui.text(self, Vector2(Ui.EDGE, base + 40), Words.MOTTO, 28, Ui.PAPER)
+		if menu.cheat_until > 0:
+			var notice := Rect2(size.x - Ui.EDGE - 580, 150, 580, 148)
+			Ui.plate(self, notice, Ui.PANEL, Ui.GOLD, true, 3.0)
+			Ui.badge(self, "giant", Rect2(notice.position + Vector2(10, 10), Vector2(128, 128)), 0)
+			Ui.text(self, notice.position + Vector2(145, 55), Words.CREW.giant_cheat, 36, Ui.GOLD, "head")
+			Ui.block(self, notice.position + Vector2(145, 94), Words.CREW.giant_temporary, 420, 26, Ui.PAPER)
 		# Who is being worked on, and what they have on right now.
 		var x := size.x - Ui.EDGE
 		var y := size.y - 70.0

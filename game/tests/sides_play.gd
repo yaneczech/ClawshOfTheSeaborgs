@@ -75,12 +75,14 @@ func run() -> void:
 	same([crew.flags[1], crew.flags[3]], [0, 2], "and they keep theirs")
 	var before := crew.flags.duplicate()
 	crew.drivers = [-1, -1, -1, -1]
+	crew.player_step = 0
 	crew.dye(0)
 	same(crew.flags, before, "four people: nothing is free and nobody loses anything")
 	same(range(4).filter(func(tone): return crew.dyes[0].may.call(tone)), [], "nor is there a colour to take")
 	crew.drivers = [-1, -1, 1, 1]
 	same(range(4).filter(func(tone): return crew.dyes[0].may.call(tone)).size(), 2, "a full table: only the computers step aside")
 	crew.drivers = [-1, 1, -2, 1]
+	crew.player_step = -1
 	crew.dyes[0].chosen.emit(2)
 	same(crew.tones[0], 2, "a colour of its own, whatever the sign")
 	await shot("crew4")

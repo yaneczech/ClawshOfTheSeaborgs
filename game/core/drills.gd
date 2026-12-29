@@ -54,8 +54,45 @@ const LIST := [
 	{"key": "bang", "icon": "boom", "cells": {Vector2i(3, 0): "abyss", Vector2i(0, 3): "abyss", Vector2i(0, -3): "abyss"}, "ours": [["shrimp", Vector2i(-2, 1)]],
 		"theirs": [["crab", Vector2i(1, 0), "", {"braced": true}], ["lobster", Vector2i(0, 1), "", {"braced": true}], ["boxer", Vector2i(0, -1), "", {"braced": true}]], "fury": true,
 		"want": {"fall": 3}, "way": [[0, "move", Vector2i(0, 0)], [0, "bang", Vector2i(1, 0)]]},
+	# All the remaining tantrums, then equipment and supplies. Existing keys keep their place.
+	{"key": "bang_plow", "icon": "plow", "cells": {Vector2i(3, 0): "abyss"}, "ours": [["crab", Vector2i(-1, 0)]], "theirs": [["lobster", Vector2i(0, 0)]], "fury": true,
+		"want": {"bang": "plow", "fall": 1}, "way": [[0, "bang", Vector2i(0, 0)]]},
+	{"key": "bang_whirl", "icon": "whirl", "ours": [["lobster", Vector2i(0, 0)]], "theirs": [["crab", Vector2i(1, 0), "", {"hp": 3}], ["shrimp", Vector2i(0, 1), "", {"hp": 3}]], "fury": true,
+		"want": {"bang": "whirl", "out": 2}, "way": [[0, "bang", Vector2i(1, 0)]]},
+	{"key": "bang_trade", "icon": "trade", "ours": [["hermit", Vector2i(-2, 0)]], "theirs": [["lobster", Vector2i(1, 0), "saw"], ["crab", Vector2i(2, 0), "", {"hp": 3}]], "fury": true,
+		"want": {"bang": "trade", "wear": "saw", "out": 1}, "way": [[0, "bang", Vector2i(1, 0)], [0, "claw", Vector2i(2, 0)]]},
+	{"key": "bang_uppercut", "icon": "uppercut", "cells": {Vector2i(3, 0): "abyss"}, "ours": [["boxer", Vector2i(0, 0)]], "theirs": [["lobster", Vector2i(1, 0)]], "fury": true,
+		"want": {"bang": "uppercut", "fall": 1}, "way": [[0, "bang", Vector2i(1, 0)]]},
+	{"key": "bang_clap", "icon": "clap", "cells": {Vector2i(0, 1): "abyss"}, "ours": [["fiddler", Vector2i(0, 0)]], "theirs": [["crab", Vector2i(1, 0)], ["lobster", Vector2i(0, -1)]], "fury": true,
+		"want": {"bang": "clap", "fall": 1}, "way": [[0, "bang", Vector2i(1, 0), 1]]},
+	{"key": "bang_tow", "icon": "tow", "cells": {Vector2i(-1, 0): "abyss"}, "ours": [["crayfish", Vector2i(0, 0)]], "theirs": [["lobster", Vector2i(1, 0)]], "fury": true,
+		"want": {"bang": "tow", "fall": 1}, "way": [[0, "bang", Vector2i(1, 0)]]},
+	{"key": "bang_hug", "icon": "hug", "ours": [["isopod", Vector2i(0, 0)]], "theirs": [["crab", Vector2i(2, 0), "", {"hp": 2}], ["lobster", Vector2i(0, 2), "", {"hp": 2}]], "fury": true,
+		"want": {"bang": "hug", "out": 2}, "way": [[0, "bang", Vector2i(2, 0)]]},
+	{"key": "bang_skewer", "icon": "skewer", "ours": [["spiny", Vector2i(0, 0)]], "theirs": [["crab", Vector2i(1, 0), "", {"hp": 3}], ["lobster", Vector2i(2, 0), "", {"hp": 3}]], "fury": true,
+		"want": {"bang": "skewer", "out": 2}, "way": [[0, "bang", Vector2i(2, 0)]]},
+
+	{"key": "saw", "icon": "saw", "ours": [["lobster", Vector2i(0, 0), "saw"]], "theirs": [["crab", Vector2i(1, 0), "", {"hp": 3}]],
+		"want": {"attack": "saw", "out": 1}, "way": [[0, "claw", Vector2i(1, 0)]]},
+	{"key": "battery", "icon": "battery", "ours": [["crab", Vector2i(-4, 0)], ["shrimp", Vector2i(-4, 2), "battery"]], "theirs": [["lobster", Vector2i(1, 0), "", {"hp": 1}]],
+		"want": {"out": 1}, "way": [[0, "move", Vector2i(0, 0)], [0, "base", Vector2i(1, 0)]]},
+	{"key": "weight", "icon": "weight", "cells": {Vector2i(2, 0): "abyss"}, "ours": [["lobster", Vector2i(-1, 1), "magnet"], ["shrimp", Vector2i(-2, 0)]], "theirs": [["crab", Vector2i(0, 0), "weight"]],
+		"want": {"wear": "weight", "fall": 1}, "way": [[0, "claw", Vector2i(0, 0)], [1, "base", Vector2i(0, 0)]]},
+	{"key": "rocket", "icon": "rocket", "cells": {Vector2i(-1, 0): "rock", Vector2i(0, 0): "abyss"}, "ours": [["lobster", Vector2i(-2, 0), "rocket"]], "theirs": [["boxer", Vector2i(2, 0), "", {"hp": 2}]],
+		"want": {"out": 1}, "way": [[0, "move", Vector2i(1, 0)], [0, "base", Vector2i(2, 0)]]},
+	{"key": "armor", "icon": "armor", "ours": [["boxer", Vector2i(0, 0)]], "theirs": [["lobster", Vector2i(1, 0), "armor", {"hp": 1}]],
+		"want": {"burst": 1, "out": 1}, "way": [[0, "base", Vector2i(1, 0)]]},
+
+	{"key": "kit", "icon": "kit", "loose": {Vector2i(0, 0): "kit"}, "ours": [["crab", Vector2i(-2, 0), "", {"health": 2}]], "theirs": [["lobster", Vector2i(3, 0)]],
+		"want": {"use": "kit"}, "way": [[0, "move", Vector2i(0, 0)]]},
+	{"key": "brew", "icon": "brew", "loose": {Vector2i(-2, 0): "brew"}, "ours": [["lobster", Vector2i(-3, 0)]], "theirs": [["boxer", Vector2i(3, 0), "", {"hp": 2}]],
+		"want": {"use": "brew", "out": 1}, "way": [[0, "move", Vector2i(0, 0)], [0, "move", Vector2i(2, 0)], [0, "base", Vector2i(3, 0)]]},
+	{"key": "glue", "icon": "glue", "loose": {Vector2i(-1, 0): "glue"}, "ours": [["lobster", Vector2i(-2, 0)]], "theirs": [["crab", Vector2i(0, 0), "", {"hp": 2}]],
+		"want": {"use": "glue", "out": 1}, "way": [[0, "move", Vector2i(-1, 0)], [0, "base", Vector2i(0, 0)]]},
+	{"key": "espresso", "icon": "espresso", "loose": {Vector2i(0, 0): "espresso"}, "ours": [["lobster", Vector2i(-2, 0)]], "theirs": [["crab", Vector2i(1, 0), "", {"hp": 3}], ["shrimp", Vector2i(0, 1), "", {"hp": 3}]], "fury": true, "fury_start": 5,
+		"want": {"use": "espresso", "bang": "whirl", "out": 2}, "way": [[0, "move", Vector2i(0, 0)], [0, "bang", Vector2i(1, 0)]]},
 ]
-const ROWS := [9, 8, 6]      # own attacks, modules, all together
+const ROWS := [9, 8, 6, 8, 5, 4]      # own attacks, modules, all together
 const PLAYER := 0
 
 ## Which row an exercise is in, and which one of it.
@@ -88,8 +125,10 @@ static func make(index: int) -> Battle:
 			var unit := b.add_unit(one[0], who, one[1], module)
 			var more: Dictionary = one[3] if one.size() > 3 else {}
 			b.dress(unit, more)
+			if more.has("health"): unit.hp = clampi(more.health, 1, unit.max_hp)
+	for cell in drill.get("loose", {}): b.lay(b.add_module(drill.loose[cell]), cell)
 	b.start()
-	if b.fury_full > 0: b.fury[PLAYER] = b.fury_full
+	if b.fury_full > 0: b.fury[PLAYER] = drill.get("fury_start", b.fury_full)
 	for i in drill.theirs.size():
 		if drill.theirs[i].size() > 3: b.units[drill.ours.size() + i].braced = drill.theirs[i][3].get("braced", false)
 	b.take_log()
@@ -109,6 +148,8 @@ static func met(index: int, battle: Battle, events: Array) -> bool:
 	for what in want:
 		if what == "wear":
 			if not battle.team(PLAYER).any(func(u): return battle.wears(u, want.wear)): return false
+		elif what in ["attack", "bang", "use"]:
+			if not events.any(func(e): return e.type == what and e.has("id") and battle.by_id(e.id).team == PLAYER and e.get("kind" if what == "use" else "how") == want[what]): return false
 		elif count(what, battle, events) < want[what]: return false
 	return true
 
@@ -119,4 +160,5 @@ static func count(what: String, battle: Battle, events: Array) -> int:
 		match what:
 			"fall": return e.type == "fall"
 			"out": return e.type in ["fall", "out"]
+			"burst": return e.type == "burst"
 		return e.type == "tear" and e.slot == what).size()

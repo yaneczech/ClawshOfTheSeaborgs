@@ -7,6 +7,7 @@ signal leave
 signal picture
 signal gamepad
 signal speak(language: String)
+var quit: Chip
 const TABS := ["game", "keys", "pad", "rules", "picture"]      # the last one opens over the scene, see PictureScreen
 const TAB := Vector2(256, 56)
 const LABEL := 264.0         # from the name of a setting to the setting
@@ -28,12 +29,15 @@ var output := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
 var marks := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")       # which buttons the gamepad has
 var pads := Chip.new(Words.PAUSE.layout, Vector2.ZERO, Vector2(280, 64), "solid")
 var anew := Chip.new(Words.PICTURE.reset, Vector2.ZERO, Vector2(280, 64), "link")
-const PAD_KEYS := {"pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false}      # and what they are at first
+const PAD_KEYS := {"pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "team_lights": true}      # and what they are at first
 var buzz := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
 var ends := Chip.new("", Vector2.ZERO, Vector2(320, 44), "dial")
 var sliders := {}
 var switches := {}
 var news_chip: Chip
+var input_chips := {}
+var shake_test := Chip.new(Words.PAUSE.input_test, Vector2.ZERO, Vector2(320, 52), "link")
+
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
@@ -50,7 +54,7 @@ func _ready() -> void:
 	back.pressed.connect(func(): closed.emit())
 	add_child(back)
 	if not in_menu:
-		var quit := Chip.new(Words.PAUSE.leave if not drill else Words.PAUSE.leave_drill, Vector2(frame().position.x, foot + 8), Vector2(320, 80), "link")
+		quit = Chip.new(Words.PAUSE.leave if not drill else Words.PAUSE.leave_drill, Vector2(frame().position.x, foot + 8), Vector2(320, 80), "link")
 		if not drill: quit.sub = Words.PAUSE["leave_" + shared] if shared != "" else Words.PAUSE.leave_kept
 		quit.pressed.connect(func(): leave.emit())
 		add_child(quit)
@@ -69,11 +73,11 @@ func _ready() -> void:
 	lists.game.append(["output", output])
 	var knob := make_knob()
 	for key in ["music", "sound", "tempo"]: lists.game.append([key, slider(key, knob)])
-	for key in ["voice", "comics", "large", "calm", "updates", "flipped"]:
+	for key in ["voice", "comics", "large", "calm", "updates", "flipped", "team_lights"]:
 		var chip := Chip.new("", Vector2.ZERO, Vector2(400, 44), "switch")
 		chip.pressed.connect(func(): app.settings[key] = not app.settings[key]; app.apply_settings(); name_all())
 		switches[key] = chip
-		if key == "flipped": continue
+		if key in ["flipped", "team_lights"]: continue
 		if key != "updates" or not Updates.store: lists.game.append([key, chip])
 	news_chip = switches.updates
 	news_chip.visible = not Updates.store
@@ -81,13 +85,13 @@ func _ready() -> void:
 	buzz.stepped.connect(func(way: int):
 		app.settings.buzz = posmod(app.settings.buzz + way, 3)
 		app.apply_settings()
-		Pad.feel("tear")
+		Pad.test_vibration()
 		name_all())
 	ends.stepped.connect(func(_way: int):
 		app.settings.twice = not app.settings.twice
 		app.apply_settings()
 		name_all())
-	lists.pad = [["pad", marks], ["ends", ends], ["buzz", buzz], ["swift", slider("swift", knob)], ["dead", slider("dead", knob)], ["flipped", switches.flipped]]
+	lists.pad = [["pad", marks], ["ends", ends], ["buzz", buzz], ["swift", slider("swift", knob)], ["dead", slider("dead", knob)], ["flipped", switches.flipped], ["team_lights", switches.team_lights]]
 	for list in lists.values():
 		for one in list:
 			if one[1] is Chip: one[1].font_size = 26
@@ -106,6 +110,18 @@ func _ready() -> void:
 		name_all())
 	add_child(pads)
 	add_child(anew)
+	shake_test.font_size = 27
+	shake_test.pressed.connect(Pad.test_vibration)
+	add_child(shake_test)
+	if app.pad.hotseat(app.battle_view):
+		for who in app.battle_view.brains.size():
+			if app.battle_view.brains[who] != -1: continue
+			var chip := Chip.new("", Vector2.ZERO, Vector2(320, 48), "dial")
+			chip.font_size = 26
+			chip.tint = Ui.SIDES[who]
+			chip.stepped.connect(func(way): app.pad.assign(who, Pad.next_source(app.pad.seat_inputs, who, way)))
+			input_chips[who] = chip
+			add_child(chip)
 	name_all()
 	show_tab(open)
 
@@ -156,6 +172,17 @@ func arrange() -> void:
 	pads.position = Vector2(area.position.x, top() + lists.pad.size() * ROW + 32)
 	anew.visible = open == "pad"
 	anew.position = Vector2(pads.position.x + pads.size.x + 16, pads.position.y)
+	shake_test.visible = open == "pad"
+	shake_test.position = Vector2(right(), top())
+	shake_test.disabled = Pad.buzz <= 0.0 or Pad.sources().size() <= 2
+	var y := top() + 132.0
+	for who in input_chips:
+		var chip: Chip = input_chips[who]
+		chip.visible = open == "pad"
+		chip.caption = Pad.source_name(app.pad.seat_inputs.get(who, ""))
+		chip.position = Vector2(right(), y)
+		chip.size.x = frame().end.x - right()
+		y += 74.0
 
 func shown_rows() -> Array: return lists.get(open, [])
 
@@ -195,6 +222,12 @@ func _draw() -> void:
 	if Pad.on:
 		Glyph.draw(self, "lb", area.position + Vector2(-34, TAB.y * 0.5), 30)
 		Glyph.draw(self, "rb", area.position + Vector2(TABS.size() * (TAB.x + 12.0) + 22, TAB.y * 0.5), 30)
+	if shared != "" and app.battle_view != null:
+		# Friends elsewhere cannot be stopped, and somebody who only looks up a rule should know.
+		var view: BattleView = app.battle_view
+		var mine := view.limit > 0.0 and view.left >= 0.0 and not view.away()
+		var line: String = Words.NET.goes_on + (" " + Words.NET.goes_left % BattleView.clock_words(view.left) if mine else "")
+		Ui.text(self, Vector2(quit.position.x + quit.size.x + 32, quit.position.y + 48), line, 26, Ui.RED.lightened(0.3) if mine and view.left <= BattleView.NEAR else Ui.MUTED)
 	match open:
 		"game", "pad": draw_settings()
 		"keys": draw_keys()
@@ -209,6 +242,15 @@ func draw_settings() -> void:
 		if rows[i][1] is Slider: Ui.text(self, Vector2(from + left() - NUMBER, y + ROW * 0.5 + 9), Words.PAUSE.percent % roundi(rows[i][1].value * 100.0), 26, Ui.PAPER, "bold", HORIZONTAL_ALIGNMENT_RIGHT, NUMBER)
 	var wide := frame().end.x - right()
 	var y := top()
+	if open == "pad":
+		y += 68.0
+		if not input_chips.is_empty():
+			Ui.text(self, Vector2(right(), y + 22), Words.PAUSE.input_device, 29, Ui.GOLD, "head")
+			y += 64.0
+			for who in input_chips:
+				Ui.text(self, Vector2(right(), y - 5), Words.PAUSE.input_player % (who + 1), 23, Ui.SIDES[who], "head")
+				y += 74.0
+			y += 12.0
 	if lost: y += draw_lost(Vector2(right(), y), wide) + 24
 	if battle() != null and open == "game":
 		y += draw_goal(Vector2(right(), y), wide) + 24

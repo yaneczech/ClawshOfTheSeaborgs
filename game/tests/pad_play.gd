@@ -251,11 +251,18 @@ func pages() -> void:
 	expect(await walk(func(f): return f.rect == pick.spot(2)), "to the third game"); await tap(A)
 	var crew := await next(pick, CrewScreen)
 	await rest(0.2); await reachable("crew")
+	if crew.local_steps():
+		await tap(MENU); await rest(0.15)
+		expect(crew.player_step == 0, "first human configures their own crew")
 	var who: String = crew.crews[0][1].kind
 	var face: Rect2 = crew.targets()[3].rect
 	expect(await walk(func(f): return f.rect == face), "to the second animal"); await rest(0.1); expect(crew.line.contains(Words.NAMES[who]), "and reads about it"); await shot("crew"); await tap(JOY_BUTTON_RIGHT_SHOULDER)
 	expect(crew.crews[0][1].kind != who, "the bumper changes it"); await tap(JOY_BUTTON_LEFT_SHOULDER); expect(crew.crews[0][1].kind == who, "and back")
 	await tap(MENU)
+	if crew.local_steps():
+		expect(app.scene == crew and crew.player_step == 1, "first confirmation does not start the match")
+		await rest(0.8)      # a press right after the first one is taken for a double click
+		await tap(MENU)
 	var view := await next(crew, BattleView)
 	await calm(view); await shot("lesson")
 	await tap(MENU); await rest(0.2); expect(app.overlay != null and view.paused, "the menu button pauses"); await shot("pause"); await tap(MENU); expect(app.overlay == null, "and goes on")

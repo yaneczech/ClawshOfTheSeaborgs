@@ -241,7 +241,7 @@ func words(key: String, at: Vector2, side: int, room: float, lit: bool) -> void:
 ## action origins in a list, without misleading lines to fixed positions.
 func draw_native(area: Rect2) -> void:
 	var entries := [
-		["ls", Words.PAD_MAP.ls[0]], ["up", Words.PAUSE.steam_up], ["down", Words.PAUSE.steam_down],
+		["ls", Words.PAD_MAP.ls[0]], ["l3", Words.PAD_MAP.ls[1]], ["up", Words.PAUSE.steam_up], ["down", Words.PAUSE.steam_down],
 		["left", Words.PAUSE.steam_left], ["right", Words.PAUSE.steam_right],
 		["lb", Words.PAD_MAP.lb[0]], ["rb", Words.PAD_MAP.rb[0]], ["lt", Words.PAD_MAP.lt[0]],
 		["rs", Words.PAD_MAP.rs[0]], ["r3", Words.PAUSE.steam_reset],

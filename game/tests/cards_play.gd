@@ -31,7 +31,7 @@ func run() -> void:
 		pick._gui_input(tap)
 		await settled(app)
 		var crews := root.find_children("*", "CrewScreen", true, false)
-		expect(crews.is_empty() == (card < 2), "%s asks for a crew only when there is one to choose" % Defs.CARDS[card])
+		expect(crews.is_empty() == (card < 2 and app.settings.drivers[1] != -1), "%s opens player setup when necessary" % Defs.CARDS[card])
 		if not crews.is_empty():
 			crews[0].fight.emit()
 			await settled(app)

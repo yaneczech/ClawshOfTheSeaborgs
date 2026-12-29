@@ -104,6 +104,7 @@ static func value(b: Battle, me: int) -> float:
 		else:
 			worth = unit.hp * scale + 8.0 + WORTH[b.kind_of(unit.claw)] + WORTH[b.kind_of(unit.back)] + unit.belt.size()
 			if unit.boss: worth += unit.hp * 4.0
+			elif unit.kind == "giant": worth += 8.0
 			var near := 99
 			for other in b.units:
 				if other.alive and other.team != unit.team: near = mini(near, Hex.distance(unit.pos, other.pos))
@@ -119,13 +120,13 @@ static func value(b: Battle, me: int) -> float:
 				for d in 6:
 					if b.ground(Hex.neighbor(unit.pos, d)) == "abyss": worth -= 1.6
 			var stream: int = b.cells[unit.pos].flow
-			if stream >= 0 and b.ground(Hex.neighbor(unit.pos, stream)) == "abyss" and not b.perk(unit.team, "grip"): worth -= 12.0
+			if stream >= 0 and b.ground(Hex.neighbor(unit.pos, stream)) == "abyss" and not unit.boss and not b.perk(unit.team, "grip"): worth -= 12.0
 			for cell in b.loose:
 				if b.fits(unit, b.loose[cell]): worth += WORTH[b.kind_of(b.loose[cell])] * maxi(0, 5 - Hex.distance(cell, unit.pos)) * 0.06
 			var out := Hex.distance(unit.pos, Vector2i.ZERO) - b.boil
 			if out > 0: worth -= 5.0 + out * 2.0
 			match b.goal:
-				"hill": worth += 5.0 if unit.pos in b.hill else -0.6 * Hex.distance(unit.pos, Vector2i.ZERO)
+				"hill": worth += Defs.crew_slots(unit.kind) * (5.0 if unit.pos in b.hill else -0.6 * Hex.distance(unit.pos, Vector2i.ZERO))
 				"reach":
 					if unit.team == 0:
 						var way := 99

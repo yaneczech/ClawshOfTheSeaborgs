@@ -128,9 +128,34 @@ static func draw(c: CanvasItem, kind: String, at: Vector2, tall := TALL, fade :=
 					var tip := PackedVector2Array([at + Vector2(0, -s * 1.2), at + Vector2(s * 1.12, s * 0.76), at + Vector2(-s * 1.12, s * 0.76), at + Vector2(0, -s * 1.2), at + Vector2(s * 1.12, s * 0.76)])
 					c.draw_polyline(tip, ink, line, true)
 
+# Centre the visible outline, including the side bearings of the condensed font.
+static var letter_centres := {}
+
+static func letter_centre(value: String, points: int) -> Vector2:
+	value = Ui.set_as(value, "head")
+	var key := [value, points]
+	if letter_centres.has(key): return letter_centres[key]
+	var text := TextLine.new()
+	text.add_string(value, Ui.font("head"), points)
+	var server := TextServerManager.get_primary_interface()
+	var bounds := Rect2()
+	var found := false
+	var along := 0.0
+	for glyph in server.shaped_text_get_glyphs(text.get_rid()):
+		var outline := server.font_get_glyph_contours(glyph.font_rid, glyph.font_size, glyph.index) if glyph.font_rid.is_valid() else {}
+		for repeat in glyph.repeat:
+			for point in outline.get("points", []):
+				var at: Vector2 = Vector2(point.x, point.y) + glyph.offset + Vector2(along, 0)
+				bounds = bounds.expand(at) if found else Rect2(at, Vector2.ZERO)
+				found = true
+			along += glyph.advance
+	var centre := bounds.get_center() if found else Vector2(Ui.wide(value, points, "head") * 0.5, -points * 0.35)
+	letter_centres[key] = centre
+	return centre
+
 static func letter(c: CanvasItem, value: String, at: Vector2, size: float, ink: Color) -> void:
 	var points := roundi(size)
-	Ui.text(c, at + Vector2(-Ui.wide(value, points, "head") * 0.5 + 0.5, size * 0.355), value, points, ink, "head")
+	Ui.text(c, at - letter_centre(value, points), value, points, ink, "head")
 
 ## Steam supplies glyphs from the actual physical origins assigned to an action.
 ## Multiple bindings are shown together, within the space reserved by wide().
@@ -147,7 +172,7 @@ static func draw_steam(c: CanvasItem, kind: String, at: Vector2, tall: float, fa
 		pill.draw(c.get_canvas_item(), Rect2(at - Vector2(room, tall) * 0.5, Vector2(room, tall)))
 		var font_size := roundi(tall * 0.6)
 		while font_size > 9 and Ui.wide(caption, font_size, "head") > room - 4.0: font_size -= 1
-		Ui.text(c, at + Vector2(-room * 0.5 + 2, font_size * 0.35), caption, font_size, Color(PAPER, fade), "head", HORIZONTAL_ALIGNMENT_CENTER, room - 4)
+		letter(c, caption, at, font_size, Color(PAPER, fade))
 		return
 	var count := icons.size()
 	var columns := mini(count, 2)
@@ -158,5 +183,7 @@ static func draw_steam(c: CanvasItem, kind: String, at: Vector2, tall: float, fa
 		var edge := texture.get_size()
 		if edge.x <= 0 or edge.y <= 0: continue
 		var scaled := edge * minf(cell / edge.x, cell / edge.y)
-		var center := at + Vector2((i % columns + 0.5 - columns * 0.5) * cell, (floorf(float(i) / columns) + 0.5 - rows * 0.5) * cell)
+		var row := floori(float(i) / columns)
+		var row_columns := mini(columns, count - row * columns)
+		var center := at + Vector2((i % columns + 0.5 - row_columns * 0.5) * cell, (row + 0.5 - rows * 0.5) * cell)
 		c.draw_texture_rect(texture, Rect2(center - scaled * 0.5, scaled), false, Color(PAPER, fade))

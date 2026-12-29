@@ -15,7 +15,11 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false}
+var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
+var giant_cheat := false       # session-only, never written to disk
+var cheat_source := ""
+var cheat_index := 0
+var cheat_at := 0
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
 var mission := ""             # the one being played, "" outside the campaign
@@ -23,11 +27,18 @@ var biome := "reef"
 var scenery := 1               # what the reef around looks like; a saved match comes back to the same one
 var worn := [[0, 1, 2, 3], [0, 1, 2, 3]]      # the factions and the colours of the match, also for its result
 var link: Link                # friends on other computers, or null
+var chat: Chat
 var pad := Pad.new()
 static var SETTINGS: String:
 	get: return "user://%snastaveni.json" % ("test_%d_" % OS.get_process_id() if OS.has_environment("SEABORGS_TEST") else "")
 
 func _ready() -> void:
+	if "--online-self-test" in OS.get_cmdline_user_args():
+		await get_tree().process_frame
+		var result := await Online.check()
+		for one in [pad.frame, pad, curtain, layer]: one.free()
+		get_tree().quit(result)
+		return
 	if "--steam-self-test" in OS.get_cmdline_user_args():
 		var checks := preload("res://game/steam/steam_checks.gd")
 		var ok := checks.check(not OS.has_feature("editor"))
@@ -42,6 +53,12 @@ func _ready() -> void:
 	pad.app = self
 	add_child(pad)
 	load_settings()
+	var talk := CanvasLayer.new()
+	talk.layer = 40
+	add_child(talk)
+	chat = Chat.new()
+	chat.app = self
+	talk.add_child(chat)
 	layer.layer = 50
 	add_child(layer)
 	curtain.color = Ui.INK
@@ -66,6 +83,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if swapping or battle_view == null: return
 	if link != null and link.hosting and not battle_view.over: mind_seats()
+	battle_view.count_down(delta / maxf(Engine.time_scale, 0.01))
 	slow = lerpf(slow, delta / maxf(Engine.time_scale, 0.01), 0.02)
 	settle += 1
 	if settle < 150: return
@@ -77,7 +95,9 @@ func load_settings() -> void:
 	for key in settings:
 		# An older or damaged file must not bring in something of another kind.
 		if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
+	if "boss" in Campaign.restore().done: settings.giant_unlocked = true
 	settings.output = clampi(int(settings.output), 0, 2)
+	settings.clock = clampi(int(settings.clock), 0, Link.CLOCKS.size() - 1)
 	# A tempo of zero would stop the whole game, a volume of ten would hurt.
 	settings.tempo = clampf(settings.tempo, 0.5, 1.4)
 	for key in ["music", "sound"]: settings[key] = clampf(settings[key], 0.0, 1.0)
@@ -121,16 +141,45 @@ func apply_settings() -> void:
 	settings.swift = clampf(settings.swift, 0.4, 2.0)
 	settings.dead = clampf(settings.dead, 0.1, 0.6)
 	Pad.buzz = [0.0, 0.5, 1.0][settings.buzz]
+	Pad.team_lights = settings.team_lights
+	pad.light_tick = 0.0
+	if not Pad.team_lights: pad.release_lights()
 	Pad.twice = settings.twice
 	Pad.swift = settings.swift
 	Pad.dead = settings.dead
 	Pad.flipped = settings.flipped
 	Store.write(SETTINGS, settings)
 
+func giant_available(networked: bool) -> bool:
+	return settings.giant_unlocked or (giant_cheat and not networked)
+
+## The keyboard and controller codes work only at the main menu, with one input source.
+func cheat_input(token: String, source: String) -> bool:
+	if swapping or not scene is MenuScreen or overlay != null or graphics != null or link != null:
+		cheat_index = 0
+		return false
+	var code := ["I", "D", "K", "F", "A"] if source == Pad.KEYBOARD else ["up", "up", "down", "down", "left", "right", "left", "right", "b", "a"]
+	var now := Time.get_ticks_msec()
+	if source != cheat_source or now - cheat_at > 5000: cheat_index = 0
+	cheat_source = source
+	cheat_at = now
+	if token != code[cheat_index]:
+		cheat_index = 1 if token == code[0] else 0
+		return false
+	cheat_index += 1
+	var consumed := source == Pad.KEYBOARD or token in ["b", "a"]
+	if cheat_index == code.size():
+		cheat_index = 0
+		giant_cheat = true
+		scene.cheer_cheat()
+		Sfx.play("unlock", 0.0, -5.0)
+	return consumed
+
 ## `floor` is where a match goes; its name stands on the curtain while everything is being built.
 func swap_scene(make: Callable, floor := "") -> void:
 	while swapping: await get_tree().process_frame
 	swapping = true
+	cheat_index = 0
 	pad.reset_focus()
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dive: Dive = null
@@ -268,15 +317,19 @@ func show_pick() -> void:
 				settings.tones = pick.tones.duplicate()
 			apply_settings()
 			if Defs.GAMES[game].all: show_crew()
+			elif link == null and settings.drivers[1] == -1: show_crew(true)
 			else: show_match())
 		return screen(pick))
 
-func show_crew() -> void:
+func show_crew(fixed := false) -> void:
 	var mode: String = Defs.CARDS[card]
 	swap_scene(func():
 		var crew := CrewScreen.new()
 		crew.mode = mode
-		crew.crews = crews.get(mode, [])
+		crew.fixed = fixed
+		crew.giant_allowed = not fixed and giant_available(link != null)
+		crew.crews = [LevelGen.usual(Defs.TEAM), LevelGen.usual(Defs.TEAM)] if fixed else crews.get(mode, [])
+		if not crew.giant_allowed: crew.crews = crew.crews.map(CrewScreen.without_giant)
 		crew.drivers = settings.drivers.duplicate()
 		# Alone against one is a duel; the third seat invites somebody.
 		if mode == "last" and crew.drivers[2] < -1 and crew.crews.is_empty(): crew.drivers[2] = 1
@@ -286,12 +339,20 @@ func show_crew() -> void:
 		Ui.wear(crew.flags, crew.tones)
 		if link != null:
 			crew.owners = seat_friends(crew.drivers, Defs.MODES[mode].most)
+			# A new guest must select their own earned reward, rather than inheriting a
+			# special creature stored in a seat from a previous local match.
+			for who in mini(crew.crews.size(), crew.owners.size()):
+				if crew.owners[who] > 0: crew.crews[who] = CrewScreen.without_giant(crew.crews[who])
 			crew.changed.connect(lay_table)
 			lay_table.call_deferred()
 		crew.back.connect(show_pick)
 		crew.fight.connect(func():
-			crews[mode] = crew.crews
+			if not fixed: crews[mode] = crew.crews
 			if link == null:
+				pad.pending_inputs = {}
+				var taken := range(crew.crews.size()).filter(func(who): return crew.drivers[who] > -2)
+				for index in taken.size():
+					if crew.drivers[taken[index]] == -1 and crew.inputs.has(taken[index]): pad.pending_inputs[index] = crew.inputs[taken[index]]
 				for who in crew.drivers.size(): settings.drivers[who] = crew.drivers[who]
 				settings.flags = crew.flags.duplicate()
 				settings.tones = crew.tones.duplicate()
@@ -310,6 +371,7 @@ static func seated(flags: Array, who: Array) -> Array:
 func plan_match() -> Array:
 	var setup := {"seed": randi_range(1, 999999), "game": game, "mode": Defs.CARDS[card], "first": first}
 	if not Defs.GAMES[game].all: return [setup, settings.drivers.slice(0, 2)]
+	if link == null and not giant_available(false): crews[setup.mode] = crews[setup.mode].map(CrewScreen.without_giant)
 	var who := range(crews[setup.mode].size()).filter(func(w): return settings.drivers[w] > -2)
 	if link != null: who = range(seats[0].size()).filter(func(w): return seats[0][w] > -2)
 	setup.crews = who.map(func(w): return crews[setup.mode][w])
@@ -408,6 +470,7 @@ var homes := []               # host: whose each team was at the start, whoever 
 var parted := []              # host: who left on purpose, so nobody waits for them
 var playing := false          # a match over the network is on, or its result
 var recall := 0               # guest: until when it keeps calling back, 0 when it does not
+var walled := false            # guest: the host answered nearby just before it was called
 var calling := ""             # guest: the address it called last
 var seating := {}             # guest: who plays for whom, as the host said last
 static var SEAT: String:       # guest: where it played last and the ticket to its seat
@@ -419,6 +482,7 @@ func leave_friends() -> void:
 		if not link.hosting and not live: forget_seat()
 		link.part("closed" if live else "left")
 	playing = false
+	chat.forget()
 	drop_link()
 	show_menu()
 
@@ -451,6 +515,12 @@ func show_net() -> void:
 		if not kept.is_empty(): page.kept = Words.NET.reopen_sub % [Words.GAMES[kept.card][0], kept.battle.round_no]
 		page.trouble = troubles
 		troubles = ""
+		page.clock = settings.clock
+		page.clocked.connect(func(which: int):
+			settings.clock = which
+			page.clock = which
+			Store.write(SETTINGS, settings))
+		page.firewall_requested.connect(show_firewall)
 		page.reopen.connect(reopen_table)
 		page.rejoin.connect(func(): call_back(seat().get("address", "")))
 		page.host.connect(func():
@@ -459,13 +529,22 @@ func show_net() -> void:
 			else:
 				drop_link()
 				page.trouble = "port")
-		page.join.connect(func(address: String):
+		page.host_far.connect(func():
 			connect_link()
+			if link.host_far(Online.new_code()): page.link = link
+			else:
+				drop_link()
+				page.trouble = "epic")
+		page.join.connect(func(address: String):
+			# Shown nearby and yet silent: a firewall lets the shouting through, but not the visitors.
+			var near: bool = page.scout.found.has(address.strip_edges().get_slice(":", 0))
+			connect_link()
+			walled = near
 			calling = address
 			if link.join(address): page.link = link
 			else:
 				drop_link()
-				page.trouble = "address_bad")
+				page.trouble = "epic" if Online.read_code(address) != "" else "code_bad" if Online.possible() else "address_bad")
 		page.ready_to_pick.connect(show_pick)
 		page.back.connect(func():
 			if link == null and recall == 0: show_menu()
@@ -473,6 +552,7 @@ func show_net() -> void:
 				# One step back: out of this game, but still looking for another.
 				recall = 0
 				playing = false
+				chat.forget()
 				drop_link()
 				page.returning = false
 				page.seat = not seat().is_empty()
@@ -480,6 +560,7 @@ func show_net() -> void:
 		return screen(page))
 
 func connect_link() -> void:
+	walled = false
 	drop_link()
 	link = Link.new()
 	link.ticket = seat().get("ticket", "")
@@ -492,6 +573,7 @@ func connect_link() -> void:
 		if link != null:
 			if not link.hosting or link.count > guests[0]: Sfx.play("joined", 0.0, -9.0)
 			guests[0] = link.count
+			if link.hosting and is_instance_valid(scene) and scene is NetScreen and scene.trouble.begins_with("friend_"): scene.trouble = ""
 		if link != null and not link.hosting and link.ticket != "":
 			Store.write(SEAT, {"address": calling, "ticket": link.ticket})
 			recall = 0
@@ -499,6 +581,7 @@ func connect_link() -> void:
 		# A newcomer comes to the table where the others already are.
 		if link != null and link.hosting and is_instance_valid(scene) and scene is CrewScreen: reseat())
 	link.ended.connect(cut_off)
+	link.mismatched.connect(func(why: String): if is_instance_valid(scene) and scene is NetScreen: scene.trouble = why)
 
 func drop_link() -> void:
 	if link != null: link.queue_free()
@@ -514,19 +597,20 @@ func cut_off(why: String) -> void:
 		if battle_view.finished.is_connected(show_result): battle_view.finished.disconnect(show_result)
 	drop_link()
 	if overlay != null: close_pause()
-	if guest and why in ["lost", "nobody"] and (playing or recall > 0):
+	if guest and why in ["lost", "nobody", "room_silent", "no_room", "net_off"] and (playing or recall > 0):
 		# The host keeps the seat, so it is worth trying for a while.
 		if recall == 0: recall = Time.get_ticks_msec() + RECALL
 		if Time.get_ticks_msec() < recall:
 			show_net()
-			await get_tree().create_timer(1.5).timeout
+			# Epic does not like to be asked too often.
+			await get_tree().create_timer(1.5 if Online.read_code(calling) == "" else 4.0).timeout
 			if recall > 0 and link == null: call_back(calling)
 			return
 	recall = 0
 	playing = false
 	# Nobody keeps a seat there any more.
 	if guest and why in ["busy", "left"]: forget_seat()
-	troubles = why
+	troubles = "wall" if why == "nobody" and walled else why
 	show_net()
 
 func call_back(address: String) -> void:
@@ -557,7 +641,11 @@ func seat_friends(drivers: Array, most: int) -> Array:
 
 func reseat() -> void:
 	if link == null or not is_instance_valid(scene) or not scene is CrewScreen: return
+	var before: Array = scene.owners.duplicate()
 	scene.owners = seat_friends(scene.drivers, scene.crews.size())
+	for who in mini(before.size(), scene.owners.size()):
+		if before[who] != scene.owners[who] and (scene.owners[who] > 0 or not giant_available(true)):
+			scene.crews[who] = CrewScreen.without_giant(scene.crews[who])
 	lay_table()
 
 ## Shows the friends what the table looks like; a guest only says what its own crew is.
@@ -569,10 +657,28 @@ func lay_table() -> void:
 
 func hear(from: int, message: Dictionary) -> void:
 	if link == null: return
+	if message.t == "say":
+		chat.hear(from, message)
+		return
+	if message.t == "clock":
+		if battle_view == null or not Link.fair_clock(message): return
+		if link.hosting:
+			# Only whoever is on turn can say how much is left.
+			if message.turn != battle_view.turn_number() or message.left > battle_view.limit or battle_view.owners[battle_view.battle.side] != from: return
+			if Time.get_ticks_msec() - battle_view.clock_heard_at < 500: return
+			battle_view.clock_heard_at = Time.get_ticks_msec()
+			link.tell({"t": "clock", "turn": message.turn, "left": message.left}, from)
+		battle_view.heard_clock = message
+		return
 	if link.hosting:
 		if message.t != "crew" or not is_instance_valid(scene) or not scene is CrewScreen: return
 		var who: int = scene.owners.find(from)
 		if who < 0 or not Link.fair_crew(message.get("crew"), scene.mode): return
+		if scene.crews[who].size() != message.crew.size():
+			scene.spots.clear()
+			scene.hot = -1
+			scene.traded.clear()
+			pad.reset_focus()
 		scene.crews[who] = message.crew
 		for pair in [[scene.flags, message.get("flag")], [scene.tones, message.get("tone")]]:
 			if Link.whole(pair[1], 0, 3) and pair[1] != pair[0][who] and scene.vacant(pair[0], pair[1], who, from): scene.give(pair[0], who, pair[1])
@@ -593,12 +699,23 @@ func hear(from: int, message: Dictionary) -> void:
 
 func see_table(message: Dictionary) -> void:
 	var fill := func(page: CrewScreen):
+		var reshaped: bool = page.crews.map(func(c): return c.size()) != message.crews.map(func(c): return c.size())
 		page.crews = message.crews
 		page.drivers = message.drivers
 		page.owners = message.owners
 		page.biome = message.biome
 		page.flags = message.flags.duplicate()
 		page.tones = message.tones.duplicate()
+		var mine: int = page.owners.find(page.me)
+		if mine >= 0 and not page.giant_allowed and page.crews[mine].any(func(one): return one.kind == "giant"):
+			page.crews[mine] = CrewScreen.without_giant(page.crews[mine])
+			reshaped = true
+			lay_table.call_deferred()
+		if reshaped:
+			page.spots.clear()
+			page.hot = -1
+			page.traded.clear()
+			pad.reset_focus()
 	card = message.card
 	while swapping:
 		await get_tree().process_frame
@@ -610,6 +727,7 @@ func see_table(message: Dictionary) -> void:
 	swap_scene(func():
 		var page := CrewScreen.new()
 		page.mode = Defs.CARDS[message.card]
+		page.giant_allowed = giant_available(true)
 		page.me = link.me if link != null else 1
 		fill.call(page)
 		page.back.connect(leave_friends)
@@ -637,7 +755,7 @@ func start_together(setup: Dictionary) -> void:
 	if Defs.GAMES[game].all: homes = range(seats[0].size()).filter(func(w): return seats[0][w] > -2).map(func(w): return seats[1][w])
 	elif homes[1] == 0 and not link.tickets.is_empty(): homes[1] = link.tickets.keys().min()
 	parted.clear()
-	var message := {"t": "start", "card": card, "setup": setup, "scenery": randi_range(1, 999999), "drivers": drivers, "owners": owners, "flags": flags, "tones": tones}
+	var message := {"t": "start", "card": card, "setup": setup, "scenery": randi_range(1, 999999), "drivers": drivers, "owners": owners, "flags": flags, "tones": tones, "clock": Link.CLOCKS[settings.clock]}
 	link.open = false
 	link.tell(message)
 	play_together(message)
@@ -661,6 +779,7 @@ func share_board(battle: Battle, message: Dictionary, past: Array[Battle] = []) 
 		Ui.wear(worn[0], worn[1])
 		var view := open_board(battle, message.drivers, message.scenery, message.owners)
 		view.history = past
+		view.limit = message.clock
 		if link != null and link.hosting:
 			for team in message.get("missing", {}): view.missing[team] = 0
 			view.changed.connect(keep_table)
@@ -721,7 +840,7 @@ func friend_back(who: int) -> void:
 	while swapping:
 		await get_tree().process_frame
 		if link == null: return
-	var message := {"t": "state", "card": card, "scenery": scenery, "flags": worn[0], "tones": worn[1]}
+	var message := {"t": "state", "card": card, "scenery": scenery, "flags": worn[0], "tones": worn[1], "clock": Link.CLOCKS[settings.clock]}
 	if battle_view != null:
 		for team in mini(homes.size(), battle_view.owners.size()):
 			if homes[team] != who or battle_view.owners[team] == who: continue
@@ -774,16 +893,17 @@ func sit_down() -> void:
 ## The host's copy on the disk, in case it is the host who drops out.
 func keep_table() -> void:
 	if battle_view == null or battle_view.battle.winner >= 0 and battle_view.over: return
-	Saved.write(Saved.TABLE, battle_view.battle, {"drivers": battle_view.brains, "owners": battle_view.owners, "homes": homes, "tickets": link.tickets, "scenery": scenery, "card": card, "first": first, "biome": biome,
+	Saved.write(Saved.TABLE, battle_view.battle, {"drivers": battle_view.brains, "owners": battle_view.owners, "homes": homes, "tickets": link.tickets, "room": link.room.code if link.room != null else "", "scenery": scenery, "card": card, "first": first, "biome": biome,
 		"seats": seats, "crews": crews.get(Defs.CARDS[card], []), "worn": worn})
 
 ## The host opens a match again after it went away; the friends find their seats by their tickets.
 func reopen_table() -> void:
 	var kept := Saved.read(Saved.TABLE)
 	connect_link()
-	if kept.is_empty() or not link.host():
+	var code := Online.read_code(str(kept.get("room", "")))      # the friends keep calling the code they know
+	if kept.is_empty() or not (link.host() if code == "" else link.host_far(code)):
 		drop_link()
-		if is_instance_valid(scene) and scene is NetScreen: scene.trouble = "port"
+		if is_instance_valid(scene) and scene is NetScreen: scene.trouble = "port" if code == "" else "epic"
 		return
 	link.open = false
 	link.tickets = kept.tickets
@@ -802,7 +922,7 @@ func reopen_table() -> void:
 	if kept.battle.winner >= 0:
 		playing = true
 		show_result(kept.battle)
-	else: share_board(kept.battle, {"drivers": kept.drivers, "owners": kept.owners, "scenery": kept.scenery, "flags": worn[0], "tones": worn[1], "missing": missing})
+	else: share_board(kept.battle, {"drivers": kept.drivers, "owners": kept.owners, "scenery": kept.scenery, "flags": worn[0], "tones": worn[1], "missing": missing, "clock": Link.CLOCKS[settings.clock]})
 
 # --- the campaign ------------------------------------------------------------------------
 
@@ -901,19 +1021,25 @@ func resume_mission() -> void:
 
 func close_mission(battle: Battle) -> void:
 	var id := mission
+	var recruited := false
 	# A draw is no answer to a claim.
 	if battle.winner == 0:
 		var before := campaign.roster.size()
 		campaign.win(id, battle)
-		if campaign.roster.size() > before: Sfx.play("unlock", 0.0, -5.0)
+		if id == "boss" and not settings.giant_unlocked:
+			settings.giant_unlocked = true
+			recruited = true
+		if recruited or campaign.roster.size() > before: Sfx.play("unlock", 0.0, -5.0)
 	else: campaign.lose(id)
 	campaign.save()
+	if recruited: Store.write(SETTINGS, settings)
 	Saved.drop(Saved.MISSION)
 	Sfx.tune("music_menu")
 	swap_scene(func():
 		var result := DuelScreen.new()
 		result.battle = battle
 		result.mission = true
+		result.recruit_unlocked = recruited
 		result.done.connect(show_campaign)
 		result.again.connect(func():
 			if battle.winner != 0: show_mission(id)
@@ -980,6 +1106,15 @@ func show_gamepad() -> void:
 	layer.move_child(graphics, 0)
 	graphics.closed.connect(close_graphics)
 
+func show_firewall() -> void:
+	if graphics != null or swapping or not scene is NetScreen: return
+	pad.reset_focus()
+	graphics = preload("res://game/ui/firewall_screen.gd").new()
+	graphics.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(graphics)
+	layer.move_child(graphics, 0)
+	graphics.closed.connect(close_graphics)
+
 func close_graphics() -> void:
 	if graphics != null:
 		pad.reset_focus()
@@ -1022,11 +1157,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		toggle_full()
 	elif event.physical_keycode == KEY_ESCAPE:
 		if not step_out() and battle_view != null and not battle_view.over and not battle_view.cancel(): show_pause()
+	elif graphics != null:
+		if graphics is SeaPage: graphics.press(event.physical_keycode)
+		return
+	elif chat.open: return      # Enter belongs to the message, not to the page under it
+	elif event.physical_keycode == KEY_T and chat.ready_to_talk() and overlay == null and not swapping:
+		get_viewport().set_input_as_handled()
+		chat.toggle()
 	elif overlay == null and not swapping and is_instance_valid(scene) and scene is SeaPage: scene.press(event.physical_keycode)
 
 ## One page back; false when there is only a match.
 func step_out() -> bool:
 	if graphics != null: close_graphics()
+	elif chat.open: chat.shut()
 	elif overlay != null: close_pause()
 	elif swapping or not is_instance_valid(scene) or not scene is SeaPage: return false
 	else: scene.press(KEY_ESCAPE)

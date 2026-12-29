@@ -63,7 +63,7 @@ static func make(setup: Dictionary) -> Battle:
 		for i in crews[who].size():
 			var one: Dictionary = crews[who][i]
 			var unit := b.add_unit(one.kind, who, starts[who][i], one.get("module", ""))
-			unit.strikes = mode.get("strikes", 1)
+			unit.strikes = Defs.borg(unit.kind).get("strikes", mode.get("strikes", 1))
 			unit.max_hp += mode.get("hp", 0)
 			b.dress(unit, one)
 		if powered is Array and who in powered or powered is bool and powered:

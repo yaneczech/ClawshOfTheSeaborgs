@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
+source game/source/eos_build.sh
 G=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 N="Clawsh of the Seaborgs"
 WORK=$(mktemp -d)
@@ -23,6 +24,7 @@ mkdir -p "$WORK/content/windows" "$WORK/content/macos" "$WORK/content/linux" "$W
 P="$WORK/project"
 rsync -a --exclude='.git/' --exclude='.godot/' --exclude='dist/' --exclude='ComicBubbles/' \
     --exclude='.DS_Store' --exclude='__pycache__/' "$ROOT/" "$P/"
+eos_prepare "$ROOT" "$P"
 V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$P/project.godot")
 "$G" --headless --editor --path "$P" --import --quit > "$WORK/logs/import.log" 2>&1
 "$G" --headless --path "$P" -s res://game/tests/steam_installation_test.gd > "$WORK/logs/assets-and-sdk.log" 2>&1
@@ -34,17 +36,16 @@ OUT="$WORK/LICENCE.txt" "$G" --headless --path "$P" -s res://game/source/release
 # A release can be signed locally if the publisher supplies a Developer ID.
 # Notarization submission is deliberately separate from this build script.
 if [ -n "${STEAM_SIGN_IDENTITY:-}" ]; then
-    xattr -cr "$APP"
-    while IFS= read -r -d '' library; do
-        codesign --force --options runtime --timestamp --sign "$STEAM_SIGN_IDENTITY" "$library"
-    done < <(find "$APP/Contents" -type f -name '*.dylib' -print0)
-    codesign --force --options runtime --timestamp --sign "$STEAM_SIGN_IDENTITY" \
-        --entitlements "$P/game/steam/macos_steam.entitlements" "$APP"
+    sign_app "$APP" "$STEAM_SIGN_IDENTITY" "$P/game/steam/macos_steam.entitlements"
+elif [ "$EOS_ON" = 1 ]; then
+    sign_app "$APP" - "$P/game/steam/macos_steam.entitlements"
 fi
 codesign --verify --deep --strict "$APP"
 "$APP/Contents/MacOS/$N" --headless -- --steam-self-test > "$WORK/logs/macos-runtime.log" 2>&1
 for platform in windows macos linux; do
     folder="$WORK/content/$platform"
+    eos_check "$folder" "$platform"
+    eos_licence "$P" "$folder"
     cp "$WORK/LICENCE.txt" "$folder/"
     cp "$P/LICENSE.md" "$folder/LICENCE HRY.txt"
     cp "$P/addons/godotsteam/license.md" "$folder/GodotSteam-LICENSE.txt"

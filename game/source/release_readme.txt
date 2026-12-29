@@ -41,7 +41,7 @@ HRA PO SÍTI
 1. Všichni musí mít stejnou verzi hry.
 2. Ve stejné domácí síti: jeden dá Hra po síti a Založit, ostatní ho uvidí v seznamu.
 3. Každý jinde: zapněte si všichni stejnou VPN, třeba Tailscale, ZeroTier nebo Hamachi. Kdo hru založil, pošle ostatním svou adresu.
-4. Když se počítač zeptá na firewall, hru povol. Používá TCP 24816 a UDP 24817.
+4. Když se počítač zeptá na firewall, povol hru pro důvěryhodnou místní síť. Ve Windows může hostitel otevřít Hra po síti → Firewall Windows → Povolit LAN. Používá TCP 24816 a UDP 24817.
 
 
 CO NÁS ZAJÍMÁ

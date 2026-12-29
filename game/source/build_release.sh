@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
+source game/source/eos_build.sh
 G=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 N="Clawsh of the Seaborgs"
 RELEASE_DIR=${RELEASE_DIR:-"$ROOT/dist"}
@@ -26,6 +27,7 @@ mkdir -p "$W/project" "$W/mac" "$W/windows" "$W/linux" "$W/logs" "$W/packages" "
 P="$W/project"
 rsync -a --exclude='.git/' --exclude='.godot/' --exclude='dist/' --exclude='ComicBubbles/' \
     --exclude='.DS_Store' --exclude='__pycache__/' "$ROOT/" "$P/"
+eos_prepare "$ROOT" "$P"
 V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$P/project.godot")
 APP="$W/mac/$N.app"
 "$G" --headless --editor --path "$P" --import --quit > "$W/logs/import.log" 2>&1
@@ -35,13 +37,15 @@ OUT="$W/LICENCE.txt" "$G" --headless --path "$P" -s res://game/source/release_li
 "$G" --headless --path "$P" --export-release Linux "$W/linux/Clawsh.x86_64" > "$W/logs/linux.log" 2>&1
 chmod +x "$W/linux/Clawsh.x86_64"
 if [ -n "${NOTARY:-}" ]; then
-    xattr -cr "$APP"
-    codesign --force --options runtime --timestamp --sign "Developer ID Application" "$APP"
+    sign_app "$APP" "Developer ID Application"
     codesign --verify --deep --strict "$APP"
     ditto -c -k --keepParent "$APP" "$W/notary.zip"
     xcrun notarytool submit "$W/notary.zip" --keychain-profile "$NOTARY" --wait | tee "$W/logs/notary.log"
     grep -q 'status: Accepted' "$W/logs/notary.log"
     xcrun stapler staple "$APP"
+elif [ "$EOS_ON" = 1 ]; then
+    sign_app "$APP" -
+    codesign --verify --deep --strict "$APP"
 fi
 for platform in mac windows linux; do
     # Standalone builds must remain independent of Steamworks.
@@ -50,6 +54,8 @@ for platform in mac windows linux; do
         echo "Unexpected Steam runtime in $platform" >&2
         exit 1
     fi
+    eos_check "$W/$platform" "$platform"
+    eos_licence "$P" "$W/$platform"
     cp "$P/game/source/release_readme.txt" "$W/$platform/CTI ME.txt"
     cp "$P/game/source/release_readme_en.txt" "$W/$platform/READ ME.txt"
     cp "$W/LICENCE.txt" "$W/$platform/"

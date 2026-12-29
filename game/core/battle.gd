@@ -220,8 +220,8 @@ func loot(unit: Borg, way: Array) -> int:
 ## "base" is what the animal was born with, "claw" what is mounted on it, "bang" what a furious crew may do once.
 func attack_of(unit: Borg, weapon: String) -> String:
 	if unit.is_charger(): return ""
-	if weapon == "bang": return Defs.BORGS[unit.kind].bang if fury_full > 0 else ""
-	return Defs.BORGS[unit.kind].attack if weapon == "base" else kind_of(unit.claw)
+	if weapon == "bang": return Defs.borg(unit.kind).bang if fury_full > 0 else ""
+	return Defs.borg(unit.kind).attack if weapon == "base" else kind_of(unit.claw)
 
 func can_attack(unit: Borg, weapon: String) -> bool:
 	return unit.alive and unit.team == side and winner < 0 and not unit.acted and unit.used.size() < unit.strikes and weapon not in unit.used and attack_of(unit, weapon) != "" and (weapon != "bang" or furious(side))
@@ -642,7 +642,7 @@ func attract(unit: Borg, victim: Borg, from: Vector2i) -> void:
 		enrage(victim.team, 1)
 		tears[side] += 1
 		chain += 1
-		earn(Defs.SCORE_TEAR)
+		score_tear(victim)
 	else: loose.erase(from)
 	var slot := slot_of(module)
 	var worn: bool = unit.get(slot) == 0
@@ -704,7 +704,7 @@ func tear_off(unit: Borg, slot: String, dir: int) -> void:
 	chain += 1
 	if unit.team != side and merit:
 		tears[side] += 1
-		earn(Defs.SCORE_TEAR)
+		score_tear(unit)
 	var to := landing(unit.pos, dir)
 	emit("tear", {"id": unit.id, "module": module, "slot": slot, "from": unit.pos, "to": to, "lost": lands_in_abyss(to)})
 	lay(module, to)
@@ -774,7 +774,7 @@ func push(unit: Borg, dir: int, distance: int, bend := 0, over := false) -> void
 		emit("held", {"id": unit.id})
 		return
 	if unit.bubbled: distance = 99; bend = 0
-	if wears(unit, "weight"): distance = mini(distance, 1)
+	if unit.kind == "giant" or wears(unit, "weight"): distance = mini(distance, 1)
 	var path: Array[Vector2i] = [unit.pos]
 	for step in distance:
 		var to := Hex.neighbor(unit.pos, dir)
@@ -825,7 +825,7 @@ func pull(unit: Borg, dir: int, distance: int) -> void:
 	if unit.braced or unit.boss:
 		emit("held", {"id": unit.id})
 		return
-	if wears(unit, "weight"): distance = mini(distance, 1)
+	if unit.kind == "giant" or wears(unit, "weight"): distance = mini(distance, 1)
 	var path: Array[Vector2i] = [unit.pos]
 	for step in distance:
 		var to := Hex.neighbor(unit.pos, dir)
@@ -846,7 +846,7 @@ func swallow(unit: Borg) -> void:
 	unit.back = 0
 	unit.belt.clear()
 	enrage(unit.team, Defs.FURY_LOST)
-	if unit.team != side and merit: earn(Defs.SCORE_OUT)
+	if unit.team != side and merit: earn(Defs.knockout_points(unit.kind))
 	judge()
 
 func knock_out(unit: Borg, dir: int) -> void:
@@ -866,7 +866,7 @@ func knock_out(unit: Borg, dir: int) -> void:
 		dropped.append({"module": module, "slot": "belt", "to": to, "lost": lands_in_abyss(to)})
 	unit.belt.clear()
 	emit("out", {"id": unit.id, "at": unit.pos, "dropped": dropped})
-	if unit.team != side and merit: earn(Defs.SCORE_OUT)
+	if unit.team != side and merit: earn(Defs.knockout_points(unit.kind))
 	judge()
 
 ## What the sea does it does to everybody at once, so it is judged after all of it.
@@ -882,6 +882,12 @@ func beaten(who: int) -> bool:
 	# Whoever still expects company is not beaten yet.
 	if team(who).is_empty(): return not waves.any(func(w): return w.team == who and w.round > round_no)
 	return units.any(func(u): return u.team == who and u.is_charger()) and chargers(who).is_empty()
+
+## The first module taken from the two-slot giant is a bonus in Scrap.
+func score_tear(unit: Borg) -> void:
+	var bonus := goal == "score" and unit.kind == "giant" and not unit.bounty_claimed
+	if bonus: unit.bounty_claimed = true
+	earn(Defs.SCORE_TEAR + int(bonus))
 
 ## Points for whoever plays, where points count.
 func earn(points: int, who := side, by := "score") -> void:
@@ -920,7 +926,7 @@ func start_turn() -> void:
 		unit.used.clear()
 		unit.braced = false
 		unit.guard = false
-		unit.steps = 0 if unit.stuck else mini(steps, Defs.BORGS.get(unit.kind, {}).get("steps", steps)) + extra
+		unit.steps = 0 if unit.stuck else mini(steps, Defs.borg(unit.kind).get("steps", steps)) + extra
 	emit("turn", {"side": side, "round": round_no})
 	if perk(side, "tape") and round_no in Defs.TAPE_ROUNDS:
 		for unit in team_now:
@@ -1024,7 +1030,7 @@ func next_boil() -> int:
 
 ## Whoever has more of its crew on the hill at the end of the round gets the point.
 func count_hill() -> void:
-	var there := range(teams).map(func(who): return team(who).filter(func(u): return u.pos in hill).size())
+	var there := range(teams).map(func(who): return team(who).filter(func(u): return u.pos in hill).reduce(func(total, u): return total + Defs.crew_slots(u.kind), 0))
 	var most: int = there.max()
 	if most > 0 and there.count(most) == 1: earn(1, there.find(most), "hill")
 
@@ -1141,7 +1147,7 @@ func add_unit(kind: String, who: int, cell: Vector2i, module := "") -> Borg:
 	unit.team = who
 	unit.pos = cell
 	unit.dir = (5 if who == 0 else 2) if teams == 2 else Hex.toward(cell, Vector2i.ZERO)
-	unit.max_hp = Defs.CHARGER_HP if kind == "charger" else Defs.BORGS[kind].hp
+	unit.max_hp = Defs.CHARGER_HP if kind == "charger" else Defs.borg(kind).hp
 	unit.hp = unit.max_hp
 	if module != "":
 		var number := add_module(module)
@@ -1166,5 +1172,5 @@ func dress(unit: Borg, one: Dictionary) -> void:
 ## Fingerprint of everything the rules depend on.
 func checksum() -> int:
 	var state := [side, round_no, winner, loose.keys(), loose.values(), crate, score, boil, fury]
-	for unit in units: state.append([unit.id, unit.pos, unit.hp, unit.alive, unit.claw, unit.back, unit.steps, unit.acted, unit.braced, unit.stuck, unit.bubbled, unit.guard, unit.used, unit.belt])
+	for unit in units: state.append([unit.id, unit.pos, unit.hp, unit.alive, unit.claw, unit.back, unit.steps, unit.acted, unit.braced, unit.stuck, unit.bubbled, unit.guard, unit.bounty_claimed, unit.used, unit.belt])
 	return hash(state)

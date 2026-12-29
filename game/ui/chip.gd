@@ -164,6 +164,11 @@ func hint(rect: Rect2, ink: Color) -> void:
 ## Whatever can be clicked has a lit edge, and more of it under the mouse.
 func edge() -> Color: return Color(Ui.AQUA, 0.42 + 0.58 * glow)
 
+## Buttons that belong together speak equally loud: all as big as the longest words among them allow.
+static func level(chips: Array, wish: int) -> void:
+	for chip in chips: wish = mini(wish, fit(chip.caption, wish, chip.size.x - 24.0 - chip.lead(), "head"))
+	for chip in chips: chip.font_size = wish
+
 static func fit(line: String, wish: int, room: float, voice_kind := "bold") -> int:
 	while wish > 14 and Ui.wide(line, wish, voice_kind) > room: wish -= 1
 	return wish

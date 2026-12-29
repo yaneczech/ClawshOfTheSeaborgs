@@ -38,12 +38,12 @@ The first start takes a while, the graphics are being prepared. Begin with the *
 
 ## How to play
 - Two factions face each other: the orange **Wreckers** and the blue **Trenchers**. Each wears its sign on shell and claw. They differ in looks only, not in rules. You pick the sign and the colour separately, and the **Jellies** and **Kelpers** are up for grabs too.
-- Each side has three creatures and two chargers. In a turn every creature walks up to 3 cells and then attacks once.
-- **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to just 1 life and drops to the ground.
+- Each side has three crew slots and two chargers. A regular creature walks up to 3 cells in a turn and then attacks once.
+- **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to at most 1 life and drops to the ground.
 - Step on a module on the ground and it’s yours. No room? Click your own creature to swap.
 - Crates also drop white supplies that help as soon as you step on them: the **last-gasp tin** restores up to 2 lives, the **energy drink** adds 2 steps, the **superglue** braces you and the **espresso** brings your whole team closer to a tantrum.
 - **Tantrum:** a team gets one piece of anger for every lost life and ripped module, and two for a fall into a chasm. With seven (four in a Duel and in Last Crab Standing) one creature may use its biggest hit. From the free game on, in every mode and in the campaign.
-- You win by knocking out all three rivals or destroying both chargers. After 12 rounds, remaining lives decide.
+- You win by knocking out the entire rival crew or destroying both chargers. After 12 rounds, remaining lives decide.
 - The **First game** teaches you to walk, whack, rip and snap on. The **Second game** adds crates and bracing: skip your attack and nobody can move you, and hits hurt 1 less. The **Free game** opens everything: build your crew, give it modules and pick the sea bed. “Shuffle” draws it all again.
 
 Before you click, the game shows the damage, the direction of the push, and which module flies off and where. You can undo steps until you attack.
@@ -51,7 +51,7 @@ Before you click, the game shows the damage, the direction of the push, and whic
 ![Four sea beds: reef, vents, anemones and wreckage](docs/dna.jpg)
 
 ### Training
-Twenty-three short one-turn situations, one trick each: how to rip off a claw, where to push, what the harpoon, magnet or bubble is good for, and how to combine attacks. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
+Forty short one-turn situations cover all 28 attacks and tantrums, 16 modules and 4 supplies, arranged in six groups across two pages. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
 
 ### Other modes
 - **Duel:** one on one, two different attacks per turn, three spare modules in your pocket.
@@ -62,7 +62,7 @@ Twenty-three short one-turn situations, one trick each: how to rip off a claw, w
 Any seat can be taken by a human or by an easy, medium or hard computer.
 
 ### Network game
-One player hosts (**Network game → Host**) and sends the others their address; up to three can join. On a home network the game is usually found by itself. If you’re not in the same house, everybody turns on the same VPN (Hamachi, ZeroTier, Tailscale, Radmin). No server needed. Everybody needs the same version, and the host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817).
+One player hosts (**Network game → Host**) and sends the others their address; up to three can join. On a home network the game is usually found by itself. If you’re not in the same house, everybody turns on the same VPN (Hamachi, ZeroTier, Tailscale, Radmin). No server needed. Everybody needs the same version, and the host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817). On Windows, use **Network game → Windows firewall → Allow LAN** on the host computer, confirm the administrator prompt and try connecting again. Manual instructions are also available.
 
 If a friend loses connection, the game waits a minute and keeps trying to bring them back. Then the computer takes over, but they can return for as long as the match lasts (**Network game → Return to the match**). The host’s match is saved, so after a crash or a break the host can open it again (**Open again**).
 

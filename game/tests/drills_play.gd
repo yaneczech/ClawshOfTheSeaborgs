@@ -83,7 +83,12 @@ func run() -> void:
 	var to := int(OS.get_environment("TO")) if OS.has_environment("TO") else Drills.LIST.size() - 1
 	var page: DrillsScreen = root.find_children("*", "DrillsScreen", true, false)[0]
 	if from == 0: await tap(Words.DRILL.start % 1)
-	else: await click(page.spot(from).get_center())
+	else:
+		while not page.on_page(from):
+			await tap(Words.DRILL.next_page)
+			await process_frame
+		shot("selected_page")
+		await click(page.spot(from).get_center())
 	for index in range(from, to + 1):
 		await app.swapped
 		view = app.battle_view

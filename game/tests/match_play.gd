@@ -36,7 +36,7 @@ func run() -> void:
 	app.scene.play.emit()
 	expect(await arrive(PickScreen), "choice of the game"); await rest(0.2); await shot("3pick")
 	app.scene.chosen.emit(game)
-	if game >= 2:
+	if game >= 2 or app.settings.drivers[1] == -1:
 		expect(await arrive(CrewScreen), "crews and floors")
 		if OS.has_environment("BIOME"): app.scene.biome = OS.get_environment("BIOME")
 		await rest(0.3); await shot("3crew")

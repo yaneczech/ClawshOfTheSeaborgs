@@ -22,6 +22,18 @@ const BORGS := {
 	"spiny": {"hp": 6, "attack": "lunge", "bang": "skewer", "module": "battery"},
 }
 
+## The campaign reward has its own cost and stats, outside the ordinary random pool.
+const GIANT := {"hp": 10, "attack": "snip", "bang": "whirl", "module": "saw", "steps": 2, "strikes": 2, "cost": 2}
+
+static func borg(kind: String) -> Dictionary: return GIANT if kind == "giant" else BORGS.get(kind, {})
+static func crew_slots(kind: String) -> int: return int(borg(kind).get("cost", 1))
+static func knockout_points(kind: String) -> int: return SCORE_OUT * crew_slots(kind)
+
+static func crew_cost(crew: Array) -> int:
+	var total := 0
+	for one in crew: total += crew_slots(one.kind)
+	return total
+
 ## `range` counts cells in a straight line. `friends`: may also be used on your own.
 ## The magnet reaches in every direction, see Battle.pulls(); the mortar too, but only exactly that far.
 const ATTACKS := {

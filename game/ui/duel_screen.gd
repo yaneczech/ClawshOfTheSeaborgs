@@ -6,6 +6,7 @@ signal done
 signal again
 var battle: Battle
 var waits := false           # a guest: only the host may call a rematch
+var recruit_unlocked := false
 var mission := false         # the first player is the hero of the campaign
 var once := SeaPage.main_chip(Words.RESULT.again)
 var menu := Chip.new(Words.RESULT.menu, Vector2.ZERO, Vector2(120, 64), "link")
@@ -53,6 +54,7 @@ func _draw() -> void:
 	Ui.neon(self, Vector2(area.position.x - 6, 224), title, Chip.fit(title, 168, area.size.x - 200, "title"), Ui.PAPER, tone)
 	if not drawn: Ui.icon(self, Ui.MARKS[who], Vector2(area.end.x - 76, 164), 68, Ui.SIDES[who])
 	Ui.text(self, Vector2(area.position.x, 292), line, 32, Ui.MUTED)
+	if recruit_unlocked: Ui.text(self, Vector2(area.position.x, 328), Words.CREW.giant_unlocked, Chip.fit(Words.CREW.giant_unlocked, 28, area.size.x, "head"), Ui.GOLD, "head")
 	var panel := Rect2(area.position.x, 344, area.size.x, minf(520.0, area.end.y - 344))
 	page(panel)
 	draw_rect(Rect2(panel.position, Vector2(panel.size.x, 6)), tone)

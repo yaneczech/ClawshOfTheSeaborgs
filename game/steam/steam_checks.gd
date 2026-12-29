@@ -7,6 +7,7 @@ const INPUT_METHODS := [
 	"getActionSetHandle", "getDigitalActionHandle", "getAnalogActionHandle",
 	"getConnectedControllers", "getCurrentActionSet", "activateActionSet",
 	"getDigitalActionData", "getAnalogActionData", "runFrame", "triggerVibration",
+	"getInputTypeForHandle", "setLEDColor",
 	"steamShutdown", "inputShutdown"
 ]
 

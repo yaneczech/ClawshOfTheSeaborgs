@@ -27,15 +27,66 @@ var dyes: Array[Dyes] = []
 var go := SeaPage.main_chip(Words.CREW.fight)
 var shuffle := Chip.new(Words.CREW.shuffle, Vector2.ZERO, Vector2(120, 64), "link")
 var leave := Chip.new(Words.CREW.back, Vector2.ZERO, Vector2(120, 64), "link")
+var giant_allowed := false
+var benched := {}              # the slot temporarily given to the giant
+var fixed := false                 # introductory matches have a fixed crew and floor
+var player_step := -1
+var handed := -9999                # when the page went to the next player
+var inputs := {}
+var input_chip := Chip.new("", Vector2.ZERO, Vector2(440, 64), "dial")
+var by_hand := {}                 # who chose their controls with the arrows; nothing changes those by itself
+var passed := {}                  # controllers that go round the table
+
+func humans() -> Array: return range(crews.size()).filter(func(who): return drivers[who] == -1)
+func local_steps() -> bool: return owners.is_empty() and humans().size() > 1
+
+func ready_for_match() -> void:
+	if not local_steps(): fight.emit(); return
+	var people := humans()
+	if player_step < 0: player_step = people[0]
+	else:
+		var next := people.find(player_step) + 1
+		if next >= people.size(): fight.emit(); return
+		player_step = people[next]
+		handed = Time.get_ticks_msec()
+	if is_instance_valid(Pad.active): Pad.active.change_hands()
+
+func back_step() -> void:
+	if player_step < 0: back.emit(); return
+	var people := humans()
+	var before := people.find(player_step) - 1
+	if before >= 0: player_step = people[before]
+	elif fixed: back.emit()
+	else: player_step = -1
+	if is_instance_valid(Pad.active): Pad.active.change_hands()
+
+## Whether whoever is choosing now may use this. Pressing something on a controller chooses it, so that it is clear which one is which.
+func takes(source: String, claim := false) -> bool:
+	if source in ["", Pad.KEYBOARD]: return not Pad.reserved(inputs, player_step, source)
+	var other = inputs.find_key(source)
+	if other != null and other != player_step:
+		if by_hand.has(other) or Pad.controllers().size() >= humans().size(): return not Pad.reserved(inputs, player_step, source)
+		# Fewer controllers than people: nobody keeps this one for themselves.
+		if claim:
+			inputs.erase(other)
+			passed[source] = true
+	elif claim and not by_hand.has(player_step) and not passed.has(source): inputs[player_step] = source
+	return true
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	main = go
 	out = leave
-	go.pressed.connect(func(): fight.emit())
+	# The same button confirms for everybody: a double click must not skip the next player.
+	go.pressed.connect(func(): if Time.get_ticks_msec() - handed > 700: ready_for_match())
 	shuffle.pressed.connect(mix)
-	leave.pressed.connect(func(): back.emit())
-	for chip in [go, shuffle, leave]: add_child(chip)
+	leave.pressed.connect(back_step)
+	for chip in [go, shuffle, leave, input_chip]: add_child(chip)
+	input_chip.font_size = 27
+	input_chip.stepped.connect(func(way):
+		if player_step < 0: return
+		inputs[player_step] = Pad.next_source(inputs, player_step, way)
+		by_hand[player_step] = true)
 	for who in Defs.MODES[mode].most:
 		if who >= drivers.size(): drivers.append(-1 if who < 2 else -2)
 		var chip := Chip.new("", Vector2.ZERO, Vector2(312, 52), "dial")
@@ -47,18 +98,23 @@ func _ready() -> void:
 		var row := Dyes.new(4 if Defs.MODES[mode].most == 2 else 2)
 		row.may = func(tone): return may(who) and vacant(tones, tone, who, me)
 		row.chosen.connect(func(tone: int):
+			if not may(who) or not vacant(tones, tone, who, me): return
 			give(tones, who, tone)
 			changed.emit())
 		add_child(row)
 		dyes.append(row)
 	if crews.size() != Defs.MODES[mode].most: mix()
+	if fixed and local_steps(): player_step = humans()[0]
 	if me > 0:
 		go.disabled = true
 		go.font_size = 36
 		go.caption = Words.NET.wait
 
 ## Over the network everybody dresses only their own; the host also those nobody else holds.
-func may(who: int) -> bool: return owners.is_empty() or owners[who] == me
+func may(who: int) -> bool:
+	if not owners.is_empty(): return owners[who] == me
+	if local_steps(): return who == player_step if player_step >= 0 else drivers[who] >= 0
+	return true
 
 func mix() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -66,15 +122,18 @@ func mix() -> void:
 	var plan: Dictionary = Defs.MODES[mode]
 	var old := crews if crews.size() == plan.most else []
 	crews = []
-	for who in plan.most: crews.append(old[who] if not old.is_empty() and not may(who) else LevelGen.random_crew(rng, plan.crew, plan.get("spares", 0)))
+	for who in plan.most: crews.append(old[who] if not old.is_empty() and not may(who) and not (owners.is_empty() and player_step < 0) else LevelGen.random_crew(rng, plan.crew, plan.get("spares", 0)))
 	if me == 0: biome = Defs.BIOMES.keys()[rng.randi() % Defs.BIOMES.size()]
 	changed.emit()
 
 ## The next one who could sit there; the third and the fourth seat may stay empty.
 func seat(who: int, way := 1) -> void:
-	if me > 0 or not may(who): return
+	if me > 0 or player_step >= 0 or fixed or (not owners.is_empty() and not may(who)): return
 	var lowest := -1 if who < 2 else -2
 	drivers[who] = posmod(drivers[who] - lowest + way, 3 - lowest) + lowest
+	if drivers[who] != -1:
+		inputs.erase(who)
+		by_hand.erase(who)
 	changed.emit()
 
 ## Only the seats somebody sits on: [crews, drivers].
@@ -109,32 +168,82 @@ func give(what: Array, who: int, one: int) -> void:
 	what[what.find(one)] = what[who]
 	what[who] = one
 
-## The next animal nobody else in the crew is; the next module of all.
+## Restore a full ordinary crew when the temporary unlock is unavailable.
+static func without_giant(crew: Array) -> Array:
+	var result := crew.filter(func(one): return one.kind != "giant")
+	if result.size() == crew.size(): return crew
+	while result.size() < Defs.crew_cost(crew):
+		var kind: String = Defs.BORGS.keys().filter(func(k): return result.all(func(one): return one.kind != k))[0]
+		result.append({"kind": kind, "module": Defs.BORGS[kind].module})
+	return result
+
+## The next animal nobody else in the crew is; the next module of the appropriate slot.
 func turn(who: int, index: int, what: String, way: int) -> void:
-	if not may(who):
+	if fixed or not may(who) or index >= crews[who].size():
 		Sfx.play("deny", 0.0, -10.0)
 		return
-	var one: Dictionary = crews[who][index]
+	var crew: Array = crews[who]
+	var one: Dictionary = crew[index]
 	var all: Array = Defs.BORGS.keys() if what == "kind" else Defs.MODULES.keys()
 	var spare := int(what) if what.is_valid_int() else -1
-	var at := all.find(one[what] if spare < 0 else one.spares[spare])
+	if what == "kind" and giant_allowed and Defs.MODES[mode].crew >= 2: all.append("giant")
+	if one.kind == "giant" and what != "kind":
+		all = all.filter(func(k): return Defs.slot(k) == ("claw" if what == "module" else "back"))
+	var before: String = one[what] if spare < 0 else one.spares[spare]
+	var at := all.find(before)
 	while true:
 		at = posmod(at + way, all.size())
-		if what == "module" or (what == "kind" and crews[who].all(func(c): return c.kind != all[at])): break
-		if spare >= 0: break
-	traded = [who, index, what, one[what] if spare < 0 else one.spares[spare]]
-	if spare < 0: one[what] = all[at]
-	else: one.spares[spare] = all[at]
+		if what != "kind" or crew.all(func(c): return c.kind != all[at]): break
+	var selected: String = all[at]
+	var shape_changed := what == "kind" and (before == "giant" or selected == "giant")
+	if shape_changed:
+		if selected == "giant":
+			var spare_index := index + 1 if index + 1 < crew.size() else index - 1
+			var other: Dictionary = crew[spare_index]
+			benched[who] = other.duplicate(true)
+			var claw: String = one.module if Defs.slot(one.module) == "claw" else (other.module if Defs.slot(other.module) == "claw" else "saw")
+			var back: String = one.module if Defs.slot(one.module) == "back" else (other.module if Defs.slot(other.module) == "back" else "armor")
+			crew[index] = {"kind": "giant", "module": claw, "spares": [back]}
+			crew.remove_at(spare_index)
+		else:
+			crew[index] = {"kind": selected, "module": one.module}
+			var returned: Dictionary = benched.get(who, {})
+			if returned.is_empty() or crew.any(func(c): return c.kind == returned.kind):
+				var free: String = Defs.BORGS.keys().filter(func(k): return crew.all(func(c): return c.kind != k))[0]
+				returned = {"kind": free, "module": one.spares[0]}
+			crew.insert(index + 1, returned)
+			benched.erase(who)
+		# Old hit rectangles belong to a different arrangement.
+		hot = -1
+		spots = []
+		pair = []
+		traded = []
+		if is_instance_valid(Pad.active): Pad.active.reset_focus()
+	else:
+		traded = [who, index, what, before]
+		if spare < 0: one[what] = selected
+		else: one.spares[spare] = selected
 	Sfx.play("select" if what == "kind" else "equip", 0.04, -8.0)
 	changed.emit()
 
 func _process(delta: float) -> void:
 	super(delta)
-	foot([leave, shuffle])
+	shuffle.visible = player_step < 0 and not fixed
+	input_chip.visible = player_step >= 0
+	if player_step >= 0:
+		input_chip.caption = Pad.source_name(inputs.get(player_step, ""))
+		go.caption = Words.PAUSE.input_start if player_step == humans().back() else Words.PAUSE.input_next
+	elif local_steps(): go.caption = Words.PAUSE.input_setup
+	elif me == 0: go.caption = Words.CREW.fight
+	foot([leave, shuffle, input_chip])
 	if Ui.flags != flags or Ui.tones != tones: Ui.wear(flags, tones)
 	for who in seats.size():
 		seats[who].tint = Ui.SIDES[who]
 		seats[who].caption = Words.DRIVERS[drivers[who] + 2]
+		if owners.is_empty():
+			seats[who].disabled = fixed or player_step >= 0
+			seats[who].look = "quiet" if seats[who].disabled else "dial"
+			dyes[who].visible = may(who)
 		if not owners.is_empty():
 			if drivers[who] == -1 and owners[who] == me: seats[who].caption = Words.NET.you
 			elif drivers[who] == -1: seats[who].caption = Words.NET.boss if owners[who] == 0 else Words.NET.friend % owners[who]
@@ -156,6 +265,7 @@ func targets() -> Array:
 	var list := []
 	for spot in spots:
 		if spot.size() > 3 and spot[3] is bool: continue
+		if not spot[1].is_valid(): continue
 		var one := {"rect": spot[0], "act": func(): if spot[1].is_valid(): spot[1].call()}
 		if spot.size() > 3: one.turn = spot[3]
 		list.append(one)
@@ -186,18 +296,25 @@ func _draw() -> void:
 	if traded.slice(0, 3) != place: traded = []
 	spots = []
 	var title: String = Words.CREW.title if Defs.MODES[mode].crew > 1 else Words.CREW.solo
-	heading(title, Words.GAMES[Defs.CARDS.rfind(mode)][0])
+	heading(Words.PAUSE.input_ready if fixed else title, Words.GAMES[Defs.CARDS.rfind(mode)][0] if player_step < 0 else "")
+	if player_step >= 0:
+		Ui.text(self, Vector2(frame().position.x, 132), Words.PAUSE.input_player % (player_step + 1), 44, Ui.SIDES[player_step], "head", HORIZONTAL_ALIGNMENT_RIGHT, frame().size.x)
 	for who in crews.size():
 		if Defs.MODES[mode].crew > 1: draw_crew(who)
 		else: draw_loner(who)
-	draw_floors()
+	if not fixed: draw_floors()
+	if player_step >= 0:
+		Ui.text(self, input_chip.position + Vector2(0, -10), Words.PAUSE.input_device, 25, Ui.MUTED, "head")
 	# Two lines explain whatever the mouse is on: the animal and its module together, or what has just been given away.
-	var about := [line if line != "" else Words.by(Words.CREW.hint if owners.is_empty() else Words.NET.hint), ""]
-	if not pair.is_empty():
+	var about := [line if line != "" else ((Words.PAUSE.input_fixed if fixed else Words.PAUSE.input_confirm) if player_step >= 0 else (Words.PAUSE.input_lobby if local_steps() else Words.by(Words.CREW.hint if owners.is_empty() else Words.NET.hint))), ""]
+	if not pair.is_empty() and pair[0] < crews.size() and pair[1] < crews[pair[0]].size():
 		var one: Dictionary = crews[pair[0]][pair[1]]
-		if place[2] in ["kind", "module"]: about = [about_of("kind", one.kind), about_of("module", one.module)]
+		if place[2] == "kind" and one.kind == "giant": about = [Words.ATTACKS[Defs.GIANT.attack][1], Words.TRAITS.giant]
+		elif place[2] in ["kind", "module"]: about = [about_of("kind", one.kind), about_of("module", one.module)]
+		elif place[2].is_valid_int() and one.has("spares") and int(place[2]) < one.spares.size(): about = [about_of("kind", one.kind), about_of("module", one.spares[int(place[2])])]
 		if not traded.is_empty():
 			about = [about_of(place[2], one.kind if place[2] == "kind" else (one.module if place[2] == "module" else one.spares[int(place[2])])), Words.CREW.before % about_of(place[2], traded[3])]
+	if pair.is_empty() and line == "" and giant_allowed and Defs.MODES[mode].crew >= 2: about[1] = Words.CREW.giant_hint
 	for i in 2:
 		if about[i] == "": continue
 		Ui.text(self, Vector2(page_rect(0).position.x, row() - 52 + i * 34), about[i], Chip.fit(about[i], 26, page_rect(crews.size() - 1).end.x - page_rect(0).position.x, "body"), Ui.MUTED if line == "" or (i == 1 and not traded.is_empty()) else Ui.PAPER)
@@ -206,6 +323,7 @@ static func about_of(what: String, kind: String) -> String: return about(kind) i
 
 ## A picture between two arrows. The picture itself goes on to the next one.
 func chooser(at: Vector2, r: float, who: int, index: int, what: String, text: String) -> void:
+	if fixed or not may(who): return
 	var whole := Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 	var lit := whole.has_point(Ui.mouse(self))
 	for way in [-1, 1]:
@@ -223,7 +341,7 @@ func knob(at: Vector2, way: int, on: bool, lit: bool) -> void:
 func panel(who: int) -> Rect2:
 	var rect := page_rect(who)
 	# The crew one is working on is lighter and has a thicker head.
-	var busy := rect.has_point(Ui.mouse(self)) and may(who)
+	var busy := (rect.has_point(Ui.mouse(self)) and may(who)) or who == player_step
 	page(rect, false)
 	if busy: draw_rect(rect, Color(Ui.SIDES[who], 0.07))
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 12 if busy else 6)), Ui.SIDES[who])
@@ -233,6 +351,7 @@ func panel(who: int) -> Rect2:
 	# The arrows stay where they are however long the name is.
 	var room := 0.0
 	for one in Words.SIDES: room = maxf(room, Ui.wide(one, 38, "head"))
+	if not may(who): return rect
 	var whole := Rect2(rect.position + Vector2(56, 24), Vector2(room + 48, ARROW))
 	var lit := whole.has_point(Ui.mouse(self))
 	for way in [-1, 1]:
@@ -244,28 +363,39 @@ func panel(who: int) -> Rect2:
 	return rect
 
 static func about(kind: String) -> String:
-	var text := "%s: %s" % [Words.NAMES[kind], Words.ATTACKS[Defs.BORGS[kind].attack][1]]
+	var text := "%s: %s" % [Words.NAMES[kind], Words.ATTACKS[Defs.borg(kind).attack][1]]
 	return text + " " + Words.TRAITS[kind] if Words.TRAITS.has(kind) else text
 
 func draw_crew(who: int) -> void:
 	var rect := panel(who)
 	var column := (rect.size.x - 32) / 3.0
-	for index in 3:
+	var used := 0
+	for index in crews[who].size():
 		var one: Dictionary = crews[who][index]
-		var x := roundf(rect.position.x + 16 + column * (index + 0.5))
+		var giant: bool = one.kind == "giant"
+		var cost := Defs.crew_slots(one.kind)
+		var width := column * cost
+		var x := roundf(rect.position.x + 16 + column * used + width * 0.5)
+		used += cost
 		var y := rect.position.y + 112 + FACE * 0.5
 		# Who and with what is one choice, so both light up together.
 		if pair == [who, index]:
-			var whole := Rect2(x - column * 0.5 + 4, rect.position.y + 96, column - 8, 412)
+			var whole := Rect2(x - width * 0.5 + 4, rect.position.y + 96, width - 8, 412)
 			draw_rect(whole, Color(Ui.RAISED, 0.8))
 			draw_rect(whole, Ui.SIDES[who], false, 3.0)
-		specimen(one.kind, Vector2(x, y), FACE, who)
-		chooser(Vector2(x, y), FACE * 0.5, who, index, "kind", about(one.kind))
-		Ui.text(self, Vector2(x - column * 0.5, y + FACE * 0.5 + 40), Words.NAMES[one.kind], 32, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, column)
+		var face_size := FACE * 1.18 if giant else FACE
+		specimen(one.kind, Vector2(x, y), face_size, who)
+		chooser(Vector2(x, y), face_size * 0.5, who, index, "kind", about(one.kind))
+		var label: String = Words.NAMES[one.kind] + (" · " + Words.CREW.giant_cost if giant else "")
+		Ui.text(self, Vector2(x - width * 0.5, y + FACE * 0.5 + 40), label, Chip.fit(label, 32, width - 12, "head"), Ui.GOLD if giant else Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, width)
 		y += FACE * 0.5 + 80 + PART * 0.5
-		Ui.slot(self, one.module, Rect2(Vector2(x, y) - Vector2.ONE * PART * 0.5, Vector2.ONE * PART))
-		chooser(Vector2(x, y), PART * 0.5, who, index, "module", "%s: %s" % [Words.NAMES[one.module], Words.MODULES[one.module]])
-		Ui.text(self, Vector2(x - column * 0.5, y + PART * 0.5 + 38), Words.SHORT[one.module], 28, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, column)
+		var equipment: Array = [one.module] + (one.spares if giant else [])
+		for part in equipment.size():
+			var kind: String = equipment[part]
+			var center: float = x + (part - (equipment.size() - 1) * 0.5) * column
+			Ui.slot(self, kind, Rect2(Vector2(center, y) - Vector2.ONE * PART * 0.5, Vector2.ONE * PART))
+			chooser(Vector2(center, y), PART * 0.5, who, index, "module" if part == 0 else "0", "%s: %s" % [Words.NAMES[kind], Words.MODULES[kind]])
+			Ui.text(self, Vector2(center - column * 0.5, y + PART * 0.5 + 38), Words.SHORT[kind], 28, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, column)
 
 ## One animal with all it can carry: what fits goes on, the rest waits in the pocket.
 func draw_loner(who: int) -> void:
@@ -297,7 +427,7 @@ func draw_loner(who: int) -> void:
 		full[slot] = true
 
 func pick_floor(kind: String) -> void:
-	if me > 0: return
+	if me > 0 or player_step >= 0 or fixed: return
 	biome = kind
 	Sfx.play("select", 0.0, -8.0)
 	changed.emit()
@@ -317,4 +447,4 @@ func draw_floors() -> void:
 		var label: String = Words.BIOMES[kind][0]
 		Ui.text(self, rect.position + Vector2(120, 64), label, Chip.fit(label, 34, wide - 132, "head"), Ui.PAPER if on or over else Ui.QUIET, "head")
 		if on: draw_rect(Rect2(rect.position, Vector2(wide, 6)), Ui.GOLD)
-		spots.append([rect, pick_floor.bind(kind), "%s: %s" % Words.BIOMES[kind]])
+		if player_step < 0 and me == 0: spots.append([rect, pick_floor.bind(kind), "%s: %s" % Words.BIOMES[kind]])

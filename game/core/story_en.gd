@@ -14,10 +14,10 @@ const UI := {"title": "The Claim", "go": "Let’s go", "on": "Continue", "afresh
 const PERKS := {
 	"tank": ["Bigger tank", "Everybody has one more life."],
 	"coffee": ["Strong coffee", "In the first round everybody gets one more step."],
-	"grip": ["Non-slip feet", "Currents, vents and anemones can’t move you."],
-	"crowbar": ["Crowbar", "Even a hit for 1 rips off a claw."],
-	"spring": ["Springs", "Whatever you push flies one cell farther."],
-	"tape": ["Duct tape", "In rounds 3, 6 and 9 it fixes 1 life for everybody."],
+	"grip": ["Non-slip feet", "Currents and vents cannot move you. Anemones stop movement but do not stick you for the next turn."],
+	"crowbar": ["Crowbar", "Even a hit of strength 1 on a rival can rip off its claw module."],
+	"spring": ["Springs", "Attacks that push or throw targets move them one extra cell."],
+	"tape": ["Duct tape", "At the start of your turn in rounds 3, 6 and 9, each injured creature regains 1 life."],
 	"pocket": ["Deep pockets", "Everybody can carry one more module in their pocket."],
 }
 const RESULT := {"reach": "The form is on the counter. Even the right side up.", "survive": "The lunch break is over. You are not.", "boss": "The Manager is currently out of the office, and out of his shell.", "lost": "We have carefully considered your request, and then we threw you out."}
@@ -145,6 +145,7 @@ const TALES := {
 		["lawyer", "Objection! Actually, no. That was beautiful."],
 		["crab", "So what about our complaint?"],
 		["boxer", "I’m taking you on as clients. The company has owed me lunch money for twelve years anyway."],
+		["boxer", "My office specializes in crustacean disputes. It’s a very crabby district."],
 		["ship", "Lawyer added to the crew. Hourly rate: two punches."],
 	]],
 	"stamp": [[

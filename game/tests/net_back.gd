@@ -7,6 +7,16 @@ var out := OS.get_environment("DIR")
 var role := OS.get_environment("ROLE")
 var rng := RandomNumberGenerator.new()
 var calm := true             # nobody hits anybody until the host has been away, so that the match lasts that long
+var far := OS.has_environment("FAKE_EOS")      # over the made-up internet instead of the home network
+## The code goes from the host to the guests by a file, as it would by a message.
+func note() -> String: return OS.get_environment("FAKE_EOS").path_join("code.txt")
+func found() -> bool: return not far or FileAccess.file_exists(note())
+func address() -> String: return FileAccess.get_file_as_string(note()) if far else "127.0.0.1:%d" % Link.PORT
+func open_up() -> void:
+	(app.scene.create_far if far else app.scene.create).pressed.emit()
+	if not far: return
+	await until(func(): return app.link != null and app.link.room.state == Link.OPEN, "the room is open")
+	FileAccess.open(note(), FileAccess.WRITE).store_string(Online.show_code(app.link.room.code))
 func _initialize() -> void:
 	OS.set_environment("SEABORGS_TEST", "1")
 	call_deferred("run")
@@ -32,6 +42,7 @@ func until(test: Callable, what: String, seconds := 60.0) -> bool:
 	return false
 func at(type: Variant) -> bool: return is_instance_valid(app) and is_instance_valid(app.scene) and is_instance_of(app.scene, type) and not app.swapping and app.curtain.color.a <= 0.0
 func start() -> void:
+	if far: preload("res://game/tests/eos_fake.gd").plug()
 	app = load("res://game/main.tscn").instantiate()
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	root.add_child(app)
@@ -76,7 +87,7 @@ func run() -> void:
 	quit(bad)
 
 func host() -> void:
-	app.scene.create.pressed.emit()
+	await open_up()
 	await until(func(): return app.link != null and app.link.count == 1, "the friend comes")
 	app.scene.pick.pressed.emit()
 	await until(func(): return at(PickScreen), "the host picks")
@@ -120,7 +131,8 @@ func host() -> void:
 	await rest(4.0)
 
 func guest() -> void:
-	app.scene.field.text = "127.0.0.1:%d" % Link.PORT
+	await until(found, "the host is there")
+	app.scene.field.text = address()
 	await until(func():
 		if app.link == null and at(NetScreen): app.scene.go()
 		return app.link != null and app.link.me > 0, "let in")
@@ -135,7 +147,7 @@ func guest() -> void:
 	await until(func(): return mine(here()), "it is played")
 	await rest(0.5)
 	var there := here().battle.checksum()
-	app.link.peers[0].stream.disconnect_from_host()
+	app.link.peers[0].wire.cut()
 	var board := here().get_instance_id()
 	await until(func(): return app.recall > 0, "it calls back by itself")
 	await until(func(): return at(BattleView) and here().get_instance_id() != board and mine(here()), "and is back on the board")

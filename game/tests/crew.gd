@@ -18,6 +18,7 @@ func run() -> void:
 	root.size = Vector2i(1920, 1080)
 	root.add_child(Sfx.new())
 	var page := CrewScreen.new()
+	page.drivers = [-1, 1]
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(page)
 	for i in 4: await process_frame
