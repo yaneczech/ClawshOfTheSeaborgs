@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pictures for Microsoft Store: the workshop with the logo in the sizes the store asks for, and the same without any words.
 ## OUT=/dir Godot --path . -s res://game/source/store_art.gd
+## TAKES=8 makes eight of each, a moment apart: hero_0.png and so on. The arms keep working, so pick one without a flash.
 const SIZES := {"poster": Vector2i(1440, 2160), "box": Vector2i(2160, 2160), "hero": Vector2i(3840, 2160)}
 
 func _initialize() -> void:
@@ -21,6 +22,8 @@ func run() -> void:
 	room.add_child(menu)
 	for layer in menu.get_children().filter(func(n): return n is CanvasLayer): layer.visible = false
 	menu.stage.drift = 0.0
+	# No words but the logo: the screen over the docks speaks one language and the hero picture must have none.
+	for one in menu.board.find_children("*", "Label3D", true, false): one.modulate.a = 0.0; one.outline_modulate.a = 0.0
 	var layer := CanvasLayer.new()
 	room.add_child(layer)
 	var picture := Image.new()
@@ -42,5 +45,8 @@ func run() -> void:
 			"box": menu.stage.look_from(MenuScreen.LIFT + Vector3(0, 1.75, 0), 8.0, 11.0, 14.0, true)
 			"hero": menu.stage.look_from(MenuScreen.LIFT + Vector3(-0.6, 1.05, 0), 7.4, 9.0, 10.0, true)
 		await create_timer(2.2).timeout
-		room.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("OUT"), key])
+		var takes := maxi(1, OS.get_environment("TAKES").to_int())
+		for take in takes:
+			if take: await create_timer(0.7).timeout
+			room.get_texture().get_image().save_png("%s/%s%s.png" % [OS.get_environment("OUT"), key, "_%d" % take if takes > 1 else ""])
 	quit()

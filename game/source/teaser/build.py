@@ -14,10 +14,10 @@ TONGUE = os.environ.get("LANGUAGE", "cs")
 FONT = "game/assets/fonts/SairaCondensed-Black.ttf"
 WORDS = {
     "cs": {"calm": "Na dně moře býval klid.", "motor": "Pak si humr koupil motorovku.", "tear": "Urvi", "snap": "Nacvakni", "fall": "Shoď", "reel": "Přicucni se", "toss": "Přehoď", "dart": "Udeř a uplav", "bass": "Přidej basy", "cafe": "Dej si kafe", "table": "Každý tah vidíš předem", "bang": "Třesk!",
-        "came": "A pak přišel…", "boss": "Šéf", "floors": "4 mořská dna", "crew": "9 korýšů", "gear": "16 modulů", "campaign": "Kampaň", "drill": "Cvičiště", "net": "Hra po síti",
+        "came": "A pak přišel…", "boss": "Šéf", "floors": "5 mořských den", "mud": "Krabukičó", "crew": "9 korýšů", "gear": "16 modulů", "campaign": "Kampaň", "drill": "Cvičiště", "net": "Přes internet",
         "motto": "Urvi soupeři klepeto a pusť se s ním do něj.", "where": "Mac, Windows a Linux"},
     "en": {"calm": "The sea bed used to be quiet.", "motor": "Then the lobster bought a chainsaw.", "tear": "Rip", "snap": "Snap on", "fall": "Shove", "reel": "Latch on", "toss": "Toss", "dart": "Hit and run", "bass": "Turn it up", "cafe": "Grab a coffee", "table": "See every move before you make it", "bang": "Tantrum!",
-        "came": "And then came…", "boss": "The boss", "floors": "4 sea beds", "crew": "9 crustaceans", "gear": "16 modules", "campaign": "Campaign", "drill": "Training", "net": "Network game",
+        "came": "And then came…", "boss": "The boss", "floors": "5 sea beds", "mud": "Crabukicho", "crew": "9 crustaceans", "gear": "16 modules", "campaign": "Campaign", "drill": "Training", "net": "Play online",
         "motto": "Rip off your rival’s claw. Then hit them with it.", "where": "Mac, Windows and Linux"},
 }[TONGUE]
 # Ink, paper and neon of the logo; a loud title is coloured like its claw.
@@ -49,19 +49,23 @@ FIGHT = [
     # 2: the song takes a breath, time for coffee, for a look at the game and around; its last bar rises to the giant
     ("cafe", 4, [(0, "walk", -.1), (1, "use", 0), (4, "use", 1.7)], [(1, 3.8, "cafe", 250, ICE, MID, LOW)], [(1, .4)]),
     ("table", 8, [(0, "in", .02), (5, "hurt", -.1), (6, "hurt", .25), (8, "hurt", 1.2)], [(.4, 7.7, "table", 118, ICE, MID, 890)], [(5, .6)]),
-    ("reef", 4, [(0, "in", 0), (4, "in", 2.0)], [(0, 4, "floors", 210, ICE, MID, LOW)], [(0, .5)]),
-    ("vents", 4, [(0, "in", 0), (4, "in", 2.0)], [(-4, 4, "floors", 210, ICE, MID, LOW)], []),
-    ("garden", 4, [(0, "in", 0), (4, "in", 2.0)], [(-8, 4, "floors", 210, ICE, MID, LOW)], []),
-    ("wreck", 4, [(0, "in", 0), (4, "in", 2.0)], [(-12, 3.9, "floors", 210, ICE, MID, LOW)], []),
+    # Four floors in a hurry, the new one takes its time.
+    ("reef", 2, [(0, "in", .2), (2, "in", 1.4)], [(0, 2, "floors", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("vents", 2, [(0, "in", .2), (2, "in", 1.4)], [(-2, 2, "floors", 210, ICE, MID, LOW)], []),
+    ("garden", 2, [(0, "in", .2), (2, "in", 1.4)], [(-4, 2, "floors", 210, ICE, MID, LOW)], []),
+    ("wreck", 2, [(0, "in", .2), (2, "in", 1.4)], [(-6, 1.9, "floors", 210, ICE, MID, LOW)], []),
+    ("mud", 4, [(0, "in", 0), (4, "in", 2.2)], [(0, 4, "mud", 290, HOT, MID, LOW)], [(0, .8)]),
+    ("burrow", 4, [(0, "walk", .1), (1.3, "walk", .62), (2, "out", -.1), (3, "tear", -.03), (3.4, "tear", .1), (4, "tear", .45)], [(-4, 1.2, "mud", 290, HOT, MID, LOW)], [(3, .9)]),
     ("kanji", 4, [(0, "in", 0), (4, "in", 2.2)], [(.5, 3.8, "came", 100, None, MID, 930)], []),
     # 3: the climax, up to the last blow of the song, which is the logo
     ("boss", 4, [(0, "in", .12), (4, "in", 2.2)], [(0, 3.9, "boss", 370, HOT, MID, 880)], [(0, 1.3)]),
     ("plow", 4, [(0, "hurt", -.6), (1, "hurt", -.1), (1.7, "hurt", .08), (4, "hurt", 1.3)], [(1, 3.8, "bang", 330, HOT, MID, LOW)], [(1, 1.2)]),
     ("crew", 6, [(0, "in", .4), (6, "in", 4.6)], [(0, 5.9, "crew", 210, ICE, MID, LOW)], [(0, .5)]),
-    ("gear", 6, [(0, "in", .4), (6, "in", 4.0)], [(0, 5.9, "gear", 210, ICE, MID, LOW)], [(0, .5)]),
+    ("gear", 4, [(0, "in", .4), (4, "in", 3.0)], [(0, 3.9, "gear", 210, ICE, MID, LOW)], [(0, .5)]),
     ("press", 4, [(0, "hurt", -.9), (1, "hurt", -.3), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "campaign", 250, CLAW, MID, LOW)], [(2, .9)]),
     ("lunge", 4, [(0, "tear", -.55), (1, "tear", -.2), (2, "tear", 0), (4, "tear", .7)], [(0, 3.9, "drill", 250, CLAW, MID, LOW)], [(2, .9)]),
-    ("slap", 4, [(0, "hurt", -.5), (1, "hurt", -.25), (2, "hurt", 0), (4, "hurt", .7)], [(0, 3.9, "net", 250, CLAW, MID, LOW)], [(2, .9)]),
+    ("code", 2, [(0, "in", .15), (2, "in", 1.25)], [(0, 2, "net", 185, CLAW, 1265, LOW+20)], [(0, .4)]),
+    ("chat", 4, [(0, "in", .2), (1, "hurt", -.06), (2, "walk", .1), (4, "chain", .75)], [(-2, 3.9, "net", 185, CLAW, 1265, LOW+20)], [(1, .8)]),
 ]
 # One song from beginning to end, "Under the fight" from the soundtrack: from which second and how many beats.
 # Its sentences begin at 80.12, 96.12, 112.12 (the breath), 128.12 (the climax) and 144.12 (the climax said again), and at 160.12
@@ -71,17 +75,21 @@ SONG, LAST = [(80.12, 16), (104.12, 48), (144.12, 32)], 160.12
 SILENT = {"bass"}    # the song plays alone
 END = 5.4            # seconds of the last picture
 
+# What is small in a shot is looked at from nearer: this part of it fills the picture.
+NEAR = {"chat": (0, 270, 1440, 1080)}
+
 class Shot:
     """Where on the disk a moment of a shot is."""
     seen = {}
     def __init__(self, name):
-        self.at = f"{FILM}/{TONGUE}_{name}" if os.path.isdir(f"{FILM}/{TONGUE}_{name}") else f"{FILM}/{name}"
+        self.near = NEAR.get(name); self.at = f"{FILM}/{TONGUE}_{name}" if os.path.isdir(f"{FILM}/{TONGUE}_{name}") else f"{FILM}/{name}"
         log = open(self.at+"/log.txt").read()
         self.rate = int(re.search(r"RATE (\d+)", log)[1]); self.marks = {}
         for n, what in re.findall(r"MARK (\d+) (\w+)", log): self.marks.setdefault(what, int(n)/self.rate)
         self.count = len([f for f in os.listdir(self.at) if f.endswith(".png")])
     def frame(self, sec):
         im = Image.open(f"{self.at}/f{min(self.count-1, max(0, round(sec*self.rate))):08d}.png").convert("RGB")
+        if self.near and not TALL: im = im.crop(self.near).resize((W, H), Image.BICUBIC)
         return stand(im) if TALL and im.width > im.height else im
 def stand(im):
     """The game as it is played is wide: the middle of the table, and the same out of focus around it."""
@@ -201,7 +209,7 @@ def smear(frame, much, way):
 def bars(frame, tall):
     if tall > 0: frame.paste((0, 0, 0), (0, 0, W, int(tall))); frame.paste((0, 0, 0), (0, H-int(tall), W, H))
 
-WHIP = {"reef", "vents", "garden", "wreck", "crew", "gear"}
+WHIP = {"reef", "vents", "garden", "wreck", "mud", "crew", "gear"}
 # Where the last picture has its logo and its lines, and how far apart these are.
 SIGN, LINES, APART = ((MID, 430), (MID, 1430), 135) if TALL else ((610, 390), (610, 745), 105)
 def picture(n):
