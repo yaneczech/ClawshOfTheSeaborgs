@@ -75,15 +75,21 @@ func run() -> void:
 	await app.swapped
 	await wait(0.7)
 	shot("menu")
+	if int(OS.get_environment("FROM")) >= Drills.many(): app.scampi_cheat = true      # the last ones are hers
 	await tap(Words.DRILL.menu)
 	await app.swapped
 	await wait(0.6)
 	shot("page")
 	var from := int(OS.get_environment("FROM"))
-	var to := int(OS.get_environment("TO")) if OS.has_environment("TO") else Drills.LIST.size() - 1
+	var to := int(OS.get_environment("TO")) if OS.has_environment("TO") else Drills.many() - 1
 	var page: DrillsScreen = root.find_children("*", "DrillsScreen", true, false)[0]
 	if from == 0: await tap(Words.DRILL.start % 1)
-	else: await click(page.spot(from).get_center())
+	else:
+		while not page.on_page(from):
+			await tap(Words.DRILL.next_page)
+			await process_frame
+		shot("selected_page")
+		await click(page.spot(from).get_center())
 	for index in range(from, to + 1):
 		await app.swapped
 		view = app.battle_view
@@ -123,7 +129,7 @@ func run() -> void:
 		shot("%02d_%s_won" % [index, key])
 		if index == to: break
 		await tap(Words.DRILL.next)
-	if to == Drills.LIST.size() - 1:
+	if to == Drills.many() - 1:
 		await tap(Words.DRILL.all)
 	else:
 		await press(KEY_ESCAPE)

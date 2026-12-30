@@ -1,12 +1,14 @@
 """Cuts the recorded shots into the teaser: picture, titles, sounds of the game and its music. See build.sh.
 LANGUAGE=en python build.py <folder with shots> <logo.png> <encoder> <out.mp4>        (needs numpy and Pillow)
+TALL=1 cuts the upright one for a phone from shots filmed upright.
 STILLS=<file.jpg> makes only a sheet of every cut, HITS=<file.jpg> only the frames around every blow."""
 import math, os, re, subprocess, sys, wave
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 FILM, LOGO, ENCODER, OUT = sys.argv[1:5]
-W, H, FPS, SR = 1920, 1080, 60, 44100
+TALL = os.environ.get("TALL") == "1"
+W, H, FPS, SR = (1080, 1920, 60, 44100) if TALL else (1920, 1080, 60, 44100)
 BEAT = 60/120        # of every song
 TONGUE = os.environ.get("LANGUAGE", "cs")
 FONT = "game/assets/fonts/SairaCondensed-Black.ttf"
@@ -26,7 +28,8 @@ CLAW, ICE, HOT = ((255, 90, 31), (255, 178, 31)), ((255, 255, 255), (126, 232, 2
 #   times:  (beat, mark in the log, seconds after it); in between the film runs faster or slower to fit
 #   words:  (first beat, last beat, which, size, colour, x, y)
 #   blows:  (beat, how hard); the picture jumps, shakes and tears its colours apart
-MID, LOW = W/2, 905
+# In the tall picture every word stands in the middle and in one height, above what the phone writes over the film.
+MID, LOW = W/2, 1290 if TALL else 905
 OPEN = [
     ("calm", 6, [(0, "in", 0), (6, "in", 2.65)], [(.7, 5.8, "calm", 88, None, MID, 880)], []),
     ("motor", 6, [(0, "in", .3), (3, "in", 1.6), (6, "in", 2.9)], [(.4, 5.9, "motor", 88, None, MID, 880)], [(3, .5)]),
@@ -77,7 +80,16 @@ class Shot:
         self.rate = int(re.search(r"RATE (\d+)", log)[1]); self.marks = {}
         for n, what in re.findall(r"MARK (\d+) (\w+)", log): self.marks.setdefault(what, int(n)/self.rate)
         self.count = len([f for f in os.listdir(self.at) if f.endswith(".png")])
-    def frame(self, sec): return Image.open(f"{self.at}/f{min(self.count-1, max(0, round(sec*self.rate))):08d}.png").convert("RGB")
+    def frame(self, sec):
+        im = Image.open(f"{self.at}/f{min(self.count-1, max(0, round(sec*self.rate))):08d}.png").convert("RGB")
+        return stand(im) if TALL and im.width > im.height else im
+def stand(im):
+    """The game as it is played is wide: the middle of the table, and the same out of focus around it."""
+    around = im.crop((656, 0, 1264, 1080)).resize((W//8, H//8), Image.BOX).filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v*.42)).resize((W, H), Image.BICUBIC)
+    table = im.crop((440, 0, 1480, 1080)).resize((W, round(1080*W/1040)), Image.BICUBIC)
+    top = 170
+    around.paste(NEON, (0, top-5, W, top+table.height+5)); around.paste(table, (0, top))
+    return around
 def shot(name):
     if name not in Shot.seen: Shot.seen[name] = Shot(name)
     return Shot.seen[name]
@@ -100,11 +112,18 @@ def title(text, size, tones):
     """Without tones a plain caption, with them letters of the logo: leaning, with ink, depth and a neon edge."""
     text = text.upper()
     font = ImageFont.truetype(FONT, size)
-    while tones and font.getlength(text) > W-260: size = int(size*.95); font = ImageFont.truetype(FONT, size)
-    box = font.getbbox(text)
+    def wide(one): return max(font.getlength(line) for line in one.split("\n"))
+    room = W-(190 if TALL else 260)
+    if TALL and wide(text) > room*(1.75 if tones else 1):      # in two lines where one would be small
+        words = text.split(" ")
+        halves = ["\n".join((" ".join(words[:k]), " ".join(words[k:]))) for k in range(1, len(words))]
+        if halves: text = min(halves, key=wide)
+    while (tones or TALL) and wide(text) > room: size = int(size*.95); font = ImageFont.truetype(FONT, size)
+    how = {"font": font, "align": "center", "spacing": int(size*(-.12 if tones else .05))}
+    box = [int(v) for v in ImageDraw.Draw(Image.new("L", (1, 1))).multiline_textbbox((0, 0), text, **how)]
     pad = int(size*.35)+20
     area = (box[2]-box[0]+2*pad, box[3]-box[1]+2*pad)
-    face = Image.new("L", area); ImageDraw.Draw(face).text((pad-box[0], pad-box[1]), text, font=font, fill=255)
+    face = Image.new("L", area); ImageDraw.Draw(face).multiline_text((pad-box[0], pad-box[1]), text, fill=255, **how)
     if not tones:
         im = Image.new("RGBA", area, INK+(0,)); dark = face.filter(ImageFilter.GaussianBlur(size*.10)).point(lambda v: min(255, int(v*2.2)))
         im.paste(INK, (0, 0), dark); im.paste((244, 242, 255), (0, 0), face)
@@ -143,7 +162,7 @@ for part in (OPEN, FIGHT):
         c = Cut(); c.name, c.shot, c.part, c.a, c.b = name, shot(name), part, now, now+beats*BEAT
         c.x = [now+t*BEAT for t, _, _ in times]; c.y = [c.shot.marks[mark]+sec for _, mark, sec in times]
         if c.y[-1]*c.shot.rate > c.shot.count: sys.exit(f"{name} is short: {c.y[-1]:.2f} s of {c.shot.count/c.shot.rate:.2f}")
-        c.words = [(now+f*BEAT, now+t*BEAT, which, size, x, y) for f, t, which, size, _, x, y in words]
+        c.words = [(now+f*BEAT, now+t*BEAT, which, size) + ((MID, LOW+190 if name == "table" else LOW) if TALL else (x, y)) for f, t, which, size, _, x, y in words]
         for _, _, which, size, tones, _, _ in words: letters.setdefault(which, title(WORDS[which], size, tones))
         c.blows = [(now+t*BEAT, hard) for t, hard in blows]
         cuts.append(c); now += beats*BEAT
@@ -152,7 +171,8 @@ finale = round(now*FPS)
 total = finale+round(END*FPS)
 if abs(sum(n for _, n in SONG)*BEAT-(hush-drop)) > .01: sys.exit("the music and the fight differ in length: %.2f beats" % ((hush-drop)/BEAT))
 print("drop %.2f, title %.2f, whole %.2f s" % (drop, now, total/FPS))
-logo = Image.open(LOGO).convert("RGBA"); logo = logo.resize((1060, round(1060*logo.height/logo.width)), Image.LANCZOS)
+logo = Image.open(LOGO).convert("RGBA"); broad = 960 if TALL else 1060
+logo = logo.resize((broad, round(broad*logo.height/logo.width)), Image.LANCZOS)
 lines = [title(WORDS["motto"], 60, None), title(WORDS["where"], 92, CLAW)]
 begin = shot("title").marks["in"]
 
@@ -182,16 +202,18 @@ def bars(frame, tall):
     if tall > 0: frame.paste((0, 0, 0), (0, 0, W, int(tall))); frame.paste((0, 0, 0), (0, H-int(tall), W, H))
 
 WHIP = {"reef", "vents", "garden", "wreck", "crew", "gear"}
+# Where the last picture has its logo and its lines, and how far apart these are.
+SIGN, LINES, APART = ((MID, 430), (MID, 1430), 135) if TALL else ((610, 390), (610, 745), 105)
 def picture(n):
     t = n/FPS
     if n >= finale:
         s = (n-finale)/FPS
         frame = struck(shot("title").frame(begin+s), s, 1.3)
         x = min(1.0, (s+1/FPS)/.13)
-        stick(frame, logo, (610+9*math.sin(s*90)*math.exp(-s/.12), 390), 1.0+1.1*(1-x)**2+.035*math.exp(-s/.3)*math.sin(s*24), min(1.0, x*2))
+        stick(frame, logo, (SIGN[0]+9*math.sin(s*90)*math.exp(-s/.12), SIGN[1]), 1.0+1.1*(1-x)**2+.035*math.exp(-s/.3)*math.sin(s*24), min(1.0, x*2))
         for k, one in enumerate(lines):
             y = min(1.0, max(0.0, (s-.95-k*.44)/.16))
-            stick(frame, one, (610-(1-y)**2*160, 745+k*105), 1.0, y)
+            stick(frame, one, (LINES[0]-(1-y)**2*160, LINES[1]+k*APART), 1.0, y)
         if s < .10: frame = Image.blend(Image.new("RGB", (W, H), "white"), frame, .15+s*8.5)
         if s > END-.6: frame = Image.blend(frame, Image.new("RGB", (W, H)), min(1.0, (s-END+.6)/.55))
         return frame
@@ -277,8 +299,10 @@ def sound():
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32767).astype("<i2").tobytes())
 
 def sheet(picks, path, across):
-    small = Image.new("RGB", (384*across, 216*-(-len(picks)//across)))
-    for k, n in enumerate(picks): small.paste(picture(n).resize((384, 216)), (k % across*384, k//across*216))
+    w, h = (216, 384) if TALL else (384, 216)
+    if TALL: across *= 2
+    small = Image.new("RGB", (w*across, h*-(-len(picks)//across)))
+    for k, n in enumerate(picks): small.paste(picture(n).resize((w, h)), (k % across*w, k//across*h))
     small.save(path, quality=88)
 if os.environ.get("STILLS"):
     sheet([round((c.a+(c.b-c.a)*x)*FPS) for c in cuts for x in ((.25, .8) if c.b-c.a > 1 else (.5,))]+[finale+k for k in (2, 8, 40, 200)], os.environ["STILLS"], 5); sys.exit()
@@ -289,14 +313,15 @@ if os.environ.get("SOUND"): sys.exit()
 from multiprocessing import get_context
 def raw(n):
     whole = picture(n)
-    return whole.convert("RGBA").tobytes("raw", "BGRA"), whole.resize((1280, 720), Image.LANCZOS).convert("RGBA").tobytes("raw", "BGRA") if n % 2 == 0 else None
+    return whole.convert("RGBA").tobytes("raw", "BGRA"), whole.resize((1280, 720), Image.LANCZOS).convert("RGBA").tobytes("raw", "BGRA") if n % 2 == 0 and not TALL else None
 if __name__ == "__main__":
     pipe = subprocess.Popen([ENCODER, OUT, OUT+".wav", str(W), str(H), str(FPS)], stdin=subprocess.PIPE)
     # The same for the page of the game: smaller, every other frame.
-    web = subprocess.Popen([ENCODER, OUT[:-4]+"-web.mp4", OUT+".wav", "1280", "720", str(FPS//2), "2300000"], stdin=subprocess.PIPE)
+    web = None if TALL else subprocess.Popen([ENCODER, OUT[:-4]+"-web.mp4", OUT+".wav", "1280", "720", str(FPS//2), "2300000"], stdin=subprocess.PIPE)
     with get_context("fork").Pool(8) as pool:
         for data, small in pool.imap(raw, range(total), 4):
             pipe.stdin.write(data)
             if small: web.stdin.write(small)
-    pipe.stdin.close(); web.stdin.close()
-    code = pipe.wait() or web.wait(); os.remove(OUT+".wav"); sys.exit(code)
+    pipe.stdin.close()
+    if web: web.stdin.close()
+    code = pipe.wait() or (web.wait() if web else 0); os.remove(OUT+".wav"); sys.exit(code)

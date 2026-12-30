@@ -8,6 +8,7 @@ class FakeSteam:
 	var connected := [100]
 	var assigned := {"Confirm": [1], "Back": [2], "Attack": [3], "Choose": [7], "Up": [8]}
 	var held := {"Confirm": true}
+	var lean := Vector2(0.2, 0.8)
 	var set_active := 0
 	var image_path := ""
 	var titles := {1: "A", 2: "B", 3: "X", 4: "Right Bumper", 5: "Left Paddle", 7: "Left Stick", 8: "D-pad Up"}
@@ -20,7 +21,7 @@ class FakeSteam:
 	func getDigitalActionOrigins(_handle, _set, action): return assigned.get(action, [])
 	func getAnalogActionOrigins(_handle, _set, action): return assigned.get(action, [])
 	func getDigitalActionData(_handle, action): return {"active": assigned.has(action), "state": held.get(action, false)}
-	func getAnalogActionData(_handle, action): return {"active": action == "Choose", "x": 0.2, "y": 0.8}
+	func getAnalogActionData(_handle, action): return {"active": action == "Choose", "x": lean.x, "y": lean.y}
 	func getStringForActionOrigin(origin): return titles.get(origin, "")
 	func getGlyphPNGForActionOrigin(_origin, _size, _style): return image_path
 	func getControllerForGamepadIndex(index): return 100 if index == 0 else 0
@@ -34,6 +35,9 @@ class Probe:
 	var axes := {}
 	var events := []
 	var lost := false
+	var allowed_handles := []
+	func steam_allowed(handle, _activity): return allowed_handles.is_empty() or handle in allowed_handles
+	func pause_for_input(): return false
 	func awake(): return true
 	func steam_take(): on = true
 	func steam_lost(disconnected = true): lost = disconnected; on = false; down = {}; axes = {}
@@ -101,6 +105,33 @@ func run() -> void:
 	expect(probe.lost and not steam.native(), "disconnect restores standard input")
 	expect(Pad.detect("Wireless Controller", {"steam_input_index": 0}) == Pad.XBOX, "legacy Steam emulation has virtual Xbox output")
 
+	# Two native controllers can report the same action during one poll. Only
+	# the handle assigned to the current seat may become active.
+	fake.connected = [100, 101]
+	fake.assigned.Confirm = [4]
+	fake.held.Confirm = true
+	probe.allowed_handles = [101]
+	steam.poll(probe, 0.5)
+	expect(steam.active_handle == 101, "simultaneous native input selects only the assigned handle")
+	probe.allowed_handles = [100]
+	fake.held.Confirm = false
+	fake.lean = Vector2.ZERO
+	steam.poll(probe, 0.1)
+	steam.poll(probe, 0.1)
+	fake.held.Confirm = true
+	steam.poll(probe, 0.1)
+	expect(steam.active_handle == 100, "new seat receives its native action after neutral")
+	# Whoever is not on turn and holds nothing is heard at once: the first press may be a pause.
+	probe.allowed_handles = [101]
+	fake.held.Confirm = false
+	fake.lean = Vector2.ZERO
+	for i in 3: steam.poll(probe, 0.1)
+	expect(not steam.needs_neutral.has(100), "a controller at rest does not have to be let go first")
+	fake.connected = []
+	steam.poll(probe, 0.5)
+	probe.allowed_handles = []
+	fake.lean = Vector2(0.2, 0.8)
+
 	# Run the real Pad path, too, so the test cannot pass only on a mock receiver.
 	Pad.on = false
 	var app := DummyApp.new()
@@ -124,8 +155,11 @@ func run() -> void:
 	steam.poll(app.pad, 0.1)
 	expect(app.pad.watch_steam_overlay() and not app.pad.awake(), "Steam overlay blocks gamepad input")
 	expect(app.pad.down.is_empty() and not app.pad.frame.visible, "Steam overlay clears held input and focus")
+	app.pad.track_raw(Pad.KEYBOARD, "k", true)
+	app.pad.wait_neutral[Pad.KEYBOARD] = true
 	steam.overlay_changed(false, true, 0)
 	expect(not app.pad.watch_steam_overlay() and app.pad.awake(), "closing Steam overlay returns control")
+	expect(app.pad.track_raw(Pad.KEYBOARD, "l", true), "a key let go under the overlay does not block the next one")
 	fake.connected = []
 	steam.poll(app.pad, 0.5)
 	expect(not Pad.on and not steam.native(), "real Pad leaves native mode when disconnected")

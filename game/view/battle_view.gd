@@ -3,6 +3,8 @@ extends Node3D
 ## Connects the rules to the scene: input, previews and playback of events.
 
 signal finished(battle: Battle)
+signal acted(events: Array[Dictionary])         # the same, with what the rules said about it; comes first
+var rolling := false          # what has happened is still being shown
 signal changed                 # somebody did something and the rules know already; the picture may still be catching up
 signal settled(events: Array[Dictionary])      # an action was played and nobody has won
 
@@ -39,6 +41,11 @@ var pace := 1.0              # length of the choreography; tests hurry
 var tempo := 0.85            # speed of everything that moves during playback
 var auto := false            # no hit stops, no slow motion, no real mouse
 var voice := true
+var lan_joke_shown := false   # at most one network-specific Langouste line per match
+const RARE_CHANCE := 0.12
+const RARE_INTERVAL_MS := 45000
+var rare_shown := {}
+var rare_next_at := 0
 var comics := true           # drawings and speech bubbles over the board
 var brains := []             # for each team -1 for a person, or the level of the computer, see Brain
 var thinking := false
@@ -161,15 +168,15 @@ func add_view(unit: Borg) -> void:
 	else:
 		node = BorgActor.new()
 		node.ground = terrain.stand_height
-		if unit.boss: node.bulk = 1.35
+		if unit.huge(): node.bulk = 1.35
 		add_child(node)
-		node.setup(unit.look(), Ui.tones[unit.team], Ui.flags[unit.team], unit.team % 2 == 1)
+		node.setup(unit.look(), Ui.tones[unit.team], Ui.flags[unit.team], unit.team % 2 == 1, unit.skin)
 	node.unit_id = unit.id
 	node.position = ground(unit.pos)
 	if node is BorgActor:
 		node.face(unit.dir, true)
 		node.plant_all()
-		var base := ring(Ui.SIDES[unit.team], 0.90 if unit.boss else 0.72, 0.075)
+		var base := ring(Ui.SIDES[unit.team], 0.90 if unit.huge() else 0.72, 0.075)
 		add_child(base)
 		rings[unit.id] = base
 	views[unit.id] = node
@@ -430,7 +437,7 @@ static func digest(events: Array[Dictionary]) -> Dictionary:
 			"slide": result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"tear": result.tears.append(event)
 			"held": result.held.append(event.id)
-			"walk": if event.how in ["plow", "hop", "plunge"]: result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
+			"walk": if event.how in ["plow", "hop", "plunge", "burrow", "dive"]: result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"trade": result.trades.append(event)
 			"bubble", "stuck", "again": result[event.type].append(event.id)
 			"burst": result.tears.append({"id": event.id, "module": event.module, "from": event.at, "to": NOWHERE, "lost": true, "slot": "back"})
@@ -456,7 +463,6 @@ func paint() -> void:
 	if not busy and not over and selected != null:
 		terrain.mark(routes.keys(), 0)
 		terrain.mark(targets_now(), 1)
-		if plan.get("t") == "move": terrain.mark(routes[plan.to], 3, true)
 		if not plan.is_empty(): terrain.mark([hover], 1, true)
 	terrain.push_overlay()
 	if busy or over or selected == null: return
@@ -474,7 +480,50 @@ func paint() -> void:
 	lines.layer("hover").material_override.render_priority = 4
 	lines.outline("hover", under, 0.20, 0.09, Color(1.0, 0.98, 0.92), 1.0 if not plan.is_empty() else 0.6)
 
+# --- what the others could do next ---------------------------------------------------
+
+const PATIENCE := 0.25               # passing over somebody with the mouse draws nothing yet
+var watched: Array = []              # ids of the rivals whose reach is drawn
+var asking: Array = []
+var asked_for := 0.0
+var spying := false                  # the button of the gamepad is held
+
+## Whose reach the player wants to see: of all with the key held, otherwise of whoever is under the cursor, on the board or on a card.
+func suspects() -> Array:
+	if busy or over or paused or auto or guided or drill >= 0 or selected == null or not aim.is_empty() or away(): return []
+	var rivals := battle.foes(battle.side)
+	if spying or (not Chat.writing and Pad.keyboard_allowed(self) and Input.is_physical_key_pressed(KEY_V)): return rivals.map(func(u): return u.id)
+	if armed != "": return []
+	var one: Borg = hud.on_card()
+	if one == null and plan.is_empty(): one = battle.at(hover)
+	return [one.id] if one in rivals else []
+
+func scout(delta: float) -> void:
+	var now := suspects()
+	asked_for = asked_for + delta if now == asking else 0.0
+	asking = now
+	if now == watched or (now.size() == 1 and asked_for < PATIENCE and watched.is_empty() and not Pad.on): return
+	watched = now
+	draw_threat()
+
+func draw_threat() -> void:
+	var hit := {}
+	for id in watched:
+		var unit := battle.by_id(id)
+		if unit == null: continue
+		var one := battle.threat(unit)
+		hit.merge(one.walk)
+		hit.merge(one.hit)
+		hit[unit.pos] = true
+	# Nobody stands in the abyss, so it does not count. A rock or a pit in the middle needs no outline of its own.
+	for cell in hit.keys(): if battle.ground(cell) == "abyss": hit.erase(cell)
+	for cell in battle.cells:
+		if battle.ground(cell) in ["rock", "abyss"] and range(6).filter(func(d): return hit.has(Hex.neighbor(cell, d)) and battle.ground(Hex.neighbor(cell, d)) not in ["rock", "abyss"]).size() >= 4: hit[cell] = true
+	terrain.lines.outline("threat", hit.keys(), 0.03, 0.15, THREAT)
+	terrain.lines.layer("threat").material_override.render_priority = 5
+
 var cheered := 0      # until when the bass box plays
+const THREAT := Color("b03cff")
 const LOUD := Color(1.0, 0.16, 0.62)
 
 func louder() -> Array:
@@ -515,6 +564,7 @@ func issue(command: Dictionary) -> bool:
 	if busy or over or (drill >= 0 and command.t == "end"): return false
 	hud.sure = 0.0
 	settling = false
+	if not echoing and not brained(): stir()
 	if command.t == "undo":
 		if history.is_empty(): return false
 		step_back()
@@ -524,6 +574,7 @@ func issue(command: Dictionary) -> bool:
 	var before := battle.clone()
 	if not carry_out(battle, command): return false
 	report(command)
+	acted.emit(battle.log)
 	if not echoing: changed.emit()      # what came from elsewhere is checked first, see listen()
 	if command.has("id"): selected = battle.by_id(command.id)
 	if command.t in ["move", "swap"]: history.append(before)
@@ -544,6 +595,66 @@ func remote() -> bool: return link != null and owners[battle.side] != link.me
 
 ## Nobody here may click now.
 func away() -> bool: return brained() or remote() or guided
+
+# --- the time for a turn over the network -------------------------------------------------------
+
+const DOZE := 20.0           # s for somebody who did nothing at all in their last turn
+const NEAR := 30.0           # the clock shows itself only now; before that nobody has to hurry
+const TICKS := 10.0          # and from here it can be heard
+var limit := 0.0             # s for a turn, 0 for as long as anybody likes
+var left := -1.0             # of them, below zero when nobody knows
+var clocked := -1            # which turn that is about
+var clock_heard_at := 0      # host: when somebody last told the time
+var heard_clock := {}        # what the one who plays said last
+var awake := false           # somebody here has touched something this turn
+var dozing := false
+var next_word := 0
+
+func turn_number() -> int: return battle.round_no * 4 + battle.side
+
+## Only the computer of whoever plays counts and ends the turn; the others are told how it goes. Animations are not counted.
+func count_down(delta: float) -> void:
+	if limit <= 0.0 or link == null or over: return
+	if clocked != turn_number():
+		clocked = turn_number()
+		awake = false
+		left = -1.0
+		next_word = 0
+		if not away(): left = minf(limit, DOZE) if dozing else limit
+	if away():
+		if heard_clock.get("turn", -1) == clocked:
+			left = heard_clock.left
+			heard_clock = {}
+		elif left > 0.0 and not busy: left = maxf(0.0, left - delta)
+		return
+	# The friend this computer stood in for, or a seat that has just been given back.
+	if left < 0.0: left = limit
+	if busy: return
+	var before := left
+	left = maxf(0.0, left - delta)
+	if left < TICKS and ceilf(before) != ceilf(left): Sfx.play("hover", 0.0, -4.0)
+	if Time.get_ticks_msec() >= next_word:
+		next_word = Time.get_ticks_msec() + 3000
+		link.tell({"t": "clock", "turn": clocked, "left": ceili(left)})
+	if left > 0.0: return
+	var slept := not awake
+	end_turn()
+	dozing = slept
+	hud.say(Words.NET.time_out)
+
+## Somebody is here after all: they get all their time.
+func stir() -> void:
+	awake = true
+	if not dozing or link == null or away(): return
+	dozing = false
+	left = limit
+	next_word = 0
+
+func clock_shown() -> bool: return limit > 0.0 and link != null and not over and left >= 0.0 and left <= NEAR and not brained() and not missing.has(battle.side)
+
+static func clock_words(seconds: float) -> String:
+	var whole := ceili(seconds)
+	return "%d:%02d" % [whole / 60, whole % 60]
 
 func turn_words(who: int) -> String:
 	if link != null and owners[who] == link.me and brains[who] < 0: return Words.NET.yours
@@ -695,6 +806,7 @@ func step_back() -> void:
 
 func _process(_delta: float) -> void:
 	steer(_delta)
+	scout(_delta)
 	var id := actor_id if busy else (selected.id if selected != null else -1)
 	var node := node_of(id)
 	var on: bool = node is BorgActor and not over and not node.dead
@@ -751,7 +863,9 @@ func cell_under(mouse: Vector2) -> Vector2i:
 	return cell if battle.cells.has(cell) else NOWHERE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if paused or over or auto or guided or event.device == Pad.POINTER: return
+	if Chat.writing: return
+	if not event is InputEventMouseMotion or (event.device != Pad.POINTER and event.relative.length() > 2.0): stir()
+	if paused or over or auto or guided or event.device == Pad.POINTER or not Pad.keyboard_allowed(self): return
 	if event is InputEventMouseMotion:
 		if held_at.x >= 0.0 and (panning or event.position.distance_to(held_at) > 8.0):
 			if not event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
@@ -797,7 +911,7 @@ func let_go() -> void:
 
 ## W A S D and the arrows move the camera for as long as they are held.
 func steer(delta: float) -> void:
-	if paused or over or auto: return
+	if paused or over or auto or Chat.writing or not Pad.keyboard_allowed(self): return
 	var way := Vector2.ZERO
 	for one in [[KEY_A, KEY_LEFT, Vector2.LEFT], [KEY_D, KEY_RIGHT, Vector2.RIGHT], [KEY_W, KEY_UP, Vector2.UP], [KEY_S, KEY_DOWN, Vector2.DOWN]]:
 		if Input.is_physical_key_pressed(one[0]) or Input.is_physical_key_pressed(one[1]): way += one[2]
@@ -877,6 +991,7 @@ func slow(scale_to: float, seconds: float) -> void:
 
 func run_log() -> void:
 	busy = true
+	rolling = true
 	actor_id = selected.id if selected != null else -1
 	Engine.time_scale = tempo
 	preview = null
@@ -887,19 +1002,24 @@ func run_log() -> void:
 	fist = 0
 	var events := battle.take_log()
 	var chat := chatter(events)
-	speak(events, not chat.is_empty())
+	if not chat.has("rare"): speak(events, not chat.is_empty())
 	for index in events.size():
 		var talks: bool = chat.get("index", -1) == index and node_of(chat.id) != null
 		# At the start of a turn the big sign goes first.
-		if talks and events[index].type != "turn": hud.speech(node_of(chat.id), chat.line)
+		if talks and not chat.has("rare") and events[index].type != "turn": hud.speech(node_of(chat.id), chat.line)
+		if talks and chat.get("rare", "") == "depth": show_rare(chat, node_of(chat.id))
 		coming = events[index + 1] if index + 1 < events.size() else {}
 		await play(events[index])
-		if talks and events[index].type == "turn":
+		if talks and chat.has("rare"):
+			if events[index].type == "turn": await wait(0.3)
+			if chat.rare != "depth": show_rare(chat, node_of(chat.id))
+		elif talks and events[index].type == "turn":
 			await wait(0.3)
 			hud.speech(node_of(chat.id), chat.line)
 	await wait(0.06)
 	Engine.time_scale = 1.0
 	busy = false
+	rolling = false
 	terrain.fade_overlay(1.0)
 	var wrong := difference()
 	if wrong != "":
@@ -935,7 +1055,11 @@ func conclude() -> void:
 	if not champions.is_empty():
 		for unit in champions: node_of(unit.id).cheer()
 		stage.look_from(node_of(champions[0].id).position + Vector3(0, 0.4, 0), 9.5, 28.0, -20.0)
-		if comics: hud.speech(node_of(champions[0].id), quip("win", champions[0].kind))
+		if comics:
+			var victory: Array[Dictionary] = [{"type": "victory", "id": champions[0].id}]
+			var special := rare_chatter(victory, Time.get_ticks_msec(), randf())
+			if special.is_empty(): hud.speech(node_of(champions[0].id), quip("win", champions[0].kind))
+			else: show_rare(special, node_of(champions[0].id))
 	await wait(2.4)
 	while paused: await get_tree().process_frame
 	finished.emit(battle)
@@ -948,6 +1072,16 @@ func lonely_loss() -> bool:
 ## Who says what during an action: at most one of them, and not every time. {} or {"index", "id", "line"}
 func chatter(events: Array[Dictionary]) -> Dictionary:
 	if not comics: return {}
+	if link != null and not lan_joke_shown:
+		for index in events.size():
+			var event := events[index]
+			if event.type != "turn": continue
+			var langouste := battle.team(event.side).filter(func(u): return u.kind == "spiny")
+			if langouste.is_empty(): continue
+			lan_joke_shown = true
+			return {"index": index, "id": langouste[0].id, "line": Words.NET.langusta}
+	var special := rare_chatter(events, Time.get_ticks_msec(), randf())
+	if not special.is_empty(): return special
 	for wish in Words.CHATTY:
 		for index in events.size():
 			var event: Dictionary = events[index]
@@ -960,8 +1094,79 @@ func chatter(events: Array[Dictionary]) -> Dictionary:
 			var unit := battle.by_id(id)
 			if unit == null or unit.is_charger() or (wish[0] == "tear" and not unit.alive): continue
 			if randf() > wish[1]: break
+			if wish[0] == "turn":
+				var rival: Array = Words.QUIPS.turn.rival
+				if battle.foes(unit.team).any(func(foe): return foe.kind == rival[0]) and randf() < 0.25:
+					return {"index": index, "id": id, "line": rival[1]}
 			return {"index": index, "id": id, "line": quip(wish[0], unit.kind, event.get("kind", ""))}
 	return {}
+
+## Optional cultural references share a per-match cooldown and each can be displayed once.
+func rare_room() -> bool:
+	return hud != null and hud.quiet <= 0.0 and hud.speeches.is_empty() and hud.said_time <= 0.0
+
+func show_rare(note: Dictionary, speaker: Node3D) -> void:
+	if speaker == null or not rare_room() or rare_shown.has(note.rare): return
+	hud.speech(speaker, note.line)
+	rare_shown[note.rare] = true
+	rare_next_at = Time.get_ticks_msec() + RARE_INTERVAL_MS
+
+func rare_chatter(events: Array[Dictionary], now: int, roll: float) -> Dictionary:
+	if not rare_room() or now < rare_next_at or roll >= RARE_CHANCE: return {}
+	var eligible := rare_candidates(events, battle).filter(func(note): return not rare_shown.has(note.rare))
+	if eligible.is_empty(): return {}
+	var note: Dictionary = eligible.pick_random()
+	note.line = Words.QUIPS.rare[note.rare]
+	return note
+
+static func rare_candidates(events: Array[Dictionary], state: Battle) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
+	for index in events.size():
+		var event := events[index]
+		if event.type == "turn":
+			for unit in state.team(event.side):
+				if unit.kind == "lobster": candidates.append({"rare": "crusty", "index": index, "id": unit.id})
+				if unit.kind == "crab": candidates.append({"rare": "sebastian", "index": index, "id": unit.id})
+			var crew := state.team(event.side)
+			if not crew.is_empty(): candidates.append({"rare": "dory", "index": index, "id": crew.pick_random().id})
+			continue
+		var unit := state.by_id(event.get("id", -1))
+		if event.type == "attract":
+			if unit != null and unit.alive and not unit.is_charger(): candidates.append({"rare": "magnet", "index": index, "id": unit.id})
+			unit = state.by_id(event.get("victim", -1))
+		if unit == null or unit.is_charger() or (not unit.alive and event.type != "fall"): continue
+		var key := ""
+		var at := index
+		match event.type:
+			"tear", "attract":
+				if event.slot == "claw": key = "zoidberg"
+			"snap", "swap":
+				if unit.kind == "crab": key = "krabs"
+			"stuck": key = "anemone"
+			"fall": key = "depth"
+			"victory":
+				if state.winner == unit.team: key = "barnacle"
+			"walk":
+				if event.how == "fly": key = "houston"
+				elif unit.kind == "crab" and event.how == "walk" and event.path.size() >= 2:
+					# A crab walks out of reach of an adjacent enemy.
+					if state.foes(unit.team).any(func(foe): return Hex.distance(event.path.front(), foe.pos) == 1 and Hex.distance(event.path.back(), foe.pos) > 1): key = "sideways"
+			"attack":
+				if event.weapon == "bang": key = "ariel"
+				if (event.how == "punch" and unit.kind == "boxer") or event.how == "harpoon" or (unit.kind == "fiddler" and event.how in ["slap", "clap"]):
+					# The punch/harpoon joke follows an actual hit, including a torn module.
+					for later in range(index + 1, events.size()):
+						var result := events[later]
+						if result.type == "attack": break
+						if result.get("id", -1) == event.victim and (result.type == "tear" or (result.type == "hurt" and result.amount > 0)):
+							match event.how:
+								"punch": key = "clown"
+								"harpoon": key = "nemo"
+								_: key = "dance"
+							at = later
+		if key != "": candidates.append({"rare": key, "index": at, "id": unit.id})
+		if key == "clown": candidates.append({"rare": "law", "index": at, "id": unit.id})
+	return candidates
 
 ## `about` what happened, `kind` who speaks, `what` it was: after coffee nobody talks about anything else.
 static func quip(about: String, kind: String, what := "") -> String:
@@ -1062,6 +1267,21 @@ func play(event: Dictionary) -> void:
 				fx.dust(node.position, 8, 0.8)
 				if coming.get("type", "") not in ["snap", "use"]: unstick(node.muzzle())
 				return
+			if event.how == "dive":
+				sound("burrow", 0.04, -5.0, 1.25)
+				fx.dust(node.position, 16, 1.0)
+				await done(node.dig())
+				fx.dust(steps[-1], 20, 1.4)
+				stage.shake(0.12)
+				await done(node.rise(steps[-1]))
+				node.plant_all()
+				return
+			if event.how == "burrow":
+				fx.dust(steps[-1], 26, 1.8)
+				await done(node.rise(steps[-1]))
+				node.plant_all()
+				fx.dust(node.position, 10, 0.9)
+				return
 			if event.how == "plow":
 				sound("scrape", 0.04, 0.0)
 				fx.wake(node, steps.size() * 0.10)
@@ -1146,12 +1366,12 @@ func play(event: Dictionary) -> void:
 			var prey := node_of(event.victim)
 			var one := gadget(event.module)
 			if prey != null:
-				Sfx.play("tear", 0.03, 0.0, 1.0, prey.gadget_point("back"))
+				Sfx.play("tear", 0.03, 0.0, 1.0, prey.gadget_point(event.slot))
 				feel("tear")
-				fx.screws(prey.gadget_point("back"), 10)
-				shout("tear", prey.gadget_point("back") + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
-				prey.drop("back", self)
-				shown[event.victim].back = 0
+				fx.screws(prey.gadget_point(event.slot), 10)
+				shout("tear", prey.gadget_point(event.slot) + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
+				prey.drop(event.slot, self)
+				shown[event.victim][event.slot] = 0
 				prey.recoil(node.position - prey.position)
 			fx.wake(one, 0.4)
 			var far := 0.24 + 0.07 * Hex.distance(event.from, event.to)
@@ -1354,7 +1574,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			shown[id].braced = false
 			if node_of(id) is BorgActor: node_of(id).bracing = false
 	await wait(0.12)
-	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "catapult", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer"]: node.strike(event.how, event.turn)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "catapult", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer", "pinch"]: node.strike(event.how, event.turn)
 	match event.how:
 		"shove":
 			await wait(0.27)
@@ -1460,6 +1680,28 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			stage.shake(0.9, way)
 			await freeze(0.10)
 			await wait(0.10)
+		"pinch":
+			sound("pinch", 0.03, 0.0)
+			await wait(0.22)
+			fx.sparks(prey.position - way * 0.35 + Vector3(0, 0.5, 0), (-way + Vector3.UP).normalized(), 18, 0.2)
+			fx.hit(prey.position - way * 0.35 + Vector3(0, 0.5, 0), 1)
+			stage.shake(0.15, way)
+			await wait(0.08)
+		"burrow":     # only the sand shows which way it goes
+			sound("burrow", 0.0, 0.0)
+			fx.dust(node.position, 30, 1.8)
+			node.dig()
+			var there := prey.position
+			var start := node.position
+			for i in 5: get_tree().create_timer((0.30 + i * 0.08) * pace).timeout.connect(func(): fx.dust(start.lerp(there, (i + 1) / 6.0), 7, 0.7))
+			await wait(0.75)
+			heard = there
+			fx.dust(there, 40, 2.4)
+			fx.hit(there + Vector3(0, 0.4, 0), 4)
+			fx.sparks(there + Vector3(0, 0.3, 0), Vector3.UP, 40)
+			if prey is BorgActor: prey.recoil(way)
+			stage.shake(0.8, way)
+			await freeze(0.08)
 		"hug":
 			sound("hug", 0.0, 0.0)
 			var chest := node.position + Vector3(0, 0.25, 0)

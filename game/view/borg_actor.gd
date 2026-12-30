@@ -3,9 +3,9 @@ extends Node3D
 ## A living crustacean: planted feet, legs solved from the ground up, and a body
 ## whose every joint keeps moving a little on its own.
 
-const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "fiddler": 0.78, "crayfish": 0.74, "isopod": 0.84, "spiny": 0.68, "giant": 0.70}
+const SCALE := {"crab": 0.70, "shrimp": 0.74, "lobster": 0.67, "hermit": 0.74, "boxer": 0.72, "fiddler": 0.78, "crayfish": 0.74, "isopod": 0.84, "spiny": 0.68, "scampi": 0.70, "giant": 0.70}
 ## How the big claw is turned (yaw, roll) in source/build_models.py; the thumb swings in that plane.
-const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "fiddler": Vector2(-24, 38), "crayfish": Vector2(-12, 24), "isopod": Vector2(-10, 18), "spiny": Vector2.ZERO, "giant": Vector2(-14, 20)}
+const CLAW := {"crab": Vector2(-17, 24), "lobster": Vector2(-10, 18), "shrimp": Vector2(-14, 34), "hermit": Vector2(-14, 26), "boxer": Vector2(0, 0), "fiddler": Vector2(-24, 38), "crayfish": Vector2(-12, 24), "isopod": Vector2(-10, 18), "spiny": Vector2.ZERO, "scampi": Vector2(-7, 20), "giant": Vector2(-14, 20)}
 
 const LANCE := Vector3(0.993, 0.099, -0.070)      # the same way as LANCE in source/crew.py; the point slides along it
 
@@ -31,6 +31,7 @@ var rest_pose := {}
 var legs: Array[Leg] = []
 var lengths := Vector3.ONE
 var size := 1.0
+var claw := Vector2.ZERO        # how the big claw is turned, see CLAW
 var bulk := 1.0              # a boss is bigger than its kin
 var meshes: Array[MeshInstance3D] = []
 var mounts := {}                  # "claw" and "back" -> where a module sits
@@ -68,28 +69,29 @@ var gesture: Tween
 var soap: MeshInstance3D
 
 ## The side is the colour, the flag the sign on it; whoever looks to the left has it turned round.
-func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 1) -> void:
+func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 1, skin := "") -> void:
 	kind = new_kind
 	side = new_side
-	size = SCALE[kind] * bulk
-	rig = Coat.model(kind)
+	size = Skins.shape(skin, "scale", SCALE[kind]) * bulk
+	claw = Skins.shape(skin, "claw", CLAW[kind])
+	rig = Coat.model(Skins.model(kind, skin))
 	rig.scale = Vector3.ONE * size
 	add_child(rig)
-	meshes = Coat.dress(rig, kind, side)
+	meshes = Coat.dress(rig, kind, side, skin)
 	for mesh in meshes:
 		parts[String(mesh.name)] = mesh
 		rest_pose[String(mesh.name)] = mesh.transform
 		mesh.set_instance_shader_parameter("pivot", to_rig(mesh).origin)
 	body = parts["Body"]
-	var mark: Array = Coat.MARK.get(kind, Coat.MARK.crab)
+	var mark: Array = Skins.shape(skin, "mark", Coat.MARK.get(kind, Coat.MARK.crab))
 	if kind == "giant":      # he has the name of the company there
 		for label in ["Paint", "Guard"]: Coat.spray(parts["Shell"], label, Coat.inked(Coat.surface(label, kind, side), side))
-	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2], flag, left))
+	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2], flag, left, skin))
 	if kind not in ["boxer", "fiddler", "isopod", "spiny"]:       # a club, a wall of loudspeakers, a vice and a lance
 		var lid := lid_middle()
-		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 5, Vector4(lid.x, lid.z, lid.y, 0.0), 0.5, flag, left))
+		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 5, Vector4(lid.x, lid.z, lid.y, 0.0), 0.5, flag, left, skin))
 	parts["Shorts"].visible = false
-	var angle := Vector2(deg_to_rad(CLAW[kind].x), deg_to_rad(CLAW[kind].y))
+	var angle := Vector2(deg_to_rad(claw.x), deg_to_rad(claw.y))
 	thumb_axis = Vector3(sin(angle.y) * sin(angle.x), cos(angle.y), sin(angle.y) * cos(angle.x))
 	for index in 20:
 		var hip := rig.find_child("Hip_%d" % index, true, false) as Node3D
@@ -98,12 +100,12 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 		leg.hip = hip.position
 		leg.rest = (rig.find_child("Foot_%d" % index, true, false) as Node3D).position
 		leg.pair = (index / 2 + index % 2) % 2
-		for label in ["Femur", "Tibia", "Tarsus"]: leg.bones.append(clone_part(label))
+		for label in ["Femur", "Tibia", "Nipper" if index < 4 and parts.has("Nipper") else "Tarsus"]: leg.bones.append(clone_part(label))      # the langoustine has tweezers on the first two pairs
 		legs.append(leg)
 	# The marker is stored as (femur, tibia, tarsus) in Blender axes.
 	var measure: Vector3 = (rig.find_child("Lengths", true, false) as Node3D).position
 	lengths = Vector3(measure.x, -measure.z, measure.y)
-	for label in ["Femur", "Tibia", "Tarsus"]: parts[label].visible = false
+	for label in ["Femur", "Tibia", "Tarsus", "Nipper"]: if parts.has(label): parts[label].visible = false
 	for entry in [["claw", "MountClaw", "ArmR"], ["back", "MountBack", "Shell"]]:
 		var mount := Node3D.new()
 		var holder: Node3D = parts[entry[2]]
@@ -118,7 +120,7 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 func lid_middle() -> Vector3:
 	var wrist := to_rig(parts["ClawL"]).origin
 	var hinge := to_rig(parts["ThumbL"]).origin - wrist
-	var ahead := Vector3(cos(deg_to_rad(CLAW[kind].x)), 0, -sin(deg_to_rad(CLAW[kind].x)))
+	var ahead := Vector3(cos(deg_to_rad(claw.x)), 0, -sin(deg_to_rad(claw.x)))
 	var long := hinge.dot(ahead)
 	var at := wrist + ahead * long * 0.76
 	return Vector3(at.x, minf((hinge - ahead * long).length() * 2.6, long * 0.52), at.z)
@@ -559,6 +561,18 @@ func strike(style: String, turn := 1) -> Tween:
 			tween.parallel().tween_property(self, "curl", -0.5, 0.07)
 			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.52, -0.16), 0.02)
 			tween.tween_interval(0.30)
+		"pinch":     # tweezers: twice shut, the second time with something in them, and away with it
+			tween.tween_property(self, "jaw", 1.1, 0.14).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "lunge", -0.14, 0.14)
+			tween.parallel().tween_property(self, "swing", 0.25, 0.14)
+			tween.tween_property(self, "lunge", 0.26, 0.07).set_ease(Tween.EASE_IN)
+			tween.parallel().tween_property(self, "jaw", -0.15, 0.07)
+			tween.tween_property(self, "jaw", 0.7, 0.04)
+			tween.tween_property(self, "jaw", -0.20, 0.04)
+			tween.tween_property(self, "lunge", -0.22, 0.10).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(self, "swing", 0.8, 0.10)
+			tween.parallel().tween_property(self, "lean_target", Vector3(0, 0.06, 0.22), 0.02)
+			tween.tween_interval(0.10)
 		"hug":       # rises with both arms open
 			tween.tween_property(self, "swing", 0.9, 0.24).set_ease(Tween.EASE_OUT)
 			tween.parallel().tween_property(self, "thrust", 0.9, 0.24)
@@ -735,6 +749,34 @@ func sink() -> Tween:
 		lean = Vector3(t * 2.4, 0, t * 3.4)
 		lean_target = lean, 0.0, 1.0, 1.25)
 	tween.tween_callback(queue_free)
+	return tween
+
+## Head first into the sand, tail last. It stays there until rise().
+const UNDER := 1.5
+func dig() -> Tween:
+	var from := position
+	var tween := moving()
+	airborne = true
+	tween.tween_property(self, "tremble", 0.8, 0.10)
+	tween.parallel().tween_property(self, "swing", -0.6, 0.12)
+	tween.tween_method(func(t: float):
+		position = from - Vector3(0, UNDER * t * t, 0)
+		lean = Vector3(0, 0, -0.95 * minf(t * 2.0, 1.0))
+		lean_target = lean, 0.0, 1.0, 0.40)
+	return tween
+
+## And out again, a little higher than needed.
+func rise(to: Vector3) -> Tween:
+	tremble = 0.0
+	position = to - Vector3(0, UNDER, 0)
+	var tween := moving()
+	airborne = true
+	tween.tween_method(func(t: float):
+		position = to - Vector3(0, UNDER * (1.0 - t), 0)
+		lean = Vector3(0, 0, 0.75 * (1.0 - t))
+		lean_target = lean
+		swing = 0.9 * (1.0 - t), 0.0, 1.0, 0.30).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_callback(func(): lean = Vector3.ZERO; swing = 0.0; land())
 	return tween
 
 ## The shell pops off. What is left covers itself and leaves the match in a hurry.

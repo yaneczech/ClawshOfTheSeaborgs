@@ -21,14 +21,16 @@ var used: Array[String] = []  # weapons already used this turn
 var strikes := 1             # how many it may use
 var belt: Array[int] = []    # spare modules; they fill an empty slot at the start of the turn
 var boss := false            # nobody moves it, and the match is about it
+var bounty_claimed := false  # first module torn from the recruited giant in score mode
+var skin := ""               # only how it looks, see Skins
 var guard := false           # the hermit already used up its tin for this round
 
 func clone() -> Borg:
 	var b := Borg.new()
 	b.id = id; b.kind = kind; b.team = team; b.pos = pos; b.hp = hp; b.max_hp = max_hp; b.dir = dir
 	b.alive = alive; b.claw = claw; b.back = back; b.steps = steps; b.acted = acted; b.braced = braced
-	b.stuck = stuck; b.bubbled = bubbled; b.guard = guard
-	b.used = used.duplicate(); b.strikes = strikes; b.belt = belt.duplicate(); b.boss = boss
+	b.stuck = stuck; b.bubbled = bubbled; b.guard = guard; b.skin = skin
+	b.used = used.duplicate(); b.strikes = strikes; b.belt = belt.duplicate(); b.boss = boss; b.bounty_claimed = bounty_claimed
 	return b
 
 ## Everything about it as plain data, and back. Whatever is added above goes along by itself.
@@ -36,7 +38,7 @@ func pack() -> Dictionary: return Battle.fields(self)
 
 static func unpack(data: Dictionary) -> Borg:
 	var b := Borg.new()
-	return b if Battle.refill(b, data) and (b.is_charger() or Defs.BORGS.has(b.kind)) else null
+	return b if Battle.refill(b, data) and (b.is_charger() or not Defs.borg(b.kind).is_empty()) else null
 
 ## Action points belong to this one alone: every step is one, every attack is one. The last attack gives up the steps that are left, unless there is a propeller.
 func points() -> int: return budget().x + budget().y
@@ -46,5 +48,8 @@ func budget() -> Vector2i: return Vector2i.ZERO if not alive or acted or is_char
 
 ## Whose body it has. The boss follows the rules of a lobster, but nobody would say so to his face.
 func look() -> String: return "giant" if boss else kind
+
+## The recruited giant has the same massive body, without the campaign defeat condition.
+func huge() -> bool: return boss or kind == "giant"
 
 func is_charger() -> bool: return kind == "charger"

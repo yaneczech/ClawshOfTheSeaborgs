@@ -36,6 +36,7 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 				base.do_move(base.by_id(unit.id), cell)
 				ideas.append({"do": {"t": "move", "id": unit.id, "to": cell}, "worth": value(base, me) + rng.randf() * sloppy, "then": {}})
 			var actor := base.by_id(unit.id)
+			var idle := value(base, me)
 			for weapon in Defs.WEAPONS:
 				var aims := base.targets(actor, weapon)
 				# It does not matter which of them a round blow is aimed at.
@@ -45,6 +46,9 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 					for turn in base.sides(actor, weapon, at):
 						var trial := base.clone()
 						trial.do_attack(trial.by_id(unit.id), weapon, at, turn)
+						# Hitting a friend has to be good for something; the secretaries kept blowing at a manager nobody moves.
+						var friend := base.at(at)
+						if friend != null and friend.team == me and value(trial, me) <= idle + 0.001: continue
 						var blow := {"t": "attack", "id": unit.id, "weapon": weapon, "at": at, "turn": turn}
 						var here: bool = cell == unit.pos
 						ideas.append({"do": blow if here else {"t": "move", "id": unit.id, "to": cell}, "worth": value(trial, me) + rng.randf() * sloppy, "then": {} if here else blow})
@@ -104,6 +108,7 @@ static func value(b: Battle, me: int) -> float:
 		else:
 			worth = unit.hp * scale + 8.0 + WORTH[b.kind_of(unit.claw)] + WORTH[b.kind_of(unit.back)] + unit.belt.size()
 			if unit.boss: worth += unit.hp * 4.0
+			elif unit.kind == "giant": worth += 8.0
 			var near := 99
 			for other in b.units:
 				if other.alive and other.team != unit.team: near = mini(near, Hex.distance(unit.pos, other.pos))
@@ -119,13 +124,13 @@ static func value(b: Battle, me: int) -> float:
 				for d in 6:
 					if b.ground(Hex.neighbor(unit.pos, d)) == "abyss": worth -= 1.6
 			var stream: int = b.cells[unit.pos].flow
-			if stream >= 0 and b.ground(Hex.neighbor(unit.pos, stream)) == "abyss" and not b.perk(unit.team, "grip"): worth -= 12.0
+			if stream >= 0 and b.ground(Hex.neighbor(unit.pos, stream)) == "abyss" and not unit.boss and not b.perk(unit.team, "grip"): worth -= 12.0
 			for cell in b.loose:
 				if b.fits(unit, b.loose[cell]): worth += WORTH[b.kind_of(b.loose[cell])] * maxi(0, 5 - Hex.distance(cell, unit.pos)) * 0.06
 			var out := Hex.distance(unit.pos, Vector2i.ZERO) - b.boil
 			if out > 0: worth -= 5.0 + out * 2.0
 			match b.goal:
-				"hill": worth += 5.0 if unit.pos in b.hill else -0.6 * Hex.distance(unit.pos, Vector2i.ZERO)
+				"hill": worth += Defs.crew_slots(unit.kind) * (5.0 if unit.pos in b.hill else -0.6 * Hex.distance(unit.pos, Vector2i.ZERO))
 				"reach":
 					if unit.team == 0:
 						var way := 99

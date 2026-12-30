@@ -43,8 +43,8 @@ static func line_of(kind: String) -> String:
 	var lines: Dictionary = Words.LOADING.lines
 	return (lines[kind] if lines.has(kind) else lines.any).pick_random()
 
-## The giant and the finds are for the player to discover, so their passes do not say who it is.
-static func secret(kind: String) -> bool: return kind in ["giant", "toy"]
+## The giant, the tenth crustacean and the finds are for the player to discover, so their passes do not say who it is.
+static func secret(kind: String) -> bool: return kind in ["giant", "scampi", "toy"]
 
 static func title(kind: String) -> String:
 	if secret(kind): return "???"
@@ -77,8 +77,8 @@ func draw_pass(one: Dictionary, middle: Vector2) -> void:
 	draw_texture_rect(Ui.glare(), photo, false, Color(tone, 0.4 * land))
 	var shot: Texture2D = one.shot
 	match one.kind:
-		# He does not fit into the picture.
-		"giant": draw_texture_rect_region(shot, photo, Rect2(shot.get_size() * 0.36, Vector2(170, 170 * photo.size.y / photo.size.x)), Color(1, 1, 1, land))
+		# He does not fit into the picture; one whole sign of his does.
+		"giant": draw_texture_rect_region(shot, photo, Rect2(shot.get_size() * Vector2(0.375, 0.295), Vector2(170, 170 * photo.size.y / photo.size.x)), Color(1, 1, 1, land))
 		"toy":
 			draw_rect(photo, Color(Ui.INK, land))
 			Ui.text(self, Vector2(photo.position.x, photo.get_center().y + 14), Words.LOADING.secret, 40, Color(Ui.PAPER, land), "head", HORIZONTAL_ALIGNMENT_CENTER, photo.size.x)

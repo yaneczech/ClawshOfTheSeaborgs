@@ -6,7 +6,7 @@ const PEOPLE := {
 	"crab": ["Digger", "crab", 0], "shrimp": ["Bang", "shrimp", 0], "lobster": ["Snips", "lobster", 0], "hermit": ["Tin Can", "hermit", 0], "boxer": ["Mantis, Esq.", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Reverse", "crayfish", 0], "isopod": ["Cuddles", "isopod", 0], "spiny": ["Antenna", "spiny", 0],
 	"porter": ["Nipper the doorman", "crab", 1], "keeper": ["Chip from Stores", "hermit", 1], "clerk": ["Mailroom lady", "shrimp", 1], "guard": ["Line warden", "boxer", 1],
 	"diner": ["Hungry clerk", "lobster", 1], "cook": ["Chef Bouillon", "lobster", 1], "teacher": ["Teacher", "crab", 1], "lawyer": ["Mantis, Esq.", "boxer", 1],
-	"desk": ["Counter 7", "crab", 1], "boss": ["Dr. Bisque, PhD", "giant", 1],
+	"desk": ["Counter 7", "crab", 1], "boss": ["Dr. Kanimiso, PhD", "giant", 1],
 }
 const UI := {"title": "The Claim", "go": "Let’s go", "on": "Continue", "afresh": "Restart", "later": "Changes count once you restart", "trade": "Changes places with: %s.", "off": "Click to take it off.", "put": "Click to put on: %s.", "change": "Click to swap for: %s.", "bare": "The store is empty. Whatever you rip off in a mission is yours to keep.", "hint_kind": "{Click|Pick} a creature to change it. ", "replaces": "A new mission replaces the one you left: %s.", "back": "To menu", "again": "Start over", "sure": "Really erase it?", "crew": "Who’s going", "stock": "In stock", "none": "nothing yet, rip spares off in missions", "perks": "Perks", "foes": "Against", "skip": "Skip", "next": "Next", "click": "Click:", "more": "next line", "whole": "finish the sentence", "onward": "continue",
 	"level": "Rival", "levels": ["easy", "medium", "hard"], "tier": "Floor −%d", "ground": "Ground floor", "joined": "%s joins you", "claw": "claw", "backs": "back", "pocket": "pocket", "mercy": "Loyalty discount: your crew has extra lives.",
@@ -14,10 +14,10 @@ const UI := {"title": "The Claim", "go": "Let’s go", "on": "Continue", "afresh
 const PERKS := {
 	"tank": ["Bigger tank", "Everybody has one more life."],
 	"coffee": ["Strong coffee", "In the first round everybody gets one more step."],
-	"grip": ["Non-slip feet", "Currents, vents and anemones can’t move you."],
-	"crowbar": ["Crowbar", "Even a hit for 1 rips off a claw."],
-	"spring": ["Springs", "Whatever you push flies one cell farther."],
-	"tape": ["Duct tape", "In rounds 3, 6 and 9 it fixes 1 life for everybody."],
+	"grip": ["Non-slip feet", "Currents and vents cannot move you. Anemones stop movement but do not stick you for the next turn."],
+	"crowbar": ["Crowbar", "Even a hit of strength 1 on a rival can rip off its claw module."],
+	"spring": ["Springs", "Attacks that push or throw targets move them one extra cell."],
+	"tape": ["Duct tape", "At the start of your turn in rounds 3, 6 and 9, each injured creature regains 1 life."],
 	"pocket": ["Deep pockets", "Everybody can carry one more module in their pocket."],
 }
 const RESULT := {"reach": "The form is on the counter. Even the right side up.", "survive": "The lunch break is over. You are not.", "boss": "The Manager is currently out of the office, and out of his shell.", "lost": "We have carefully considered your request, and then we threw you out."}
@@ -33,7 +33,7 @@ const MISSIONS := {
 	"nursery": ["Company Daycare", "Five adorable children and some anemones. What could possibly go wrong?"],
 	"lawyer": ["Trial by Combat", "Mr. Mantis represents the company in person, with both fists. Send one of yours."],
 	"stamp": ["Counter 7", "Just deliver form 27B to one of the two counters. They close in eight rounds."],
-	"boss": ["The Manager", "Dr. Bisque handles complaints personally. So far nobody has complained twice."],
+	"boss": ["The Manager", "Dr. Kanimiso handles complaints personally. So far nobody has complained twice."],
 	"self": ["Terms and Conditions", "The ship has a mind of its own. And three copies of you."],
 }
 
@@ -145,6 +145,7 @@ const TALES := {
 		["lawyer", "Objection! Actually, no. That was beautiful."],
 		["crab", "So what about our complaint?"],
 		["boxer", "I’m taking you on as clients. The company has owed me lunch money for twelve years anyway."],
+		["boxer", "My office specializes in crustacean disputes. It’s a very crabby district."],
 		["ship", "Lawyer added to the crew. Hourly rate: two punches."],
 	]],
 	"stamp": [[
@@ -160,7 +161,7 @@ const TALES := {
 		["spiny", "I can’t knock, I have nothing to knock with. But I can ring any doorbell from two steps away. I’m coming with you."],
 	]],
 	"boss": [[
-		["boss", "Bisque. Doctor Bisque. You’re the ones with the screw."],
+		["boss", "Kanimiso. Doctor Kanimiso. You’re the ones with the screw."],
 		["crab", "One. M4. It was missing from the box."],
 		["boss", "Do you know what would happen if I gave out one? Everybody would want one. This whole company is built on something being missing."],
 		["boxer", "He said that out loud. I’m writing that down."],

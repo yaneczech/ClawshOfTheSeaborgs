@@ -78,11 +78,31 @@ static func tie(value: String) -> String:
 	if loose == null: loose = RegEx.create_from_string("(?<![\\p{L}\\d])(\\p{L}|\\d+) (?=[\\p{L}\\d])")
 	return loose.sub(value, "$1\u00a0", true)
 
+## The name of what the rest of the line is about: it is set in bold.
+const LEAD := "\u0002"
+static func about(name: String, value: String) -> String: return name + ": " + LEAD + value
+static func lead(line: String) -> String: return line.replace(": ", ": " + LEAD) if line.count(": ") == 1 else line
+
+## Such a line, wrapped as a whole.
+static func led(value: String, width: float, size: int) -> TextParagraph:
+	var parts := tie(value).split(LEAD, true, 1)
+	var lines := TextParagraph.new()
+	lines.width = width
+	lines.add_string(parts[0], font("bold"), size)
+	lines.add_string(parts[1], font(), size)
+	return lines
+
+static func tall(value: String, width: float, size := 22, kind := "body") -> float:
+	if LEAD in value: return led(value, width, size).get_size().y
+	return font(kind).get_multiline_string_size(tie(value), HORIZONTAL_ALIGNMENT_LEFT, width, size).y
+
 ## Wrapped text; returns the height it took.
 static func block(c: CanvasItem, at: Vector2, value: String, width: float, size := 22, color := PAPER, kind := "body") -> float:
-	value = tie(value)
-	c.draw_multiline_string(font(kind), at, value, HORIZONTAL_ALIGNMENT_LEFT, width, size, -1, color)
-	return font(kind).get_multiline_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, width, size).y
+	if LEAD in value:
+		var lines := led(value, width, size)
+		lines.draw(c.get_canvas_item(), at - Vector2(0, lines.get_line_ascent(0)), color)
+	else: c.draw_multiline_string(font(kind), at, tie(value), HORIZONTAL_ALIGNMENT_LEFT, width, size, -1, color)
+	return tall(value, width, size, kind)
 
 ## Everything short is stencilled in capitals.
 static func set_as(value: String, kind: String) -> String: return value.to_upper() if kind in ["head", "title", "name"] else value

@@ -1,3 +1,5 @@
 .godot/
 .DS_Store
 dist/
+addons/eos/
+eos_credentials.cfg

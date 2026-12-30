@@ -12,13 +12,13 @@
 
 [![Přehrát teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/)
 
-- **Devět korýšů, šestnáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
-- **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
+- **Devět korýšů, šestnáct modulů, pět den.** Co má soupeř na sobě, můžeš mít za chvíli ty. Desátého korýše získáš, když splníš všech deset úkolů Desatera.
+- **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou. Najeď na soupeře a uvidíš i to, kam dosáhne on.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
 - **Myší i gamepadem,** Xbox nebo PlayStation. Nabídky projdeš i šipkami.
 - **Větší text a klidný obraz,** kdo chce.
-- **Prostorová hudba na sluchátka.** V Nastavení a nápovědě → Hra → Hudební výstup si vyber Stereo, Sluchátka 3D nebo Domácí kino.
-- **U jednoho počítače i po síti,** proti kamarádům, proti počítači, nebo obojí najednou.
+- **Prostorová hudba na sluchátka.** V Nastavení a nápovědě → Hra → Zvukový výstup si vyber Stereo, Sluchátka 3D nebo Domácí kino.
+- **U jednoho počítače, v domácí síti i přes internet,** proti kamarádům, proti počítači, nebo obojí najednou.
 
 | | |
 |---|---|
@@ -26,32 +26,32 @@
 | ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
 
 ## Jak si zahrát
-Ve [vydání 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6) jsou tři balíčky. Instalovat se nic nemusí.
+Ve [vydání 0.7](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.7) jsou tři balíčky. Instalovat se nic nemusí. Pro Windows je hra i v [Microsoft Storu](https://apps.microsoft.com/detail/9NXKVMG64CM2), tam žádné varování nevyskočí, jen nové verze přijdou o něco později.
 
 | Počítač | Soubor | První spuštění |
 |---|---|---|
-| Mac (Apple i Intel) | `Clawsh-0.6-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
-| Windows (64 bitů) | `Clawsh-0.6-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
-| Linux (64 bitů, x86-64) | `Clawsh-0.6-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
+| Mac (Apple i Intel) | `Clawsh-0.7-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
+| Windows (64 bitů) | `Clawsh-0.7-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
+| Linux (64 bitů, x86-64) | `Clawsh-0.7-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
 
 První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 
 ## Jak se hraje
 - Proti sobě stojí dvě frakce: oranžoví **Vrakaři** a modří **Hlubináři**. Svůj znak nosí nastříkaný na krunýři i na klepetu. Liší se jen vzhledem, ne pravidly. Znak i barvu si vybereš, každé zvlášť, a k mání jsou ještě **Medúzáři** a **Řasnáči**.
-- Každý má tři korýše a dvě nabíječky. V tahu dojde každý korýš až 3 pole a pak jednou zaútočí.
-- **Rána za 2 a víc bere klepeto, náraz bere záda.** Urvaný modul ránu ztlumí, ubere jen 1 život, a dopadne na zem.
+- Každý má tři místa v posádce a dvě nabíječky. Běžný korýš v tahu dojde až 3 pole a pak jednou zaútočí.
+- **Rána za 2 a víc bere klepeto, náraz bere záda.** Urvaný modul ránu ztlumí, ubere nejvýš 1 život, a dopadne na zem.
 - Na modul na zemi stačí šlápnout. Kdo má plno, klikne na svého korýše a vymění ho.
 - Z beden padají i bílé zásoby, které pomůžou hned po šlápnutí: **KPZ** vrátí až 2 životy, **energeťák** přidá 2 kroky, **lepidlo** korýše zapře a **espresso** přiblíží celý tým k Třesku.
 - **Třesk:** za každý ztracený život a urvaný modul má tým dílek vzteku, za pád do propasti dva. Se sedmi (v souboji a Posledním krabovi se čtyřmi) smí jeden korýš předvést svou největší ránu. Je od volné hry dál, ve všech režimech i v kampani.
-- Vyhrává, kdo vyřadí tři korýše, nebo zničí obě nabíječky. Po 12 kolech rozhodnou zbylé životy.
+- Vyhrává, kdo vyřadí celou soupeřovu posádku, nebo zničí obě nabíječky. Po 12 kolech rozhodnou zbylé životy.
 - **První hra** učí chodit, praštit, urvat a nacvaknout. **Druhá hra** přidá bedny a zapření: kdo neútočil, toho nikdo neposune a rána ho bolí o 1 méně. **Volná hra** otevře všechno: každý si sestaví posádku, dá jí moduly a společně vyberete dno. „Zamíchat“ vylosuje všechno znovu.
 
 Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí a kam. Krok jde vrátit, dokud nezaútočíš.
 
-![Čtyři dna: útes, sopouchy, sasanky a vrakoviště](docs/dna.jpg)
+![Pět den: útes, sopouchy, sasanky, vrakoviště a Krabukičó](docs/dna.jpg)
 
 ### Cvičiště
-Třiadvacet krátkých situací na jeden tah, každá na jeden trik: jak urvat klepeto, kam strkat, k čemu je harpuna, magnet nebo bublina a jak útoky spojit. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
+Třiačtyřicet krátkých situací na jeden tah pokrývá každý útok i Třesk, 16 modulů, 4 zásoby a záludnosti dna. Dvě se otevřou až s desátým korýšem. Cvičení jsou rozdělená do šesti skupin na dvou stranách. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
 
 ### Další režimy
 - **Souboj:** jeden na jednoho, dva různé útoky za tah, tři náhradní moduly v kapse.
@@ -62,7 +62,11 @@ Třiadvacet krátkých situací na jeden tah, každá na jeden trik: jak urvat k
 Na každé místo jde posadit člověka nebo lehký, střední či těžký počítač.
 
 ### Hra po síti
-Jeden hráč hru založí (**Hra po síti → Založit**) a pošle ostatním svou adresu, až tři se k ní připojí. V domácí síti se hra většinou najde sama. Kdo je každý jinde, zapne si se všemi stejnou VPN (Hamachi, ZeroTier, Tailscale, Radmin). Žádný server není potřeba. Všichni musí mít stejnou verzi hry a hostitel musí hru pustit přes firewall (TCP 24816, hledání v okolí UDP 24817).
+Jeden hráč hru založí v nabídce **Hra po síti**, až tři se připojí. Všichni musí mít stejnou verzi hry. Během hry si můžete psát v chatu a hostitel může omezit čas na tah.
+
+**Přes internet:** hostitel tuhle možnost vybere, dostane devítimístný kód místnosti a pošle ho ostatním. Účet ani VPN není potřeba, spojení zařídí služba Epic Online Services. Co se při tom posílá, popisuje stránka [Soukromí](https://yaneczech.github.io/ClawshOfTheSeaborgs/soukromi.html).
+
+**V domácí síti:** hra se většinou najde sama, jinak hostitel pošle svou adresu. Internet k tomu není potřeba. Hostitel musí hru pustit přes firewall (TCP 24816, hledání v okolí UDP 24817). Ve Windows použij na hostitelově počítači **Hra po síti → Firewall Windows → Povolit LAN**, potvrď žádost správce a zkus připojení. K dispozici je i ruční průvodce.
 
 Když kamarádovi vypadne spojení, hra na něj minutu počká a sama ho zkouší vrátit. Pak za něj hraje počítač, ale vrátit se může, dokud zápas trvá (**Hra po síti → Vrátit se do hry**). Zápas hostitele se ukládá, takže ho po pádu nebo odchodu může otevřít znovu (**Otevřít znovu**).
 

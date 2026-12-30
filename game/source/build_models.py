@@ -243,6 +243,230 @@ def vent():
         a = i * 0.7 + 0.2; b.tube([(math.cos(a) * 0.30, math.sin(a) * 0.30, 0.34), (math.cos(a + 0.1) * 0.52, math.sin(a + 0.1) * 0.52, 0.26), (math.cos(a) * 0.72, math.sin(a) * 0.74, 0.06)], [0.040, 0.050, 0.020], "Ember", 6, 4)
     return [b]
 
+def den(seed=6):
+    """A way through the mud: a low mound around a hatch with a ring of light, dark inside. Flat enough for somebody to stand over it,
+    and narrower than its field with a deep foot, because there may be an abyss next to it."""
+    b = Part("Body"); rng = random.Random(seed); wave = lambda k, seg: 1 + 0.05 * math.sin(k * math.tau * 5 / seg) + 0.03 * math.sin(k * math.tau * 11 / seg + 1); flat = aim((0, 0, 0), Z)
+    b.lathe([(0.03, 0), (0.03, 0.40), (0.15, 0.52), (0.17, 0.60), (0.13, 0.65), (0.05, 0.70), (-0.06, 0.73), (-0.60, 0.70)][::-1], "Rust", flat, 72, 0.02, wave)
+    b.lathe([(0.02, 0.60), (0.18, 0.60), (0.215, 0.57), (0.215, 0.50), (0.17, 0.465), (0.055, 0.36), (0.040, 0)], "Iron", flat, 48, 0.012)
+    b.lathe([(0.050, 0.350), (0.062, 0.335), (0.048, 0)], "Eye", flat, 40, 0.004)
+    round_ = lambda r, z, w, mat: b.tube([(r * math.cos(math.tau * i / 48), r * math.sin(math.tau * i / 48), z) for i in range(49)], [w] * 49, mat, 8, 1)
+    round_(0.455, 0.172, 0.022, "Strip"); round_(0.345, 0.066, 0.009, "Strip"); round_(0.585, 0.205, 0.010, "Brass")
+    for i in range(6):
+        a = math.tau * (i + 0.5) / 6; d = Vector((math.cos(a), math.sin(a), 0)); b.bolt(d * 0.535 + Z * 0.215, Z, 0.030)
+    for i in range(16):
+        a = rng.random() * math.tau; r = rng.uniform(0.64, 0.72); s = rng.uniform(0.03, 0.055); b.ball((r * math.cos(a), r * math.sin(a), 0.12 - (r - 0.64) * 1.4), (s, s * 0.9, s * 0.6), "Stone", 12, 8, lambda p: p * (1 + lumps(p, 5.0, 0.25, 3)))
+    return [b]
+
+def ore(seed=3):
+    """Iron that grew in the mud for a million years, and what somebody already knocked off it."""
+    b = Part("Body"); rng = random.Random(seed)
+    for x, y, z, s, mat in ((0.0, 0.02, 0.24, 0.52, "Rust"), (0.38, 0.22, 0.14, 0.32, "Iron"), (-0.40, 0.18, 0.16, 0.34, "Rust"), (0.10, -0.42, 0.12, 0.31, "Iron"), (-0.30, -0.32, 0.10, 0.26, "Rust"), (0.46, -0.20, 0.08, 0.22, "Rust"), (0.10, 0.10, 0.66, 0.30, "Iron")):
+        k = rng.random() * 9; b.ball((x, y, z), (s, s * 0.95, s * 0.86), mat, 40, 26, lambda p, k=k: p * (1 + lumps(p * 0.62 + Vector((k, 0, 0)), 2.6, 0.24, 4)))
+    for i in range(7):
+        a = i * 0.9 + 0.3; b.tube([(math.cos(a) * 0.20, math.sin(a) * 0.20, 0.86 - i * 0.04), (math.cos(a + 0.2) * 0.50, math.sin(a + 0.2) * 0.50, 0.52), (math.cos(a + 0.1) * 0.70, math.sin(a + 0.1) * 0.68, 0.10)], [0.020, 0.030, 0.012], "Brass", 6, 5)
+    return [b]
+
+# --- the city in the mud ----------------------------------------------------------------
+# Sign, Pane: tubes and large panes in the colour of the quarter, which the game gives them (BoardTerrain.QUARTERS). Door, Window: warm, the same everywhere.
+# Light is dear here: most of a building is dark, one or two things on it shine.
+
+def ringed(cx, cy, r, turns=1.0, start=0.0, end=None, many=14): return [(cx + (r + ((end if end is not None else r) - r) * i / many) * math.cos(start + math.tau * turns * i / many), cy + (r + ((end if end is not None else r) - r) * i / many) * math.sin(start + math.tau * turns * i / many)) for i in range(many + 1)]
+
+## What the crustaceans sell to each other: strokes in a square from -1 to 1.
+PICTURES = {
+    "claw": [[(-0.1, -0.95), (-0.35, -0.3), (-0.6, 0.2), (-0.45, 0.75), (-0.05, 0.95)], [(-0.1, -0.95), (0.35, -0.35), (0.62, 0.2), (0.5, 0.7)], [(-0.05, 0.95), (-0.15, 0.45), (0.0, 0.12), (0.22, 0.35), (0.5, 0.7)]],
+    "shell": [ringed(0.05, 0.0, 0.12, 2.1, 0.0, 0.85, 34), [(0.05, -0.85), (-0.75, -0.85)]],
+    "battery": [[(-0.5, -0.9), (0.5, -0.9)], [(0.5, -0.9), (0.5, 0.62)], [(0.5, 0.62), (-0.5, 0.62)], [(-0.5, 0.62), (-0.5, -0.9)], [(-0.2, 0.86), (0.2, 0.86)], [(0.14, 0.4), (-0.2, -0.16)], [(-0.2, -0.16), (0.2, -0.16)], [(0.2, -0.16), (-0.14, -0.7)]],
+    "limb": [[(-0.85, 0.35), (-0.3, 0.85)], [(-0.3, 0.85), (0.3, 0.3)], [(0.3, 0.3), (0.6, -0.9)], ringed(-0.3, 0.85, 0.12, 1.0, 0.0, None, 8), ringed(0.3, 0.3, 0.12, 1.0, 0.0, None, 8)],
+    "nut": [[(0.86 * math.cos(math.tau * k / 6), 0.86 * math.sin(math.tau * k / 6)), (0.86 * math.cos(math.tau * (k + 1) / 6), 0.86 * math.sin(math.tau * (k + 1) / 6))] for k in range(6)] + [ringed(0, 0, 0.40)],
+    "fish": [[(-0.9, 0.4), (-0.45, 0.0), (0.25, -0.45), (0.9, 0.0), (0.25, 0.45), (-0.45, 0.0), (-0.9, -0.4)], [(-0.9, 0.4), (-0.9, -0.4)], ringed(0.45, 0.08, 0.07, 1.0, 0.0, None, 6)],
+}
+def stroke(b, points, mat, r=0.016): return b.tube(points, [r] * len(points), mat, 6, 1 if len(points) > 8 or len(points) == 2 else 3)
+def picture(b, what, at, size, mat, r=0.013, both=0.036, m=None):
+    """Drawn on the front of something flat, and on its back when `both` says how thick it is."""
+    m = m or Matrix.Identity(4)
+    for face in ((-1, 1) if both else (0,)):
+        for line in PICTURES[what]: stroke(b, [m @ Vector((at[0] + x * size, at[1] + face * both, at[2] + y * size)) for x, y in line], mat, r)
+
+def board(b, at, whats, wide=0.30):
+    """A sign that hangs off a wall: pictures one above another, a tube down one edge."""
+    x, y, z = at; tall = wide * len(whats) * 1.02; b.box(at, (wide, 0.06, tall), "Dark", 0.014); b.box((x - wide * 0.52, y, z), (0.014, 0.066, tall * 0.98), "Sign", 0.003)
+    for k, what in enumerate(whats): picture(b, what, (x, y, z + tall / 2 - (k + 0.5) * tall / len(whats)), wide * 0.33, "Sign", 0.012)
+
+def lightbox(b, at, wide, tall, whats, m=None):
+    """A large pane with light behind it and dark pictures on it: soft, not sharp."""
+    x, y, z = at; m = m or Matrix.Identity(4); b.box(at, (wide + 0.07, 0.09, tall + 0.07), "Frame", 0.016, m)
+    for face in (-1, 1): b.box((x, y + face * 0.040, z), (wide, 0.018, tall), "Pane", 0.004, m)
+    across = wide >= tall; many = len(whats); step = (wide if across else tall) / many
+    for k, what in enumerate(whats):
+        o = ((k + 0.5) - many / 2) * step; picture(b, what, (x + (o if across else 0), y, z - (0 if across else o)), min(wide, tall, step) * 0.34, "Dark", 0.016, 0.052, m)
+
+def script(b, at, size, rng, mat, both=0.036):
+    """One letter of a language nobody reads: a few straight strokes on a grid."""
+    grid = [(-1, 1), (0, 1), (1, 1), (-1, 0), (0, 0), (1, 0), (-1, -1), (0, -1), (1, -1)]
+    lines = rng.sample([(0, 2), (3, 5), (6, 8), (0, 6), (1, 7), (2, 8), (4, 8), (4, 6), (1, 3)], 4)
+    for face in (-1, 1):
+        for i, j in lines: stroke(b, [(at[0] + grid[k][0] * size, at[1] + face * both, at[2] + grid[k][1] * size) for k in (i, j)], mat, size * 0.15)
+
+def banner(b, at, what, letters, rng, wide=0.30):
+    """A tall sign: a picture of what they sell and the rest of it in letters."""
+    x, y, z = at; tall = wide * (1.05 + letters * 0.72); b.box(at, (wide, 0.06, tall), "Dark", 0.010)
+    for s in (-1, 1): b.box((x + s * wide * 0.52, y, z), (0.014, 0.066, tall), "Sign", 0.003)
+    picture(b, what, (x, y, z + tall / 2 - wide * 0.52), wide * 0.32, "Sign", 0.012)
+    for k in range(letters): script(b, (x, y, z + tall / 2 - wide * (1.40 + k * 0.72)), wide * 0.23, rng, "Sign")
+
+def lit(b, rng, m, wide, deep, low, high, share=0.35, step=(0.075, 0.095)):
+    """Rows of small windows on four walls. Whole floors are dark and others are not."""
+    rows = int((high - low) / step[1])
+    for side in range(4):
+        w, d = (wide, deep) if side % 2 == 0 else (deep, wide); q = m @ turn("Z", 90 * side); many = int((w - 0.06) / step[0])
+        for r in range(rows):
+            busy = rng.random()
+            for c in range(many):
+                if rng.random() > share * (2.0 if busy > 0.55 else 0.35): continue
+                x = (c - (many - 1) / 2) * step[0]; h = low + (r + 0.5) * step[1]; k = 0.024
+                b.add([q @ Vector(v) for v in ((x - k, -d / 2 - 0.006, h - 0.018), (x + k, -d / 2 - 0.006, h - 0.018), (x + k, -d / 2 - 0.006, h + 0.018), (x - k, -d / 2 - 0.006, h + 0.018))], [(0, 1, 2, 3)], "Window")
+
+def house(b, rng, x, y, wide, deep, low, high, mat="Dark", share=0.35, angle=0.0):
+    """One body of a tower: a sharp block with ribs up its corners, floors and windows."""
+    m = move(x, y, 0) @ turn("Z", angle); b.box((0, 0, (low + high) / 2), (wide, deep, high - low), mat, 0.012, m)
+    for sx in (-1, 1):
+        for sy in (-1, 1): b.box((sx * wide / 2, sy * deep / 2, (low + high) / 2 + 0.02), (0.045, 0.045, high - low + 0.04), "Wall", 0.006, m)
+    b.box((0, 0, high), (wide + 0.07, deep + 0.07, 0.05), "Tin", 0.008, m)
+    if high - low > 0.9: b.box((0, 0, low + (high - low) * 0.6), (wide + 0.05, deep + 0.05, 0.04), "Wall", 0.006, m)
+    lit(b, rng, m, wide, deep, max(low, 0.06) + 0.04, high - 0.05, share)
+    if high - max(low, 0) > 0.7:
+        for k in range(rng.randint(2, 4)):      # coolers hung on the walls, and pipes that run past them
+            q = m @ turn("Z", 90 * rng.choice((0, 0, 1, 3))); z = rng.uniform(max(low, 0) + 0.25, high - 0.2); x = rng.uniform(-0.25, 0.25) * wide
+            side = q.to_3x3() @ Vector((0, -1, 0)); far = (deep if abs((m.to_3x3().inverted() @ side).y) > 0.5 else wide) / 2
+            b.box((x, -far - 0.05, z), (0.16, 0.10, 0.13), "Tin", 0.008, q); b.lathe([(0, 0.05), (0.012, 0.05), (0.012, 0.036), (0.004, 0)], "Dark", aim(q @ Vector((x, -far - 0.10, z)), side), 10, 0.002)
+        for k in range(2): x = (0.30 + k * 0.09) * wide; b.tube([m @ Vector((x, -deep / 2 - 0.03, max(low, 0))), m @ Vector((x, -deep / 2 - 0.03, high - 0.15 - k * 0.12)), m @ Vector((x, -deep / 2 + 0.02, high - 0.10 - k * 0.12))], [0.018] * 3, "Rust" if k else "Tin", 6, 1)
+    return m
+
+def roof(b, rng, x, y, z, wide, deep):
+    """Coolers, tanks and pipes, as on every roof."""
+    for k in range(3):
+        px, py = x + rng.uniform(-0.3, 0.3) * wide, y + rng.uniform(-0.3, 0.3) * deep; t = rng.uniform(0.06, 0.14)
+        if k: b.box((px, py, z + t / 2), (wide * rng.uniform(0.2, 0.34), deep * rng.uniform(0.2, 0.34), t), rng.choice(("Tin", "Tin")), 0.008)
+        else: b.lathe([(0, 0), (0, wide * 0.15), (t, wide * 0.15), (t + 0.01, wide * 0.11), (t - 0.02, 0)], "Tin", aim((px, py, z), Z), 18, 0.004)
+
+def duct(b, points, r=0.032, mat="Tin"): b.tube(points, [r] * len(points), mat, 7, 1)
+def mast(b, x, y, z, tall):
+    b.tube([(x, y, z), (x, y, z + tall)], [0.018, 0.007], "Wall", 6, 1); b.ball((x, y, z + tall), (0.026, 0.026, 0.026), "Sign", 8, 6)
+
+def spire(seed=4):
+    """The highest one: a needle in four steps with one line of light down its front."""
+    b = Part("Body"); rng = random.Random(seed); z = -0.4
+    for k, (w, top) in enumerate(((0.62, 1.15), (0.50, 2.05), (0.36, 2.75), (0.22, 3.15))): house(b, rng, 0, 0, w, w * 0.86, z, top, "Dark" if k % 2 else "Wall", 0.30); z = top - 0.02
+    for w, low, top in ((0.62, 0.35, 1.10), (0.50, 1.20, 2.00), (0.36, 2.10, 2.70)): b.box((0.0, -w * 0.43 - 0.012, (low + top) / 2), (0.030, 0.026, top - low), "Sign", 0.004)
+    for s in (-1, 1): b.box((s * 0.36, 0.05, 0.55), (0.14, 0.34, 1.7), "Tin", 0.012); duct(b, [(s * 0.36, 0.05, 1.38), (s * 0.36, 0.05, 1.56), (s * 0.24, 0.05, 1.56)])
+    mast(b, 0, 0, 3.15, 0.45); mast(b, 0.07, 0.05, 3.15, 0.25); banner(b, (-0.50, -0.20, 1.75), "claw", 3, rng, 0.26); return [b]
+
+def tower(seed=2):
+    """A bundle of towers that lean on each other, with bridges between them and one enormous pane."""
+    b = Part("Body"); rng = random.Random(seed)
+    for x, y, w, d, top, mat in ((0.04, 0.20, 0.62, 0.50, 2.55, "Dark"), (-0.46, 0.02, 0.42, 0.46, 1.75, "Wall"), (0.52, 0.04, 0.38, 0.48, 2.05, "Wall"), (0.12, -0.34, 0.46, 0.34, 0.95, "Dark")): house(b, rng, x, y, w, d, -0.4, top, mat); roof(b, rng, x, y, top + 0.02, w, d)
+    for z in (1.15, 1.62): b.box((0.36, -0.10, z), (0.30, 0.10, 0.09), "Tin", 0.008); b.box((0.36, -0.156, z), (0.26, 0.008, 0.02), "Window", 0.002)
+    duct(b, [(-0.24, -0.14, 0.0), (-0.24, -0.14, 1.42), (-0.16, -0.08, 1.50)]); duct(b, [(0.72, -0.12, 0.0), (0.72, -0.12, 1.70), (0.62, -0.12, 1.80)], 0.026)
+    lightbox(b, (0.03, -0.10, 1.90), 0.44, 0.80, ("claw", "battery")); banner(b, (-0.60, -0.30, 1.05), "nut", 3, rng); mast(b, 0.14, 0.26, 2.55, 0.35); return [b]
+
+def block(seed=9):
+    """Boxes to live in, piled up crookedly, with wires, roofs of tin and laundry of cables."""
+    b = Part("Body"); rng = random.Random(seed); z = -0.4
+    for k in range(6):
+        top = max(z, 0) + 0.34; w, d = rng.uniform(0.82, 1.12) - k * 0.05, rng.uniform(0.62, 0.80) - k * 0.03; x, y = rng.uniform(-0.11, 0.11), rng.uniform(-0.06, 0.08)
+        house(b, rng, x, y, w, d, z, top - 0.03, ("Dark", "Tin", "Wall")[k % 3], 0.5)
+        if k in (1, 3): b.box((x + rng.uniform(-0.2, 0.2), y - d / 2 - 0.09, top - 0.10), (0.40, 0.20, 0.018), "Rust", 0.004); b.box((x, y - d / 2 - 0.02, top - 0.06), (w * 0.9, 0.014, 0.016), "Sign", 0.003)
+        if k % 2: b.box((x + w / 2 + 0.05, y - 0.08, top - 0.16), (0.12, 0.16, 0.14), "Tin", 0.010)
+        z = top
+    roof(b, rng, 0, 0, z, 0.8, 0.6); duct(b, [(0.50, -0.36, 0.0), (0.50, -0.36, 1.25), (0.40, -0.26, 1.38)]); duct(b, [(-0.54, -0.34, 0.2), (-0.54, -0.34, 1.7), (-0.40, -0.20, 1.8)], 0.024)
+    banner(b, (0.62, -0.42, 1.20), "limb", 2, rng); mast(b, -0.2, 0.1, z, 0.4); return [b]
+
+def reactor(seed=3):
+    """The power station: a light core between coils, cables as thick as a leg."""
+    b = Part("Body"); rng = random.Random(seed); m = aim((0, 0, 0), Z); b.lathe([(-0.4, 0), (-0.4, 0.96), (0.22, 0.90), (0.28, 0.80), (0.28, 0)], "Dark", m, 8, 0.014)
+    b.lathe([(0.16, 0), (0.16, 0.66), (0.34, 0.70), (0.42, 0.60), (0.42, 0)], "Wall", m, 8, 0.02); b.lathe([(0.40, 0.33), (1.52, 0.33), (1.52, 0)], "Pane", m, 24, 0.006)
+    for z in (0.62, 0.94, 1.26):
+        b.lathe([(z - 0.08, 0.36), (z - 0.08, 0.54), (z + 0.08, 0.54), (z + 0.08, 0.36)], "Tin", m, 24, 0.012)
+        for i in range(12): a = math.tau * i / 12; b.box((0.55, 0, 0), (0.05, 0.08, 0.20), "Tin", 0.008, move(0, 0, z) @ Matrix.Rotation(a, 4, "Z"))
+    b.lathe([(1.44, 0), (1.44, 0.54), (1.62, 0.54), (1.74, 0.34), (1.74, 0)], "Wall", m, 8, 0.016); mast(b, 0.1, 0.1, 1.7, 0.5)
+    for k in range(4):
+        a = math.radians(45 + 90 * k); d = Vector((math.cos(a), math.sin(a), 0)); b.tube([d * 0.66 + Z * 0.20, d * 0.66 + Z * 1.60], [0.050] * 2, "Wall", 6, 1)
+        e = d.cross(Z) * rng.uniform(-0.2, 0.2); b.tube([d * 0.70 + Z * 0.36, d * 0.92 + Z * 0.42, d * 1.14 + e + Z * 0.16, d * 1.30 + e * 1.6 - Z * 0.12], [0.075] * 4, "Rubber", 9, 5)
+    lightbox(b, (0, -0.90, 0.52), 0.56, 0.36, ("battery", "nut")); return [b]
+
+def shutter(b, x, y, z, wide, tall, open_=0.55):
+    """A workshop gate, not quite closed: light comes from under it."""
+    b.box((x, y, z), (wide + 0.12, 0.10, tall + 0.10), "Wall", 0.012); f = y - 0.054; q = tall * open_
+    b.add([(x - wide / 2, f, z - tall / 2), (x + wide / 2, f, z - tall / 2), (x + wide / 2, f, z + tall / 2), (x - wide / 2, f, z + tall / 2)], [(0, 1, 2, 3)], "Door")
+    n = max(3, int((tall - q) / 0.06))
+    for k in range(n): b.box((x, f - 0.012, z + tall / 2 - (k + 0.5) * (tall - q) / n), (wide, 0.03, (tall - q) / n * 0.88), "Tin", 0.006)
+
+def lair(seed=7):
+    """Open all night: a low bunker with its gate half down."""
+    b = Part("Body"); rng = random.Random(seed); house(b, rng, 0, 0.10, 1.10, 0.76, -0.4, 0.62, "Dark", 0.0); house(b, rng, -0.24, 0.18, 0.50, 0.46, 0.60, 1.00, "Wall", 0.5)
+    shutter(b, 0.10, -0.29, 0.27, 0.66, 0.44, 0.5); b.box((0.10, -0.42, 0.56), (0.84, 0.24, 0.02), "Rust", 0.004); banner(b, (0.40, -0.12, 0.88), "limb", 1, rng, 0.26); roof(b, rng, -0.24, 0.18, 1.02, 0.5, 0.4); return [b]
+
+SHELL = [(0.0, -0.33), (0.16, -0.37), (0.34, -0.31), (0.48, -0.20), (0.66, -0.10), (0.54, 0.02), (0.60, 0.14), (0.42, 0.24), (0.24, 0.35), (0.0, 0.37)]
+PALM = [(-0.07, 0.0), (0.09, 0.0), (0.18, 0.12), (0.20, 0.30), (0.26, 0.46), (0.22, 0.64), (0.10, 0.80), (0.12, 0.62), (0.06, 0.58), (0.10, 0.49), (0.04, 0.45), (0.06, 0.36), (-0.03, 0.31), (-0.15, 0.29), (-0.17, 0.13)]
+JAW = [(-0.03, 0.31), (-0.15, 0.27), (-0.25, 0.42), (-0.24, 0.60), (-0.07, 0.80), (-0.10, 0.62), (-0.04, 0.57), (-0.10, 0.50), (-0.04, 0.45), (-0.09, 0.38)]
+def diner(seed=11):
+    """Everybody knows this one: a repair shop under a war machine in the shape of a crab, which cuts the air with its big claw (Claw)."""
+    b = Part("Body"); rng = random.Random(seed)
+    house(b, rng, 0, 0.25, 2.70, 1.10, -0.4, 0.66, "Dark", 0.0); shutter(b, 0, -0.33, 0.28, 1.90, 0.46, 0.55)
+    for x, w, top in ((-1.28, 0.44, 1.42), (1.30, 0.40, 1.12)): house(b, rng, x, 0.40, w, 0.56, -0.4, top, "Wall", 0.45); roof(b, rng, x, 0.40, top + 0.02, w, 0.5)
+    for s in (-1, 1): duct(b, [(s * 1.10, -0.34, 0.0), (s * 1.10, -0.34, 0.62), (s * 1.02, -0.20, 0.80)], 0.045)
+    m = move(0, -0.10, 0.98) @ turn("X", 34) @ Matrix.Scale(1.46, 4)
+    whole = SHELL + [(-x, y) for x, y in SHELL[-2:0:-1]]
+    b.rings([[m @ Vector((x * k, y * k, z)) for x, y in whole] for k, z in ((0.70, -0.16), (0.96, -0.05), (1.0, 0.0), (0.93, 0.05), (0.72, 0.12))], "Dark")
+    b.tube([m @ Vector((x * 1.015, y * 1.015, 0.012)) for x, y in whole + whole[:1]], [0.017] * (len(whole) + 1), "Sign", 6, 1)
+    lift = lambda z: m @ move(0, 0, z)
+    for s in (-1, 1):
+        side = lambda points: [(s * x, y) for x, y in points][::s]
+        b.plate(side([(0.12, -0.25), (0.30, -0.22), (0.42, -0.10), (0.38, 0.10), (0.24, 0.22), (0.12, 0.24)]), 0.05, "Wine", lift(0.13)); b.plate(side([(0.17, -0.06), (0.30, -0.08), (0.30, 0.06), (0.20, 0.14), (0.17, 0.12)]), 0.04, "Iron", lift(0.165))
+        for k in range(3): b.box((s * 0.235, -0.02 + k * 0.045, 0.195), (0.09, 0.014, 0.012), "Dark", 0.003, m)
+        b.plate(side([(0.05, -0.33), (0.36, -0.25), (0.33, -0.17), (0.10, -0.21)]), 0.05, "Dark", lift(0.175)); b.tube([m @ Vector((s * 0.09, -0.325, 0.150)), m @ Vector((s * 0.31, -0.265, 0.165))], [0.030, 0.022], "Door", 6, 1)      # sensors under a brow, not eyes
+        for k in (0, 1): b.tube([m @ Vector((s * (0.40 + k * 0.07), 0.16, 0.10)), m @ Vector((s * (0.60 + k * 0.05), 0.27, 0.20))], [0.030, 0.018], "Steel", 7, 1)
+        for k in range(4):
+            y = 0.02 - k * 0.09; out = 0.88 - 0.05 * k; leg = [m @ Vector(q) for q in ((s * 0.44, y, -0.03), (s * (out - 0.18), y + 0.05 - 0.05 * k, 0.17), (s * out, y - 0.04 - 0.09 * k, 0.02), (s * (out + 0.03), y - 0.14 - 0.12 * k, -0.24))]
+            for i, r in enumerate((0.075, 0.062, 0.050)): b.tube(leg[i:i + 2], [r, r * (0.80 if i < 2 else 0.12)], ("Frame", "Dark", "Iron")[i], 4 if i else 6, 1)
+            for q in leg[1:3]: b.ball(q, (0.062, 0.062, 0.062), "Alloy", 8, 6)
+            b.tube([leg[0] + Vector((0, 0, 0.09)), leg[1] + Vector((0, 0, 0.05))], [0.016] * 2, "Steel", 6, 1)
+        big = 1.22 if s < 0 else 0.92; joint = Vector((s * 0.68, 0.24, 0.14)); arm = [m @ Vector((s * 0.42, 0.12, 0.0)), m @ Vector((s * 0.64, 0.10, 0.12)), m @ joint]
+        b.tube(arm[:2], [0.11, 0.095], "Frame", 6, 1); b.tube(arm[1:], [0.10, 0.10], "Iron", 6, 1); b.ball(arm[1], (0.13, 0.13, 0.13), "Alloy", 12, 8)
+        c = m @ Matrix.Translation(joint) @ turn("Z", s * -38) @ Matrix.Scale(big, 4); shape = lambda points: [(s * x, y) for x, y in points][::s]
+        pivot = c @ Vector((s * -0.09, 0.31, 0.0)); jaw = Part("Claw", pivot, "Body") if s < 0 else b
+        for part, outline, inner in ((b, PALM, [(-0.10, 0.06), (0.07, 0.05), (0.13, 0.14), (0.14, 0.28), (-0.10, 0.25)]), (jaw, JAW, [(-0.14, 0.33), (-0.21, 0.43), (-0.20, 0.56), (-0.13, 0.52), (-0.11, 0.38)])):
+            part.plate(shape(outline), 0.15, "Dark", c, 0.016); part.plate(shape(inner), 0.05, "Wine", c @ move(0, 0, 0.085)); line = shape(outline) + shape(outline)[:1]
+            part.tube([c @ Vector((x, y, 0.076)) for x, y in line], [0.013] * len(line), "Sign", 5, 1)
+        b.lathe([(-0.10, 0), (-0.10, 0.065), (0.11, 0.065), (0.12, 0.04), (0.12, 0)], "Steel", aim(pivot, c.to_3x3() @ Z), 14, 0.006)
+        if s < 0: claw = jaw
+    b.plate([(-0.07, -0.24), (0.07, -0.24), (0.09, 0.10), (0.0, 0.30), (-0.09, 0.10)], 0.06, "Alloy", lift(0.15)); b.lathe([(0.0, 0.0), (0.0, 0.055), (0.03, 0.055), (0.03, 0)], "Sign", aim(m @ Vector((0, 0.02, 0.18)), m.to_3x3() @ Z), 6, 0.003)
+    return [b, claw]
+
+def post(b, tall):
+    b.box((0, 0.02, -0.1), (0.36, 0.32, 0.5), "Wall", 0.02)
+    for s in (-1, 1): b.box((s * 0.09, 0.02, tall / 2), (0.04, 0.05, tall), "Tin", 0.006)
+
+def sign(seed=5):
+    """Wide: a claw and what it means, in letters."""
+    b = Part("Body"); rng = random.Random(seed); post(b, 0.95); b.box((0, 0.02, 1.16), (1.20, 0.06, 0.52), "Dark", 0.012); picture(b, "claw", (-0.38, 0.02, 1.16), 0.19, "Sign", 0.015)
+    for k in range(3): script(b, (0.0 + k * 0.23, 0.02, 1.18), 0.085, rng, "Sign")
+    for z in (0.93, 1.39): b.box((0, 0.02, z), (1.16, 0.068, 0.014), "Sign", 0.003)
+    return [b]
+
+def sign_b():
+    """A tall pane with light in it."""
+    b = Part("Body"); post(b, 0.6); b.box((0, 0.02, 1.14), (0.54, 0.08, 1.18), "Dark", 0.012)
+    for sx in (-1, 1): b.box((sx * 0.245, 0.02, 1.14), (0.018, 0.10, 1.10), "Sign", 0.004)
+    for k, what in enumerate(("battery", "limb")): picture(b, what, (0, 0.02, 1.40 - k * 0.50), 0.18, "Sign", 0.017, 0.046)
+    b.box((0, 0.02, 0.66), (0.40, 0.10, 0.08), "Pane", 0.006); return [b]
+
+def sign_c(seed=8):
+    """Two tall ones on one post, back to back."""
+    b = Part("Body"); rng = random.Random(seed); post(b, 1.5); banner(b, (-0.24, 0.0, 1.12), "nut", 3, rng, 0.28); banner(b, (0.24, 0.04, 0.98), "claw", 2, rng, 0.28); return [b]
+
 def anemone(seed=2):
     """A wreath of arms around an open middle, so that whoever is caught in it can be seen."""
     b = Part("Body"); rng = random.Random(seed)
@@ -405,7 +629,7 @@ def robot(torch):
 
 MODELS = {
     **CREW, **MODULES, **SUPPLIES, **TOYS,
-    "basalt": basalt, "basalt_b": lambda: basalt(8, 1.5), "vent": vent, "anemone": anemone, "drums": drums, "engine": engine, "ribs": ribs,
+    "basalt": basalt, "basalt_b": lambda: basalt(8, 1.5), "vent": vent, "anemone": anemone, "den": den, "ore": ore, "tower": tower, "block": block, "spire": spire, "lair": lair, "diner": diner, "sign": sign, "sign_b": sign_b, "sign_c": sign_c, "reactor": reactor, "drums": drums, "engine": engine, "ribs": ribs,
     "garage": garage, "case": case, "robot_torch": lambda: robot(True), "robot_grip": lambda: robot(False),
     "charger": charger, "crate": crate, "reef": reef, "stone_a": lambda: rock(1), "stone_b": lambda: rock(4, 0.62), "stone_c": lambda: rock(7, 1.3, 0.7), "pebble": lambda: rock(9, 0.6, 0.3),
     "coral_a": lambda: coral_branch(1), "coral_b": lambda: coral_branch(6, "CoralC"), "coral_brain": coral_brain, "sponge": sponge, "polyps": polyps, "fan": fan, "ruffle": ruffle,

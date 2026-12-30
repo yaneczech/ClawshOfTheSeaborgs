@@ -13,6 +13,7 @@ const BUTTON := 80.0
 const METER := 64.0
 
 signal taught
+signal outlined                      # the purple outline has been explained once more
 
 var view: BattleView
 var tiles: Array[Chip] = []         # base attack, claw module
@@ -107,6 +108,10 @@ func _ready() -> void:
 	stand_in.pressed.connect(func(): view.impatient.emit(view.battle.side))
 	add_child(stand_in)
 
+const OFTEN := 3                     # how many times the purple outline is explained beside a rival
+static var told := 0
+var explains := false
+var telling := 0.0                   # how long the explanation has been up
 static var large := false            # the player wants bigger letters over the board
 const LARGE := 1.2
 
@@ -169,6 +174,11 @@ func say(line: String, loud := false) -> void:
 func _process(delta: float) -> void:
 	time += delta
 	var real := delta / maxf(Engine.time_scale, 0.01)
+	if explains:
+		# Counted once it has been up long enough to be read.
+		if telling < 1.5 and telling + real >= 1.5: outlined.emit()
+		telling += real
+	else: telling = 0.0
 	banner_time = maxf(0.0, banner_time - delta)
 	chain_time = maxf(0.0, chain_time - delta)
 	if banner_time <= 0.0: said_time = maxf(0.0, said_time - real)      # it waits for the big sign to go
@@ -207,10 +217,17 @@ func _process(delta: float) -> void:
 		if how == "punch": chip.number = "2×1"
 		if how == "torch": chip.number = "2+1"
 		if how == "eel": chip.number = "1+"
+		if how == "press": chip.number = "1/3"
+		if how == "kick": chip.number = "1/2"
 		# A friend with a bass box beside it, or beside the cell it is about to walk to.
 		var ghost: Battle = view.preview if view.preview != null and view.plan.get("t", "") == "move" else view.battle
 		chip.loud = chip.number != "" and not ghost.backers(ghost.by_id(unit.id), weapon).is_empty()
-		if chip.loud: chip.number = "2+1" if how == "punch" else str(int(chip.number[0]) + Defs.BASS) + chip.number.substr(1)
+		if chip.loud:
+			match how:
+				"punch": chip.number = "2+1"
+				"press": chip.number = "2/4"
+				"kick": chip.number = "2/3"
+				_: chip.number = str(int(chip.number[0]) + Defs.BASS) + chip.number.substr(1)
 		# Lit when a click would use it, so that nobody has to choose.
 		chip.active = view.armed == weapon or (view.armed == "" and view.plan.get("weapon", "") == weapon)
 		chip.disabled = not ready or not view.battle.can_attack(unit, weapon)
@@ -269,6 +286,7 @@ func _draw() -> void:
 	if view.over: return
 	draw_banner()
 	draw_status()
+	draw_clock()
 	cards.clear()
 	var below := [RIM, RIM]
 	for who in view.battle.teams:
@@ -286,7 +304,9 @@ func _draw() -> void:
 	draw_legend()
 
 func _input(event: InputEvent) -> void:
+	if Chat.writing: return
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or view.busy or view.paused or view.over: return
+	if event.device != Pad.POINTER and not Pad.keyboard_allowed(view, true): return
 	var at: Vector2 = event.position / scale.x
 	if swap_spot.has_point(at):
 		view.swap()
@@ -297,6 +317,12 @@ func _input(event: InputEvent) -> void:
 			view.select(card[1])
 			get_viewport().set_input_as_handled()
 
+## Whose card the mouse is on, or null.
+func on_card(at := Ui.mouse(self)) -> Borg:
+	if Pad.on: return null
+	for card in cards: if card[0].has_point(at): return view.battle.by_id(card[1].id)
+	return null
+
 ## Everything a balloon must not lie on.
 func panels() -> Array[Rect2]:
 	var high := TILE + GAP + 112 + (METER + GAP if view.battle.fury_full > 0 else 0.0)
@@ -305,6 +331,8 @@ func panels() -> Array[Rect2]:
 		Rect2(RIM, size.y - RIM - high, COLUMN, high),
 		Rect2(size.x - RIM - COLUMN, size.y - RIM - BUTTON, COLUMN, BUTTON)]
 	if coach >= 0: list.append(coach_rect())
+	if view.clock_shown(): list.append(clock_rect())
+	list.append_array(Chat.taken)
 	list.append_array(notes)
 	if chain_time > 0.0: list.append(Rect2(size.x * 0.5 - 260, size.y * 0.29 - 100, 520, 130))
 	for k in 2:
@@ -560,7 +588,7 @@ func draw_preview() -> void:
 			if seen.has(id): continue
 			seen[id] = true
 			var unit := battle.by_id(id)
-			var at := project(view.ground(unit.pos) + Vector3(0, 1.75 if unit.is_charger() else 2.1 if unit.boss else 1.35, 0)) - Vector2(0, 48)
+			var at := project(view.ground(unit.pos) + Vector3(0, 1.75 if unit.is_charger() else 2.1 if unit.huge() else 1.35, 0)) - Vector2(0, 48)
 			if facts.gone.has(id):
 				var fall: bool = facts.gone[id] == "fall"
 				if fall: at.y -= 34      # the arrow into the abyss stays free
@@ -599,7 +627,7 @@ func draw_units() -> void:
 		var node := view.node_of(unit.id)
 		var now: Dictionary = view.shown.get(unit.id, {})
 		if node == null or now.is_empty() or not now.alive: continue
-		var tall := 1.75 if unit.is_charger() else 2.05 if unit.boss else 1.15
+		var tall := 1.75 if unit.is_charger() else 2.05 if unit.huge() else 1.15
 		if now.back != 0: tall += 0.22
 		var at := project(node.position + Vector3(0, tall, 0)) - Vector2(0, 10)
 		var hp: int = now.hp
@@ -678,8 +706,9 @@ func draw_comics() -> void:
 		var room := face.distance_to(project(heart + view.stage.camera.global_basis.x * (one.who.reach * 0.8 if known else one.high * 0.4)))
 		var top := maxf(room, face.y - project(one.at + Vector3(0, one.high, 0)).y)
 		if is_instance_valid(one.who) and one.who is BorgActor: top += 24.0      # above the bar with its health
-		# It stays on its side of the speaker as long as the speaker stays.
-		if not one.has("off") or face.distance_to(one.face) > 40.0:
+		# It stays on its side of the speaker as long as the speaker stays and no message lands on it.
+		if not one.has("off") or face.distance_to(one.face) > 40.0 or Chat.taken != one.talk:
+			one.talk = Chat.taken.duplicate()
 			one.off = beside(face, room, top, half) - face
 			one.face = face
 			one.half = half
@@ -708,8 +737,8 @@ func draw_status() -> void:
 	var rect := Rect2(roundf(size.x * 0.5) - 224, RIM, 448, 56)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
 	if view.drill >= 0:
-		Ui.text(self, rect.position + Vector2(0, 38), Words.DRILL.status % [view.drill + 1, Drills.LIST.size()], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
-		Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), view.drill + 1, Drills.LIST.size(), Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
+		Ui.text(self, rect.position + Vector2(0, 38), Words.DRILL.status % [view.drill + 1, Drills.many()], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+		Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), view.drill + 1, Drills.many(), Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
 		return
 	Ui.text(self, rect.position + Vector2(0, 38), Words.BATTLE.round % [battle.round_no, battle.rounds], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 	Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), battle.round_no, battle.rounds, Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
@@ -731,6 +760,17 @@ func draw_status() -> void:
 			var x := 80.0 + index * 34.0
 			Ui.icon(self, "charger", rect.position + Vector2(x if who == 0 else rect.size.x - x, 26), 15, Color(Ui.SIDES[who], 1.0 if view.shown[unit.id].alive else 0.2))
 			index += 1
+
+func clock_rect() -> Rect2: return Rect2(roundf(size.x * 0.5) + 224 + GAP, RIM, 112, 56)
+
+## How long this turn may still take, beside the upper sign. Only near the end, and red when it is about to run out.
+func draw_clock() -> void:
+	if not view.clock_shown(): return
+	var rect := clock_rect()
+	var hurry := view.left <= BattleView.TICKS
+	Ui.plate(self, rect, Ui.RED.darkened(0.35) if hurry else Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
+	Ui.text(self, rect.position + Vector2(0, 39), BattleView.clock_words(view.left), 36, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+	draw_rect(Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x * clampf(view.left / BattleView.NEAR, 0.0, 1.0), 4)), Ui.PAPER if hurry else Ui.SIDES[view.battle.side])
 
 func legend_on() -> bool: return view.drill < 0 and not Pad.on and Rect2(roundf(size.x * 0.5) - 224, RIM, 448, 56).has_point(Ui.mouse(self))
 
@@ -976,16 +1016,29 @@ func draw_info() -> void:
 	var lines: Array[String] = []
 	var tint := Ui.PAPER
 	var battle := view.battle
+	explains = false
 	for index in 2:
 		if tiles[index].visible and (tiles[index].is_hovered() or about(["base", "claw"][index])) and view.selected != null:
 			var how := battle.attack_of(view.selected, ["base", "claw"][index])
 			title = Words.ATTACKS[how][0] if how != "" else Words.NO_CLAW[0]
 			lines = [Words.ATTACKS[how][1] if how != "" else Words.NO_CLAW[1]]
-			if how != "": lines.append(Words.TIP % Words.TIPS[how])
+			if how != "":
+				if Defs.ATTACKS[how].damage > 0: lines.append(Words.BATTLE.strength_note)
+				lines.append(Ui.about(Words.TIP, Words.TIPS[how]))
 	if bang_chip.visible and (bang_chip.is_hovered() or about("bang")) and view.selected != null:
 		title = "%s: %s" % [Words.BANG.name, bang_chip.caption]
 		# Until it is ready, how to get it matters more than what to do with it.
-		lines = [Words.ATTACKS[bang_chip.icon_name][1], Words.TIP % Words.TIPS[bang_chip.icon_name] if view.battle.furious(view.battle.side) else Words.BANG.about]
+		lines = [Words.ATTACKS[bang_chip.icon_name][1], Ui.about(Words.TIP, Words.TIPS[bang_chip.icon_name]) if view.battle.furious(view.battle.side) else Words.BANG.about]
+		if Defs.ATTACKS[bang_chip.icon_name].damage > 0: lines.append(Words.BATTLE.strength_note)
+	var card := on_card() if view.watched.size() == 1 else null
+	if title == "" and view.watched.size() > 1:
+		title = Words.BATTLE.threats[0]
+		lines = [Ui.lead(Words.BATTLE.threats[1])]
+		tint = Ui.PAPER
+	elif title == "" and card != null:
+		title = Words.NAMES[card.kind]
+		tint = Ui.SIDES[card.team]
+		lines = [Ui.lead(Words.BATTLE.threat)]
 	if title == "" and battle.cells.has(view.hover) and not view.busy:
 		var unit := battle.at(view.hover)
 		var cell: Dictionary = battle.cells[view.hover]
@@ -994,15 +1047,18 @@ func draw_info() -> void:
 			tint = Ui.SIDES[unit.team]
 			if unit.is_charger(): lines = [Words.CHARGER]
 			else:
-				lines = ["%s: %s" % Words.ATTACKS[Defs.BORGS[unit.kind].attack]]
-				if battle.furious(unit.team): lines.append("%s: %s" % [Words.BANG.name, Words.ATTACKS[Defs.BORGS[unit.kind].bang][1]])
+				lines = [Ui.about.callv(Words.ATTACKS[Defs.borg(unit.kind).attack])]
+				if battle.furious(unit.team): lines.append(Ui.about(Words.BANG.name, Words.ATTACKS[Defs.borg(unit.kind).bang][1]))
 				elif Words.TRAITS.has(unit.kind): lines.append(Words.TRAITS[unit.kind])
 				for number in [unit.claw, unit.back]:
-					if number != 0: lines.append("%s: %s" % [Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]])
-				if unit.bubbled: lines.append(Words.STATES.bubbled)
-				if view.shown[unit.id].stuck: lines.append(Words.STATES.stuck)
-		elif cell.get("vent", false) or cell.get("anemone", false):
-			var what := "vent" if cell.get("vent", false) else "anemone"
+					if number != 0: lines.append(Ui.about(Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]))
+				if unit.bubbled: lines.append(Ui.lead(Words.STATES.bubbled))
+				if view.shown[unit.id].stuck: lines.append(Ui.lead(Words.STATES.stuck))
+				if unit.id in view.watched and (told < OFTEN or telling > 0.0):
+					lines.append(Ui.lead(Words.BATTLE.threat))
+					explains = true
+		elif cell.get("vent", false) or cell.get("anemone", false) or cell.get("hole", false):
+			var what := "vent" if cell.get("vent", false) else ("anemone" if cell.get("anemone", false) else "hole")
 			title = Words.GROUND[what][0]; lines = [Words.GROUND[what][1]]
 		elif view.hover in battle.exits: title = Words.GROUND.exit[0]; lines = [Words.GROUND.exit[1]]
 		elif battle.boiling(view.hover) and not battle.loose.has(view.hover): title = Words.GROUND.boil[0]; lines = [Words.GROUND.boil[1]]; tint = Ui.RED
@@ -1019,27 +1075,58 @@ func draw_info() -> void:
 		elif view.hover in battle.hill: title = Words.GROUND.hill[0]; lines = [Words.GROUND.hill[1]]
 		elif battle.next_boil() > 0 and Hex.distance(view.hover, Vector2i.ZERO) > battle.next_boil(): title = Words.GROUND.soon[0]; lines = [Words.GROUND.soon[1]]; tint = Ui.RED
 	if title == "": return
-	# Between the cards and the points, in the same column.
-	# When it is too long for that place, it goes under the cards on the right; only without room there it grows to the side.
-	var room := size.y - RIM - TILE - GAP * 2 - 112 - (METER + GAP if view.battle.fury_full > 0 else 0.0) - 40 - card_end - GAP
-	var wide := COLUMN
-	var height := tall_of(lines, wide)
-	var at := Vector2(RIM, card_end + GAP)
-	var floor_right := coach_rect().position.y if coach >= 0 else size.y - RIM - BUTTON - 140.0
-	if height > room and columns[1] + GAP * 2 + height < floor_right: at = Vector2(size.x - RIM - COLUMN, columns[1] + GAP)
-	else: while height > room and wide < COLUMN * 2.0:
-		wide += 40.0
-		height = tall_of(lines, wide)
-	var rect := Rect2(at, Vector2(wide, height))
+	var rect := note_place(lines)
+	# The explanation is not worth hiding anybody; it is also on the card of the rival.
+	if explains and hidden_by(rect) >= 10.0:
+		explains = false
+		lines.pop_back()
+		rect = note_place(lines)
+	place_of_note = rect
 	notes.append(rect)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
-	Ui.text(self, rect.position + Vector2(16, 40), title, Chip.fit(title, 30, wide - 32, "head"), tint, "head")
+	Ui.text(self, rect.position + Vector2(16, 40), title, Chip.fit(title, 30, rect.size.x - 32, "head"), tint, "head")
 	var y := rect.position.y + 72
-	for line in lines: y += Ui.block(self, Vector2(at.x + 16, y), line, wide - 32, 24, Ui.PAPER) + 8
+	for line in lines: y += Ui.block(self, Vector2(rect.position.x + 16, y), line, rect.size.x - 32, note_size, Ui.PAPER) + 8
 
-func tall_of(lines: Array[String], wide: float) -> float:
+var place_of_note := Rect2()
+var note_size := 24
+
+## Between the cards and the points, or under the cards on the right. What is too long for a column grows to the side.
+## Of these places the one that hides the fewest crustaceans and cells; it does not jump for a small gain.
+func note_place(lines: Array[String]) -> Rect2:
+	var foot := size.y - RIM - TILE - GAP * 2 - 112 - (METER + GAP if view.battle.fury_full > 0 else 0.0) - 40
+	var floor_right := coach_rect().position.y if coach >= 0 else size.y - RIM - BUTTON - 140.0
+	var best := Rect2()
+	var least := INF
+	# Big letters may take so much room that only smaller ones leave the board free.
+	for points in [24, 22, 20] if large else [24]:
+		for right in [false, true]:
+			var top: float = columns[1] + GAP if right else card_end + GAP
+			var room: float = (floor_right if right else foot) - top
+			var wide := COLUMN
+			var height := tall_of(lines, wide, points)
+			while height > room and wide < COLUMN * 2.0:
+				wide += 40.0
+				height = tall_of(lines, wide, points)
+			var rect := Rect2(Vector2(size.x - RIM - wide if right else RIM, top), Vector2(wide, height))
+			var cost := hidden_by(rect) + maxf(0.0, height - room) * 10.0 + (0.5 if right else 0.0)
+			if rect.is_equal_approx(place_of_note): cost -= 4.0
+			if cost < least:
+				least = cost
+				best = rect
+				note_size = points
+		if least < 10.0: break
+	return best
+
+func hidden_by(rect: Rect2) -> float:
+	var sum := 0.0
+	for unit in view.battle.units: if unit.alive and rect.grow(48).has_point(project(view.ground(unit.pos) + Vector3(0, 0.4, 0))): sum += 10.0
+	for cell in view.battle.cells: if view.battle.ground(cell) != "rock" and rect.has_point(project(view.ground(cell))): sum += 1.0
+	return sum
+
+func tall_of(lines: Array[String], wide: float, points := 24) -> float:
 	var tall := 64.0
-	for line in lines: tall += Ui.font().get_multiline_string_size(Ui.tie(line), HORIZONTAL_ALIGNMENT_LEFT, wide - 32, 24).y + 8
+	for line in lines: tall += Ui.tall(line, wide - 32, points) + 8
 	return tall
 
 func draw_computer() -> void:
@@ -1084,6 +1171,7 @@ func teach(list: Array) -> void:
 	next_chip.pressed.connect(advance)
 	skip_chip = Chip.new(Words.SKIP, Vector2.ZERO, Vector2(120, 48), "link")
 	skip_chip.font_size = 24
+	skip_chip.hug()
 	skip_chip.pressed.connect(func(): coach = lessons.size() - 1; advance())
 	add_child(next_chip)
 	add_child(skip_chip)
@@ -1104,7 +1192,14 @@ func watch_lesson() -> void:
 	next_chip.visible = here
 	skip_chip.visible = here and not Pad.on and coach < lessons.size() - 1
 	next_chip.caption = Words.GOT_IT if coach == lessons.size() - 1 else Words.NEXT
-	next_chip.size.x = COLUMN - 56 - skip_chip.size.x if skip_chip.visible else 128.0
+	var room := COLUMN - 48.0
+	if skip_chip.visible:
+		# Reserve the next button's minimum width and an explicit gap,
+		# even when the translated skip label needs more space.
+		skip_chip.size.x = minf(Ui.wide(skip_chip.caption, skip_chip.font_size, "head") + 56.0, room - 16.0 - next_chip.custom_minimum_size.x)
+		next_chip.size.x = room - 16.0 - skip_chip.size.x
+	else:
+		next_chip.size.x = minf(room, maxf(128.0, Ui.wide(next_chip.caption, next_chip.font_size, "head") + next_chip.lead() + 24.0))
 	next_chip.position = rect.end - Vector2(24 + next_chip.size.x, 24 + 48)
 	skip_chip.position = Vector2(rect.position.x + 24, rect.end.y - 24 - 48)
 	if view.battle.round_no * 4 + view.battle.side != lesson_turn:

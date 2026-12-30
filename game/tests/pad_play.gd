@@ -98,6 +98,7 @@ func reachable(label: String) -> void:
 			if settings_page() and lean.y == 0 and from.has("turn"): continue
 			app.pad.move(lean)
 			if app.pad.focus.rect not in seen: seen.append(app.pad.focus.rect); todo.append(app.pad.focus)
+	if settings_page() or app.pad.page() is CrewScreen or app.pad.page() is PickScreen: sensible(label)
 	var lost := list.filter(func(one): return one.rect not in seen)
 	expect(lost.is_empty(), "%s: everything can be reached (%d of %d) %s" % [label, list.size() - lost.size(), list.size(), lost.map(func(l): return l.rect)])
 	app.pad.focus = {}
@@ -107,6 +108,23 @@ func calm(view: BattleView) -> void:
 	var late := Time.get_ticks_msec() + 30000
 	while is_instance_valid(view) and view.busy and Time.get_ticks_msec() < late: await process_frame
 	await rest(0.15)
+## Aside stays in the row, and from everything above the buttons there is a way down.
+func sensible(label: String) -> void:
+	var keep: Dictionary = app.pad.focus
+	var wrong := []
+	var foot := 0.0
+	for one in app.pad.targets(): foot = maxf(foot, one.rect.end.y)
+	for one in app.pad.targets():
+		for lean in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			if lean.y == 0 and settings_page() and one.has("turn"): continue
+			app.pad.focus = one
+			app.pad.move(lean)
+			var to: Rect2 = app.pad.focus.rect
+			if lean.y == 0 and (to.end.y < one.rect.position.y or to.position.y > one.rect.end.y): wrong.append([one.rect, lean])
+			if lean.y < 0 and to == one.rect and one.has("place"): wrong.append([one.rect, lean])
+			if lean.y > 0 and to == one.rect and one.rect.end.y < foot - 90.0: wrong.append([one.rect, lean])
+	app.pad.focus = keep
+	expect(wrong.is_empty(), "%s: the cross goes where it points %s" % [label, wrong])
 ## The cursor goes to a cell step by step.
 func lead(view: BattleView, cell: Vector2i) -> bool:
 	for i in 14:
@@ -251,11 +269,18 @@ func pages() -> void:
 	expect(await walk(func(f): return f.rect == pick.spot(2)), "to the third game"); await tap(A)
 	var crew := await next(pick, CrewScreen)
 	await rest(0.2); await reachable("crew")
+	if crew.local_steps():
+		await tap(MENU); await rest(0.15)
+		expect(crew.player_step == 0, "first human configures their own crew")
 	var who: String = crew.crews[0][1].kind
 	var face: Rect2 = crew.targets()[3].rect
 	expect(await walk(func(f): return f.rect == face), "to the second animal"); await rest(0.1); expect(crew.line.contains(Words.NAMES[who]), "and reads about it"); await shot("crew"); await tap(JOY_BUTTON_RIGHT_SHOULDER)
 	expect(crew.crews[0][1].kind != who, "the bumper changes it"); await tap(JOY_BUTTON_LEFT_SHOULDER); expect(crew.crews[0][1].kind == who, "and back")
 	await tap(MENU)
+	if crew.local_steps():
+		expect(app.scene == crew and crew.player_step == 1, "first confirmation does not start the match")
+		await rest(0.8)      # a press right after the first one is taken for a double click
+		await tap(MENU)
 	var view := await next(crew, BattleView)
 	await calm(view); await shot("lesson")
 	await tap(MENU); await rest(0.2); expect(app.overlay != null and view.paused, "the menu button pauses"); await shot("pause"); await tap(MENU); expect(app.overlay == null, "and goes on")
@@ -360,6 +385,10 @@ func fight() -> void:
 	await tap(A); expect(not poked.is_empty(), "and pokes it")
 	await tap(B); expect(app.pad.board.toy == null and view.battle.cells.has(view.hover), "and comes back")
 	await axis(JOY_AXIS_TRIGGER_RIGHT, 1.0); expect(view.armed == "" and view.hud.about("bang"), "the trigger explains a tantrum that is not ready"); await shot("bang"); await axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await axis(JOY_AXIS_TRIGGER_LEFT, 1.0); await rest(0.1)
+	expect(view.watched.size() == view.battle.foes(view.battle.side).size(), "the left trigger shows the reach of the rivals"); await shot("threat")
+	await axis(JOY_AXIS_TRIGGER_LEFT, 0.0); await rest(0.1)
+	expect(view.watched.is_empty(), "only while it is held")
 	app.show_menu(); await next(view, MenuScreen)
 
 func exercise() -> void:

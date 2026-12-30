@@ -18,11 +18,12 @@ func run() -> void:
 	root.size = Vector2i(1920, 1080)
 	root.add_child(Sfx.new())
 	var page := CrewScreen.new()
+	page.drivers = [-1, 1]
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(page)
 	for i in 4: await process_frame
 	expect(page.crews.size() == 2 and page.crews.all(func(c): return c.size() == 3), "two crews are ready at once")
-	expect(page.spots.size() == 2 * (3 + 3 * 2 * 3) + 4, "everything can be clicked")
+	expect(page.spots.size() == 2 * (3 + 3 * 2 * 3) + Defs.BIOMES.size(), "everything can be clicked")
 	var started := [false]
 	page.fight.connect(func(): started[0] = true)
 	# Five arrows, three pictures: go round every animal and every module.
@@ -45,8 +46,8 @@ func run() -> void:
 	expect(page.flags == [2, 1, 0, 3], "a click changes the faction, past that of the rival")
 	await tap(page.spots[0][0].get_center())
 	expect(page.flags == [0, 1, 2, 3], "and back")
-	for i in 4:
-		await tap(page.spots[page.spots.size() - 4 + i][0].get_center())
+	for i in Defs.BIOMES.size():
+		await tap(page.spots[page.spots.size() - Defs.BIOMES.size() + i][0].get_center())
 		expect(page.biome == Defs.BIOMES.keys()[i], "floor %s" % page.biome)
 	await tap(page.go.position + page.go.size * 0.5)
 	expect(started[0], "and into battle")
@@ -65,7 +66,7 @@ func run() -> void:
 	root.add_child(page)
 	for i in 4: await process_frame
 	expect(page.crews.size() == 4 and page.table()[0].size() == 2, "four places, two taken")
-	expect(page.spots.size() == 4 * 3 + 2 * (3 + 3 * 3) + 4, "an empty place offers nothing to turn (%d)" % page.spots.size())
+	expect(page.spots.size() == 4 * 3 + 2 * (3 + 3 * 3) + Defs.BIOMES.size(), "an empty place offers nothing to turn (%d)" % page.spots.size())
 	for turn in 5:
 		await tap(page.seats[2].position + page.seats[2].size * 0.5)
 		expect(page.drivers[2] == [-1, 0, 1, 2, -2][turn], "the third seat: %s" % Words.DRIVERS[page.drivers[2] + 2])

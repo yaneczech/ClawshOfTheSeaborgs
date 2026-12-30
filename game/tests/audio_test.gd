@@ -17,7 +17,7 @@ func run() -> void:
 	print("Speaker mode ", AudioServer.get_speaker_mode(), " via ", AudioServer.get_driver_name())
 	if not Sfx.cinema(): await check_pan(sound)
 	var counts := Sfx.VARIANTS.duplicate()
-	for kind in Defs.BORGS.keys() + ["giant"]: counts["walk_" + kind] = 4
+	for kind in Defs.BORGS.keys() + Defs.EARNED.keys(): counts["walk_" + kind] = 4
 	for key in counts:
 		for i in counts[key]:
 			var label: String = key + str(i)
@@ -36,11 +36,11 @@ func run() -> void:
 		Sfx.tune(key)
 		await create_timer(0.75).timeout
 		expect(sound.music.stream == stereo and sound.music.playing, key + " front")
-		expect(sound.sea.playing and sound.sea.stream == Sfx.stream(key.replace("music_", "sea_")), key + " ambience")
+		expect(sound.sea.playing and sound.sea.stream == Sfx.stream(("sea_" + Sfx.WATER.get(key.trim_prefix("music_"), key.trim_prefix("music_")))), key + " ambience")
 		sound.music.seek(8.0)
 		await create_timer(0.12).timeout
 		var sea_pos := sound.sea.get_playback_position()
-		var bed_id: String = key.replace("music_", "sea_")
+		var bed_id: String = ("sea_" + Sfx.WATER.get(key.trim_prefix("music_"), key.trim_prefix("music_")))
 		var binaural_bed := Sfx.stream("phones_" + bed_id) as AudioStreamOggVorbis
 		expect(binaural_bed != null and absf(binaural_bed.get_length() - sound.sea.stream.get_length()) < 0.001, key + " matching binaural ambience length")
 		Sfx.output(1)

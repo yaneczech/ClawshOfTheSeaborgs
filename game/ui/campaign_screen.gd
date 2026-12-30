@@ -10,7 +10,7 @@ const MAP := 552.0
 const SHAFT := 72.0          # the lift
 const STOREY := 80.0
 const FACE := 104.0
-const MOOD := {"reef": Color("4a6cff"), "vents": Color("ff6a2a"), "garden": Color("ff4fa8"), "wreck": Color("2fc8b0")}      # the light of each floor
+const MOOD := {"reef": Color("4a6cff"), "vents": Color("ff6a2a"), "garden": Color("ff4fa8"), "wreck": Color("2fc8b0"), "mud": Color("e0a050")}      # the light of each floor
 const PART := 80.0
 var campaign: Campaign
 var running := ""            # the mission that waits half done

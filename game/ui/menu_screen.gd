@@ -7,12 +7,19 @@ signal campaign
 signal settings
 signal net
 signal finds
+signal feats
 signal train
 signal resume
 signal learn
 var fresh := false        # nobody has played here yet: the first exercise is offered right away
 var kept := ""            # the match that waits half done, in words
 var mission := ""         # and the mission
+var cheat_until := 0
+var cheated := "giant"               # whom the code has just let in
+func cheer_cheat(kind: String) -> void:
+	cheated = kind
+	cheat_until = Time.get_ticks_msec() + 5500
+
 var found := 0            # how many toys of the reef were poked
 const FLOOR := 0.225
 const LIFT := Vector3(2.35, 0, 0)
@@ -304,6 +311,9 @@ class MenuFace extends Control:
 	var menu: MenuScreen
 	var news: Chip           # a newer version is out
 	func _process(_delta: float) -> void:
+		if menu.cheat_until > 0:
+			if Time.get_ticks_msec() >= menu.cheat_until: menu.cheat_until = 0
+			queue_redraw()
 		if news != null or Updates.fresh == "": return
 		news = Chip.new(Words.MENU.fresh % Updates.fresh, Vector2.ZERO, Vector2(400, 88), "solid")
 		news.sub = Words.MENU.fresh_sub
@@ -342,10 +352,16 @@ class MenuFace extends Control:
 		var train := [Words.DRILL.menu, func(): menu.train.emit(), 0.5]
 		var net := [Words.MENU.net, func(): menu.net.emit(), 0.5]
 		var finds := [Words.FINDS.link % [menu.found, Toy.KINDS.size()], func(): menu.finds.emit(), 0.5]
+		var feats := [Words.FEATS.link, func(): menu.feats.emit(), 0.5]
 		var help := [Words.MENU.help, func(): menu.settings.emit(), 0.66]
 		var quit := [Words.MENU.quit, func(): get_tree().quit(), 0.34]
-		var rows := [[train, net], [[Words.MENU.help, help[1], 1.0]], [finds, [Words.MENU.quit, quit[1], 0.5]]]
-		if menu.kept != "": rows = [[anew, net], [train, finds], [help, quit]]
+		var rows := [[train, net], [finds, feats], [help, quit]]
+		if menu.kept != "":
+			rows = [[anew, net], [train, finds, feats], [help, quit]]
+			# Three in a row share what their words leave.
+			var words: Array = rows[1].map(func(one): return Ui.wide(one[0], 28, "head"))
+			var rest: float = (436.0 - words[0] - words[1] - words[2]) / 3.0
+			for i in 3: rows[1][i] = [rows[1][i][0], rows[1][i][1], (words[i] + rest) / 436.0]
 		elif menu.fresh: rows = [[train, net], [help, quit]]
 		for row in rows:
 			var x := Ui.EDGE
@@ -365,6 +381,12 @@ class MenuFace extends Control:
 		var base := roundf(size.y * 0.5) - 62.0
 		Ui.logo(self, Vector2(Ui.EDGE - 52, base - 440), 880)
 		Ui.text(self, Vector2(Ui.EDGE, base + 40), Words.MOTTO, 28, Ui.PAPER)
+		if menu.cheat_until > 0:
+			var notice := Rect2(size.x - Ui.EDGE - 580, 150, 580, 148)
+			Ui.plate(self, notice, Ui.PANEL, Ui.GOLD, true, 3.0)
+			Ui.badge(self, menu.cheated, Rect2(notice.position + Vector2(10, 10), Vector2(128, 128)), 0)
+			Ui.text(self, notice.position + Vector2(145, 55), Words.CREW[menu.cheated + "_cheat"], Chip.fit(Words.CREW[menu.cheated + "_cheat"], 36, 420, "head"), Ui.GOLD, "head")
+			Ui.block(self, notice.position + Vector2(145, 94), Words.CREW.giant_temporary, 420, 26, Ui.PAPER)
 		# Who is being worked on, and what they have on right now.
 		var x := size.x - Ui.EDGE
 		var y := size.y - 70.0

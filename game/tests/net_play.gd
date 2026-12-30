@@ -6,6 +6,16 @@ var app: Node
 var out := OS.get_environment("DIR")
 var role := OS.get_environment("ROLE")
 var card := int(OS.get_environment("CARD"))
+var far := OS.has_environment("FAKE_EOS")      # over the made-up internet instead of the home network
+## The code goes from the host to the guests by a file, as it would by a message.
+func note() -> String: return OS.get_environment("FAKE_EOS").path_join("code.txt")
+func found() -> bool: return FileAccess.file_exists(note()) if far else not app.scene.scout.found.is_empty()
+func address() -> String: return FileAccess.get_file_as_string(note()) if far else "127.0.0.1:%d" % Link.PORT
+func open_up() -> void:
+	(app.scene.create_far if far else app.scene.create).pressed.emit()
+	if not far: return
+	await until(func(): return app.link != null and app.link.room.state == Link.OPEN, "the room is open")
+	FileAccess.open(note(), FileAccess.WRITE).store_string(Online.show_code(app.link.room.code))
 func _initialize() -> void:
 	OS.set_environment("SEABORGS_TEST", "1")
 	call_deferred("run")
@@ -26,6 +36,7 @@ func until(test: Callable, what: String, seconds := 60.0) -> bool:
 	return false
 func at(type: Variant) -> bool: return is_instance_valid(app.scene) and is_instance_of(app.scene, type) and not app.swapping and app.curtain.color.a <= 0.0
 func run() -> void:
+	if far: preload("res://game/tests/eos_fake.gd").plug()
 	app = load("res://game/main.tscn").instantiate()
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	root.add_child(app)
@@ -37,7 +48,7 @@ func run() -> void:
 	await until(func(): return at(NetScreen), "the page about the network")
 	if role == "host":
 		await rest(0.3); await shot("1choice")
-		app.scene.create.pressed.emit()
+		await open_up()
 		await until(func(): return app.link != null and app.link.count == int(OS.get_environment("FRIENDS")), "friends come")
 		await rest(0.3); await shot("2lobby")
 		app.scene.pick.pressed.emit()
@@ -51,9 +62,9 @@ func run() -> void:
 			await rest(1.0); await shot("3crew")
 			app.scene.fight.emit()
 	else:
-		var around := await until(func(): return not app.scene.scout.found.is_empty() or app.link != null, "the host is found nearby", 40.0)
+		var around := await until(func(): return found() or app.link != null, "the host is found nearby", 40.0)
 		await shot("1found")
-		app.scene.field.text = "127.0.0.1:%d" % Link.PORT
+		app.scene.field.text = address()
 		# Another host on this computer may have answered; ours may still be starting.
 		await until(func():
 			if app.link == null and at(NetScreen): app.scene.go()

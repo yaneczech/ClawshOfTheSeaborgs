@@ -12,13 +12,13 @@
 
 [![Play the teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/)
 
-- **Nine creatures, sixteen modules, four sea beds.** Whatever your rival is wearing could soon be yours.
-- **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere.
+- **Nine creatures, sixteen modules, five sea beds.** Whatever your rival is wearing could soon be yours. Finish all ten achievements and a tenth creature joins you.
+- **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere. Point at a rival to see how far they can reach, too.
 - **Five game modes and a campaign** with eleven missions and two endings.
 - **Mouse or gamepad,** Xbox or PlayStation. Menus work with the arrow keys too.
 - **Larger text and a calm picture,** for whoever wants them.
-- **Spatial music for headphones.** In Settings and help → Game → Music output, choose Stereo, 3D headphones or Home cinema.
-- **On one computer or over a network,** against friends, against the computer, or both at once.
+- **Spatial music for headphones.** In Settings and help → Game → Audio output, choose Stereo, 3D headphones or Home cinema.
+- **On one computer, on a home network or over the internet,** against friends, against the computer, or both at once.
 
 | | |
 |---|---|
@@ -26,32 +26,32 @@
 | ![A hermit crab flying into a chasm](docs/propast.jpg) | ![The campaign boss](docs/sef.jpg) |
 
 ## How to get it
-There are three packages in [release 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6). Nothing to install. The game speaks Czech and English.
+There are three packages in [release 0.7](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.7). Nothing to install. For Windows the game is also in the [Microsoft Store](https://apps.microsoft.com/detail/9NXKVMG64CM2), without any warning, though new versions get there a little later. The game speaks Czech and English.
 
 | Computer | File | First start |
 |---|---|---|
-| Mac (Apple and Intel) | `Clawsh-0.6-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
-| Windows (64-bit) | `Clawsh-0.6-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
-| Linux (64-bit, x86-64) | `Clawsh-0.6-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
+| Mac (Apple and Intel) | `Clawsh-0.7-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
+| Windows (64-bit) | `Clawsh-0.7-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
+| Linux (64-bit, x86-64) | `Clawsh-0.7-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
 
 The first start takes a while, the graphics are being prepared. Begin with the **First game** card, it teaches you all you need.
 
 ## How to play
 - Two factions face each other: the orange **Wreckers** and the blue **Trenchers**. Each wears its sign on shell and claw. They differ in looks only, not in rules. You pick the sign and the colour separately, and the **Jellies** and **Kelpers** are up for grabs too.
-- Each side has three creatures and two chargers. In a turn every creature walks up to 3 cells and then attacks once.
-- **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to just 1 life and drops to the ground.
+- Each side has three crew slots and two chargers. A regular creature walks up to 3 cells in a turn and then attacks once.
+- **A hit for 2 or more takes the claw, a crash takes the back module.** A ripped module softens the blow to at most 1 life and drops to the ground.
 - Step on a module on the ground and it’s yours. No room? Click your own creature to swap.
 - Crates also drop white supplies that help as soon as you step on them: the **last-gasp tin** restores up to 2 lives, the **energy drink** adds 2 steps, the **superglue** braces you and the **espresso** brings your whole team closer to a tantrum.
 - **Tantrum:** a team gets one piece of anger for every lost life and ripped module, and two for a fall into a chasm. With seven (four in a Duel and in Last Crab Standing) one creature may use its biggest hit. From the free game on, in every mode and in the campaign.
-- You win by knocking out all three rivals or destroying both chargers. After 12 rounds, remaining lives decide.
+- You win by knocking out the entire rival crew or destroying both chargers. After 12 rounds, remaining lives decide.
 - The **First game** teaches you to walk, whack, rip and snap on. The **Second game** adds crates and bracing: skip your attack and nobody can move you, and hits hurt 1 less. The **Free game** opens everything: build your crew, give it modules and pick the sea bed. “Shuffle” draws it all again.
 
 Before you click, the game shows the damage, the direction of the push, and which module flies off and where. You can undo steps until you attack.
 
-![Four sea beds: reef, vents, anemones and wreckage](docs/dna.jpg)
+![Five sea beds: reef, vents, anemones, wreckage and Crabukicho](docs/dna.jpg)
 
 ### Training
-Twenty-three short one-turn situations, one trick each: how to rip off a claw, where to push, what the harpoon, magnet or bubble is good for, and how to combine attacks. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
+Forty-three short one-turn situations cover every attack and tantrum, 16 modules, 4 supplies and the tricks of the sea bed. Two of them open with the tenth creature. They are arranged in six groups across two pages. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
 
 ### Other modes
 - **Duel:** one on one, two different attacks per turn, three spare modules in your pocket.
@@ -62,7 +62,11 @@ Twenty-three short one-turn situations, one trick each: how to rip off a claw, w
 Any seat can be taken by a human or by an easy, medium or hard computer.
 
 ### Network game
-One player hosts (**Network game → Host**) and sends the others their address; up to three can join. On a home network the game is usually found by itself. If you’re not in the same house, everybody turns on the same VPN (Hamachi, ZeroTier, Tailscale, Radmin). No server needed. Everybody needs the same version, and the host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817).
+One player hosts under **Network game** and up to three can join. Everybody needs the same version. You can chat during the match, and the host can limit the time per turn.
+
+**Over the internet:** the host picks this option, gets a nine-digit room code and sends it to the others. Nobody needs an account or a VPN; Epic Online Services makes the connection. The [Privacy page](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/privacy.html) says what is sent.
+
+**On a home network:** the game is usually found by itself, otherwise the host sends their address. No internet needed. The host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817). On Windows, use **Network game → Windows firewall → Allow LAN** on the host computer, confirm the administrator prompt and try connecting again. Manual instructions are also available.
 
 If a friend loses connection, the game waits a minute and keeps trying to bring them back. Then the computer takes over, but they can return for as long as the match lasts (**Network game → Return to the match**). The host’s match is saved, so after a crash or a break the host can open it again (**Open again**).
 

@@ -1,58 +1,63 @@
 # Technický popis
 
+## Cvičiště
+43 praktických úloh na jeden tah ve dvou stránkách pokrývá všech 30 útoků a Třesků, 16 modulů, 4 zásoby a nory. Poslední dvě úlohy patří langustině a do jejího odemčení se neukazují ani nepočítají (`Drills.many()`). `tests/drills_test.gd` ověřuje každou ukázku, dosažitelnost cíle, možnost chybného řešení i pokrytí všech schopností.
+
 ## Korýši, moduly a pole
-Všechna čísla jsou v `core/defs.gd`.
+Všechna čísla jsou v `core/defs.gd`. Síla označuje základní zranění před obranou, utržením modulu a dalšími účinky. Náhled v zápase ukazuje skutečný výsledek.
 
 | Korýš | Životy | Útok | Začíná s |
 |---|---|---|---|
-| Krab | 5 | Strk: souseda zraní za 1 a odstrčí o 1 do jedné ze dvou stran | Závaží |
-| Kreveta | 5 | Prásk: prvního v řadě do 3 polí odhodí o 2, sama rána nezraní | Baterie |
-| Humr | 5 | Cvak: souseda zraní za 2 a urve klepeto | Motorová pila |
-| Poustevníček | 5 | Kutálka: dovalí se až o 3 volná pole a odstrčí o 1, do čeho narazí. První rána v kole mu ubere o 1 méně | podle výběru |
-| Strašek | 4 | Raz dva: souseda zraní dvakrát za 1. Koho vyřadí, po tom smí o krok dál a znovu útočit | podle výběru |
-| Houslista | 5 | Facka: souseda (i vlastního) zraní za 1 a posune o 1 pole kolem sebe, stranu si vybere | podle výběru |
-| Rak | 5 | Kopanec: souseda zraní za 2 a odskočí o pole dozadu; když nemá kam, zraní jen za 1. Do propasti nikdy neskočí | podle výběru |
-| Langusta | 6 | Výpad: zraní za 2 přesně na 2 pole v řadě, i přes korýše, nabíječku a propast. Skála ho zastaví a na souseda nedosáhne | podle výběru |
-| Stejnonožec | 7 | Lis: souseda zraní za 1, a když má přímo za sebou skálu, okraj, korýše nebo nabíječku, za 3. Nikým nehne. Za tah ujde jen 2 pole (Baterie a káva přidávají i jemu) | podle výběru |
+| Krab | 5 | Strk: Rána silou 1 do souseda, i vlastního. Odstrčí o pole šikmo od sebe, stranu vybíráš. | Závaží |
+| Kreveta | 5 | Prásk: Prvního korýše v řadě do 3 polí odfoukne o 2, i vlastního. Zraňuje jen případný náraz. | Baterie |
+| Humr | 5 | Cvak: Rána silou 2 do souseda. Urve-li modul v klepetu, zraní nejvýš za 1. | Motorová pila |
+| Poustevníček | 5 | Kutálka: Cíl až 4 pole v přímé řadě. Dovalí se po volném dně až o 3 pole a odstrčí o 1, i vlastního. Plechovka: první přímá zraňující rána od začátku jeho tahu do dalšího ubere o 1 méně. Náraz a vařící voda se nepočítají. | podle výběru |
+| Strašek | 4 | Raz dva: Sousednímu soupeři dá dvě rány silou 1. Po vyřazení soupeřova korýše obnoví útoky a má alespoň 1 krok, není-li přilepený. | podle výběru |
+| Houslista | 5 | Facka: Rána silou 1 do souseda, i vlastního. Posune ho o pole kolem sebe zvoleným směrem. | podle výběru |
+| Rak | 5 | Kopanec: Rána silou 2 do souseda a odskok o pole dozadu. Bez možnosti odskočit má sílu 1. | podle výběru |
+| Langusta | 6 | Výpad: Rána silou 2 přesně na 2 pole v řadě. Projde přes korýše, nabíječky a propast, skála ji zastaví. Výpad: dosáhne přesně na 2 pole; na souseda může použít modul nebo Třesk. | podle výběru |
+| Stejnonožec | 7 | Lis: Rána do souseda silou 1, nebo 3, když má za sebou skálu, okraj či dalšího korýše nebo nabíječku. Těžká váha: má 2 základní kroky za tah. Baterie a zásoby mu je mohou přidat. | podle výběru |
+| Langustina | 5 | Pinzeta: Rána silou 1 do souseda. Máš-li prázdné klepeto, vezme mu modul z klepeta a hned si ho nasadí. Pancíř krádeži zabrání. Odemkne se za celé Desatero. | podle výběru |
 
 | Modul | Kam | Co dělá |
 |---|---|---|
-| Motorová pila | klepeto | Druhý útok: soused, 3 zranění |
-| Harpuna | klepeto | Druhý útok: do 3 polí zraní za 1 a přitáhne |
-| Kladivo | klepeto | Druhý útok: souseda zraní za 1 a odpálí ho rovně o 2 pole |
-| Odpalovací pružina | klepeto | Druhý útok: souseda zraní za 1 a přehodí ho přes sebe na pole hned za zády, i zapřeného. Kamaráda nezraní |
-| Hořák | klepeto | Druhý útok: plamen přes 2 pole v řadě, prvního zraní za 2, toho za ním za 1, i vlastního |
-| Úhoř | klepeto | Druhý útok: do 2 polí zraní za 1 a přeskočí na všechny vedle cíle, i na vlastní |
-| Minomet | klepeto | Druhý útok: přesně na 3 pole, i přes skály a mimo řadu, zraní za 2 |
-| Magnet | klepeto | Druhý útok: do 3 polí (i mimo řadu) vezme soupeři modul ze zad, ležící modul přitáhne až ze 4 |
-| Bublinomet | klepeto | Druhý útok: do 3 polí v řadě zavře soupeře do bubliny. Kdo do něj strčí, pošle ho až k nárazu. V bublině se nejde zapřít, praskne nárazem nebo na konci tahu vězně |
-| Baterie | záda | Celý tým má o krok víc |
-| Závaží | záda | Nikdo ho neposune o víc než 1 pole, ani v bublině; Odtah ho přehodí jen těsně za raka |
-| Raketový zadeček | záda | Přeletí skály, korýše i propast, přistát musí na volném poli |
-| Reaktivní pancíř | záda | Pohltí první přímou ránu; kdo ji dal ze sousedního pole, dostane 1 zpátky. Kdo do něj narazí, dostane navíc 2, nositel nic. Po prvním použití je pryč |
-| Lodní vrtule | záda | Útok nebere zbylé kroky, po něm se dá ještě dojít. Kdo o ni útokem přijde, končí jako ostatní |
-| Přísavka | klepeto | Druhý útok: chytne se první věci v řadě do 3 polí a přitáhne tě k ní, i přes propast. Soupeře zraní za 1, kamarád a skála jen drží. Přilepený zůstane stát |
-| Basová bedna | záda | Kamarádi vedle dávají první ránu útoku o 1 silnější. Sobě nepomůže, dvě bedny se nesčítají, u Třesku nehraje |
+| Motorová pila | klepeto | Útok z klepeta. Rána silou 3 do souseda. Urve-li modul v klepetu, zraní nejvýš za 1. |
+| Harpuna | klepeto | Útok z klepeta. První cíl v řadě do 3 polí zasáhne silou 1 a přitáhne k sobě, i vlastního. Překážka tah zastaví bez nárazu. |
+| Kladivo | klepeto | Útok z klepeta. Rána silou 1 do souseda, i vlastního, a odhození o 2 pole rovně od sebe. |
+| Odpalovací pružina | klepeto | Útok z klepeta. Sousedního korýše přehodí na pole hned za sebe, i zapřeného. Soupeři dá ránu silou 1, vlastnímu ne. |
+| Hořák | klepeto | Útok z klepeta. Prvního soupeře v řadě do 2 polí zasáhne silou 2. Stojí-li hned vedle tebe, zasáhne silou 1 i korýše za ním, klidně vlastního. |
+| Úhoř | klepeto | Útok z klepeta. Prvního soupeře v řadě do 2 polí zasáhne silou 1. Výboj zasáhne silou 1 i jeho sousedy, kromě střelce a vlastních nabíječek. |
+| Minomet | klepeto | Útok z klepeta. Soupeře přesně na 3 pole zasáhne silou 2, v libovolném směru i přes překážky. |
+| Magnet | klepeto | Útok z klepeta. Sebere soupeři zádový modul do 3 polí nebo volný modul do 4, jakýmkoli směrem. Nasadí ho do volného slotu, jinak přitáhne vedle sebe. |
+| Bublinomet | klepeto | Útok z klepeta. Zavře prvního soupeře v řadě do 3 polí do bubliny a zruší zapření. Po odstrčení letí až k překážce nebo propasti; závaží ho brzdí. |
+| Baterie | záda | Každá baterie přidá všem členům týmu 1 krok při začátku jejich tahu. |
+| Závaží | záda | Omezuje nucené odhození i přitažení na nejvýš 1 pole, i v bublině. |
+| Raketový zadeček | záda | Při pohybu přeletí skály, korýše i propasti. Přistát musí na volném dně. |
+| Reaktivní pancíř | záda | Pohltí první přímou ránu nebo náraz jiného korýše do nositele. Útočníkovi zblízka vrátí ránu silou 1, při srážce přidá narazivšímu sílu 2. Pak zmizí. |
+| Lodní vrtule | záda | Po posledním útoku může nositel utratit zbylé kroky, dokud vrtuli má. |
+| Přísavka | klepeto | Útok z klepeta. Přisaje se na první skálu nebo korýše do 3 polí v řadě. Přitáhne tě až o 2 pole; soupeři dá ránu silou 1. Přilepený se nepohne. |
+| Basová bedna | záda | Sousední spoluhráč má první přímou ránu do soupeře v každém běžném útoku o 1 silnější. Basy se nesčítají, sobě ani Třesku nepomáhají. |
 
 **Třesk** (`Battle.fury`, zbraň `bang`) se plní tím, co tým ztratí: život nebo urvaný modul 1, pád do propasti 2. Plný je při 7 (`Defs.FURY`), v souboji a Posledním krabovi při 4. Smí ho použít jeden korýš místo útoku, ukazatel se tím vyprázdní a zapření proti němu neplatí. V první a druhé hře není.
 
 | Korýš | Třesk | Co udělá |
 |---|---|---|
-| Krab | Buldozer | Souseda zraní za 2, hrne ho až o 4 pole a běží za ním; cestou sbírá moduly |
-| Kreveta | Tsunami | Všechny soupeře do 2 polí zraní za 1 a odhodí o 2, vzdálenější dřív |
-| Humr | Mlýnek | Všechny soupeře kolem i nabíječky zraní za 3, korýše odhodí o 1 |
-| Poustevníček | Stěhování | Vymění si místo a moduly s kýmkoliv kromě vedoucího a nabíječky, pak smí dál chodit a útočit |
-| Strašek | Zvedák | Souseda zraní za 4 a odhodí o 3 |
-| Houslista | Potlesk | Všechny sousedy otočí kolem sebe o 2 pole, i vlastní; soupeře a jejich nabíječky zraní za 2 |
-| Rak | Odtah | Souseda zraní za 3 a přehodí ho přes záda až o 3 pole za sebe |
-| Langusta | Špíz | Každého soupeře (i nabíječku) na prvních dvou polích v řadě zraní za 3, svoje mine. Skála ho zastaví |
-| Stejnonožec | Objetí | V každém ze šesti směrů vezme prvního soupeře do 2 polí, přitáhne ho vedle sebe (cestou může spadnout do propasti) a pak všechny vedle sebe zraní za 2. Nabíječku jen když stojí hned vedle |
+| Krab | Buldozer | Rána silou 2 do sousedního soupeřova korýše. Hrne ho až o 4 pole a běží za ním po uvolněných polích. |
+| Kreveta | Tsunami | Všechny soupeřovy korýše do 2 polí zasáhne silou 1 a odhodí o 2 pole od sebe. Nabíječky mine. |
+| Humr | Mlýnek | Všechny sousední soupeře včetně nabíječek zasáhne silou 3. Korýše odhodí o pole od sebe. |
+| Poustevníček | Stěhování | Vymění místo a nasazené moduly s jiným korýšem kdekoli na hřišti, kromě vedoucího. Nespotřebuje běžný útok, přilepený ho použít nemůže. |
+| Strašek | Zvedák | Rána silou 4 do souseda a odhození o 3 pole rovně od sebe. |
+| Houslista | Potlesk | Sousední korýše otočí kolem sebe o 2 pole zvoleným směrem, i vlastní. Soupeře i jejich nabíječky zasáhne silou 2. |
+| Rak | Odtah | Rána silou 3 do sousedního soupeřova korýše a přehození přes vlastní záda až o 3 pole dozadu. |
+| Langusta | Špíz | V přímé řadě na prvních 2 polích zasáhne každého soupeře silou 3. Vlastní mine, skála ho zastaví. |
+| Stejnonožec | Objetí | V každém směru přitáhne prvního soupeře do 2 polí. Všechny, kdo pak stojí vedle něj, zasáhne silou 2. Nabíječku a vedoucího zasáhne jen zblízka. |
+| Langustina | Podkop | Soupeře do 4 polí zasáhne zespodu silou 3, jakýmkoli směrem i pod překážkami. Odhodí ho o 2 pole a vyleze na jeho místě. Přilepená nekope a vedoucí je nedotknutelný. |
 
 | Zásoba | Co udělá hned po šlápnutí |
 |---|---|
 | KPZ | vrátí až 2 životy; kdo je zdravý, nechá ji ležet |
-| Energeťák | o 2 kroky víc v tomhle tahu |
-| Lepidlo | korýš je zapřený do svého dalšího tahu, chodit a útočit může dál |
+| Energeťák | během vlastního tahu přidá 2 kroky, pokud korýš ještě neskončil a není přilepený |
+| Lepidlo | v režimu se zapřením korýše zapře, pokud už není zapřený ani v bublině. Chodit a útočit může dál |
 | Espresso | celý tým má o 2 body blíž k Třesku; v první a druhé hře, kde Třesk není, nepadá, a kdo už má plno, nechá ho ležet |
 
 Zásoby (`Defs.SUPPLIES`) leží v `Battle.loose` jako moduly, ale nikdo je nenosí, magnet je nebere a do skladu kampaně nejdou. Kdo na nich stojí, dostane je na začátku svého tahu.
@@ -65,6 +70,7 @@ Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odn
 | Sopouchy | čtyři sopouchy, málo propastí |
 | Sasanky | osm sasanek, proud a propasti |
 | Vrakoviště | hodně zdí z trosek a o dva moduly na zemi víc |
+| Krabukičó (`mud`) | dvě propojené nory (tři pro tři hráče): kdo do jedné vleze nebo je do ní odhozen, vyleze druhou; stojí-li tam někdo, zůstane v první |
 
 Vyvážení na 303 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 46 až 55 %, nové zbraně 48 až 54 %, ostatní moduly většinou 45 až 59 %. Reaktivní pancíř byl nejslabší (37 %), proto teď pohlcuje i přímou ránu: v cíleném měření na 233 zápasech má 52 %, předtím 45 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
 
@@ -85,6 +91,10 @@ Rak na 480 zápasech: vyhrává 46 %, ostatní 45 až 55 %. V kampani se přidá
 Stejnonožec na 600 zápasech botů: se 6 životy vyhrával 47 %, se 7 vyhrává 51 % (±2), proto jich má 7. Lis za 2 místo za 1 dal 49 %, třetí krok 54 %, a s ním by už nebyl těžkou vahou. V kampani se přidá po Závodní jídelně nebo Podnikové školce.
 
 Langusta na 600 zápasech botů: se 4 životy vyhrávala 42 %, s 5 47 %, se 6 vyhrává 52 % (±2), proto jich má 6. Výpad za 3 místo za 2 dal při 4 životech jen 46 %. V kampani se přidá po Přepážce číslo 7.
+
+Krabukičó na 96 zápasech botů: začínající vyhrává 47 %, zápas trvá průměrně 5 kol.
+
+Langustina na 960 zápasech botů: vyhrává 47,2 % (± 3,2), ostatní 49 až 54 %. V 400 soubojích 50,7 % (± 4,9). Je to odměna, ne výhoda: nemá být lepší než ostatní.
 
 ## Režimy
 Čísla jsou v `Defs.MODES`, cíle vyhodnocuje `Battle.beaten()` a `settle()`.
@@ -118,7 +128,7 @@ Velký nápis přijde jen u urvání, nárazu, vyřazení a pádu, bublina s hl�
 - Cvak, Raz dva a Pila nejdou použít na vlastní. Na vlastní nabíječky nejde útočit ničím.
 
 ## Ovládání
-Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu (dokud může někdo ještě něco udělat, chce stisknout dvakrát), `Z` krok zpět, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` nebo `Alt+Enter` celá obrazovka, `Esc` pauza. Dokud někdo může něco udělat, dotaz na konec tahu ho i jmenuje (`BattleView.still_able()`).
+Na myš stačí všechno. Klávesy: `1` `2` útok, `3` Třesk, `Tab` další korýš, mezerník konec tahu (dokud může někdo ještě něco udělat, chce stisknout dvakrát), `Z` krok zpět, podržené `V` (na ovladači levá spoušť, když zrovna neradí) dosah všech soupeřů, kolečko nebo sevření dvou prstů přiblíží k místu pod kurzorem, pravé tlačítko s tažením nebo `W` `A` `S` `D` a šipky posunou desku, `Q` `E` a prostřední tlačítko ji otočí, `C` celé hřiště, `F11` nebo `Alt+Enter` celá obrazovka, `Esc` pauza. Dokud někdo může něco udělat, dotaz na konec tahu ho i jmenuje (`BattleView.still_able()`).
 
 Nabídky jdou projít i bez myši: šipky vedou rámeček, `Enter` potvrdí, `Q` a `E` mění volbu. Je to stejné vedení jako u ovladače (`Pad.keys`), jen bez značek jeho tlačítek. Když vede rámeček, je zlatě vyplněné jen to, na čem stojí, a hlavní tlačítko má zlatý okraj.
 
@@ -141,7 +151,9 @@ Nabídky jdou projít i bez myši: šipky vedou rámeček, `Enter` potvrdí, `Q`
 - Xbox nebo PlayStation pozná podle ovladače, změnit to jde v nastavení na záložce Ovladač (Značky tlačítek). DualShock 4 a 3 mají na malých tlačítkách slova, takže je má i hra (`Pad.words`).
 - Konec tahu platí jen z nového stisku na desce: co se drželo z pauzy, při změně hráče nebo při ztrátě okna, se zapomene (`PadBoard.calm()`), a B ho vždy zastaví. V nastavení ho jde změnit na dva stisky.
 - LB a RB přeskakují, kdo už nic nezmůže (`BattleView.beside()`), stejně tak Tab. Když útok dosáhne na víc cílů, stojí u nich, které tlačítko vede na další. Útok na dvě strany (Strk, Facka, Potlesk) se po A zeptá na směr: vybere ho kříž nebo levá páčka, další A potvrdí.
-- Vibrace (`Pad.feel()`): výběr, zásah, náraz, utržení, nacvaknutí, pád, Třesk. Sílu, rychlost kamery, mrtvou zónu a směr přiblížení má záložka Ovladač.
+- Při lokální hře více lidí každý potvrdí vlastní krok přípravy. V něm si vybere frakci, barvu, případně posádku a ovládání. Ovládání se samo přepne na ovladač, na kterém hráč v přípravě něco zmáčkne (`CrewScreen.takes()`), dokud si ho nezvolí šipkami. Když je ovladačů méně než lidí a po automaticky zvoleném sáhne další hráč, koluje: oba mají Cokoliv je po ruce. Tahle volba v každém tahu přijme, co se ozve první. Přiřazený ovladač nebo klávesnice s myší patří jen jednomu hráči. V pauze na záložce Ovladač lze přiřazení změnit (také při odpojení zařízení). Nový tah vyžaduje uvolnění držených tlačítek a páček.
+- Světlo týmu na DualShock 4 a DualSense (`Pad.desired_lights()`): přiřazený ovladač má zvolenou barvu hráče i během cizího tahu, sdílený ovladač přebírá barvu člověka na tahu. Funguje i v přípravě posádek a po síti. Přímé zařízení používá `Input.set_joy_light`, Steam Input používá fyzický handle a `setLEDColor`, včetně mapovatelného virtuálního Xbox ovladače. Na konci zápasu nebo při vypnutí volby se Steam vrátí k uživatelské barvě, přímý ovladač k neutrální modré (Godot neumí přečíst původní RGB). Na záložce Ovladač je přepínač **Světlo týmu**.
+- Vibrace (`Pad.feel()`): výběr, zásah, náraz, utržení, nacvaknutí, pád, Třesk. Sílu, rychlost kamery, mrtvou zónu a směr přiblížení má záložka Ovladač, kde je i samostatné tlačítko Vyzkoušet vibrace. V hotseatu pulzy míří na ovladač hráče, který je na tahu.
 - Odpojí se ovladač, který držíš? Zápas u jednoho počítače se zastaví a řekne proč. Po síti se hraje dál.
 - Stránka Ovladač (`ui/pad_screen.gd`, ze záložky Ovladač, tlačítko Rozložení) kreslí jeho siluetu s popsaným mapováním. Co držíš, se rozsvítí, takže poslouží i jako zkouška ovladače. Popisky jsou v `Words.PAD_MAP`.
 - Stránky o gamepadu nevědí: `Pad` si posbírá všechny `Chip`, posuvníky a barvy, zbytek mu dá `SeaPage.targets()`. Vybraná věc leží pod myší, kterou zastupuje `Ui.mouse()`; nová stránka se proto ptá na `Ui.mouse(self)`, ne na myš.
@@ -159,6 +171,8 @@ Kyberpunkoví korýši, ne hračky: lesklé kompozitové pláty s mezerami, pod 
 
 ### Hra po síti
 `core/link.gd` spojuje počítače přes TCP, hostitel přeposílá. Každý počítač hraje stejná pravidla ze stejného `seed`, takže se posílají jen příkazy z `BattleView.issue()` a k nim `Battle.checksum()`. Když součet nesedí, zápas skončí hláškou. Při změně pravidel nebo zpráv zvyš `Link.PROTOCOL`, jinak se potkají verze, které si nerozumí.
+
+`core/online.gd` je druhá cesta ke stejnému `Link`: místnost na internetu přes Epic Online Services, kam se vchází kódem o devíti číslicích. Pravidla ani zprávy se neliší, `Link` jen dostane jiný drát (`Wire` pro TCP, `Online.Line` pro internet). Bez doplňku nebo bez klíčů hra internet nenabízí. Založení u Epicu, klíče, ověření a sestavení popisuje [online/README.md](online/README.md).
 
 **Výpadek a návrat.** Každý host dostane při vstupu lístek (`Link.tickets`, u něj `user://misto.json`), podle kterého se mu vrátí jeho místo. Komu vypadne spojení, volá 90 s sám zpátky (`App.RECALL`). Hostitel na něj 60 s čeká (`App.WAIT`), pak hraje počítač; vrátit se jde i potom. Vracející se dostane celou desku i tahy, které jdou ještě vzít zpět (`BattleView.latest()`, `Link.wrap()`). Hostitel si zápas ukládá do `user://stul.dat` a po pádu ho znovu otevře. Kdo za koho hraje, rozhoduje jen hostitel (`App.mind_seats()`) a ostatním to říká zprávou `seats`.
 
@@ -198,6 +212,13 @@ Znak se jménem a barvu si hráč vybírá zvlášť; pravidla znají jen čísl
 
 Znaky frakcí jsou `wreckers.svg`, `abyss.svg`, `jelly.svg` a `kelp.svg`; Medúzáři jsou fialoví a Řasnáči zelení. Do laku je kreslí `borg.gdshaderinc` (kde a jak velké: `Coat.MARK`), takže se odírají spolu s ním. Stačí vyměnit SVG a změní se všude.
 
+### Firewall Windows
+Na obrazovce Hra po síti je tlačítko **Firewall Windows** před založením i během čekání na kamarády. Automatická volba vyžádá potvrzení UAC a přes systémový PowerShell nastaví dvě příchozí pravidla Windows Defender Firewallu: TCP `Link.PORT` (24816) a UDP `Link.CALL` (24817). Pravidla jsou omezená na aktuální spustitelný soubor, soukromý síťový profil a místní podsítě. Každá instalace má vlastní stabilní názvy pravidel, opakování je aktualizuje. Průvodce přečte výsledek administrátorského procesu a nabídne ruční postup, seznam povolených aplikací, pokročilá pravidla a kopírování cesty ke hře. Výslovný zákaz nebo spravovaná politika mohou mít přednost. Po aktualizaci MSIX může být potřeba povolit novou instalační cestu. Testy `tests/firewall_test.gd` vytvářejí příkazy bez spuštění privilegovaného procesu a `tests/firewall_play.gd` ověřují rozhraní.
+
+### Různé verze v jedné hře
+
+Spolu hrají jen hry se stejným `Link.PROTOCOL`. Číslo se zvedá, když se od posledního vydání změnila pravidla nebo zprávy, samotná verze hry se lišit může. Kdo má jiné, dovnitř se nedostane a obě strany se dozvědí, kdo má aktualizovat (`host_newer`, `host_older`, `friend_newer`, `friend_older` v `Words.NET`). V domácí síti je taková hra vidět v seznamu s poznámkou. Přes internet se hledá stejný název místnosti ve všech verzích, proto se `Online.seal()` nesmí měnit. Verze do 0.6 svoje číslo při odmítnutí neposílají, takže platí za starší. `link_test` hlídá otisk pravidel (`RULES`): po jejich změně spadne a připomene číslo.
+
 ### Nové verze
 Při startu se hra jednou zeptá GitHubu na poslední vydání (`core/updates.gd`) a novější verzi nabídne v menu tlačítkem na stránku se stažením. Sama nic nestahuje. Vypíná se v nastavení. Štítek vydání musí být číslo verze, třeba `v0.2`, a stejné musí být v `project.godot` i `export_presets.cfg`.
 
@@ -222,6 +243,12 @@ Hra mluví česky a anglicky. Napoprvé si vybere podle systému (čeština a sl
 
 Kód čte texty jen přes `Words` a `Story`. Samotné věty jsou ve `words_cs.gd`, `words_en.gd`, `story_cs.gd` a `story_en.gd` a tabulky musí mít stejný tvar, hlídá to `tests/words_test.gd`. Vtipy se nepřekládají doslova, každý musí fungovat ve svém jazyce; hlášek může být v každém jazyce jiný počet. Další jazyk = dva nové soubory a řádek ve `Words.LANGUAGES`. Testy mluví česky, anglicky s `SEABORGS_LANG=en`.
 
+### Desatero
+Deset úkolů ve stránce Desatero (`ui/feats_screen.gd`), za každý se rozsvítí jedna noha a za všechny přijde langustina. Pravidla jsou v `core/feats.gd` a čtou jen události zápasu, takže `Battle` o nich neví a počítají se i po síti, každému na jeho počítači. Splněné se uloží hned, oznámení (`ui/feat_note.gd`) počká, až se deska uklidní. Rozehraný zápas si nese, co už se v něm stalo. Langustina se nabízí jen ve volné stavbě posádky a počítač ji sám nebere.
+
+### Skiny korýšů
+Připravený základ, zatím bez jediného skinu a bez obchodu (`core/skins.gd`). Nový skin je řádek v `Skins.list`: komu patří, co změní v materiálech (`look`), případně vlastní model se stejnými díly a značkami jako původní. Mění jen vzhled, `Battle.checksum()` ho nezná. Cestuje s posádkou (`{"kind", "module", "skin"}`), uložený zápas i kamarád po síti ho tedy uvidí. Lak a světla zůstávají v barvě týmu, aby bylo pořád poznat, čí kdo je. Kdo co smí nosit, rozhoduje jediné místo: `Skins.choice()`. Chybí výběr v sestavení posádky a naplnění `Skins.owned`; obojí přijde s prvním skinem.
+
 ## Kde co je
 | Složka | Obsah |
 |---|---|
@@ -234,15 +261,18 @@ Kód čte texty jen přes `Words` a `Story`. Samotné věty jsou ve `words_cs.gd
 
 ## Hudba a zvuky
 
-V Nastavení a nápovědě na záložce Hra přepíná Zvukový výstup tři možnosti. Stereo přehrává původní nahrávky. Sluchátka 3D používají předem zpracované soubory `phones_music_*.ogg` i širší prostorové vrstvy `phones_sea_*.ogg`. Domácí kino zachovává původní stereo v předních kanálech a do vícekanálového výstupu přidává tiché, zpožděné a pásmově omezené odrazy. Na dvou kanálech přehraje původní stereo. Samostatný diskrétní mix 5.1 ani 7.1 se neukládá. Změna výstupu zachová pozici skladby. Hlasitost prostředí teď řídí posuvník Zvuky.
+V Nastavení a nápovědě na záložce Hra přepíná Zvukový výstup tři možnosti. Stereo přehrává nově zmasterované nahrávky. Sluchátka 3D používají předem zpracované soubory `phones_music_*.ogg` i širší prostorové vrstvy `phones_sea_*.ogg`. Domácí kino zachovává stereo master v předních kanálech a do vícekanálového výstupu přidává tiché, zpožděné a pásmově omezené odrazy. Na dvou kanálech přehraje stereo master. Samostatný diskrétní mix 5.1 ani 7.1 se neukládá. Změna výstupu zachová pozici skladby. Hlasitost prostředí teď řídí posuvník Zvuky.
 
 Pro běžné hraní i export stačí soubory v repozitáři. Generování běží mimo Godot v Pythonu 3.12 s numpy, scipy, soundfile a imageio-ffmpeg. Spouští se z kořene projektu.
 
 - `python game/source/sea_audio.py /cesta/ke/cc0` čte původní WAV a pět HQ náhledů pojmenovaných číslem nahrávky s příponou .mp3. Ověřené zdroje uvádí [seznam](assets/audio/zdroje.md). Každý typ korýše i vedoucí má čtyři varianty kroků. Nad původním mořem hraje podle skladby jedna ze šesti 72sekundových smyček a občasný detail v náhodném intervalu.
-- `IEM_VST="/Library/Audio/Plug-Ins/VST/IEM" python game/source/spatial_audio.py` vyžaduje navíc dawdreamer 0.9.0 a VST2 pluginy [IEM 1.16.0](https://plugins.iem.at/download/). Skladba hraje ze dvou reproduktorů v úhlu ±45° s tichými odrazy místnosti (RoomEncoder bez přímé cesty), obojí přes BinauralDecoder. Nad 145 Hz se nepřimíchává žádné původní stereo: rušilo se s prostorovou složkou a hudba zněla zahuhlaně. Společný ekvalizér pro obě uši vrací, co model hlavy ubere, a jemná korekce podle skutečného spektra každé skladby zachovává její barvu včetně basů. Skript vyrobí šest skladeb, vypíše potřebnou korekci hlasitosti a rozdíly proti stereu po pásmech. Špičky chrání jednotná změna zisku bez saturace. Přepínač `--sea` stejným postupem zpracuje šest bezespárých vrstev moře s virtuálními zdroji ±80° a výraznějšími odrazy. Žádné pluginy se nepřibalují.
+- `IEM_VST="/cesta/k/IEM" python game/source/master_music.py --jobs 3` načte původních sedm stereofonních MP4 v `dist/ukazky/hudba-clawsh/` a bonus `dist/ukazky/minimal/iron_tides.mp4`. Vyžaduje navíc `pedalboard`, `pyloudnorm`, dawdreamer 0.9.0 a VST2 pluginy [IEM 1.16.0](https://plugins.iem.at/download/). Zdroj dekóduje do plovoucích vzorků, jemně vyrovná spektrum a hlasitost na −14,8 LUFS, s čtyřnásobně převzorkovaným limiterem pouze u překračujících špiček. Z jednoho stereo masteru vytvoří 24bitové FLAC mastery, herní smyčky OGG Vorbis a webové M4A AAC 256 kb/s s obaly. Délka a bod smyčky zůstávají stejné. Prostorová varianta používá IEM StereoEncoder ±45°, tiché odrazy RoomEncoder a BinauralDecoder; společná ekvalizace zachovává barvu obou uší a basy pod 145 Hz. `python game/source/check_music.py` nezávisle změří LUFS, true peak, dynamiku, frekvenční pásma, obálku a mono součet. `python game/source/master_music.py --install-only` zkontroluje výsledky a zkopíruje ověřené herní a webové soubory. Mastery a měření jsou v `dist/hudba-master/`; bonusové OGG jsou připravené zvlášť. Žádné pluginy se nepřibalují.
+- `IEM_VST="/cesta/k/IEM" python game/source/spatial_audio.py --sea` stejným IEM postupem zpracuje šest bezespárých vrstev moře s virtuálními zdroji ±80° a výraznějšími odrazy.
 - `SOUNDS=/cesta/ke/cc0 ONLY=outboard,recoil python game/source/build_audio.py` obnoví tři nahrané varianty lodního šroubu a katapultu z HQ náhledů (249755, 94127, 667279) a místních CC0 vrstev; používá `afconvert` na macOS.
 - `godot --headless --path . -s res://game/tests/audio_test.gd` ověřuje varianty, výstupy, návaznost pozice, smyčky a vyvážení levého a pravého kanálu při otočení kamery o ±60°. Skutečné rozmístění kanálů se zkouší na vícekanálové sestavě.
-Každé dno má svou skladbu: `music_reef`, `music_vents`, `music_garden`, `music_wreck`; k nim `music_menu` a `music_boss` pro vedoucího a závěr kampaně. Jsou v OGG, protože hrají celé dvě až tři minuty. Skladba dohraje do konce, začátek dalšího kola nastupuje až pod posledním dozníváním a je už v souboru; odkud pak pokračovat, říká `AGAIN` v `core/sfx.gd`. Autorovy předlohy jsou přepracované generativním nástrojem Googlu.
+Kolem desky v Krabukičó stojí noční město (`view/town.gd`): čtyři čtvrti (`QUARTERS`), každá s jednou barvou neonu, a mezi nimi tmavá skála. Věže a bloky (`tower`, `spire`, `block`, `reactor`, `lair`, `sign*`, `diner` z `build_models.py`) stojí jen tam, kde z žádného natočení kamery nezakryjí desku (`hides()`). Dílna s mechanickým krabem má pevné místo za deskou mezi kartami, diváci mu ho nechají. Kabely (`ROADS`, `wire.gdshader`) spojují čtvrti: podle pozice ve skladbě jimi jednou za takt proběhne světlo a krab jednou za čtyři takty dvakrát cvakne klepetem. Při klidném obrazu nebo bez hudby se nic nehýbe. Materiály `Sign` a `Pane` dostanou barvu čtvrti v `Town.paint()`.
+
+Každé dno má svou skladbu: `music_reef`, `music_vents`, `music_garden`, `music_wreck`, `music_mud` (Iron Tides of the Deep, šum moře má společný s vrakovištěm, `Sfx.WATER`); k nim `music_menu` a `music_boss` pro vedoucího a závěr kampaně. Jsou v OGG, protože hrají celé dvě až tři minuty. Skladba dohraje do konce, začátek dalšího kola nastupuje až pod posledním dozníváním a je už v souboru; odkud pak pokračovat, říká `AGAIN` v `core/sfx.gd`. Autorovy předlohy jsou přepracované generativním nástrojem Googlu.
 
 Zvuky úderů a nástrojů (seznam `RECORDED` v `source/build_audio.py`) jsou složené z nahrávek VSCO 2 Community Edition s licencí CC0; přes ně leží skutečné nahrávky z freesound.org, také CC0 (seznam v `assets/audio/zdroje.md`).
 
@@ -255,7 +285,20 @@ Měřit se to dá bez domácího kina: `editor/movie_writer/speaker_mode` a `--w
 Lak nese opotřebení (`used` v `shaders/borg.gdshaderinc`): přivařené záplaty, zatekliny, olej a základovku kolem oděrek. Znaků frakcí se nedotýká.
 
 ## Vedoucí
+Ing. Kanimiso, CSc., anglicky Dr. Kanimiso, PhD. *Kani miso* (蟹味噌) je japonská pochoutka přezdívaná krabí mozek, ve skutečnosti hlavně slinivka a játra. V kódu je to `giant`.
+
 Pravidla ho berou jako humra s 10 životy, dvěma útoky a tím, že s ním nikdo nehne. Tělo má vlastní (`Borg.look()` vrací `giant`): japonský velekrab s rohy samurajské přilby, lampiony a neonem 深淵, propast, tedy Hlubina, a. s. Vlny na plátech jsou v `assets/textures/waves.png`, kreslí je `Coat.inked()`. Portrét se nepřevrací, znaky by byly zrcadlově.
+
+Porážka vedoucího trvale zpřístupní Kanimisa pro zápasy sestavované po třech slotech (Volná hra, Šrotovné, Král hromady). Odměna je součástí profilu, takže přežije novou kampaň. V sestavě zabere dvě místa, má 10 životů, dva základní kroky a dva různé útoky za tah. Nosí jeden klepetní a jeden zádový modul. Má přirozený účinek Závaží, takže běžné nucené posunutí a přitažení je omezené na jedno pole. V Šrotovném je jeho první urvaný modul za 2 body, další za 1 a vyřazení za 4. Na hromadě se počítá za dva. Jeho vyřazení samo o sobě zápas neukončuje. Kampaňový boss má původní imunitu.
+
+Dosah jednoho soupeře ukáže i kurzor na něm nebo na jeho kartě. Počítá ho `Battle.threat()` pro příští tah s tím, co má soupeř na sobě teď; `threats()` v `tests/rules_test.gd` ho porovnává se skutečnými cíli a `tests/threat_play.gd` zkouší ovládání.
+
+Langustina má vlastní kód `IDDQD`, na ovladači ↓ ↓ ↑ ↑ → ← → ← zrušit potvrdit, a platí pro ni totéž co pro Kanimisa níž.
+
+Skrytý cheat `IDKFA` nebo Konami Code na ovladači (↑ ↑ ↓ ↓ ← → ← → zrušit potvrdit) funguje jen v hlavním menu. Odemyká Kanimisa pro lokální zápasy do konce procesu, neukládá se do profilu a při síťovém výběru se neuplatní. Již rozehraný uložený zápas lze dohrát. Nová sestava po restartu opět vyžaduje odměnu nebo nové zadání cheatu.
+
+Finální ověření proti běžným náhodným posádkám v párech stejných seedů s prohozením startující strany, přes všechna čtyři dna, střední AI: Volná hra 94/192 (49,0 %), Šrotovné 189/384 (49,2 %), Král hromady 180/384 (46,9 %). Na Sopouších je při Králi hromady silnější (60/96, 62,5 %), na Sasankách slabší (36/96, 37,5 %). Předchozí plně nepřemístitelná varianta vyhrávala přes 70 %. Testy: `tests/boss_test.gd`, `tests/boss_play.gd`, `tests/boss_balance.gd` a síťový `BOSS=1 tests/net_talk.sh`.
+
 
 ## Testy
 Nastavují `SEABORGS_TEST`, takže nesahají na uložené nastavení hráče. Spouštějí se z kořene projektu.
@@ -266,8 +309,8 @@ DIR=/tmp GAME=1 SEED=4 PACE=0.2 godot --path . -s res://game/tests/match_play.gd
 godot --path . -s res://game/tests/sides_play.gd                                 # volba frakce: hřiště, panely i výsledek nosí tutéž; DIR=/tmp uloží obrázky
 godot --path . -s res://game/tests/cards_play.gd                                 # každá hra z nabídky se opravdu otevře; pusť před vydáním
 godot --headless --path . -s res://game/tests/crew.gd                             # výběr posádky a dna myší
-GAMES=60 FROM=0 godot --headless --path . -s res://game/tests/balance.gd          # řádky ROW: kdo s čím vyhrává
-PARTS=1 godot --path . -s res://game/tests/speed.gd                              # kolik ms stojí snímek a jednotlivé efekty
+GAMES=60 FROM=0 godot --headless --path . -s res://game/tests/balance.gd          # řádky ROW: kdo s čím vyhrává (WITH=scampi ji dá pokaždé jedné straně, MODE=duel hraje souboj)
+PARTS=1 godot --path . -s res://game/tests/speed.gd                              # kolik ms stojí snímek a jednotlivé efekty (CREW=scampi: všichni jsou ona)
 godot --path . -s res://game/tests/toys_test.gd                                  # drobnosti v útesu a sbírka nálezů, klikáním; po částech PART=floors, acts, rest a ONLY=can
 OUT=/tmp godot --path . -s res://game/tests/look.gd                              # obrázky všech den, na porovnání vzhledu před a po
 DIR=/tmp godot --path . -s res://game/tests/clicks.gd                             # skutečné kliknutí myší: krok, zpět, strk, výměna, urvání
@@ -277,8 +320,12 @@ ONLY=rules,duel,last3,last4,score,hill,levels GAMES=12 godot --headless --path .
 ONLY=rules,boss GAMES=12 godot --headless --path . -s res://game/tests/campaign_test.gd                 # pravidla kampaně, úspěšnost misí
 PLAY=gate ROAD=0 DIR=/tmp godot --path . -s res://game/tests/campaign_play.gd     # celá kampaň v aplikaci, ROAD=1 druhá cesta a konec
 godot --headless --path . -s res://game/tests/saved_test.gd                       # uložený zápas pokračuje přesně stejně jako nepřerušený, poškozený soubor se ignoruje
+godot --headless --path . -s res://game/tests/feats_test.gd                       # Desatero a skiny: co se počítá a co ne
+DIR=/tmp godot --path . -s res://game/tests/holes_play.gd                         # Krabukičó v aplikaci: hudba, náhled, průchod a odhození
+DIR=/tmp godot --path . -s res://game/tests/feats_play.gd                         # Desatero v aplikaci: splnění, oznámení, odemčení a langustina na hřišti
 godot --headless --path . -s res://game/tests/start_test.gd                          # průkazy při startu a zvuky s místem na desce
 DIR=/tmp godot --path . -s res://game/tests/saved_play.gd                         # odchod z rozehraného zápasu a mise a návrat přes menu
+godot --headless --path . -s res://game/tests/online_test.gd                      # místnosti na internetu s náhradním Epicem, bez klíčů (sám pustí dva hosty)
 godot --headless --path . -s res://game/tests/link_test.gd                        # síť bez obrazu: kdo smí dovnitř, co se zahodí (chyby decode_variant jsou schválně)
 game/tests/net_play.sh 4 2 3 /tmp                                                 # tři spuštěné hry spolu: karta, počet kamarádů, po kolika tazích poslední odejde
 game/tests/net_back.sh /tmp                                                       # dvě spuštěné hry: výpadek, odchod a návrat, pád hostitele a znovuotevření

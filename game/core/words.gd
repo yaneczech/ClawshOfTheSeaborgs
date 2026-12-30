@@ -38,6 +38,7 @@ static var MENU: Dictionary = WordsCs.MENU
 static var PICK: Dictionary = WordsCs.PICK
 static var DRIVERS: Array = WordsCs.DRIVERS
 static var NET: Dictionary = WordsCs.NET
+static var CHAT: Dictionary = WordsCs.CHAT
 static var NETS: Dictionary = WordsCs.NETS
 static var GAMES: Array = WordsCs.GAMES
 static var BATTLE: Dictionary = WordsCs.BATTLE
@@ -47,6 +48,7 @@ static var RESULT: Dictionary = WordsCs.RESULT
 static var CROWD: Dictionary = WordsCs.CROWD
 static var TOYS: Dictionary = WordsCs.TOYS
 static var FINDS: Dictionary = WordsCs.FINDS
+static var FEATS: Dictionary = WordsCs.FEATS
 static var PAUSE: Dictionary = WordsCs.PAUSE
 static var PICTURE: Dictionary = WordsCs.PICTURE
 static var HELP: Array = WordsCs.HELP
@@ -88,6 +90,7 @@ static func speak(tongue: String) -> void:
 	PICK = from.PICK
 	DRIVERS = from.DRIVERS
 	NET = from.NET
+	CHAT = from.CHAT
 	NETS = from.NETS
 	GAMES = from.GAMES
 	BATTLE = from.BATTLE
@@ -97,6 +100,7 @@ static func speak(tongue: String) -> void:
 	CROWD = from.CROWD
 	TOYS = from.TOYS
 	FINDS = from.FINDS
+	FEATS = from.FEATS
 	PAUSE = from.PAUSE
 	PICTURE = from.PICTURE
 	HELP = from.HELP
@@ -138,7 +142,9 @@ static func count(number: int, forms: Array) -> String:
 static func goal(b: Battle, always := false) -> String:
 	if GOALS.has(b.mode) and b.goal == "crew": return GOALS[b.mode] % b.boil_from if b.mode == "last" else GOALS[b.mode]
 	match b.goal:
-		"score", "hill": return GOALS[b.goal] % b.target
+		"score", "hill":
+			var key := "giant_" + b.goal if b.units.any(func(u): return u.kind == "giant") else b.goal
+			return GOALS[key] % b.target
 		"survive", "reach", "boss": return GOALS[b.goal] % b.rounds
 	if b.boil_from > 0: return GOALS.boil % b.boil_from
 	if not always and b.round_no > 1: return ""

@@ -115,6 +115,13 @@ func rules() -> void:
 	a = b.add_unit("lobster", 0, c(0, 0))
 	go(b)
 	b.do_move(a, c(2, 0)); same(b.winner, 0, "whoever gets there has won")
+	b = board(2, "reach"); b.exits.assign([c(2, 0)]); b.rounds = 1
+	a = b.add_unit("lobster", 0, c(1, 0)); b.add_unit("lobster", 1, c(-3, 0))
+	b.cells[c(1, 0)].flow = 0
+	go(b)
+	a.used.append("base")      # whoever did something does not brace
+	b.end_turn(); b.end_turn()
+	expect(a.pos == c(2, 0) and b.winner == 0, "carried there by the current in the last round counts: %s %d" % [a.pos, b.winner])
 	b = board(2, "survive"); b.rounds = 2
 	b.waves = [{"round": 2, "team": 1, "at": c(0, 0), "units": [{"kind": "shrimp", "module": "saw", "hp": 2}]}]
 	go(b)
@@ -152,7 +159,7 @@ func setup_of(label: String, number: int) -> Dictionary:
 	var plan: Dictionary = Defs.MODES[mode]
 	var crews := []
 	for who in teams: crews.append(LevelGen.random_crew(rng, plan.crew, plan.get("spares", 0)))
-	return {"mode": mode, "seed": 4000 + number, "crews": crews, "biome": Defs.BIOMES.keys()[number % 4], "first": (number / 4) % teams}
+	return {"mode": mode, "seed": 4000 + number, "crews": crews, "biome": Defs.BIOMES.keys()[number % Defs.BIOMES.size()], "first": (number / 4) % teams}
 
 func matches(label: String) -> void:
 	var games := int(OS.get_environment("GAMES")) if OS.has_environment("GAMES") else 12
@@ -202,7 +209,7 @@ func levels() -> void:
 		for number in games:
 			var rng := RandomNumberGenerator.new(); rng.seed = number + int(OS.get_environment("FROM"))
 			var crew := LevelGen.random_crew(rng)
-			var b := LevelGen.match_for_two(900 + rng.seed, 2, number % 2, [crew, crew.duplicate(true)], Defs.BIOMES.keys()[number % 4])
+			var b := LevelGen.match_for_two(900 + rng.seed, 2, number % 2, [crew, crew.duplicate(true)], Defs.BIOMES.keys()[number % Defs.BIOMES.size()])
 			var strong := (number / 2) % 2
 			while b.winner < 0:
 				var level: int = pair[0] if b.side == strong else pair[1]

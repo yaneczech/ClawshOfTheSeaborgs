@@ -22,6 +22,22 @@ const BORGS := {
 	"spiny": {"hp": 6, "attack": "lunge", "bang": "skewer", "module": "battery"},
 }
 
+## The campaign reward has its own cost and stats, outside the ordinary random pool.
+const GIANT := {"hp": 10, "attack": "snip", "bang": "whirl", "module": "saw", "steps": 2, "strikes": 2, "cost": 2}
+
+## The tenth one, for whoever has all ten achievements. An ordinary member of a crew otherwise.
+const SCAMPI := {"hp": 5, "attack": "pinch", "bang": "burrow", "module": "propeller"}
+const EARNED := {"giant": GIANT, "scampi": SCAMPI}
+
+static func borg(kind: String) -> Dictionary: return EARNED.get(kind, BORGS.get(kind, {}))
+static func crew_slots(kind: String) -> int: return int(borg(kind).get("cost", 1))
+static func knockout_points(kind: String) -> int: return SCORE_OUT * crew_slots(kind)
+
+static func crew_cost(crew: Array) -> int:
+	var total := 0
+	for one in crew: total += crew_slots(one.kind)
+	return total
+
 ## `range` counts cells in a straight line. `friends`: may also be used on your own.
 ## The magnet reaches in every direction, see Battle.pulls(); the mortar too, but only exactly that far.
 const ATTACKS := {
@@ -44,6 +60,7 @@ const ATTACKS := {
 	"lunge": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},      # exactly that far in a line, over anything but a rock
 	"magnet": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
 	"bubble": {"range": 3, "damage": 0, "push": 0, "friends": false, "chargers": false},
+	"pinch": {"range": 1, "damage": 1, "push": 0, "friends": false, "chargers": true},      # and the module from the claw is hers, when hers is free
 	# The bangs, one for each animal. Nobody braces against them; see Battle.fury.
 	"plow": {"range": 1, "damage": 2, "push": 4, "friends": false, "chargers": false},
 	"boom": {"range": 2, "damage": 1, "push": 2, "friends": false, "chargers": false},
@@ -54,6 +71,7 @@ const ATTACKS := {
 	"tow": {"range": 1, "damage": 3, "push": 3, "friends": false, "chargers": true},      # over its own back
 	"hug": {"range": 2, "damage": 2, "push": 0, "friends": false, "chargers": true},      # pulls the first one in every direction closer, then hits all around
 	"skewer": {"range": 2, "damage": 3, "push": 0, "friends": false, "chargers": true},      # every rival in one line
+	"burrow": {"range": 4, "damage": 3, "push": 2, "friends": false, "chargers": false},      # under anything, and up right below somebody
 }
 const PRESSED := 3           # what the press does against a rock or somebody else
 const ROUND := ["boom", "whirl", "clap", "hug"]     # these hit everybody within reach at once
@@ -129,6 +147,7 @@ const BIOMES := {
 	"vents": {"rock": 2, "abyss": 1, "stream": 0, "vent": 2, "anemone": 0, "loot": 0},
 	"garden": {"rock": 2, "abyss": 2, "stream": 2, "vent": 0, "anemone": 4, "loot": 0},
 	"wreck": {"rock": 5, "abyss": 1, "stream": 2, "vent": 0, "anemone": 0, "loot": 1},
+	"mud": {"rock": 3, "abyss": 2, "stream": 2, "vent": 0, "anemone": 0, "loot": 0, "hole": true},      # one hole for everybody, all of them connected
 }
 
 static func slot(kind: String) -> String: return MODULES[kind].slot if MODULES.has(kind) else "use"

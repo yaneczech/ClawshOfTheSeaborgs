@@ -3,16 +3,16 @@ extends Node
 ## Tiny sound bank: Sfx.play("hit"). Silently ignores missing files.
 
 ## Songs are played whole. The end of each file already holds its own beginning under the last ringing, so the next round goes on from here (seconds).
-const AGAIN := {"music_menu": 3.900, "music_reef": 1.600, "music_vents": 4.400, "music_garden": 1.450, "music_wreck": 6.100, "music_boss": 1.750}
+const AGAIN := {"music_menu": 3.900, "music_reef": 1.600, "music_vents": 4.400, "music_garden": 1.450, "music_wreck": 6.100, "music_mud": 4.570, "music_boss": 1.750}
 
 ## Event trims in dB. The shorter cues need more gain than a sustained burst.
 const GAIN := {
-	"boom": -2, "brace": 0, "bubble": -4, "bump": -1, "burst": -6, "buzz": -2,
+	"boom": -2, "brace": 0, "bubble": -4, "bump": -1, "burrow": -3, "burst": -6, "buzz": -2,
 	"chain": -4, "chainsaw": -6, "clang": -1, "clap": -4, "click": -9, "cock": 1,
 	"crate": -3, "current": -1, "danger": 8, "emerge": -2, "equip": -4, "erupt": -4,
 	"fall": -2, "flee": -2, "found": 6, "harpoon": -2, "hit": 2, "hover": -4,
 	"hug": -4, "ignite": -3, "joined": 7, "kick": 1, "left": 7, "lob": -6,
-	"bass": -4, "catapult": -1, "cheer": -3, "lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "plunger": -3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -3,
+	"bass": -4, "catapult": -1, "cheer": -3, "lose": -3, "lunge": 0, "magnet": -1, "motor": 3, "pinch": 1, "plunger": -3, "pop": -5, "powerdown": -5, "press": 1, "propeller": -3,
 	"punch": -4, "ready": 6, "reward": -5, "roll": -3, "scrape": -1, "select": -9,
 	"shadow": 1, "shield": 4, "skewer": -2, "slap": 2, "slash": -4, "slurp": -3, "snap": -5, "snapclaw": -5,
 	"snip": -1, "spit": 3, "splash": -2, "squeak": -4, "steam": -5, "step": 6,
@@ -23,9 +23,10 @@ const GAIN := {
 # Offset measured loudness differences between the front and binaural renders.
 # Per-song trim: the same mixer position gives about -14.8 LUFS before game gain.
 const MUSIC_TRIM := {
-	"music_boss": [-0.7, 0.01], "music_garden": [0.2, 0.18], "music_menu": [-0.1, 0.74],
-	"music_reef": [0.1, 0.86], "music_vents": [-0.2, 2.32], "music_wreck": [-0.4, 0.02]
+	"music_boss": [0.11, 0.10], "music_garden": [0.05, 0.05], "music_menu": [0.09, 0.09],
+	"music_reef": [0.09, 0.08], "music_vents": [0.09, 0.10], "music_wreck": [0.11, 0.11], "music_mud": [0.03, 0.03]
 }
+const WATER := {"mud": "wreck"}      # floors that sound like another one
 const SEA_TRIM := {"boss": 0.01, "garden": 0.20, "menu": 0.11, "reef": 0.26, "vents": 0.04, "wreck": 0.06}
 const BED_DB := {"boss": -13.0, "garden": -15.5, "menu": -15.0, "reef": -17.0, "vents": -14.0, "wreck": -14.0}
 const ASIDE := -17.0          # how loud effects have to be to push the music back
@@ -236,6 +237,7 @@ func change_track(same: bool) -> void:
 	if surround: fade.parallel().tween_property(hall, "volume_db", target + HALL_DB, in_time)
 
 func change_water(place: String, same := false) -> void:
+	place = WATER.get(place, place)
 	var label := "sea_" + place
 	var bed := stream(("phones_" if mode == 1 else "") + label) as AudioStreamOggVorbis
 	if bed == null: bed = stream(label) as AudioStreamOggVorbis
@@ -265,7 +267,7 @@ func _process(delta: float) -> void:
 	var label := "fizz"
 	match song:
 		"music_menu": label = "groan" if far else "motor"
-		"music_wreck": label = "groan" if far else "chain"
+		"music_wreck", "music_mud": label = "groan" if far else "chain"
 		"music_vents": label = "tunnel" if far else "steam"
 		"music_boss": label = "groan" if far else "shadow"
 		_: if far: label = "emerge"

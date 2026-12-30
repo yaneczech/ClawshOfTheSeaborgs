@@ -1,7 +1,7 @@
 class_name Link
 extends Node
-## A game with friends over a home network or over a VPN that pretends to be one; there is no server of ours.
-## One player hosts, the others connect to that address. Every computer plays the same rules from the same seed,
+## A game with friends over a home network, over a VPN that pretends to be one, or over the internet (see Online); there is no server of ours.
+## One player hosts, the others connect to that address or by the code of that room. Every computer plays the same rules from the same seed,
 ## so only what players do travels: the host passes it on to the rest.
 ## Whatever arrives is plain data and is checked before use: somebody else's computer is never trusted.
 
@@ -9,29 +9,62 @@ signal joined                      # guests: the host has let us in; host: the n
 signal news(from: int, message: Dictionary)
 signal left(who: int, meant: bool) # host: this guest is gone, on purpose or not
 signal returned(who: int)          # host: somebody who was cut off is back in the middle of a match
+signal mismatched(why: String)    # host: somebody with another version was at the door; a key of Words.NET
 signal ended(why: String)          # guest: the connection is over; a key of Words.NET
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 9                # raise whenever the rules or the messages change
+const PROTOCOL := 13               # raise whenever the rules or the messages change; link_test reminds of the rules
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
 const CROWD := 12                 # lines at once, those who have not said a word yet included
 const BACKLOG := 200               # moves nobody has seen yet; more than that is no game
+const CLOCKS := [0, 45, 90, 180]    # s a turn may take, 0 for as long as anybody likes
+const LONG := 120                  # letters in one line of the chat
+const EMOJI := 0xE000              # the first of the letters that are pictures, see source/build_emoji.py
+const FACES := 20
+const PHRASES := 8                 # ready-made lines, see Words.CHAT
 const ROOM := 1 << 18              # bytes a message may take; a whole board needs a few thousand
 
-class Peer:
-	var id := 0
+enum {OPENING, OPEN, GONE}
+
+## A wire of the home network. Online.Line is the other kind and can do the same.
+class Wire:
 	var stream: StreamPeerTCP
 	var packets := PacketPeerStream.new()
-	var heard := 0
-	var greeted := false
+	var state := OPENING
+	var why := ""
 	func _init(new_stream: StreamPeerTCP) -> void:
 		stream = new_stream
 		packets.stream_peer = stream
 		packets.input_buffer_max_size = ROOM
 		packets.output_buffer_max_size = ROOM
+	func patience() -> int: return 9000
+	func poll() -> void:
+		stream.poll()
+		var before := state
+		match stream.get_status():
+			StreamPeerTCP.STATUS_CONNECTING: state = OPENING
+			StreamPeerTCP.STATUS_CONNECTED: state = OPEN
+			_: state = GONE
+		if state == OPEN and before == OPENING: stream.set_no_delay(true)
+	func pending() -> bool: return packets.get_available_packet_count() > 0
+	## The next message, or null when it is not one of ours.
+	func take() -> Variant:
+		var message = packets.get_var(false)
+		return message if packets.get_packet_error() == OK and message is Dictionary and message.get("t") is String else null
+	func put(message: Dictionary) -> void:
+		if stream.get_status() == StreamPeerTCP.STATUS_CONNECTED: packets.put_var(message, false)
+	func cut() -> void: stream.disconnect_from_host()
+
+class Peer:
+	var id := 0
+	var wire: Object
+	var heard := 0
+	var greeted := false
+	func _init(new_wire: Object) -> void:
+		wire = new_wire
 		heard = Time.get_ticks_msec()
 
 var hosting := false
@@ -41,7 +74,10 @@ var open := false                  # may somebody still join?
 var peers: Array[Peer] = []        # a guest has just one, the host
 var inbox: Array[Dictionary] = []  # what others did and the board has not shown yet: {"from", "command", "sum"}
 var found := {}                    # address -> when a host last answered from there
+var others := {}                   # the same for hosts with another version: address -> [when, their protocol]
+var protocol := PROTOCOL           # the tests pretend to be another version
 var server: TCPServer
+var room: Online.Room              # the meeting over the internet, or null
 var ear: PacketPeerUDP
 var next_call := 0
 var next_ping := 0
@@ -61,15 +97,32 @@ func host(port := PORT) -> bool:
 	if ear.bind(CALL, "0.0.0.0") != OK: ear = null      # another game on this computer answers already
 	return true
 
-## "10.0.0.5", or with a port "10.0.0.5:24816". False when it cannot be an address.
+## The same over the internet: `code` is what the friends type in. How it goes is in `room`.
+func host_far(code: String) -> bool:
+	if not Online.possible(): return false
+	hosting = true
+	open = true
+	me = 0
+	room = Online.service().host(code)
+	return true
+
+## "10.0.0.5", or with a port "10.0.0.5:24816", or the code of a room. False when it can be neither.
 func join(address: String) -> bool:
+	var code := Online.read_code(address)
+	if code != "":
+		if not Online.possible(): return false
+		hush()
+		room = Online.service().join(code)
+		peers = [Peer.new(room.lines[1])]
+		waiting = true
+		return true
 	var bits := address.strip_edges().split(":")
 	var port := PORT if bits.size() < 2 else int(bits[1])
 	if bits.size() > 2 or not bits[0].is_valid_ip_address() or port < 1 or port > 65535: return false
 	hush()
 	var stream := StreamPeerTCP.new()
 	if stream.connect_to_host(bits[0], port) != OK: return false
-	peers = [Peer.new(stream)]
+	peers = [Peer.new(Wire.new(stream))]
 	waiting = true
 	return true
 
@@ -85,12 +138,16 @@ func hush() -> void:
 	if ear != null: ear.close()
 	ear = null
 	found = {}
+	others = {}
 
 func close() -> void:
-	for peer in peers: peer.stream.disconnect_from_host()
+	for peer in peers: peer.wire.cut()
 	peers.clear()
 	if server != null: server.stop()
 	server = null
+	# Whoever was just told goodbye still has to hear it.
+	if room != null and room.closes == 0: room.closes = Time.get_ticks_msec() + 1000
+	room = null
 	hush()
 	inbox.clear()
 
@@ -110,49 +167,58 @@ func tell(message: Dictionary, but := -1) -> void:
 		if peer.id != but and peer.greeted: send(peer, message)
 
 func send(peer: Peer, message: Dictionary) -> void:
-	if peer.stream.get_status() == StreamPeerTCP.STATUS_CONNECTED: peer.packets.put_var(message, false)
+	peer.wire.put(message)
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if server != null:
 		while server.is_connection_available():
-			var peer := Peer.new(server.take_connection())
-			peer.id = -1
-			if peers.size() >= CROWD:
-				peer.stream.disconnect_from_host()
-				continue
-			peer.stream.set_no_delay(true)
-			peers.append(peer)
+			welcome(Wire.new(server.take_connection()))
+	if room != null and hosting:
+		while not room.arrivals.is_empty(): welcome(room.arrivals.pop_front())
+		if room.state == GONE:
+			var why := room.problem
+			room = null
+			ended.emit(why)
+			return
 	if ear != null: listen_around(now)
 	for peer in peers.duplicate():
 		if peer not in peers: continue          # sent away by what somebody else said
-		peer.stream.poll()
-		match peer.stream.get_status():
-			StreamPeerTCP.STATUS_CONNECTING:
-				if now - peer.heard > 9000: lose(peer, "nobody")
-				continue
-			StreamPeerTCP.STATUS_CONNECTED: pass
-			_:
-				# What came before the line went dead still counts.
-				read(peer, now)
-				lose(peer, "nobody" if waiting else "lost")
-				continue
+		peer.wire.poll()
+		if peer.wire.state == OPENING:
+			if now - peer.heard > peer.wire.patience(): lose(peer, "nobody" if room == null else "room_silent")
+			continue
+		if peer.wire.state == GONE:
+			# What came before the line went dead still counts.
+			read(peer, now)
+			if peer in peers and peer.wire.pending(): continue
+			var why: String = peer.wire.why
+			if peer in peers: lose(peer, why if why != "" else ("nobody" if waiting else "lost"))
+			continue
 		if waiting and not peer.greeted:
 			peer.greeted = true
 			peer.heard = now
-			peer.stream.set_no_delay(true)
-			send(peer, {"t": "hello", "protocol": PROTOCOL, "ticket": ticket})
+			send(peer, {"t": "hello", "protocol": protocol, "ticket": ticket})
 		read(peer, now)
 		if peer in peers and now - peer.heard > (SILENCE if peer.greeted else 6000): lose(peer, "lost")
 	if now > next_ping:
 		next_ping = now + 3000
 		tell({"t": "ping"})
 
+## Somebody at the door, not yet let in.
+func welcome(wire: Object) -> void:
+	if peers.size() >= CROWD:
+		wire.cut()
+		return
+	var peer := Peer.new(wire)
+	peer.id = -1
+	peers.append(peer)
+
 func read(peer: Peer, now: int) -> void:
 	for turn in 64:
-		if peer not in peers or peer.packets.get_available_packet_count() <= 0: return
-		var message = peer.packets.get_var(false)
-		if peer.packets.get_packet_error() != OK or not message is Dictionary or not message.get("t") is String:
+		if peer not in peers or not peer.wire.pending(): return
+		var message = peer.wire.take()
+		if message == null:
 			lose(peer, "fault")
 			return
 		peer.heard = now
@@ -161,7 +227,9 @@ func read(peer: Peer, now: int) -> void:
 func hear(peer: Peer, message: Dictionary) -> void:
 	if hosting and not peer.greeted:
 		if message.t != "hello": lose(peer, "fault")
-		elif not message.get("protocol") is int or message.protocol != PROTOCOL: refuse(peer, "version")
+		elif not message.get("protocol") is int or message.protocol != protocol:
+			refuse(peer, "version")
+			mismatched.emit("friend_newer" if newer(message.get("protocol")) else "friend_older")
 		else:
 			var shown = message.get("ticket")
 			var known: int = tickets.find_key(shown) if shown is String and shown != "" and shown in tickets.values() else 0
@@ -169,7 +237,7 @@ func hear(peer: Peer, message: Dictionary) -> void:
 			for old in guests():
 				if known == 0 or old.id != known: continue
 				peers.erase(old)
-				old.stream.disconnect_from_host()
+				old.wire.cut()
 			if known == 0 and not open: refuse(peer, "busy")
 			elif guests().size() >= MOST: refuse(peer, "full")
 			else:
@@ -189,7 +257,9 @@ func hear(peer: Peer, message: Dictionary) -> void:
 			waiting = false
 			joined.emit()
 		"no":
-			if not hosting: lose(peer, message.why if message.get("why") in ["version", "busy", "full", "fault", "closed", "left"] else "lost")
+			if hosting: return
+			if message.get("why") == "version": lose(peer, "host_newer" if newer(message.get("protocol")) else "host_older")
+			else: lose(peer, message.why if message.get("why") in ["busy", "full", "fault", "closed", "left"] else "lost")
 		"bye": if hosting: lose(peer, "lost", true)
 		"count":
 			if not hosting and message.get("count") is int:
@@ -212,17 +282,20 @@ func recount() -> void:
 	joined.emit()
 
 func refuse(peer: Peer, why: String) -> void:
-	send(peer, {"t": "no", "why": why})
+	send(peer, {"t": "no", "why": why, "protocol": protocol})
 	peers.erase(peer)
 	cut_later(peer)
 
+## Versions up to 0.6 do not say which one they are, so whoever is silent is older.
+func newer(theirs: Variant) -> bool: return theirs is int and theirs > protocol
+
 func cut_later(peer: Peer) -> void:
-	var stream := peer.stream
-	get_tree().create_timer(1.0).timeout.connect(func(): stream.disconnect_from_host())
+	var wire := peer.wire
+	get_tree().create_timer(1.0).timeout.connect(func(): wire.cut())
 
 func lose(peer: Peer, why: String, meant := false) -> void:
 	peers.erase(peer)
-	peer.stream.disconnect_from_host()
+	peer.wire.cut()
 	if not hosting:
 		waiting = false
 		ended.emit(why)
@@ -243,10 +316,16 @@ func listen_around(now: int) -> void:
 		if hosting:
 			if words == HAIL and open:
 				ear.set_dest_address(from, port)
-				ear.put_packet(("CLAWSH %d" % PROTOCOL).to_ascii_buffer())
-		elif words == "CLAWSH %d" % PROTOCOL and from.is_valid_ip_address() and (found.has(from) or found.size() < 8): found[from] = now
+				ear.put_packet(("CLAWSH %d" % protocol).to_ascii_buffer())
+		elif words.begins_with("CLAWSH ") and from.is_valid_ip_address():
+			var theirs := words.trim_prefix("CLAWSH ")
+			if theirs == str(protocol):
+				others.erase(from)
+				if found.has(from) or found.size() < 8: found[from] = now
+			elif theirs.is_valid_int() and theirs.length() < 6 and int(theirs) > 0 and not found.has(from) and (others.has(from) or others.size() < 8): others[from] = [now, int(theirs)]
 	if hosting: return
 	for address in found.keys(): if now - found[address] > 7000: found.erase(address)
+	for address in others.keys(): if now - others[address][0] > 7000: others.erase(address)
 	if now < next_call: return
 	next_call = now + 1500
 	for address in shouts():
@@ -321,16 +400,18 @@ static func kind_of(address: String, label := "") -> String:
 ## A crew as the mode allows it, from known animals and modules only.
 static func fair_crew(crew: Variant, mode: String) -> bool:
 	var plan: Dictionary = Defs.MODES[mode]
-	if not crew is Array or crew.size() != plan.crew: return false
+	if not crew is Array or crew.is_empty() or crew.size() > plan.crew: return false
 	var kinds := []
 	for one in crew:
 		if not one is Dictionary or not one.get("kind") is String or not one.get("module") is String: return false
-		if not Defs.BORGS.has(one.kind) or not Defs.MODULES.has(one.module) or one.kind in kinds: return false
+		if Defs.borg(one.kind).is_empty() or not Defs.MODULES.has(one.module) or one.kind in kinds: return false
 		kinds.append(one.kind)
 		var spares: Variant = one.get("spares", [])
-		if not spares is Array or spares.size() != plan.get("spares", 0) or not spares.all(func(s): return s is String and Defs.MODULES.has(s)): return false
-		if one.size() != (3 if plan.has("spares") else 2): return false
-	return true
+		var spare_count: int = 1 if one.kind == "giant" else plan.get("spares", 0)
+		if not spares is Array or spares.size() != spare_count or not spares.all(func(s): return s is String and Defs.MODULES.has(s)): return false
+		if one.kind == "giant" and (plan.crew < 2 or Defs.slot(one.module) != "claw" or Defs.slot(spares[0]) != "back"): return false
+		if not Skins.fits(one.get("skin", ""), one.kind) or one.size() != (3 if spare_count > 0 else 2) + int(one.has("skin")): return false
+	return Defs.crew_cost(crew) == plan.crew
 
 static func whole(value: Variant, low: int, high: int) -> bool: return value is int and value >= low and value <= high
 
@@ -344,7 +425,7 @@ static func fair_table(m: Dictionary) -> bool:
 	var most: int = Defs.MODES[mode].most
 	return m.crews.size() == most and m.crews.all(func(c): return fair_crew(c, mode)) and numbers(m.get("drivers"), most, -2, 2) and numbers(m.get("owners"), most, 0, MOST)
 
-## The beginning of a match: {"card", "setup", "scenery", "drivers", "owners", "flags", "tones"}
+## The beginning of a match: {"card", "setup", "scenery", "drivers", "owners", "flags", "tones", "clock"}
 static func fair_start(m: Dictionary) -> bool:
 	if not whole(m.get("card"), 0, Defs.CARDS.size() - 1) or not m.get("setup") is Dictionary or not whole(m.get("scenery"), 1, 999999) or not Ui.fair_flags(m.get("flags")) or not Ui.fair_flags(m.get("tones")): return false
 	var s: Dictionary = m.setup
@@ -356,11 +437,33 @@ static func fair_start(m: Dictionary) -> bool:
 		many = s.crews.size()
 		if many < 2 or many > Defs.MODES[s.mode].most or not s.crews.all(func(c): return fair_crew(c, s.mode)): return false
 	elif s.has("crews") or s.has("biome"): return false
-	return whole(s.get("first"), 0, many - 1) and numbers(m.get("drivers"), many, -1, 2) and numbers(m.get("owners"), many, 0, MOST)
+	return m.get("clock") in CLOCKS and whole(s.get("first"), 0, many - 1) and numbers(m.get("drivers"), many, -1, 2) and numbers(m.get("owners"), many, 0, MOST)
+
+## What somebody says: a ready-made line, which everybody reads in their own language, or their own words. {} when it is neither.
+static func fair_say(m: Dictionary) -> Dictionary:
+	if whole(m.get("quick"), 0, PHRASES - 1): return {"quick": m.quick}
+	if not m.get("text") is String or m.text.length() > LONG * 4: return {}
+	var text := clean(m.text)
+	return {"text": text} if text != "" else {}
+
+## One line without letters that cannot be seen or that turn the others around.
+static func clean(text: String) -> String:
+	var result := ""
+	for i in text.length():
+		var c := text.unicode_at(i)
+		if c in [9, 10, 13, 0xa0]: c = 32
+		if c == 32 and result.ends_with(" "): continue
+		if c < 32 or (c >= 127 and c < 160) or (c >= 0x200b and c <= 0x200f) or (c >= 0x2028 and c <= 0x202e) or (c >= 0x2060 and c <= 0x206f) or c == 0xfeff: continue
+		if c >= 0xe000 and c <= 0xf8ff and c >= EMOJI + FACES: continue
+		result += String.chr(c)
+	return result.strip_edges().left(LONG)
+
+## How much time is left for a turn: {"turn", "left"}
+static func fair_clock(m: Dictionary) -> bool: return whole(m.get("turn"), 0, 100000) and whole(m.get("left"), 0, CLOCKS.back())
 
 ## A match in progress for somebody who comes back: the start without its setup, and everything on the board now.
 static func fair_state(m: Dictionary) -> bool:
-	return whole(m.get("card"), 0, Defs.CARDS.size() - 1) and whole(m.get("scenery"), 1, 999999) and Ui.fair_flags(m.get("flags")) and Ui.fair_flags(m.get("tones")) and m.get("board") is PackedByteArray
+	return whole(m.get("card"), 0, Defs.CARDS.size() - 1) and whole(m.get("scenery"), 1, 999999) and Ui.fair_flags(m.get("flags")) and Ui.fair_flags(m.get("tones")) and m.get("clock") in CLOCKS and m.get("board") is PackedByteArray
 
 ## Who plays for whom: {"drivers", "owners", "missing": team -> seconds left, 0 for as long as it takes}
 static func fair_seats(m: Dictionary, teams: int) -> bool:

@@ -10,7 +10,7 @@ from mathutils import Vector, Matrix, noise
 from mathutils.bvhtree import BVHTree
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
-LIMBS = ("Femur", "Tibia", "Tarsus")
+LIMBS = ("Femur", "Tibia", "Tarsus", "Nipper")
 
 def move(x=0, y=0, z=0): return Matrix.Translation((x, y, z))
 def turn(axis, degrees): return Matrix.Rotation(math.radians(degrees), 4, axis)

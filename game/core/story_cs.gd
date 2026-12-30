@@ -7,7 +7,7 @@ const PEOPLE := {
 	"crab": ["Bagr", "crab", 0], "shrimp": ["Prásk", "shrimp", 0], "lobster": ["Kudla", "lobster", 0], "hermit": ["Plechovka", "hermit", 0], "boxer": ["JUDr. Strašek", "boxer", 0], "fiddler": ["Maestro", "fiddler", 0], "crayfish": ["Couvák", "crayfish", 0], "isopod": ["Mazel", "isopod", 0], "spiny": ["Anténa", "spiny", 0],
 	"porter": ["Vrátný Klepítko", "crab", 1], "keeper": ["Skladník Úlomek", "hermit", 1], "clerk": ["Paní z podatelny", "shrimp", 1], "guard": ["Dozorce fronty", "boxer", 1],
 	"diner": ["Hladový referent", "lobster", 1], "cook": ["Šéfkuchař Bujón", "lobster", 1], "teacher": ["Paní učitelka", "crab", 1], "lawyer": ["JUDr. Strašek", "boxer", 1],
-	"desk": ["Přepážka číslo 7", "crab", 1], "boss": ["Ing. Bisque, CSc.", "giant", 1],
+	"desk": ["Přepážka číslo 7", "crab", 1], "boss": ["Ing. Kanimiso, CSc.", "giant", 1],
 }
 const UI := {"title": "Reklamace", "go": "Do toho", "on": "Pokračovat", "afresh": "Od začátku", "later": "Změny platí, až začneš od začátku", "trade": "Vymění si místo: %s.", "off": "Kliknutím ho sundáš.", "put": "Klikni a nasadíš: %s.", "change": "Klikni a vyměníš za: %s.", "bare": "Ve skladu nic není. Co v misi urveš, to ti zůstane.", "hint_kind": "{Kliknutím|Výběrem} na korýše ho vyměníš. ", "replaces": "Nová mise nahradí rozehranou: %s.", "back": "Do menu", "again": "Začít znovu", "sure": "Opravdu smazat?", "crew": "Kdo jde", "stock": "Ve skladu", "none": "prázdno, náhradní díly urvi v misích", "perks": "Výhody", "foes": "Proti", "skip": "Přeskočit", "next": "Další", "click": "Klikni:", "more": "další replika", "whole": "dopsat větu", "onward": "pokračovat",
 	"level": "Soupeř", "levels": ["lehký", "střední", "těžký"], "tier": "Patro −%d", "ground": "Přízemí", "joined": "%s jde s vámi", "claw": "klepeto", "backs": "záda", "pocket": "kapsa", "mercy": "Věrnostní sleva: posádka má víc životů.",
@@ -15,10 +15,10 @@ const UI := {"title": "Reklamace", "go": "Do toho", "on": "Pokračovat", "afresh
 const PERKS := {
 	"tank": ["Větší nádrž", "Každý má o život víc."],
 	"coffee": ["Silné kafe", "V prvním kole máte všichni o krok víc."],
-	"grip": ["Protiskluzové nohy", "Proud, sopouch ani sasanka s vámi nehnou."],
-	"crowbar": ["Páčidlo", "Klepeto urve i rána za 1."],
-	"spring": ["Pružiny", "Koho strčíte, ten letí o pole dál."],
-	"tape": ["Lepicí páska", "Ve 3., 6. a 9. kole spraví každému 1 život."],
+	"grip": ["Protiskluzové nohy", "Proud ani sopouch vás neposune. Sasanka vás zastaví, ale nepřilepí na další tah."],
+	"crowbar": ["Páčidlo", "Zásah do soupeře silou už 1 urve jeho klepetní modul."],
+	"spring": ["Pružiny", "Odhoz a přesun soupeře útokem mají o 1 pole delší dosah."],
+	"tape": ["Lepicí páska", "Na začátku vlastního tahu ve 3., 6. a 9. kole vrátí každému zraněnému 1 život."],
 	"pocket": ["Hluboké kapsy", "Každý unese v kapse jeden modul navíc."],
 }
 const RESULT := {"reach": "Formulář leží na přepážce. Dokonce správnou stranou nahoru.", "survive": "Polední pauza skončila. Vy ne.", "boss": "Vedoucí je momentálně mimo kancelář i mimo krunýř.", "lost": "Vaši žádost jsme pečlivě zvážili a pak vás vyhodili."}
@@ -35,7 +35,7 @@ const MISSIONS := {
 	"nursery": ["Podniková školka", "Pět roztomilých dětí a sasanky. Co by se mohlo pokazit."],
 	"lawyer": ["Souboj s právníkem", "Doktor Strašek zastupuje firmu osobně, oběma rukama. Vyšlete jednoho."],
 	"stamp": ["Přepážka číslo 7", "Stačí doručit formulář 27B na jednu ze dvou přepážek. Zavírají za osm kol."],
-	"boss": ["Vedoucí oddělení", "Ing. Bisque řeší stížnosti osobně. Zatím si nikdo nestěžoval dvakrát."],
+	"boss": ["Vedoucí oddělení", "Ing. Kanimiso řeší stížnosti osobně. Zatím si nikdo nestěžoval dvakrát."],
 	"self": ["Záruční podmínky", "Loď má vlastní názor. A tři vaše kopie."],
 }
 
@@ -148,6 +148,7 @@ const TALES := {
 		["lawyer", "Námitka! Vlastně ne. To bylo krásné."],
 		["crab", "A co teď ta stížnost?"],
 		["boxer", "Beru si vás za klienty. Firma mi stejně dvanáct let dluží stravenky."],
+		["boxer", "Moje kancelář je v Novém Strašecí, okres Rakovník. Specializace je asi jasná."],
 		["ship", "Právník přidán do posádky. Hodinová sazba: dvě rány."],
 	]],
 	"stamp": [[
@@ -163,7 +164,7 @@ const TALES := {
 		["spiny", "Já klepat nemůžu, nemám čím. Ale na dva kroky trefím každý zvonek. Jdu s vámi."],
 	]],
 	"boss": [[
-		["boss", "Inženýr Bisque, kandidát věd. Vy jste ti s tím šroubkem."],
+		["boss", "Inženýr Kanimiso, kandidát věd. Vy jste ti s tím šroubkem."],
 		["crab", "Jeden. M4. Chyběl v krabici."],
 		["boss", "Víte, co by se stalo, kdybych jeden vydal? Chtěl by ho každý. Celá firma stojí na tom, že něco chybí."],
 		["boxer", "To řekl nahlas. To si zapíšu."],

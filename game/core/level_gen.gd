@@ -63,7 +63,8 @@ static func make(setup: Dictionary) -> Battle:
 		for i in crews[who].size():
 			var one: Dictionary = crews[who][i]
 			var unit := b.add_unit(one.kind, who, starts[who][i], one.get("module", ""))
-			unit.strikes = mode.get("strikes", 1)
+			unit.skin = one.get("skin", "")
+			unit.strikes = Defs.borg(unit.kind).get("strikes", mode.get("strikes", 1))
 			unit.max_hp += mode.get("hp", 0)
 			b.dress(unit, one)
 		if powered is Array and who in powered or powered is bool and powered:
@@ -165,6 +166,11 @@ static func floor_plan(rng: RandomNumberGenerator, biome := "reef", teams := 2, 
 	for i in plan.anemone if teams != 3 else ceili(plan.anemone * 0.6):
 		var spot: Vector2i = pick.call()
 		for c in orbit(spot, teams): cells[c].anemone = true
+	if plan.get("hole", false):
+		# Far enough from the middle to be a shortcut, not at the very edge where nobody goes, and nothing drifts into it.
+		var spots: Array = cells.keys().filter(func(c): return open.call(c) and Hex.distance(c, Vector2i.ZERO) in [2, 3] and range(6).all(func(d): return cells.get(Hex.neighbor(c, d), {"flow": -1}).flow != posmod(d + 3, 6)))
+		if not spots.is_empty():
+			for c in orbit(spots[rng.randi_range(0, spots.size() - 1)], teams): cells[c].hole = true
 	return cells
 
 static func connected(cells: Dictionary, from := STARTS[0]) -> bool:

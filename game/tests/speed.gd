@@ -1,6 +1,6 @@
 extends SceneTree
 ## What a frame costs and on what: the graphics card and the processor in ms, without waiting for the monitor.
-## BIOME=reef SIZE=1920x1080 [PRESET=2] [PARTS=1] Godot --path . -s res://game/tests/speed.gd
+## BIOME=reef SIZE=1920x1080 [PRESET=2] [PARTS=1] [CREW=scampi] Godot --path . -s res://game/tests/speed.gd
 var view: BattleView
 func _initialize() -> void:
 	OS.set_environment("SEABORGS_TEST", "1")
@@ -44,9 +44,12 @@ func run() -> void:
 	view = BattleView.new()
 	root.add_child(view)
 	view.auto = true
-	view.setup(LevelGen.make({"seed": 4242, "game": 2, "mode": "match", "biome": biome, "first": 0, "crews": [
+	var crews := [
 		[{"kind": "crab", "module": "saw"}, {"kind": "shrimp", "module": "battery"}, {"kind": "lobster", "module": "hammer"}],
-		[{"kind": "hermit", "module": "weight"}, {"kind": "boxer", "module": "torch"}, {"kind": "crab", "module": "eel"}]]}), 77)
+		[{"kind": "hermit", "module": "weight"}, {"kind": "boxer", "module": "torch"}, {"kind": "crab", "module": "eel"}]]
+	# CREW=scampi: everybody is this one, to see what a single model costs.
+	if OS.has_environment("CREW"): for crew in crews: for one in crew: one.kind = OS.get_environment("CREW")
+	view.setup(LevelGen.make({"seed": 4242, "game": 2, "mode": "match", "biome": biome, "first": 0, "crews": crews}), 77)
 	print("board %d ms" % (Time.get_ticks_msec() - from))
 	await create_timer(4.0).timeout
 	print("%s %s at %s" % [biome, RenderingServer.get_video_adapter_name(), root.size])

@@ -1,6 +1,6 @@
 """Puts the pictures and loops of the web page, the readme and the store together from the shots of the teaser.
 
-  FILM=<film> ONLY=film game/source/teaser/build.sh table en_table saw fall boom kanji boss giant crab shrimp tear reef vents garden wreck title
+  FILM=<film> ONLY=film game/source/teaser/build.sh table en_table saw fall boom kanji boss giant crab shrimp tear reef vents garden wreck mud title
   OUT=<art> Godot --path . -s res://game/source/web_art.gd            the workshop, 60 pictures
   OUT=<store> Godot --path . -s res://game/source/store_art.gd        posters; store_drill.gd makes drill_cs.png and drill_en.png
   python game/source/web_media.py <film> <art> <store> [art hero steps stills readme store posters]
@@ -12,6 +12,7 @@ from PIL import Image
 
 FILM, ART, STORE = sys.argv[1:4]
 WHAT = sys.argv[4:] or ["art", "hero", "steps", "stills", "readme", "store"]      # posters only when asked: a weld may blind the picture
+BIOMES = ("reef", "vents", "garden", "wreck", "mud")
 WEB, DOCS, SHOP = "docs/web/", "docs/", "dist/store-podklady/"
 
 
@@ -30,6 +31,15 @@ def still(shot, mark, sec):
 
 def save(image, path, width, quality=84):
     image.resize((width, width * image.height // image.width), Image.LANCZOS).save(path, quality=quality)
+
+
+def floors(pictures):
+    """Two sea beds above, three below."""
+    sheet = Image.new("RGB", (1280, 600))
+    for i, one in enumerate(pictures):
+        w, h, x, y = (640, 360, i * 640, 0) if i < 2 else (427, 240, (i - 2) * 427, 360)
+        sheet.paste(one.resize((w, h), Image.LANCZOS), (x, y))
+    sheet.save(DOCS + "dna.jpg", quality=86)
 
 
 def loop(shot, mark, a, b, fade=12):
@@ -65,7 +75,7 @@ if "steps" in WHAT:
         clip(f"{WEB}{name}.mp4", frames, 800, 450, 1300000)
         save(frames[int(cover * 30)], f"{WEB}{name}.jpg", 800, 80)
 if "stills" in WHAT:
-    for biome in ("reef", "vents", "garden", "wreck"): save(still(biome, "in", 1.0), f"{WEB}{biome}.jpg", 800, 80)
+    for biome in BIOMES: save(still(biome, "in", 1.0), f"{WEB}{biome}.jpg", 800, 80)
     save(still("table", "in", 1.25), WEB + "tah.jpg", 1600)
     save(still("en_table", "in", 1.25), WEB + "tah-en.jpg", 1600)
     save(still("kanji", "in", 1.5), WEB + "sef.jpg", 1920, 82)
@@ -74,9 +84,7 @@ if "readme" in WHAT:
     save(still("boom", "slide", 0.03), DOCS + "tresk.jpg", 1280, 86)
     save(still("fall", "fall", 0.2), DOCS + "propast.jpg", 1280, 86)
     save(still("giant", "in", 0.0), DOCS + "sef.jpg", 1280, 90)
-    four = Image.new("RGB", (1280, 720))
-    for i, biome in enumerate(("reef", "vents", "garden", "wreck")): four.paste(still(biome, "in", 1.0).resize((640, 360), Image.LANCZOS), (i % 2 * 640, i // 2 * 360))
-    four.save(DOCS + "dna.jpg", quality=86)
+    floors([still(biome, "in", 1.0) for biome in BIOMES])
     title = still("title", "in", 2.0).convert("RGBA")
     logo = Image.open(FILM + "/logo.png").convert("RGBA")
     title.alpha_composite(logo.resize((998, 998 * logo.height // logo.width), Image.LANCZOS), (82, 142))
@@ -84,7 +92,7 @@ if "readme" in WHAT:
     frames = [still("tear", "act", -0.25 + i * 0.025).resize((800, 450), Image.LANCZOS) for i in range(59)]
     frames[0].save(DOCS + "urvi.webp", save_all=True, append_images=frames[1:], duration=50, loop=0, quality=62, method=6)
 if "store" in WHAT:
-    for name, shot, mark, sec in [("1-tah-cs", "table", "in", 1.25), ("1-tah-en", "en_table", "in", 1.25), ("2-pila", "saw", "burst", 0.22), ("3-propast", "fall", "fall", 0.27), ("4-sef", "boss", "in", 1.1), ("5-znak", "kanji", "in", 1.5), ("6-tresk", "boom", "slide", 0.03), ("7-dno", "garden", "in", 0.5)]:
+    for name, shot, mark, sec in [("1-tah-cs", "table", "in", 1.25), ("1-tah-en", "en_table", "in", 1.25), ("2-pila", "saw", "burst", 0.22), ("3-propast", "fall", "fall", 0.27), ("4-sef", "boss", "in", 1.1), ("5-znak", "kanji", "in", 1.5), ("6-tresk", "boom", "slide", 0.03), ("7-dno", "mud", "in", 1.0)]:
         still(shot, mark, sec).save(f"{SHOP}snimek-{name}.png", optimize=True)
     for tongue in ("cs", "en"): Image.open(f"{STORE}/drill_{tongue}.png").convert("RGB").save(f"{SHOP}snimek-8-cviciste-{tongue}.png", optimize=True)
 if "posters" in WHAT:

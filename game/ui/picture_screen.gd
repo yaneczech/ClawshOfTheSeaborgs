@@ -29,7 +29,7 @@ func _ready() -> void:
 	var reset := Chip.new(Words.PICTURE.reset, Vector2.ZERO, Vector2(200, 56), "link")
 	reset.font_size = 26
 	reset.pressed.connect(func():
-		Picture.now.merge(Picture.BASE, true)
+		Picture.now.merge(Picture.defaults(), true)
 		changed.emit()
 		name_all())
 	add_child(reset)

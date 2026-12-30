@@ -323,7 +323,32 @@ def cafe():
     china = sum(g*np.sin(2*np.pi*q*t(.32))*env(t(.32), .001, d) for q, g, d in ((2350, .45, .07), (3820, .30, .05), (5600, .16, .03)))
     save("slurp", at(x, room(china, .10, .06, 5000), .74, .42), .80)
 
-only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer,plumber,cafe").split(",")
+def tunnel():
+    """The langoustine: tweezers, a dive into the sand with a way out of it, and ten light legs."""
+    pinch = np.zeros(len(t(.45)))
+    for when, f, g in ((.015, 2100, 1.0), (.092, 2650, .85)):
+        tooth = noise(.025, 2800, 11000)*env(t(.025), .0003, .003)+.22*tin(f, .025)*np.exp(-t(.025)/.004)
+        pinch = at(pinch, tooth, when, g)
+    save("pinch", at(pinch, bar(1680, .24, .45)*env(t(.24), .0005, .048), .18, .38), .65)
+    x = t(.55); k = x/.55
+    sand = (noise(.55, 1800, 8500)*(1-k)**2+noise(.55, 500, 3000)*.65)*env(x, .015, .27)*(1-k)
+    for i in range(24):
+        when = rng.random()*.50
+        sand = at(sand, noise(.025, 1000, 7500)*env(t(.025), .0005, .005), when, (.5+.5*rng.random())*(1-when/.55)**1.4)
+    out = at(np.zeros(len(t(1.4))), sand, 0)
+    x = t(.20); out = at(out, noise(.20, 180, 650)*np.sin(np.pi*x/.20)**2, .55, .10)
+    x = t(.65); burst = noise(.65, 900, 8500)*env(x, .004, .085)+.85*thump(.65, 280, 95, .075)+.22*thump(.65, 560, 190, .035)
+    for i in range(18): burst = at(burst, noise(.025, 1500, 8000)*env(t(.025), .0005, .006), .025+rng.random()**1.5*.40, .35*rng.random())
+    save("burrow", at(out, burst, .75), .80)      # comes out at 0.75 s, as in battle_view
+    with wave.open(os.path.join(OUT, "step.wav")) as w: step = np.frombuffer(w.readframes(w.getnframes()), "<i2")/32768.0
+    for j in range(4):
+        out = np.zeros(len(t(.22)))
+        for i in range(6):
+            leg = noise(.022, 1800, 8500)*env(t(.022), .0004, .0035)+.15*tin(1300+500*rng.random(), .022)*np.exp(-t(.022)/.005)
+            out = at(out, leg, .005+i*.027+rng.random()*.006, .6+.4*rng.random())
+        natural(f"walk_scampi{j}", out, .40, 20*np.log10(.55*np.linalg.norm(step)/np.sqrt(len(out))))
+
+only = os.environ.get("ONLY", "fx,machines,ambience,stage,yard,workshop,fence,outboard,recoil,subwoofer,plumber,cafe,tunnel").split(",")
 if "fx" in only: effects()
 if "machines" in only: machines()
 if "ambience" in only: ambience()
@@ -336,4 +361,5 @@ if "recoil" in only: recoil()
 if "subwoofer" in only: subwoofer()
 if "plumber" in only and "SOUNDS" in os.environ: plumber()
 if "cafe" in only and "SOUNDS" in os.environ: cafe()
+if "tunnel" in only: tunnel()
 print("AUDIO DONE", ",".join(only))

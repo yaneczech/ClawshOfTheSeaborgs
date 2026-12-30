@@ -45,6 +45,8 @@ The regular build supports the OS/SDL gamepads and Steam's Xbox gamepad emulatio
 
 For native bindings the game uses GodotSteam's Steam Input API. The adapter queries the digital and analog actions, their current physical origins, and Valve's glyphs in the installed Steam client. The logical actions are the same ones already used by the board, tutorial, menus and other UI. The custom binding list uses real origins instead of fixed positions on a controller outline. The game checks assignments again during play, including after changing them in the Steam overlay. It displays missing bindings as unbound.
 
+Supported DualShock 4 and DualSense controllers use the selected team RGB colour through GodotSteam's physical input handle. Dedicated hotseat controllers retain their assigned colours; a shared controller follows the human turn. When Steam emulates a virtual Xbox controller and exposes the physical handle mapping, the light still uses the PlayStation device. On release the Steam API restores the user's lighting preference. The Gamepad settings have a Team light toggle. The mocked `team_lights_test.gd` verifies routing and RGB values, and the Steam installation check verifies that the installed binding exposes `getInputTypeForHandle` and `setLEDColor`.
+
 The SDK's overlay callback blocks game inputs while the overlay is open, clears held controls and the focus frame, pauses local matches, and leaves network matches running. The local pause is dismissed normally when returning.
 
 ### Configure native bindings for the actual AppID
@@ -65,6 +67,7 @@ The SDK's overlay callback blocks game inputs while the overlay is open, clears 
 | Choose | Left stick | Left stick | Left stick |
 | Camera | Right stick | Right stick | Right stick |
 | WholeBoard | Right stick click | R3 | Right stick click |
+| Chat | Left stick click | L3 | Left stick click |
 | Up / Down / Left / Right | D-pad | D-pad | D-pad |
 
 Launch through Steam with the real game's `SteamAppId`. Do not use a different game's AppID. Test actual remapping, unbinding and alternate controller bindings on Xbox, PlayStation, Switch Pro and Steam Deck in the configured Steam build. Verify the menu, pause help, battle HUD and tutorial, including reconnecting and the overlay.

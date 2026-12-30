@@ -1,6 +1,6 @@
 // Tactical overlay projected straight onto the ground.
 uniform sampler2D board_map : filter_nearest;   // r move, g attack, b danger, a area
-uniform sampler2D board_mark : filter_nearest;  // r on board, g hover, b direction of the current, a path
+uniform sampler2D board_mark : filter_nearest;  // r on board, g hover, b direction of the current
 uniform float overlay_strength = 1.0;
 uniform vec3 side_light = vec3(1.0, 0.55, 0.03);   // whoever is playing
 uniform vec4 active_spot = vec4(0.0);               // x, z, strength of the light under whoever acts
@@ -40,7 +40,6 @@ vec4 hex_overlay(vec2 p, float time) {
 	keep -= map.b * 0.25;
 	light += vec3(1.0, 0.86, 0.62) * map.g * (0.10 + 0.05 * pulse);
 	light += vec3(1.0, 0.86, 0.62) * map.a * 0.16;
-	light += vec3(1.0, 0.90, 0.60) * mark.a * (1.0 - smoothstep(0.10, 0.13, length(local))) * 0.9;
 	light += vec3(0.85, 1.0, 0.95) * mark.g * 0.10;
 	if (mark.b > 0.05) {
 		// The current: chevrons that travel where it will carry things.

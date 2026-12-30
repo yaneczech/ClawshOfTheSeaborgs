@@ -33,7 +33,7 @@ func _ready() -> void:
 	show_me.pressed.connect(demonstrate)
 	onward.hot = true
 	onward.font_size = 36
-	if index == Drills.LIST.size() - 1: onward.caption = Words.DRILL.all
+	if index == Drills.many() - 1: onward.caption = Words.DRILL.all
 	if lead: onward.caption = Words.DRILL.onto
 	onward.pressed.connect(func(): proceed())
 	more.font_size = 26
@@ -87,6 +87,7 @@ func reason() -> String:
 	if not stuck.is_empty(): return Words.DRILL.why.far % Words.NAMES[stuck[0].kind]
 	for what in want:
 		if what == "wear": return Words.DRILL.why.wear
+		if what in ["attack", "bang", "use"]: return Words.DRILL.goal_missing
 		var got := Drills.count(what, view.battle, seen)
 		if got >= want[what]: continue
 		match what:
