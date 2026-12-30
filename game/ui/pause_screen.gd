@@ -84,7 +84,7 @@ func _ready() -> void:
 	buzz.stepped.connect(func(way: int):
 		app.settings.buzz = posmod(app.settings.buzz + way, 3)
 		app.apply_settings()
-		Pad.test_vibration()
+		shake()
 		name_all())
 	ends.stepped.connect(func(_way: int):
 		app.settings.twice = not app.settings.twice
@@ -110,7 +110,7 @@ func _ready() -> void:
 	add_child(pads)
 	add_child(anew)
 	shake_test.font_size = 27
-	shake_test.pressed.connect(Pad.test_vibration)
+	shake_test.pressed.connect(shake)
 	add_child(shake_test)
 	if app.pad.hotseat(app.battle_view):
 		for who in app.battle_view.brains.size():
@@ -123,6 +123,8 @@ func _ready() -> void:
 			add_child(chip)
 	name_all()
 	show_tab(open)
+
+func shake() -> void: shake_test.caption = Words.PAUSE.input_test if Pad.test_vibration() else Words.PAUSE.input_still
 
 func slider(key: String, knob: Texture2D) -> HSlider:
 	var one := HSlider.new()

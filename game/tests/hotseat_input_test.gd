@@ -142,6 +142,7 @@ func run():
 	crew.ready_for_match()
 	crew.ready_for_match()
 	expect(starts[0] == 1, "only the final confirmation starts the match")
+	expect(crew.steps() == 2 and crew.step_of(1) == 2, "a fixed crew has one step for each player")
 	var four := CrewScreen.new()
 	four.mode = "last"
 	four.drivers = [-1, 1, -1, -1]
@@ -149,6 +150,7 @@ func run():
 	four.set_process(false)
 	var started_four := [0]
 	four.fight.connect(func(): started_four[0] += 1)
+	expect(four.steps() == 4 and four.step_of(0) == 2 and four.step_of(3) == 4, "the seabed and the players come first, the computer has no step")
 	four.ready_for_match()
 	expect(four.player_step == 0, "advanced setup selects the first human")
 	four.ready_for_match()

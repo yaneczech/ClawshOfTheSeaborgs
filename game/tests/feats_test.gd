@@ -128,5 +128,17 @@ func coats() -> void:
 	var usual := Coat.surface("Paint", "crab", 0) as ShaderMaterial
 	expect(bone.get_shader_parameter("base") == Color("f0b440") and (Coat.surface("Bone", "crab", 0) as ShaderMaterial).get_shader_parameter("base") != Color("f0b440"), "only the one who wears it looks different")
 	expect(paint.get_shader_parameter("base") == usual.get_shader_parameter("base") and is_equal_approx(paint.get_shader_parameter("rough"), 0.9), "the colour of the team stays")
+	# A coat may also be another body altogether.
+	Skins.list = {"body": {"kind": "crab", "model": "lobster", "scale": 0.5, "claw": BorgActor.CLAW.lobster, "mark": Coat.MARK.lobster}}
+	var usual_one := BorgActor.new()
+	var other_one := BorgActor.new()
+	for one_of in [usual_one, other_one]:
+		root.add_child(one_of)
+		one_of.setup("crab", 0, 0, false, "body" if one_of == other_one else "")
+		one_of.plant_all()
+	expect(other_one.kind == "crab" and other_one.size == 0.5 and other_one.claw == BorgActor.CLAW.lobster and usual_one.claw == BorgActor.CLAW.crab, "a body of its own brings its own measures")
+	expect(other_one.legs.size() > 0 and other_one.lengths != usual_one.lengths and other_one.mounts.size() == 2, "it stands on its own legs and carries modules")
+	usual_one.free()
+	other_one.free()
 	Skins.list = {}
 	Skins.owned = []

@@ -37,9 +37,22 @@ var inputs := {}
 var input_chip := Chip.new("", Vector2.ZERO, Vector2(440, 64), "dial")
 var by_hand := {}                 # who chose their controls with the arrows; nothing changes those by itself
 var passed := {}                  # controllers that go round the table
+var moved := false                # the crews take other places than those drawn last; until then nothing on them can be pressed
 
 func humans() -> Array: return range(crews.size()).filter(func(who): return drivers[who] == -1)
 func local_steps() -> bool: return owners.is_empty() and humans().size() > 1
+
+## At one computer the players and the floor come first, then every human has a step of their own.
+func step_of(who: int) -> int: return humans().find(who) + (1 if fixed else 2)
+func steps() -> int: return humans().size() + (0 if fixed else 1)
+
+## Another arrangement or another player: what was drawn is not true any more. The frame stays where it was, see Pad.follow().
+func rearranged() -> void:
+	moved = true
+	hot = -1
+	spots = []
+	pair = []
+	traded = []
 
 func ready_for_match() -> void:
 	if not local_steps(): fight.emit(); return
@@ -49,7 +62,8 @@ func ready_for_match() -> void:
 		var next := people.find(player_step) + 1
 		if next >= people.size(): fight.emit(); return
 		player_step = people[next]
-		handed = Time.get_ticks_msec()
+	handed = Time.get_ticks_msec()
+	rearranged()
 	if is_instance_valid(Pad.active): Pad.active.change_hands()
 
 func back_step() -> void:
@@ -59,6 +73,7 @@ func back_step() -> void:
 	if before >= 0: player_step = people[before]
 	elif fixed: back.emit()
 	else: player_step = -1
+	rearranged()
 	if is_instance_valid(Pad.active): Pad.active.change_hands()
 
 ## Whether whoever is choosing now may use this. Pressing something on a controller chooses it, so that it is clear which one is which.
@@ -210,24 +225,26 @@ func turn(who: int, index: int, what: String, way: int) -> void:
 			var spare_index := index + 1 if index + 1 < crew.size() else index - 1
 			var other: Dictionary = crew[spare_index]
 			benched[who] = other.duplicate(true)
+			benched[who].first = spare_index < index      # so that it comes back to its own side
 			var claw: String = one.module if Defs.slot(one.module) == "claw" else (other.module if Defs.slot(other.module) == "claw" else "saw")
 			var back: String = one.module if Defs.slot(one.module) == "back" else (other.module if Defs.slot(other.module) == "back" else "armor")
 			crew[index] = {"kind": "giant", "module": claw, "spares": [back]}
 			crew.remove_at(spare_index)
+			if spare_index < index: index -= 1
 		else:
 			crew[index] = {"kind": selected, "module": one.module}
 			var returned: Dictionary = benched.get(who, {})
+			var ahead: bool = returned.get("first", false)
+			returned.erase("first")
 			if returned.is_empty() or crew.any(func(c): return c.kind == returned.kind):
 				var free: String = Defs.BORGS.keys().filter(func(k): return crew.all(func(c): return c.kind != k))[0]
 				returned = {"kind": free, "module": one.spares[0]}
-			crew.insert(index + 1, returned)
+			crew.insert(index if ahead else index + 1, returned)
+			if ahead: index += 1
 			benched.erase(who)
-		# Old hit rectangles belong to a different arrangement.
-		hot = -1
-		spots = []
-		pair = []
-		traded = []
-		if is_instance_valid(Pad.active): Pad.active.reset_focus()
+		# Old hit rectangles belong to a different arrangement; whoever leads the frame stays on the same animal.
+		rearranged()
+		if is_instance_valid(Pad.active) and Pad.active.focus.has("place"): Pad.active.focus.place = [who, index, "kind"]
 	else:
 		traded = [who, index, what, before]
 		if what == "kind": one.erase("skin")      # it was made for somebody else
@@ -242,8 +259,8 @@ func _process(delta: float) -> void:
 	input_chip.visible = player_step >= 0
 	if player_step >= 0:
 		input_chip.caption = Pad.source_name(inputs.get(player_step, ""))
-		go.caption = Words.PAUSE.input_start if player_step == humans().back() else Words.PAUSE.input_next
-	elif local_steps(): go.caption = Words.PAUSE.input_setup
+		go.caption = Words.CREW.fight if player_step == humans().back() else next_up(humans()[humans().find(player_step) + 1])
+	elif local_steps(): go.caption = next_up(humans()[0])
 	elif me == 0: go.caption = Words.CREW.fight
 	foot([leave, shuffle, input_chip])
 	if Ui.flags != flags or Ui.tones != tones: Ui.wear(flags, tones)
@@ -270,14 +287,20 @@ func _process(delta: float) -> void:
 		if spots[i][0].has_point(Ui.mouse(self)): hot = i
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 and spots[hot][1].is_valid() else CURSOR_ARROW
 
+func next_up(who: int) -> String: return Words.PAUSE.input_next % (who + 1)
+
 ## The arrows are left out: beside a picture the bumpers do the same.
 func targets() -> Array:
 	var list := []
 	for spot in spots:
 		if spot.size() > 3 and spot[3] is bool: continue
 		if not spot[1].is_valid(): continue
-		var one := {"rect": spot[0], "act": func(): if spot[1].is_valid(): spot[1].call()}
-		if spot.size() > 3: one.turn = spot[3]
+		# The press that handed the page over must not change anything on it.
+		var one := {"rect": spot[0], "act": func(): if spot[1].is_valid() and not moved and Time.get_ticks_msec() - handed > 700: spot[1].call()}
+		if spot.size() > 3: one.turn = func(way: int): if not moved: spot[3].call(way)
+		if spot.size() > 4:
+			one.place = spot[4]
+			one.best = spot[4] == [player_step, 0, "kind"]
 		list.append(one)
 	return list
 
@@ -306,13 +329,20 @@ func _draw() -> void:
 	if traded.slice(0, 3) != place: traded = []
 	spots = []
 	var title: String = Words.CREW.title if Defs.MODES[mode].crew > 1 else Words.CREW.solo
-	heading(Words.PAUSE.input_ready if fixed else title, Words.GAMES[Defs.CARDS.rfind(mode)][0] if player_step < 0 else "")
-	if player_step >= 0:
-		Ui.text(self, Vector2(frame().position.x, 132), Words.PAUSE.input_player % (player_step + 1), 44, Ui.SIDES[player_step], "head", HORIZONTAL_ALIGNMENT_RIGHT, frame().size.x)
+	var lobby := local_steps() and player_step < 0
+	heading(Words.PAUSE.input_ready if fixed else (Words.CREW.lobby if lobby else title), "" if local_steps() else Words.GAMES[Defs.CARDS.rfind(mode)][0])
+	if local_steps():
+		var now: String = Words.PAUSE.input_step % ([1, steps()] if lobby else [step_of(player_step), steps()])
+		if not lobby: now = Words.PAUSE.input_player % (player_step + 1) + " · " + now
+		Ui.text(self, Vector2(frame().position.x, 132), now, 44, Ui.GOLD if lobby else Ui.SIDES[player_step], "head", HORIZONTAL_ALIGNMENT_RIGHT, frame().size.x)
 	for who in crews.size():
 		if Defs.MODES[mode].crew > 1: draw_crew(who)
 		else: draw_loner(who)
-	if not fixed: draw_floors()
+		if local_steps() and not may(who) and drivers[who] > -2: put_off(who)
+	if not fixed:
+		if player_step < 0 and me == 0: draw_floors()
+		else: draw_floor()
+	moved = false
 	if player_step >= 0:
 		Ui.text(self, input_chip.position + Vector2(0, -10), Words.PAUSE.input_device, 25, Ui.MUTED, "head")
 	# Two lines explain whatever the mouse is on: the animal and its module together, or what has just been given away.
@@ -324,7 +354,7 @@ func _draw() -> void:
 		elif place[2].is_valid_int() and one.has("spares") and int(place[2]) < one.spares.size(): about = [about_of("kind", one.kind), about_of("module", one.spares[int(place[2])])]
 		if not traded.is_empty():
 			about = [about_of(place[2], one.kind if place[2] == "kind" else (one.module if place[2] == "module" else one.spares[int(place[2])])), Words.CREW.before % about_of(place[2], traded[3])]
-	if pair.is_empty() and line == "" and giant_allowed and Defs.MODES[mode].crew >= 2: about[1] = Words.CREW.giant_hint
+	if pair.is_empty() and line == "" and not lobby and giant_allowed and Defs.MODES[mode].crew >= 2: about[1] = Words.CREW.giant_hint
 	for i in 2:
 		if about[i] == "": continue
 		Ui.text(self, Vector2(page_rect(0).position.x, row() - 52 + i * 34), about[i], Chip.fit(about[i], 26, page_rect(crews.size() - 1).end.x - page_rect(0).position.x, "body"), Ui.MUTED if line == "" or (i == 1 and not traded.is_empty()) else Ui.PAPER)
@@ -436,11 +466,34 @@ func draw_loner(who: int) -> void:
 		Ui.text(self, Vector2(x, spot.y + 26), Words.CREW.pocket if full.has(slot) else Words.CREW.worn, 24, Ui.QUIET if full.has(slot) else Ui.SIDES[who])
 		full[slot] = true
 
+## A crew that is not chosen now: seen, but out of the way. Whoever is still to come reads when.
+func put_off(who: int) -> void:
+	var rect := page_rect(who)
+	var from := 146.0 if crews.size() > 2 else 84.0
+	draw_rect(Rect2(rect.position + Vector2(3, from), rect.size - Vector2(6, from + 24)), Color(Ui.PANEL, 0.62))
+	if drivers[who] != -1 or (player_step >= 0 and step_of(who) < step_of(player_step)): return
+	# A strip in the place of the names, so that no picture is cut.
+	var narrow := crews.size() > 2
+	var strip := Rect2(rect.position + Vector2(3, 254 if narrow else 278), Vector2(rect.size.x - 6, 104 if narrow else 66))
+	draw_rect(strip, Ui.RAISED)
+	var words: Array = [Words.CREW.later % (who + 1), Words.PAUSE.input_step % [step_of(who), steps()]]
+	if not narrow: words = [" · ".join(words)]
+	for i in words.size(): Ui.text(self, strip.position + Vector2(16, 44 + i * 38), words[i], Chip.fit(words[i], 30, strip.size.x - 32, "head"), Ui.PAPER if i == 0 else Ui.SIDES[who], "head", HORIZONTAL_ALIGNMENT_CENTER, strip.size.x - 32)
+
 func pick_floor(kind: String) -> void:
 	if me > 0 or player_step >= 0 or fixed: return
 	biome = kind
 	Sfx.play("select", 0.0, -8.0)
 	changed.emit()
+
+## Only told, not offered: it has been picked in the first step, or the host picks it.
+func draw_floor() -> void:
+	var at := Vector2(page_rect(0).position.x, row())
+	var face := Portraits.of(biome)
+	if face != null: draw_texture_rect(face, Rect2(at + Vector2(0, 8), Vector2(88, 88)), false)
+	Ui.text(self, at + Vector2(108, 48), Words.CREW.floor % Words.BIOMES[biome][0], 34, Ui.PAPER, "head")
+	var why: String = Words.NET.floor if me > 0 else Words.CREW.floor_step
+	Ui.text(self, at + Vector2(108, 82), why, Chip.fit(why, 26, page_rect(crews.size() - 1).end.x - at.x - 108, "body"), Ui.MUTED)
 
 func draw_floors() -> void:
 	var from := page_rect(0).position.x
@@ -459,4 +512,4 @@ func draw_floors() -> void:
 		var label: String = Words.BIOMES[kind][0]
 		Ui.text(self, rect.position + Vector2(120, 64), label, letters, Ui.PAPER if on or over else Ui.QUIET, "head")
 		if on: draw_rect(Rect2(rect.position, Vector2(wide, 6)), Ui.GOLD)
-		if player_step < 0 and me == 0: spots.append([rect, pick_floor.bind(kind), "%s: %s" % Words.BIOMES[kind]])
+		spots.append([rect, pick_floor.bind(kind), "%s: %s" % Words.BIOMES[kind]])

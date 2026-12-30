@@ -31,6 +31,7 @@ var rest_pose := {}
 var legs: Array[Leg] = []
 var lengths := Vector3.ONE
 var size := 1.0
+var claw := Vector2.ZERO        # how the big claw is turned, see CLAW
 var bulk := 1.0              # a boss is bigger than its kin
 var meshes: Array[MeshInstance3D] = []
 var mounts := {}                  # "claw" and "back" -> where a module sits
@@ -71,7 +72,8 @@ var soap: MeshInstance3D
 func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 1, skin := "") -> void:
 	kind = new_kind
 	side = new_side
-	size = SCALE[kind] * bulk
+	size = Skins.shape(skin, "scale", SCALE[kind]) * bulk
+	claw = Skins.shape(skin, "claw", CLAW[kind])
 	rig = Coat.model(Skins.model(kind, skin))
 	rig.scale = Vector3.ONE * size
 	add_child(rig)
@@ -81,7 +83,7 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 		rest_pose[String(mesh.name)] = mesh.transform
 		mesh.set_instance_shader_parameter("pivot", to_rig(mesh).origin)
 	body = parts["Body"]
-	var mark: Array = Coat.MARK.get(kind, Coat.MARK.crab)
+	var mark: Array = Skins.shape(skin, "mark", Coat.MARK.get(kind, Coat.MARK.crab))
 	if kind == "giant":      # he has the name of the company there
 		for label in ["Paint", "Guard"]: Coat.spray(parts["Shell"], label, Coat.inked(Coat.surface(label, kind, side), side))
 	else: Coat.spray(parts["Shell"], "Paint", Coat.marked("Paint", kind, side, mark[0], mark[1], mark[2], flag, left, skin))
@@ -89,7 +91,7 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 		var lid := lid_middle()
 		Coat.spray(parts["ClawL"], "Guard", Coat.marked("Guard", kind, side, 5, Vector4(lid.x, lid.z, lid.y, 0.0), 0.5, flag, left, skin))
 	parts["Shorts"].visible = false
-	var angle := Vector2(deg_to_rad(CLAW[kind].x), deg_to_rad(CLAW[kind].y))
+	var angle := Vector2(deg_to_rad(claw.x), deg_to_rad(claw.y))
 	thumb_axis = Vector3(sin(angle.y) * sin(angle.x), cos(angle.y), sin(angle.y) * cos(angle.x))
 	for index in 20:
 		var hip := rig.find_child("Hip_%d" % index, true, false) as Node3D
@@ -118,7 +120,7 @@ func setup(new_kind: String, new_side := 0, flag := -1, left := new_side % 2 == 
 func lid_middle() -> Vector3:
 	var wrist := to_rig(parts["ClawL"]).origin
 	var hinge := to_rig(parts["ThumbL"]).origin - wrist
-	var ahead := Vector3(cos(deg_to_rad(CLAW[kind].x)), 0, -sin(deg_to_rad(CLAW[kind].x)))
+	var ahead := Vector3(cos(deg_to_rad(claw.x)), 0, -sin(deg_to_rad(claw.x)))
 	var long := hinge.dot(ahead)
 	var at := wrist + ahead * long * 0.76
 	return Vector3(at.x, minf((hinge - ahead * long).length() * 2.6, long * 0.52), at.z)

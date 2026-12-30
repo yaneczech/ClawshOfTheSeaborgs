@@ -36,6 +36,7 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 				base.do_move(base.by_id(unit.id), cell)
 				ideas.append({"do": {"t": "move", "id": unit.id, "to": cell}, "worth": value(base, me) + rng.randf() * sloppy, "then": {}})
 			var actor := base.by_id(unit.id)
+			var idle := value(base, me)
 			for weapon in Defs.WEAPONS:
 				var aims := base.targets(actor, weapon)
 				# It does not matter which of them a round blow is aimed at.
@@ -45,6 +46,9 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 					for turn in base.sides(actor, weapon, at):
 						var trial := base.clone()
 						trial.do_attack(trial.by_id(unit.id), weapon, at, turn)
+						# Hitting a friend has to be good for something; the secretaries kept blowing at a manager nobody moves.
+						var friend := base.at(at)
+						if friend != null and friend.team == me and value(trial, me) <= idle + 0.001: continue
 						var blow := {"t": "attack", "id": unit.id, "weapon": weapon, "at": at, "turn": turn}
 						var here: bool = cell == unit.pos
 						ideas.append({"do": blow if here else {"t": "move", "id": unit.id, "to": cell}, "worth": value(trial, me) + rng.randf() * sloppy, "then": {} if here else blow})

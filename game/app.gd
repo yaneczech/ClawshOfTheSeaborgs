@@ -738,10 +738,7 @@ func hear(from: int, message: Dictionary) -> void:
 		var who: int = scene.owners.find(from)
 		if who < 0 or not Link.fair_crew(message.get("crew"), scene.mode): return
 		if scene.crews[who].size() != message.crew.size():
-			scene.spots.clear()
-			scene.hot = -1
-			scene.traded.clear()
-			pad.reset_focus()
+			scene.rearranged()
 		scene.crews[who] = message.crew
 		for pair in [[scene.flags, message.get("flag")], [scene.tones, message.get("tone")]]:
 			if Link.whole(pair[1], 0, 3) and pair[1] != pair[0][who] and scene.vacant(pair[0], pair[1], who, from): scene.give(pair[0], who, pair[1])
@@ -775,10 +772,7 @@ func see_table(message: Dictionary) -> void:
 			reshaped = true
 			lay_table.call_deferred()
 		if reshaped:
-			page.spots.clear()
-			page.hot = -1
-			page.traded.clear()
-			pad.reset_focus()
+			page.rearranged()
 	card = message.card
 	while swapping:
 		await get_tree().process_frame

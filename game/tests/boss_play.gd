@@ -85,6 +85,22 @@ func run() -> void:
 	expect(Link.fair_crew(page.crews[0], "match"), "both of the giant's equipment selectors keep the correct slot")
 	page.turn(0, 0, "kind", -1)
 	expect(page.crews[0].size() == 3 and Link.fair_crew(page.crews[0], "match"), "unselecting Kanimiso restores three ordinary slots")
+	await wait(0.1)
+	# The frame of a gamepad stays on the animal while the crew closes ranks around it.
+	for index in [0, 2]:
+		page.crews[0] = LevelGen.usual(["crab", "shrimp", "spiny"] if index == 2 else ["spiny", "crab", "shrimp"])
+		await wait(0.2)
+		app.pad.take(7)
+		app.pad.follow()
+		app.pad.focus = app.pad.targets().filter(func(one): return one.get("place") == [0, index, "kind"])[0]
+		app.pad.turn(1)
+		await wait(0.2)
+		var there: Array = app.pad.focus.get("place", [])
+		expect(page.crews[0].size() == 2 and there == [0, mini(index, 1), "kind"] and page.crews[0][there[1]].kind == "giant", "the frame stays on Kanimiso taken in slot %d" % index)
+		app.pad.turn(1)
+		await wait(0.2)
+		expect(page.crews[0].size() == 3 and app.pad.focus.get("place") == [0, index, "kind"], "and on whoever comes after him")
+	page.crews[0] = LevelGen.usual(["spiny", "crab", "shrimp"])
 	page.turn(0, 0, "kind", 1)
 	app.crews.match = page.crews
 	app.giant_cheat = false

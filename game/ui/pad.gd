@@ -362,12 +362,14 @@ static func vibration_source() -> String:
 			return "" if source == KEYBOARD else source
 	return (steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)) if on else ""
 
-static func test_vibration() -> void:
+## False when the gamepad itself says that it has nothing to shake with, or a program in between hides it.
+static func test_vibration() -> bool:
 	var source := vibration_source()
 	if source == "":
 		for option in sources():
 			if option != "" and option != KEYBOARD: source = option; break
 	feel("tear", source)
+	return not source.begins_with("joy:") or int(source.get_slice(":", 1)) not in Input.get_connected_joypads() or Input.has_joy_vibration(int(source.get_slice(":", 1)))
 
 static func feel(what: String, source := "") -> void:
 	if buzz <= 0.0: return
@@ -794,6 +796,7 @@ func follow() -> void:
 		root = top
 		paging = true
 		beside = top is PauseScreen or top is PictureScreen
+	if top is CrewScreen and top.moved: return      # it knows only after drawing itself where everything is
 	if list.is_empty():
 		if not focus.is_empty(): point(Vector2(-50, -50))
 		focus = {}
@@ -802,6 +805,13 @@ func follow() -> void:
 		return
 	var found := {}
 	if focus.has("key"): for one in list: if is_same(one.get("key"), focus.key): found = one
+	if focus.has("place"):
+		for one in list: if one.get("place") == focus.place: found = one
+		# It is gone, perhaps under the giant: at least the frame stays with the same crew.
+		if found.is_empty():
+			var mine := list.filter(func(one): return one.has("place") and one.place[0] == focus.place[0])
+			mine.sort_custom(func(a, b): return a.rect.get_center().distance_to(focus.rect.get_center()) < b.rect.get_center().distance_to(focus.rect.get_center()))
+			if not mine.is_empty(): found = mine[0]
 	if found.is_empty() and focus.has("rect"):
 		var near := 90.0
 		for one in list:

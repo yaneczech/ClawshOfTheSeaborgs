@@ -70,6 +70,21 @@ func run() -> void:
 	campaign.reach("boss", 1)
 	b = LevelGen.make(campaign.setup("boss", 1))
 	unit = b.boss_of(1)
+	# His secretaries leave him alone when blowing at him does nothing.
+	var fair := true
+	for number in 8:
+		var fight := LevelGen.make(campaign.setup("boss", 900 + number))
+		rng.seed = number
+		for i in 70:
+			if fight.winner >= 0: break
+			var plan := Brain.decide(fight, rng, 1)
+			if fight.side == 1 and plan.t == "attack" and plan.at == fight.boss_of(1).pos and fight.by_id(plan.id) != fight.boss_of(1):
+				var trial := fight.clone()
+				Brain.obey(trial, plan)
+				if Brain.value(trial, 1) <= Brain.value(fight, 1) + 0.001: fair = false
+			Brain.obey(fight, plan)
+			fight.log.clear()
+	expect(fair, "nobody strikes at the manager on their own side for nothing")
 	var before := unit.pos
 	b.push(unit, 0, 3)
 	expect(unit.pos == before and unit.hp == 10 and unit.boss, "campaign Kanimiso retains original immunity and stats")
