@@ -15,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "feats": [], "crewed": [], "crowned": false, "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
+var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "outlined": 0, "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "feats": [], "crewed": [], "crowned": false, "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
 var giant_cheat := false       # session-only, never written to disk
 var cheat_source := ""
 var scampi_cheat := false
@@ -106,6 +106,7 @@ func load_settings() -> void:
 		if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
 	if "boss" in Campaign.restore().done: settings.giant_unlocked = true
 	if settings.giant_unlocked and "boss" not in settings.feats: settings.feats.append("boss")
+	settings.outlined = maxi(0, int(settings.outlined))
 	settings.output = clampi(int(settings.output), 0, 2)
 	settings.clock = clampi(int(settings.clock), 0, Link.CLOCKS.size() - 1)
 	# A tempo of zero would stop the whole game, a volume of ten would hurt.
@@ -139,6 +140,7 @@ func apply_settings() -> void:
 	Stage.calm = settings.calm
 	var resized: bool = BattleHud.large != settings.large
 	BattleHud.large = settings.large
+	BattleHud.told = settings.outlined
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Hudba"), linear_to_db(maxf(0.0001, settings.music)))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Zvuky"), linear_to_db(maxf(0.0001, settings.sound)))
 	if battle_view != null:
@@ -496,6 +498,7 @@ func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999)
 	view.comics = settings.comics
 	view.setup(battle, scenery, drivers, link if not owners.is_empty() else null, owners)
 	view.toys.poked.connect(note_find)
+	view.hud.outlined.connect(func(): settings.outlined += 1; apply_settings())
 	watch = Feats.new()
 	watch.crews = settings.crewed.duplicate()
 	if kept.is_empty(): watch.late = battle.round_no > 1
@@ -645,16 +648,16 @@ func connect_link() -> void:
 
 func drop_link() -> void:
 	if link != null: link.queue_free()
+	if link != null and battle_view != null:
+		battle_view.link = null      # it stays until the scene has changed
+		# Its end would pass for one of a match at this computer and take the saved one with it.
+		if battle_view.finished.is_connected(show_result): battle_view.finished.disconnect(show_result)
 	link = null
 
 ## The connection is gone, or the computers do not agree any more.
 func cut_off(why: String) -> void:
 	Sfx.play("left", 0.0, -9.0)
 	var guest := link != null and not link.hosting
-	if battle_view != null:
-		battle_view.link = null
-		# It may be just cheering; its end would pass for one of a match at this computer and take the saved one with it.
-		if battle_view.finished.is_connected(show_result): battle_view.finished.disconnect(show_result)
 	drop_link()
 	if overlay != null: close_pause()
 	if guest and why in ["lost", "nobody", "room_silent", "no_room", "net_off"] and (playing or recall > 0):
@@ -953,7 +956,7 @@ func sit_down() -> void:
 
 ## The host's copy on the disk, in case it is the host who drops out.
 func keep_table() -> void:
-	if battle_view == null or battle_view.battle.winner >= 0 and battle_view.over: return
+	if link == null or battle_view == null or battle_view.battle.winner >= 0 and battle_view.over: return
 	Saved.write(Saved.TABLE, battle_view.battle, {"drivers": battle_view.brains, "owners": battle_view.owners, "homes": homes, "tickets": link.tickets, "room": link.room.code if link.room != null else "", "scenery": scenery, "card": card, "first": first, "biome": biome,
 		"seats": seats, "crews": crews.get(Defs.CARDS[card], []), "worn": worn, "feats": watch.pack()})
 

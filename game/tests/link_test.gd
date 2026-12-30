@@ -15,7 +15,7 @@ func fresh() -> Link:
 	root.add_child(one)
 	return one
 ## Two games with the same number must play by the same rules, or they go out of step in the middle of a match.
-const RULES := [13, "436680883ec5dcb6"]
+const RULES := [13, "e6bef965322c67fe"]
 func rules_unchanged() -> void:
 	var text := ""
 	for part in ["hex", "defs", "borg", "battle", "level_gen", "brain"]:

@@ -66,6 +66,8 @@ func run() -> void:
 	expect(Store.exists(path) and Store.read(path).get("a") == 1.0, "a change of names cut short loses nothing")
 	FileAccess.open(path, FileAccess.WRITE).store_string("{\"a\"")
 	expect(Store.read(path).get("a") == 1.0, "nor does half a file")
+	FileAccess.open(path, FileAccess.WRITE).store_string("{\"a\": 0}")
+	expect(Store.read(path).get("a") == 1.0, "when the old one could not be replaced, the new one counts")
 	for one in [path, path + Store.ASIDE]: DirAccess.remove_absolute(one)
 	expect(Store.read(path).is_empty() and not Store.exists(path), "nothing is nothing")
 	expect(Picture.fitted(Vector2i(1600, 900), Vector2i(1920, 1040)) == Vector2i(1600, 900) and Picture.fitted(Vector2i(1600, 900), Vector2i(1366, 728)).y < 700, "the window fits on a small screen")

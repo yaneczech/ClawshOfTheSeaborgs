@@ -649,6 +649,10 @@ func watch_steam_overlay() -> bool:
 		if view != null and not view.over and view.link == null and app.overlay == null and not app.swapping:
 			app.show_pause()
 	elif not steam.overlay_active:
+		if steam_overlay_open:
+			# What was let go meanwhile was not heard.
+			raw_held.clear()
+			wait_neutral.clear()
 		steam_overlay_open = false
 	return steam_overlay_open
 

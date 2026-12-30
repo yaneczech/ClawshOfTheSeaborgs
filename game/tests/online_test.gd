@@ -5,6 +5,14 @@ const Fake := preload("res://game/tests/eos_fake.gd")
 var bad := 0
 var role := OS.get_environment("ROLE")
 var folder := OS.get_environment("FAKE_EOS")
+class Ether:
+	var sent := []
+	func set_target_peer(_id) -> void: pass
+	func set_transfer_mode(_mode) -> void: pass
+	func put_packet(piece) -> int:
+		sent.append(piece)
+		return OK
+
 func expect(ok: bool, what: String) -> void:
 	print("ok    " if ok else "FAIL  ", role, " ", what)
 	if not ok: bad += 1
@@ -66,6 +74,10 @@ func plain() -> void:
 		room.lines[5] = line
 		line.feed(packet)
 		expect(line.state == Link.GONE and line.why == "fault" and room.lines.is_empty(), "nonsense ends the line")
+	var early := Online.Room.new()
+	early.peer = Ether.new()
+	early.send(5, {"t": "welcome"})
+	expect(early.state == Link.OPENING and early.peer.sent.size() == 1, "a friend who comes before the room is on the list hears an answer")
 
 func host() -> void:
 	expect(Online.possible(), "possible with a plugin and keys")

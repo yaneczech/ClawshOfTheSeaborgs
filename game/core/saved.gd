@@ -22,7 +22,7 @@ static func write(slot: String, battle: Battle, data: Dictionary) -> void:
 
 ## The same with a real battle inside, or an empty dictionary when there is nothing to go on with.
 static func read(slot: String) -> Dictionary:
-	for one in [path(slot), path(slot) + Store.ASIDE]:
+	for one in [path(slot) + Store.ASIDE, path(slot)]:      # one aside that is whole is newer, see Store.read()
 		if not FileAccess.file_exists(one): continue
 		var all := FileAccess.get_file_as_bytes(one)
 		if all.size() < 8 or all.decode_u32(0) != hash(all.slice(4)): continue

@@ -121,6 +121,12 @@ func run() -> void:
 	fake.held.Confirm = true
 	steam.poll(probe, 0.1)
 	expect(steam.active_handle == 100, "new seat receives its native action after neutral")
+	# Whoever is not on turn and holds nothing is heard at once: the first press may be a pause.
+	probe.allowed_handles = [101]
+	fake.held.Confirm = false
+	fake.lean = Vector2.ZERO
+	for i in 3: steam.poll(probe, 0.1)
+	expect(not steam.needs_neutral.has(100), "a controller at rest does not have to be let go first")
 	fake.connected = []
 	steam.poll(probe, 0.5)
 	probe.allowed_handles = []
@@ -149,8 +155,11 @@ func run() -> void:
 	steam.poll(app.pad, 0.1)
 	expect(app.pad.watch_steam_overlay() and not app.pad.awake(), "Steam overlay blocks gamepad input")
 	expect(app.pad.down.is_empty() and not app.pad.frame.visible, "Steam overlay clears held input and focus")
+	app.pad.track_raw(Pad.KEYBOARD, "k", true)
+	app.pad.wait_neutral[Pad.KEYBOARD] = true
 	steam.overlay_changed(false, true, 0)
 	expect(not app.pad.watch_steam_overlay() and app.pad.awake(), "closing Steam overlay returns control")
+	expect(app.pad.track_raw(Pad.KEYBOARD, "l", true), "a key let go under the overlay does not block the next one")
 	fake.connected = []
 	steam.poll(app.pad, 0.5)
 	expect(not Pad.on and not steam.native(), "real Pad leaves native mode when disconnected")

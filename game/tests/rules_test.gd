@@ -1241,6 +1241,15 @@ func holes() -> void:
 	b.flow()
 	expect(other.pos == there, "the current takes them through as well")
 	expect(not b.free_floor(here), "nothing is ever put into a hole")
+	b = fresh.call()
+	other = b.add_unit("crab", 1, c(-3, 0))
+	b.add_unit("crab", 0, c(0, 4))
+	b.start()
+	var walk: Dictionary = b.threat(other).walk
+	expect(walk.has(there) and not walk.has(here), "nobody stops in a hole that leads on")
+	b.add_unit("crab", 0, there)
+	walk = b.threat(other).walk
+	expect(walk.has(here) and not walk.has(there), "but they do in one that is shut")
 	for who in [2, 3, 4]:
 		var crews := range(who).map(func(_w): return [{"kind": "crab", "module": "saw"}])
 		b = LevelGen.make({"seed": 11 + who, "game": 2, "mode": "last" if who > 2 else "duel", "crews": crews, "biome": "mud"})

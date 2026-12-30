@@ -268,7 +268,7 @@ const FEATS := {"title": "Ten Legs", "link": "Ten legs", "count": "%d of %d", "p
 	"list": {
 		"swim": ["Non-swimmer", "Knock a rival creature into a chasm with an attack."],
 		"back": ["Return to sender", "Knock out a rival with a module you tore off a rival earlier."],
-		"taxi": ["Taxi!", "Move your own creature with an attack, then knock somebody out with it the same turn."],
+		"taxi": ["Taxi!", "Shove or pull a teammate, then knock a rival out with it that turn."],
 		"alibi": ["Alibi", "Let the current take a rival or a vent finish one. You were never there."],
 		"pair": ["Two for one", "Knock out two rival creatures with a single attack."],
 		"soup": ["Soup of the day", "Let a rival cook in boiling water. Try Last Crab Standing."],

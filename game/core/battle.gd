@@ -351,7 +351,7 @@ func threat(rival: Borg) -> Dictionary:
 	then.side = rival.team
 	then.start_turn()
 	var unit := then.by_id(rival.id)
-	then.roam(unit, result.walk)
+	then.roam(unit, {}, result.walk)
 	var hows := []
 	for weapon in ["base", "claw", "bang"]:
 		if weapon != "bang" or then.furious(unit.team): hows.append(then.attack_of(unit, weapon))
@@ -361,8 +361,8 @@ func threat(rival: Borg) -> Dictionary:
 		for how in hows: for cell in then.sweep(unit, how): result.hit[cell] = true
 	return result
 
-## Every cell the steps are enough for, also behind the holes.
-func roam(unit: Borg, into: Dictionary) -> void:
+## Every cell the steps are enough for, also behind the holes. `ends`: only where it can stay, which is not a hole that leads on.
+func roam(unit: Borg, into: Dictionary, ends: Dictionary) -> void:
 	var from := unit.pos
 	var steps := unit.steps
 	var paths := reachable(unit)
@@ -370,13 +370,14 @@ func roam(unit: Borg, into: Dictionary) -> void:
 		var left: int = steps - paths[cell].size()
 		var known: bool = into.has(cell) and into[cell] >= left
 		if not known: into[cell] = left
-		if known or not has(cell, "hole"): continue
-		var out := way_out(cell)
-		if at(out) != null or into.get(out, -1) >= left: continue
+		var out: Vector2i = way_out(cell) if has(cell, "hole") else cell
+		var leads: bool = out != cell and (at(out) == null or at(out) == unit)
+		ends[out if leads else cell] = true
+		if known or not leads or into.get(out, -1) >= left: continue
 		into[out] = left
 		unit.pos = out
 		unit.steps = left
-		roam(unit, into)
+		roam(unit, into, ends)
 		unit.pos = from
 		unit.steps = steps
 
@@ -1103,6 +1104,7 @@ func by_the_sea() -> void:
 	scald()
 	merit = true
 	judge()
+	for unit in units: arrive(unit)      # the current may have carried somebody to the exit
 
 ## Boiling water hurts everybody who stayed in it.
 func scald() -> void:

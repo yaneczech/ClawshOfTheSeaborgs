@@ -98,7 +98,7 @@ class Room extends RefCounted:
 	var late := 0                  # a guest does not wait for the host longer than that
 	var closes := 0                # when it may go, so that the last words get out
 	func send(id: int, message: Dictionary) -> void:
-		if peer == null or state != Link.OPEN: return
+		if peer == null or state == Link.GONE: return      # a friend may get in before the room is on the list
 		peer.set_target_peer(id)
 		peer.set_transfer_mode(MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 		for piece in Online.split(var_to_bytes(message)):

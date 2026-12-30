@@ -161,12 +161,12 @@ func poll(pad: Node, delta: float) -> void:
 		if not pad.awake():
 			needs_neutral[handle] = true
 			continue
+		var neutral := true
+		for key in digital:
+			if state[key]: neutral = false
+		for key in analog:
+			if state[key].length() > 0.38: neutral = false
 		if needs_neutral.has(handle):
-			var neutral := true
-			for key in digital:
-				if state[key]: neutral = false
-			for key in analog:
-				if state[key].length() > 0.38: neutral = false
 			if neutral: needs_neutral.erase(handle)
 			continue
 		var activity := false
@@ -184,7 +184,7 @@ func poll(pad: Node, delta: float) -> void:
 				needs_neutral[handle] = true
 				continue
 			# An inactive player cannot take ownership or inherit a held action.
-			needs_neutral[handle] = true
+			if not neutral: needs_neutral[handle] = true
 			continue
 		if activity:
 			if active_handle != handle:
@@ -218,6 +218,7 @@ func deliver(pad: Node, state: Dictionary) -> void:
 	for key in digital:
 		if not DIRECTIONS.has(key) and pad.down.get(key, false) != state[key]:
 			pad.press(key, state[key])
+			if needs_neutral.has(active_handle): return      # the page has just gone to somebody else
 
 ## Physical handle behind an emulated joypad, when the Steam mapping is known.
 func handle_for_joypad(info: Dictionary) -> int:

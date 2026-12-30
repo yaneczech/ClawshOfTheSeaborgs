@@ -54,6 +54,18 @@ func run() -> void:
 	await wait(0.5)
 	expect(view.watched == [rival.id] and view.terrain.lines.layer("threat").visible, "the rival under the mouse shows its reach")
 	shot("one")
+	expect(not view.hud.notes.is_empty() and view.hud.hidden_by(view.hud.notes[0]) < 10.0, "the note about it hides no crustacean")
+	var before: int = app.settings.outlined
+	for i in 30:      # a busy computer needs longer
+		await wait(0.2)
+		if app.settings.outlined > before or not view.hud.explains: break
+	expect(app.settings.outlined == before + (1 if view.hud.explains else 0), "an explanation that could be read is counted")
+	BattleHud.told = BattleHud.OFTEN
+	view.hud.explains = false
+	view.hud.telling = 0.0
+	await wait(0.2)
+	expect(not view.hud.explains, "and after a few times it is left out")
+	BattleHud.told = 0
 	mouse(view.stage.camera.unproject_position(view.ground(Vector2i(0, 0))))
 	await wait(0.2)
 	expect(view.watched.is_empty() and not view.terrain.lines.layer("threat").visible, "and hides it at once")

@@ -115,6 +115,13 @@ func rules() -> void:
 	a = b.add_unit("lobster", 0, c(0, 0))
 	go(b)
 	b.do_move(a, c(2, 0)); same(b.winner, 0, "whoever gets there has won")
+	b = board(2, "reach"); b.exits.assign([c(2, 0)]); b.rounds = 1
+	a = b.add_unit("lobster", 0, c(1, 0)); b.add_unit("lobster", 1, c(-3, 0))
+	b.cells[c(1, 0)].flow = 0
+	go(b)
+	a.used.append("base")      # whoever did something does not brace
+	b.end_turn(); b.end_turn()
+	expect(a.pos == c(2, 0) and b.winner == 0, "carried there by the current in the last round counts: %s %d" % [a.pos, b.winner])
 	b = board(2, "survive"); b.rounds = 2
 	b.waves = [{"round": 2, "team": 1, "at": c(0, 0), "units": [{"kind": "shrimp", "module": "saw", "hp": 2}]}]
 	go(b)

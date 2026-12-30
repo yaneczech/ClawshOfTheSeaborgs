@@ -13,6 +13,7 @@ const BUTTON := 80.0
 const METER := 64.0
 
 signal taught
+signal outlined                      # the purple outline has been explained once more
 
 var view: BattleView
 var tiles: Array[Chip] = []         # base attack, claw module
@@ -107,6 +108,10 @@ func _ready() -> void:
 	stand_in.pressed.connect(func(): view.impatient.emit(view.battle.side))
 	add_child(stand_in)
 
+const OFTEN := 3                     # how many times the purple outline is explained beside a rival
+static var told := 0
+var explains := false
+var telling := 0.0                   # how long the explanation has been up
 static var large := false            # the player wants bigger letters over the board
 const LARGE := 1.2
 
@@ -169,6 +174,11 @@ func say(line: String, loud := false) -> void:
 func _process(delta: float) -> void:
 	time += delta
 	var real := delta / maxf(Engine.time_scale, 0.01)
+	if explains:
+		# Counted once it has been up long enough to be read.
+		if telling < 1.5 and telling + real >= 1.5: outlined.emit()
+		telling += real
+	else: telling = 0.0
 	banner_time = maxf(0.0, banner_time - delta)
 	chain_time = maxf(0.0, chain_time - delta)
 	if banner_time <= 0.0: said_time = maxf(0.0, said_time - real)      # it waits for the big sign to go
@@ -1006,6 +1016,7 @@ func draw_info() -> void:
 	var lines: Array[String] = []
 	var tint := Ui.PAPER
 	var battle := view.battle
+	explains = false
 	for index in 2:
 		if tiles[index].visible and (tiles[index].is_hovered() or about(["base", "claw"][index])) and view.selected != null:
 			var how := battle.attack_of(view.selected, ["base", "claw"][index])
@@ -1043,7 +1054,9 @@ func draw_info() -> void:
 					if number != 0: lines.append(Ui.about(Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]))
 				if unit.bubbled: lines.append(Ui.lead(Words.STATES.bubbled))
 				if view.shown[unit.id].stuck: lines.append(Ui.lead(Words.STATES.stuck))
-				if unit.id in view.watched: lines.append(Ui.lead(Words.BATTLE.threat))
+				if unit.id in view.watched and (told < OFTEN or telling > 0.0):
+					lines.append(Ui.lead(Words.BATTLE.threat))
+					explains = true
 		elif cell.get("vent", false) or cell.get("anemone", false) or cell.get("hole", false):
 			var what := "vent" if cell.get("vent", false) else ("anemone" if cell.get("anemone", false) else "hole")
 			title = Words.GROUND[what][0]; lines = [Words.GROUND[what][1]]
@@ -1062,27 +1075,58 @@ func draw_info() -> void:
 		elif view.hover in battle.hill: title = Words.GROUND.hill[0]; lines = [Words.GROUND.hill[1]]
 		elif battle.next_boil() > 0 and Hex.distance(view.hover, Vector2i.ZERO) > battle.next_boil(): title = Words.GROUND.soon[0]; lines = [Words.GROUND.soon[1]]; tint = Ui.RED
 	if title == "": return
-	# Between the cards and the points, in the same column.
-	# When it is too long for that place, it goes under the cards on the right; only without room there it grows to the side.
-	var room := size.y - RIM - TILE - GAP * 2 - 112 - (METER + GAP if view.battle.fury_full > 0 else 0.0) - 40 - card_end - GAP
-	var wide := COLUMN
-	var height := tall_of(lines, wide)
-	var at := Vector2(RIM, card_end + GAP)
-	var floor_right := coach_rect().position.y if coach >= 0 else size.y - RIM - BUTTON - 140.0
-	if height > room and columns[1] + GAP * 2 + height < floor_right: at = Vector2(size.x - RIM - COLUMN, columns[1] + GAP)
-	else: while height > room and wide < COLUMN * 2.0:
-		wide += 40.0
-		height = tall_of(lines, wide)
-	var rect := Rect2(at, Vector2(wide, height))
+	var rect := note_place(lines)
+	# The explanation is not worth hiding anybody; it is also on the card of the rival.
+	if explains and hidden_by(rect) >= 10.0:
+		explains = false
+		lines.pop_back()
+		rect = note_place(lines)
+	place_of_note = rect
 	notes.append(rect)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
-	Ui.text(self, rect.position + Vector2(16, 40), title, Chip.fit(title, 30, wide - 32, "head"), tint, "head")
+	Ui.text(self, rect.position + Vector2(16, 40), title, Chip.fit(title, 30, rect.size.x - 32, "head"), tint, "head")
 	var y := rect.position.y + 72
-	for line in lines: y += Ui.block(self, Vector2(at.x + 16, y), line, wide - 32, 24, Ui.PAPER) + 8
+	for line in lines: y += Ui.block(self, Vector2(rect.position.x + 16, y), line, rect.size.x - 32, note_size, Ui.PAPER) + 8
 
-func tall_of(lines: Array[String], wide: float) -> float:
+var place_of_note := Rect2()
+var note_size := 24
+
+## Between the cards and the points, or under the cards on the right. What is too long for a column grows to the side.
+## Of these places the one that hides the fewest crustaceans and cells; it does not jump for a small gain.
+func note_place(lines: Array[String]) -> Rect2:
+	var foot := size.y - RIM - TILE - GAP * 2 - 112 - (METER + GAP if view.battle.fury_full > 0 else 0.0) - 40
+	var floor_right := coach_rect().position.y if coach >= 0 else size.y - RIM - BUTTON - 140.0
+	var best := Rect2()
+	var least := INF
+	# Big letters may take so much room that only smaller ones leave the board free.
+	for points in [24, 22, 20] if large else [24]:
+		for right in [false, true]:
+			var top: float = columns[1] + GAP if right else card_end + GAP
+			var room: float = (floor_right if right else foot) - top
+			var wide := COLUMN
+			var height := tall_of(lines, wide, points)
+			while height > room and wide < COLUMN * 2.0:
+				wide += 40.0
+				height = tall_of(lines, wide, points)
+			var rect := Rect2(Vector2(size.x - RIM - wide if right else RIM, top), Vector2(wide, height))
+			var cost := hidden_by(rect) + maxf(0.0, height - room) * 10.0 + (0.5 if right else 0.0)
+			if rect.is_equal_approx(place_of_note): cost -= 4.0
+			if cost < least:
+				least = cost
+				best = rect
+				note_size = points
+		if least < 10.0: break
+	return best
+
+func hidden_by(rect: Rect2) -> float:
+	var sum := 0.0
+	for unit in view.battle.units: if unit.alive and rect.grow(48).has_point(project(view.ground(unit.pos) + Vector3(0, 0.4, 0))): sum += 10.0
+	for cell in view.battle.cells: if view.battle.ground(cell) != "rock" and rect.has_point(project(view.ground(cell))): sum += 1.0
+	return sum
+
+func tall_of(lines: Array[String], wide: float, points := 24) -> float:
 	var tall := 64.0
-	for line in lines: tall += Ui.tall(line, wide - 32, 24) + 8
+	for line in lines: tall += Ui.tall(line, wide - 32, points) + 8
 	return tall
 
 func draw_computer() -> void:
