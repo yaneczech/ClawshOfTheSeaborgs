@@ -378,6 +378,12 @@ func chooser(at: Vector2, r: float, who: int, index: int, what: String, text: St
 func knob(at: Vector2, way: int, on: bool, lit: bool) -> void:
 	if not (lit and Pad.knob(self, at, way)): Ui.arrow(self, at, 12.0, way, Ui.GOLD if on else Ui.QUIET)
 
+## Whose crew is at this place of the page, -1 for the sea floors and the buttons.
+func whose(at: Vector2) -> int:
+	for who in crews.size():
+		if page_rect(who).has_point(at): return who
+	return -1
+
 func panel(who: int) -> Rect2:
 	var rect := page_rect(who)
 	# The crew one is working on is lighter and has a thicker head.

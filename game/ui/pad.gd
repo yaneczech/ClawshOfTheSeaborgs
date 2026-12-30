@@ -821,6 +821,13 @@ func follow() -> void:
 		# A removed/hidden target cannot be the starting point of an animation.
 		if not focus.is_empty(): frame.clear()
 		var best := list.filter(func(one): return one.get("best", false))
+		if top is PauseScreen:
+			# Another leaf of the settings: about where it was. From the menu it starts on the open leaf, where A does no harm.
+			if focus.has("rect"):
+				var was: Vector2 = focus.rect.get_center()
+				list.sort_custom(func(a, b): return a.rect.get_center().distance_to(was) < b.rect.get_center().distance_to(was))
+				best = [list[0]]
+			elif top.in_menu: best = list.filter(func(one): return is_same(one.get("key"), top.tabs[top.open]))
 		found = best[0] if not best.is_empty() else list[0]
 	# No room for the arrow between two things standing close together: the frame has to do.
 	var arrow := Rect2(found.rect.position.x - 7 - 38, found.rect.get_center().y - 19, 38, 38)
@@ -840,6 +847,11 @@ func move(lean: Vector2) -> void:
 	var from: Rect2 = focus.rect
 	var least := INF
 	var found := {}
+	var spare := INF
+	var other := {}
+	var top := page()
+	# These pages are rows of things: aside means in the same row, and nothing far across the page is above or below.
+	var rows := top is CrewScreen or top is PickScreen or top is PauseScreen
 	for one in targets():
 		var rect: Rect2 = one.rect
 		var ahead := (rect.get_center()[axis] - from.get_center()[axis]) * sense
@@ -847,8 +859,19 @@ func move(lean: Vector2) -> void:
 		var gap := (rect.position[axis] - from.end[axis]) if sense > 0 else (from.position[axis] - rect.end[axis])
 		if gap < -minf(rect.size[axis], from.size[axis]) * 0.5: continue
 		var side := maxf(0.0, maxf(rect.position[1 - axis] - from.end[1 - axis], from.position[1 - axis] - rect.end[1 - axis]))
-		var cost := maxf(0.0, gap) + side * (3.0 if axis == 0 else 1.6) + absf(rect.get_center()[1 - axis] - from.get_center()[1 - axis]) * 0.15
+		if rows and axis == 0 and side > 0.0: continue
+		if top is CrewScreen and axis == 1:
+			# Up and down never lead to another crew. Between a crew and what is under it: what is right there, otherwise the nearest row.
+			var here: int = top.whose(from.get_center())
+			var there: int = top.whose(rect.get_center())
+			if here >= 0 and there >= 0 and here != there: continue
+			if (here < 0 or there < 0) and side > 60.0:
+				var row := maxf(0.0, gap) + side * 0.2
+				if row < spare: spare = row; other = one
+				continue
+		var cost := maxf(0.0, gap) + side * 0.2 if top is PauseScreen and axis == 1 else maxf(0.0, gap) + side * (3.0 if axis == 0 else 1.6) + absf(rect.get_center()[1 - axis] - from.get_center()[1 - axis]) * 0.15
 		if cost < least: least = cost; found = one
+	if found.is_empty(): found = other
 	if found.is_empty(): return
 	focus = found
 	point(found.rect.get_center())

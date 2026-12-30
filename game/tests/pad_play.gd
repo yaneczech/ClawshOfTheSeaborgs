@@ -98,6 +98,7 @@ func reachable(label: String) -> void:
 			if settings_page() and lean.y == 0 and from.has("turn"): continue
 			app.pad.move(lean)
 			if app.pad.focus.rect not in seen: seen.append(app.pad.focus.rect); todo.append(app.pad.focus)
+	if settings_page() or app.pad.page() is CrewScreen or app.pad.page() is PickScreen: sensible(label)
 	var lost := list.filter(func(one): return one.rect not in seen)
 	expect(lost.is_empty(), "%s: everything can be reached (%d of %d) %s" % [label, list.size() - lost.size(), list.size(), lost.map(func(l): return l.rect)])
 	app.pad.focus = {}
@@ -107,6 +108,23 @@ func calm(view: BattleView) -> void:
 	var late := Time.get_ticks_msec() + 30000
 	while is_instance_valid(view) and view.busy and Time.get_ticks_msec() < late: await process_frame
 	await rest(0.15)
+## Aside stays in the row, and from everything above the buttons there is a way down.
+func sensible(label: String) -> void:
+	var keep: Dictionary = app.pad.focus
+	var wrong := []
+	var foot := 0.0
+	for one in app.pad.targets(): foot = maxf(foot, one.rect.end.y)
+	for one in app.pad.targets():
+		for lean in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			if lean.y == 0 and settings_page() and one.has("turn"): continue
+			app.pad.focus = one
+			app.pad.move(lean)
+			var to: Rect2 = app.pad.focus.rect
+			if lean.y == 0 and (to.end.y < one.rect.position.y or to.position.y > one.rect.end.y): wrong.append([one.rect, lean])
+			if lean.y < 0 and to == one.rect and one.has("place"): wrong.append([one.rect, lean])
+			if lean.y > 0 and to == one.rect and one.rect.end.y < foot - 90.0: wrong.append([one.rect, lean])
+	app.pad.focus = keep
+	expect(wrong.is_empty(), "%s: the cross goes where it points %s" % [label, wrong])
 ## The cursor goes to a cell step by step.
 func lead(view: BattleView, cell: Vector2i) -> bool:
 	for i in 14:
