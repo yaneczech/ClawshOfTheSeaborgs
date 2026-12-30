@@ -311,11 +311,15 @@ func burrow() -> void:
 	view.queue_free()
 	await process_frame
 	open(b)
-	look(Vector3(1.0, 0.95, 0), 8.4, 11.0, 20.0)
+	if tall: look(Vector3(-2.0, 0.95, 0), 6.6, 11.0, 20.0)      # too narrow for both holes: the camera goes along
+	else: look(Vector3(1.0, 0.95, 0), 8.4, 11.0, 20.0)
 	spin = -6.0
 	await rest(0.6)
 	view.select(man(0)); note("act")
 	if not view.issue({"t": "move", "id": man(0).id, "to": Vector2i(-1, 0)}): print("REFUSED burrow")
+	if tall:
+		await rest(0.4)
+		glide(Vector3(2.5, 0.95, 0), 6.6, 11.0, 20.0)
 	await idle(); note("out")
 	await act(man(0), "claw", Vector2i(2, 0))
 	await idle(); await rest(1.5)
