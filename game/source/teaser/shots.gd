@@ -20,7 +20,7 @@ var tall := OS.get_environment("TALL") == "1"
 ## What a tall picture needs otherwise than the rest: how many times further the camera stands, how much more from above
 ## and how much more from the side. Fighters stand one behind the other there, so that both fit in and are big.
 const UPRIGHT := {"calm": [1.05, 1.0, -8.0], "motor": [1.3, 1.0, 14.0], "kanji": [1.4, 0.0, 0.0], "boss": [1.2, 2.0, 0.0], "crew": [2.05, 16.0, -8.0], "gear": [1.7, 10.0, 10.0],
-	"cafe": [1.1, 4.0, -8.0], "bass": [1.6, 6.0, -14.0], "title": [1.25, 0.0, 0.0], "reef": [1.25, 6.0, -20.0], "vents": [1.25, 6.0, -60.0], "garden": [1.25, 6.0, -35.0], "wreck": [1.25, 6.0, -75.0], "mud": [1.25, 6.0, -45.0]}
+	"cafe": [1.1, 4.0, -8.0], "bass": [1.6, 6.0, -14.0], "title": [1.25, 0.0, 0.0], "reef": [1.25, 6.0, -20.0], "vents": [1.25, 6.0, -60.0], "garden": [1.25, 6.0, -35.0], "wreck": [1.25, 6.0, -75.0], "mud": [1.25, 6.0, -45.0], "burrow": [1.3, 4.0, -14.0]}
 const MIDDLE := {"motor": 0.25, "fall": -0.45, "plow": -0.45, "snap": -0.3, "toss": 0.4, "lunge": 0.4, "boss": 0.45, "gear": 0.35, "crew": 0.15, "tear": 0.1, "press": -0.1, "slap": -0.15}      # metres to the right
 var aside := 0.0
 
@@ -302,6 +302,87 @@ func vents() -> void: await floor_shot("vents", 15.0)
 func garden() -> void: await floor_shot("garden", -10.0)
 func wreck() -> void: await floor_shot("wreck", 30.0)
 func mud() -> void: await floor_shot("mud", -20.0)
+
+## In one hole, out the other and right at them, with the town behind.
+func burrow() -> void:
+	board("mud", [[["shrimp", "saw", Vector2i(-2, 0)], ["crab", "", FAR[0]]], [["lobster", "hammer", Vector2i(2, 0)], ["hermit", "", FAR[1]]]])
+	for cell in [Vector2i(-1, 0), Vector2i(1, 0)]: view.battle.cells[cell].hole = true
+	var b := view.battle
+	view.queue_free()
+	await process_frame
+	open(b)
+	look(Vector3(1.0, 0.95, 0), 8.4, 11.0, 20.0)
+	spin = -6.0
+	await rest(0.6)
+	view.select(man(0)); note("act")
+	if not view.issue({"t": "move", "id": man(0).id, "to": Vector2i(-1, 0)}): print("REFUSED burrow")
+	await idle(); note("out")
+	await act(man(0), "claw", Vector2i(2, 0))
+	await idle(); await rest(1.5)
+
+## What the pages of the app ask it for, without a line to anybody.
+class Pretend extends Node:
+	var link := Link.new()
+	var battle_view: BattleView
+	var scene: Node
+	var overlay: Node
+	var swapping := false
+
+## The page with the code of the room, a friend comes in. The code is made up.
+func code() -> void:
+	var page := NetScreen.new()
+	page.windows_firewall = false
+	var link := Link.new()
+	link.hosting = true
+	link.room = Online.Room.new()
+	link.room.code = "707070707"
+	link.room.state = Link.OPEN
+	page.link = link
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(page)
+	page.scout.hush()
+	await rest(1.0); note("in")
+	await rest(0.5); link.count = 1
+	await rest(0.5); link.count = 2
+	await rest(1.2)
+
+## A match with friends far away: they talk while one of them plays. Lines keep the clock of the film.
+func chat() -> void:
+	var portraits := Portraits.new()
+	root.add_child(portraits)
+	await portraits.build()
+	var b := LevelGen.match_for_two(21, 2, 0, [[{"kind": "crab", "module": "hammer"}, {"kind": "shrimp", "module": "battery"}, {"kind": "lobster", "module": "saw"}], [{"kind": "boxer", "module": "rocket"}, {"kind": "hermit", "module": "armor"}, {"kind": "lobster", "module": "harpoon"}]], "mud")
+	var spots := [[Vector2i(0, 0), Vector2i(-2, 1), Vector2i(-2, 3)], [Vector2i(1, 0), Vector2i(2, -1), Vector2i(1, -2)]]
+	for who in 2:
+		for i in 3:
+			var cell: Vector2i = spots[who][i]
+			b.cells[cell] = {"t": "sand", "flow": -1}
+			b.loose.erase(cell)
+			b.team(who)[i].pos = cell
+	b.take_log()
+	open(b, true)
+	var app := Pretend.new()
+	app.battle_view = view
+	app.link.count = 1
+	var talk := Chat.new()
+	talk.app = app
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	root.add_child(layer)
+	layer.add_child(talk)
+	var said := []
+	var tell := func(who: int, what: Dictionary):
+		talk.add(who, what)
+		said.append([talk.lines[-1], Engine.get_process_frames()])
+	process_frame.connect(func(): for one in said: one[0].at = Time.get_ticks_msec() - int((Engine.get_process_frames() - one[1]) * 1000.0 / rate))
+	await rest(3.4)
+	note("in"); tell.call(1, {"quick": 5})
+	await rest(0.5)
+	view.select(man(0, 0))
+	if not view.issue({"t": "attack", "id": man(0, 0).id, "weapon": "claw", "at": Vector2i(1, 0), "turn": 0}): print("REFUSED chat")
+	await rest(1.0); tell.call(1, {"quick": 2})
+	await rest(0.6); tell.call(0, {"text": String.chr(Link.EMOJI + 8) + String.chr(Link.EMOJI + 5)})
+	await idle(); await rest(2.0)
 
 ## The giant and those it came for.
 func den() -> void:
