@@ -3,3 +3,7 @@
 dist/
 addons/eos/
 eos_credentials.cfg
+
+# A bought set of drawings, not ours to publish.
+/ComicBubbles/
+__pycache__/

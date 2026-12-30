@@ -1,6 +1,7 @@
 """Cuts the recorded shots into the teaser: picture, titles, sounds of the game and its music. See build.sh.
 LANGUAGE=en python build.py <folder with shots> <logo.png> <encoder> <out.mp4>        (needs numpy and Pillow)
 TALL=1 cuts the upright one for a phone from shots filmed upright.
+SHORT=1 cuts a short one of what is new in this version, wide or TALL.
 STILLS=<file.jpg> makes only a sheet of every cut, HITS=<file.jpg> only the frames around every blow."""
 import math, os, re, subprocess, sys, wave
 import numpy as np
@@ -8,6 +9,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 FILM, LOGO, ENCODER, OUT = sys.argv[1:5]
 TALL = os.environ.get("TALL") == "1"
+SHORT = os.environ.get("SHORT") == "1"
 W, H, FPS, SR = (1080, 1920, 60, 44100) if TALL else (1920, 1080, 60, 44100)
 BEAT = 60/120        # of every song
 TONGUE = os.environ.get("LANGUAGE", "cs")
@@ -15,10 +17,12 @@ FONT = "game/assets/fonts/SairaCondensed-Black.ttf"
 WORDS = {
     "cs": {"calm": "Na dně moře býval klid.", "motor": "Pak si humr koupil motorovku.", "tear": "Urvi", "snap": "Nacvakni", "fall": "Shoď", "reel": "Přicucni se", "toss": "Přehoď", "dart": "Udeř a uplav", "bass": "Přidej basy", "cafe": "Dej si kafe", "table": "Každý tah vidíš předem", "bang": "Třesk!",
         "came": "A pak přišel…", "boss": "Šéf", "floors": "5 mořských den", "mud": "Krabukičó", "crew": "9 korýšů", "gear": "16 modulů", "campaign": "Kampaň", "drill": "Cvičiště", "net": "Přes internet",
-        "motto": "Urvi soupeři klepeto a pusť se s ním do něj.", "where": "Mac, Windows a Linux"},
+        "motto": "Urvi soupeři klepeto a pusť se s ním do něj.", "where": "Mac, Windows a Linux",
+        "news": "Co je nového na dně?", "newfloor": "Nové dno", "hired": "Šéf v\u00a0posádce", "drills": "43 cvičení", "out": "Verze 0.7 je venku."},
     "en": {"calm": "The sea bed used to be quiet.", "motor": "Then the lobster bought a chainsaw.", "tear": "Rip", "snap": "Snap on", "fall": "Shove", "reel": "Latch on", "toss": "Toss", "dart": "Hit and run", "bass": "Turn it up", "cafe": "Grab a coffee", "table": "See every move before you make it", "bang": "Tantrum!",
         "came": "And then came…", "boss": "The boss", "floors": "5 sea beds", "mud": "Crabukicho", "crew": "9 crustaceans", "gear": "16 modules", "campaign": "Campaign", "drill": "Training", "net": "Play online",
-        "motto": "Rip off your rival’s claw. Then hit them with it.", "where": "Mac, Windows and Linux"},
+        "motto": "Rip off your rival’s claw. Then hit them with it.", "where": "Mac, Windows and Linux",
+        "news": "What’s new on the sea bed?", "newfloor": "New sea bed", "hired": "Recruit the boss", "drills": "43 drills", "out": "Version 0.7 is out."},
 }[TONGUE]
 # Ink, paper and neon of the logo; a loud title is coloured like its claw.
 INK, PLUM, NEON, AQUA = (8, 7, 20), (160, 24, 122), (255, 46, 160), (34, 226, 255)
@@ -74,6 +78,17 @@ LEAD, LOUD = 74.12, .72
 SONG, LAST = [(80.12, 16), (104.12, 48), (144.12, 32)], 160.12
 SILENT = {"bass"}    # the song plays alone
 END = 5.4            # seconds of the last picture
+if SHORT:            # what is new and nothing else, for those who know the game; rewrite it with every version
+    OPEN = [("kanji", 4, [(0, "in", 0), (4, "in", 2.2)], [(0, 3.9, "news", 100, None, MID, 930)], [])]
+    FIGHT = [
+        ("code", 3, [(0, "in", .15), (3, "in", 1.6)], [(0, 3, "net", 185, CLAW, 1265, LOW+20)], [(0, 1)]),
+        ("chat", 5, [(0, "in", .2), (1, "hurt", -.06), (2.5, "walk", .1), (5, "chain", .9)], [(-3, 4.9, "net", 185, CLAW, 1265, LOW+20)], [(1, .8)]),
+        ("mud", 3, [(0, "in", 0), (3, "in", 1.8)], [(0, 3, "newfloor", 290, HOT, MID, LOW)], [(0, .8)]),
+        ("burrow", 5, [(0, "walk", .1), (1.5, "walk", .62), (2.5, "out", -.1), (4, "tear", -.03), (4.4, "tear", .1), (5, "tear", .45)], [(0, 2, "mud", 290, HOT, MID, LOW)], [(4, .9)]),
+        ("boss", 4, [(0, "in", .12), (4, "in", 2.2)], [(0, 3.9, "hired", 290, HOT, MID, LOW)], [(0, 1.3)]),
+        ("lunge", 4, [(0, "tear", -.55), (1, "tear", -.2), (2, "tear", 0), (4, "tear", .7)], [(0, 3.9, "drills", 290, CLAW, MID, LOW)], [(2, .9)]),
+    ]
+    SONG, LEAD, END = [(144.12, 16), (156.12, 8)], 142.12, 4.4
 
 # What is small in a shot is looked at from nearer: this part of it fills the picture.
 NEAR = {"chat": (0, 270, 1440, 1080)}
@@ -90,14 +105,21 @@ class Shot:
     def frame(self, sec):
         im = Image.open(f"{self.at}/f{min(self.count-1, max(0, round(sec*self.rate))):08d}.png").convert("RGB")
         if self.near and not TALL: im = im.crop(self.near).resize((W, H), Image.BICUBIC)
-        return stand(im) if TALL and im.width > im.height else im
-def stand(im):
+        if TALL and self.at.endswith("code"): return pile(im)
+        return stand(im, (345, 200, 1225, 1080) if self.at.endswith("chat") else (440, 0, 1480, 1080)) if TALL and im.width > im.height else im
+def stand(im, part):
     """The game as it is played is wide: the middle of the table, and the same out of focus around it."""
     around = im.crop((656, 0, 1264, 1080)).resize((W//8, H//8), Image.BOX).filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v*.42)).resize((W, H), Image.BICUBIC)
-    table = im.crop((440, 0, 1480, 1080)).resize((W, round(1080*W/1040)), Image.BICUBIC)
+    table = im.crop(part).resize((W, round((part[3]-part[1])*W/(part[2]-part[0]))), Image.BICUBIC)
     top = 170
     around.paste(NEON, (0, top-5, W, top+table.height+5)); around.paste(table, (0, top))
     return around
+def pile(im):
+    """The page with the code has two columns: one over the other."""
+    whole = im.crop((1812, 0, 1920, 1080)).resize((W, H), Image.BICUBIC)
+    for box, top in (((110, 40, 960, 520), 150), ((960, 170, 1810, 650), 780)):
+        whole.paste(im.crop(box).resize((W, round((box[3]-box[1])*W/(box[2]-box[0]))), Image.BICUBIC), (0, top))
+    return whole
 def shot(name):
     if name not in Shot.seen: Shot.seen[name] = Shot(name)
     return Shot.seen[name]
@@ -127,6 +149,7 @@ def title(text, size, tones):
         halves = ["\n".join((" ".join(words[:k]), " ".join(words[k:]))) for k in range(1, len(words))]
         if halves: text = min(halves, key=wide)
     while (tones or TALL) and wide(text) > room: size = int(size*.95); font = ImageFont.truetype(FONT, size)
+    text = text.replace("\u00a0", " ")      # it only kept a small word from the end of a line
     how = {"font": font, "align": "center", "spacing": int(size*(-.12 if tones else .05))}
     box = [int(v) for v in ImageDraw.Draw(Image.new("L", (1, 1))).multiline_textbbox((0, 0), text, **how)]
     pad = int(size*.35)+20
@@ -170,7 +193,7 @@ for part in (OPEN, FIGHT):
         c = Cut(); c.name, c.shot, c.part, c.a, c.b = name, shot(name), part, now, now+beats*BEAT
         c.x = [now+t*BEAT for t, _, _ in times]; c.y = [c.shot.marks[mark]+sec for _, mark, sec in times]
         if c.y[-1]*c.shot.rate > c.shot.count: sys.exit(f"{name} is short: {c.y[-1]:.2f} s of {c.shot.count/c.shot.rate:.2f}")
-        c.words = [(now+f*BEAT, now+t*BEAT, which, size) + ((MID, LOW+190 if name == "table" else LOW) if TALL else (x, y)) for f, t, which, size, _, x, y in words]
+        c.words = [(now+f*BEAT, now+t*BEAT, which, size) + ((MID, LOW+190 if name in ("table", "code", "chat") else LOW) if TALL else (x, y)) for f, t, which, size, _, x, y in words]
         for _, _, which, size, tones, _, _ in words: letters.setdefault(which, title(WORDS[which], size, tones))
         c.blows = [(now+t*BEAT, hard) for t, hard in blows]
         cuts.append(c); now += beats*BEAT
@@ -181,7 +204,7 @@ if abs(sum(n for _, n in SONG)*BEAT-(hush-drop)) > .01: sys.exit("the music and 
 print("drop %.2f, title %.2f, whole %.2f s" % (drop, now, total/FPS))
 logo = Image.open(LOGO).convert("RGBA"); broad = 960 if TALL else 1060
 logo = logo.resize((broad, round(broad*logo.height/logo.width)), Image.LANCZOS)
-lines = [title(WORDS["motto"], 60, None), title(WORDS["where"], 92, CLAW)]
+lines = [title(WORDS["out" if SHORT else "motto"], 60, None), title(WORDS["where"], 92, CLAW)]
 begin = shot("title").marks["in"]
 
 def struck(frame, since, hard):
@@ -249,7 +272,7 @@ def picture(n):
             over = .05*math.exp(-i/.12)*math.sin(i*32)
             shake = 14*math.exp(-i/.09)
             stick(frame, im, (x+shake*math.sin(i*110), y+shake*math.cos(i*93)), 1.0+.9*(1-z)**2+over+.03*i, min(1.0, z*2), 2.5)
-    if n < 40: frame = Image.blend(Image.new("RGB", (W, H)), frame, n/40)
+    if n < 40 and not SHORT: frame = Image.blend(Image.new("RGB", (W, H)), frame, n/40)
     return frame
 
 def surface(a):
@@ -321,11 +344,11 @@ if os.environ.get("SOUND"): sys.exit()
 from multiprocessing import get_context
 def raw(n):
     whole = picture(n)
-    return whole.convert("RGBA").tobytes("raw", "BGRA"), whole.resize((1280, 720), Image.LANCZOS).convert("RGBA").tobytes("raw", "BGRA") if n % 2 == 0 and not TALL else None
+    return whole.convert("RGBA").tobytes("raw", "BGRA"), whole.resize((1280, 720), Image.LANCZOS).convert("RGBA").tobytes("raw", "BGRA") if n % 2 == 0 and not (TALL or SHORT) else None
 if __name__ == "__main__":
     pipe = subprocess.Popen([ENCODER, OUT, OUT+".wav", str(W), str(H), str(FPS)], stdin=subprocess.PIPE)
     # The same for the page of the game: smaller, every other frame.
-    web = None if TALL else subprocess.Popen([ENCODER, OUT[:-4]+"-web.mp4", OUT+".wav", "1280", "720", str(FPS//2), "2300000"], stdin=subprocess.PIPE)
+    web = None if TALL or SHORT else subprocess.Popen([ENCODER, OUT[:-4]+"-web.mp4", OUT+".wav", "1280", "720", str(FPS//2), "2300000"], stdin=subprocess.PIPE)
     with get_context("fork").Pool(8) as pool:
         for data, small in pool.imap(raw, range(total), 4):
             pipe.stdin.write(data)
