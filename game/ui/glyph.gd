@@ -130,6 +130,7 @@ static func draw(c: CanvasItem, kind: String, at: Vector2, tall := TALL, fade :=
 
 # Centre the visible outline, including the side bearings of the condensed font.
 static var letter_centres := {}
+const BIG := 800
 
 static func letter_centre(value: String, points: int) -> Vector2:
 	value = Ui.set_as(value, "head")
@@ -150,12 +151,17 @@ static func letter_centre(value: String, points: int) -> Vector2:
 				found = true
 			along += glyph.advance
 	var centre := bounds.get_center() if found else Vector2(Ui.wide(value, points, "head") * 0.5, -points * 0.35)
+	# The outline of small text has its height rounded, so that comes from a big one.
+	if points != BIG: centre.y = letter_centre(value, BIG).y * points / BIG
 	letter_centres[key] = centre
 	return centre
 
 static func letter(c: CanvasItem, value: String, at: Vector2, size: float, ink: Color) -> void:
 	var points := roundi(size)
-	Ui.text(c, at - letter_centre(value, points), value, points, ink, "head")
+	# Text snaps to whole units of the canvas, which are more than a pixel on a big screen. A transform does not.
+	c.draw_set_transform(at - letter_centre(value, points))
+	Ui.text(c, Vector2.ZERO, value, points, ink, "head")
+	c.draw_set_transform(Vector2.ZERO)
 
 ## Steam supplies glyphs from the actual physical origins assigned to an action.
 ## Multiple bindings are shown together, within the space reserved by wide().

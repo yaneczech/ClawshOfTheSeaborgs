@@ -9,6 +9,8 @@ func expect(ok: bool, what: String) -> void:
 	print("FAIL  ", what)
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
+	# Without it an exported game breaks lines at hard spaces.
+	expect(ProjectSettings.get_setting("internationalization/locale/include_text_server_data"), "the rules for line breaks are exported")
 	for name in ["words", "story"]:
 		var cs: Dictionary = (load("res://game/core/%s_cs.gd" % name) as Script).get_script_constant_map()
 		var en: Dictionary = (load("res://game/core/%s_en.gd" % name) as Script).get_script_constant_map()

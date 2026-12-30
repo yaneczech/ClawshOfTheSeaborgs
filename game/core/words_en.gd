@@ -210,7 +210,7 @@ const GAMES := [
 	["Scrap Value", "Points for anything you rip off. More crates."],
 	["King of the Heap", "Hold the middle. Whoever stands there, rules."],
 ]
-const BATTLE := {"threat": "Purple outline: what it can reach next turn with the gear it has now.", "threats": ["Rivals' reach", "Purple outline: what they can reach next turn with the gear they have now."], "strength_note": "Strength is base damage. The preview shows the actual outcome.", "end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
+const BATTLE := {"threat": "Purple outline: where it can walk or strike next turn with the gear it has now.", "threats": ["Rivals’ reach", "Purple outline: where they can walk or strike next turn with the gear they have now."], "strength_note": "Strength is base damage. The preview shows the actual outcome.", "end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
 	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "spin": "Gotta go!", "espresso": "+%d to tantrum", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
 	"steps": ["%d steps", "%d step", "%d steps"], "hits": ["%d attacks", "%d attack", "%d attacks"], "wasted": ["%d steps lost", "%d step lost", "%d steps lost"], "rest": ["%d left", "%d left", "%d left"], "other": "next target (%d/%d)", "side": "direction", "choose": "pick direction", "yes": "confirm", "no": "cancel", "aim": "click: confirm · right button: cancel", "can_hit": "Can still attack: %s", "can_walk": "Can still walk: %s", "nobody": "Nobody in reach", "target": "target",
 	"boss": "The Manager", "pocket": "From the pocket!", "belt": "pocket", "no_belt": "pocket empty", "exit": "Filed!", "boil": "It’s boiling!", "thinks": "Computer’s turn", "plans": "Plotting something shellfish."}
@@ -299,9 +299,9 @@ const HELP := [
 	["Tantrum", "A lost life or ripped module adds 1 point, a fall 2. A full meter allows one tantrum, which also breaks the targets’ braces. From the free game on."],
 	["Winning", "Knock out the entire rival crew or destroy both chargers. After twelve rounds, remaining lives decide. Other games show their goal at the top."],
 ]
-const KEYS := [["1  2  3", "two attacks and the tantrum"], ["Tab", "next creature"], ["Space", "end turn"], ["Z", "undo"], ["Q  E", "turn the camera"], ["Wheel", "zoom to the cursor"], ["W A S D", "move, or use the right button"], ["C", "whole board"], ["V", "hold: rivals' reach"], ["F11", "full screen"], ["T", "chat in a network game"], ["Arrows  Enter", "menus without a mouse, Q and E change an option"]]
-const KEYS_PAD := [["ls  dpad", "pick a cell, press: chat"], ["a", "walk, hit, swap"], ["b", "cancel, undo"], ["x  y", "two attacks"], ["rt", "tantrum"], ["lb  rb", "previous / next creature"], ["view", "end turn"], ["rs", "camera, press: whole board"], ["lt", "hint, hold: rivals' reach"], ["menu", "pause"]]
-const PAD_MAP := {"lt": ["hint, rivals' reach", ""], "lb": ["previous creature", "menus: change option"], "ls": ["pick a cell", "press: network chat"], "dpad": ["pick a cell", "menus: choose"],
+const KEYS := [["1  2  3", "two attacks and the tantrum"], ["Tab", "next creature"], ["Space", "end turn"], ["Z", "undo"], ["Q  E", "turn the camera"], ["Wheel", "zoom to the cursor"], ["W A S D", "move, or use the right button"], ["C", "whole board"], ["V", "hold: rivals’ reach"], ["F11", "full screen"], ["T", "chat in a network game"], ["Arrows  Enter", "menus without a mouse, Q and E change an option"]]
+const KEYS_PAD := [["ls  dpad", "pick a cell, press: chat"], ["a", "walk, hit, swap"], ["b", "cancel, undo"], ["x  y", "two attacks"], ["rt", "tantrum"], ["lb  rb", "previous / next creature"], ["view", "end turn"], ["rs", "camera, press: whole board"], ["lt", "hint, hold: rivals’ reach"], ["menu", "pause"]]
+const PAD_MAP := {"lt": ["hint, rivals’ reach", ""], "lb": ["previous creature", "menus: change option"], "ls": ["pick a cell", "press: network chat"], "dpad": ["pick a cell", "menus: choose"],
 	"rt": ["tantrum", ""], "rb": ["next creature", "menus: change option"], "y  x": ["two attacks", "again: next target"], "b": ["cancel, undo", "menus: back"], "a": ["walk, hit, swap", "menus: confirm"],
 	"rs": ["turn and zoom", "press: whole board"], "view": ["end turn", ""], "menu": ["pause", "menus: main button"]}
 
@@ -339,8 +339,8 @@ const GOT_IT := "Got it"
 
 ## What comes from the stands: when it goes well for theirs, and when it does not.
 const CROWD := {
-	"joy": ["Rip it off!", "Do it again!", "I'm recording this!", "Claws up!", "That's MY crustacean!", "That's how it's done!", "Turn up the volts!"],
-	"woe": ["I want a refund!", "The ref is a blobfish!", "Nothing some wire can't fix.", "Don't look, kid.", "It's fine, it has eight of them.", "I left my kids with a squid for this."],
+	"joy": ["Rip it off!", "Do it again!", "I’m recording this!", "Claws up!", "That’s MY crustacean!", "That’s how it’s done!", "Turn up the volts!"],
+	"woe": ["I want a refund!", "The ref is a blobfish!", "Nothing some wire can’t fix.", "Don’t look, kid.", "It’s fine, it has eight of them.", "I left my kids with a squid for this."],
 }
 const SHOUTS := {
 	"tear": ["Crunch!", "Rrrip!", "Yoink!", "Snap!", "Mine!"],
@@ -387,7 +387,7 @@ const QUIPS := {
 	"exit": {"any": ["Hi, this will only take a minute!"]},
 	"win": {"any": ["And now, lunch!", "Who’s next?", "I’m keeping the screws.", "Told you it’d work. Sideways.", "Claws down, losers!"]},
 	"turn": {"rival": ["crab", "I hope this crab isn’t cancerous!"], "any": ["Shell we?", "I’m hungry and I have a harpoon.", "Play with fire, get steamed.", "I feel like ripping something off today.", "An eye for an eye, a claw for a claw."],
-		"lobster": ["Freshly sharpened.", "Crusty the Clown? That’s my cousin!"], "crab": ["Move it, wide load!"], "shrimp": ["Cover your ears."], "hermit": ["I’d rather stay home. Oh wait, I am home.", "Rocks & Roll!"], "boxer": ["Left, right, form a line, please.", "I’m a stomatopod and you’ll need a stomatologist."], "fiddler": ["And here comes the chorus!"], "crayfish": ["Beep. Beep. Beep.", "This is crayzy!", "My cousin calls it shell-fried rice."], "isopod": ["Who needs a hug?", "I've got a crust on you!"], "spiny": ["Two steps back, please."], "scampi": ["Ten legs, all of them left ones.", "I dig this place."]},
+		"lobster": ["Freshly sharpened.", "Crusty the Clown? That’s my cousin!"], "crab": ["Move it, wide load!"], "shrimp": ["Cover your ears."], "hermit": ["I’d rather stay home. Oh wait, I am home.", "Rocks & Roll!"], "boxer": ["Left, right, form a line, please.", "I’m a stomatopod and you’ll need a stomatologist."], "fiddler": ["And here comes the chorus!"], "crayfish": ["Beep. Beep. Beep.", "This is crayzy!", "My cousin calls it shell-fried rice."], "isopod": ["Who needs a hug?", "I’ve got a crust on you!"], "spiny": ["Two steps back, please."], "scampi": ["Ten legs, all of them left ones.", "I dig this place."]},
 }
 
 const COMPUTER := {
@@ -416,11 +416,11 @@ const COMPUTER := {
 ## While the game starts and while a match is being built. `lines` belong under the passes: "any" is for whoever has none of their own.
 const LOADING := {"start": "Taking photos for the staff passes…", "secret": "CENSORED", "going": "Diving to",
 	"lines": {"any": ["Please do not smile.", "Valid until caught.", "Any likeness is accidental."],
-		"crab": ["Won't face forward. Only sideways.", "Licensed to drive: diggers."], "lobster": ["Claws out of the frame, please.", "Allergies: boiling water."],
+		"crab": ["Won’t face forward. Only sideways.", "Licensed to drive: diggers."], "lobster": ["Claws out of the frame, please.", "Allergies: boiling water."],
 		"shrimp": ["The lens cracked. Once more.", "Distinguishing marks: loud."], "hermit": ["Permanent address: his back.", "Take the can off, please. No?"],
 		"boxer": ["The photographer is back next week.", "Sees us. All of us. At once."], "fiddler": ["He waved. Blurry again.", "The eyes did not fit in the frame."], "crayfish": ["Freshwater only. Brings his own.", "Came in last. Says he was reversing first."], "isopod": ["Has not eaten in five years. Not hungry, he says.", "Came for a hug. The photographer is lying down."], "spiny": ["The antennae did not fit. Neither did the rest.", "Gets seventy channels. Nothing on."], "scampi": ["No pass without ten stamps."], "giant": ["Does not fit in the picture."], "toy": ["Lost property. No peeking."],
-		"saw": ["Hand luggage."], "harpoon": ["An extension cord for fish."], "battery": ["Charged. Please don't lick."], "weight": ["We start on Monday."],
-		"magnet": ["It wiped our memory card."], "bubble": ["Ages three and up."], "hammer": ["For delicate mechanisms."], "torch": ["Burns underwater. Don't ask."],
+		"saw": ["Hand luggage."], "harpoon": ["An extension cord for fish."], "battery": ["Charged. Please don’t lick."], "weight": ["We start on Monday."],
+		"magnet": ["It wiped our memory card."], "bubble": ["Ages three and up."], "hammer": ["For delicate mechanisms."], "torch": ["Burns underwater. Don’t ask."],
 		"eel": ["230 volts, pedigree enclosed."], "mortar": ["Mail. Delivered from above."], "catapult": ["All right, who sat on it?"], "plunger": ["Used only once. Don’t ask."], "rocket": ["No sitting down in this one."], "armor": ["Single use. Literally."], "propeller": ["Posed for one picture. Then left."], "speaker": ["The neighbors complained. Not anymore."],
 		"kit": ["Only slightly expired."], "brew": ["Gives you fins."], "glue": ["The pass is stuck to the desk."], "espresso": ["Sleep is for fish."],
 		"reef": ["Sunny flat, running water everywhere."], "vents": ["Flat with underfloor heating."], "garden": ["A clingy neighbourhood."], "wreck": ["Needs a little work."], "mud": ["Walk-through flat, two entrances."]},

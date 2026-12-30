@@ -463,7 +463,6 @@ func paint() -> void:
 	if not busy and not over and selected != null:
 		terrain.mark(routes.keys(), 0)
 		terrain.mark(targets_now(), 1)
-		if plan.get("t") == "move": terrain.mark(routes[plan.to], 3, true)
 		if not plan.is_empty(): terrain.mark([hover], 1, true)
 	terrain.push_overlay()
 	if busy or over or selected == null: return
@@ -516,9 +515,10 @@ func draw_threat() -> void:
 		hit.merge(one.walk)
 		hit.merge(one.hit)
 		hit[unit.pos] = true
-	# A rock in the middle of it needs no outline of its own.
+	# Nobody stands in the abyss, so it does not count. A rock or a pit in the middle needs no outline of its own.
+	for cell in hit.keys(): if battle.ground(cell) == "abyss": hit.erase(cell)
 	for cell in battle.cells:
-		if battle.ground(cell) == "rock" and range(6).filter(func(d): return hit.has(Hex.neighbor(cell, d)) and battle.ground(Hex.neighbor(cell, d)) != "rock").size() >= 4: hit[cell] = true
+		if battle.ground(cell) in ["rock", "abyss"] and range(6).filter(func(d): return hit.has(Hex.neighbor(cell, d)) and battle.ground(Hex.neighbor(cell, d)) not in ["rock", "abyss"]).size() >= 4: hit[cell] = true
 	terrain.lines.outline("threat", hit.keys(), 0.03, 0.15, THREAT)
 	terrain.lines.layer("threat").material_override.render_priority = 5
 
