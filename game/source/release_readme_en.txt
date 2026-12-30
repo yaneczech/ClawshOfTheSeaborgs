@@ -33,15 +33,15 @@ START HERE
 To change the language, open "Settings and help" in the menu (Cesky / English).
 Choose Match and the first card, First game. It teaches you to walk, whack, rip and snap on.
 Play the computer or a friend at the same computer; you choose on the same screen.
-Not sure when to use which attack? Try Training in the menu: twenty-three short drills, one trick each.
+Not sure when to use which attack? Try Training in the menu: 43 short drills, one trick each.
 
 
 NETWORK GAME
 
 1. Everybody needs the same version of the game.
-2. On the same home network: one picks Network game and Host, the others see the game in the list.
-3. Not in the same house: everybody turn on the same VPN, such as Tailscale, ZeroTier or Hamachi. The host sends the others their address.
-4. If the firewall asks, allow the game. It uses TCP 24816 and UDP 24817.
+2. Not in the same house: one picks Network game and Over the internet, gets a room code and sends it to the others. Nobody needs an account or a VPN.
+3. On the same home network: one picks Network game and Home network, the others see the game in the list.
+4. If the firewall asks on a home network, allow the game on a network you trust. On Windows, the host can open Network game, Windows firewall and Allow LAN. It uses TCP 24816 and UDP 24817.
 
 
 WHAT WE WOULD LIKE TO KNOW

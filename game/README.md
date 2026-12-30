@@ -70,7 +70,7 @@ Skála zastaví a srazí modul ze zad, propast vyřadí, proud na konci kola odn
 | Sopouchy | čtyři sopouchy, málo propastí |
 | Sasanky | osm sasanek, proud a propasti |
 | Vrakoviště | hodně zdí z trosek a o dva moduly na zemi víc |
-| Nory | dvě propojené nory (tři pro tři hráče): kdo do jedné vleze nebo je do ní odhozen, vyleze druhou; stojí-li tam někdo, zůstane v první |
+| Krabukičó (`mud`) | dvě propojené nory (tři pro tři hráče): kdo do jedné vleze nebo je do ní odhozen, vyleze druhou; stojí-li tam někdo, zůstane v první |
 
 Vyvážení na 303 zápasech dvou botů s náhodnými posádkami: korýši vyhrávají 46 až 55 %, nové zbraně 48 až 54 %, ostatní moduly většinou 45 až 59 %. Reaktivní pancíř byl nejslabší (37 %), proto teď pohlcuje i přímou ránu: v cíleném měření na 233 zápasech má 52 %, předtím 45 %. Boti hrají mnohem hůř než lidé, čísla jsou jen vodítko.
 
@@ -92,7 +92,7 @@ Stejnonožec na 600 zápasech botů: se 6 životy vyhrával 47 %, se 7 vyhrává
 
 Langusta na 600 zápasech botů: se 4 životy vyhrávala 42 %, s 5 47 %, se 6 vyhrává 52 % (±2), proto jich má 6. Výpad za 3 místo za 2 dal při 4 životech jen 46 %. V kampani se přidá po Přepážce číslo 7.
 
-Nory na 96 zápasech botů: začínající vyhrává 47 %, zápas trvá průměrně 5 kol.
+Krabukičó na 96 zápasech botů: začínající vyhrává 47 %, zápas trvá průměrně 5 kol.
 
 Langustina na 960 zápasech botů: vyhrává 47,2 % (± 3,2), ostatní 49 až 54 %. V 400 soubojích 50,7 % (± 4,9). Je to odměna, ne výhoda: nemá být lepší než ostatní.
 
@@ -270,6 +270,8 @@ Pro běžné hraní i export stačí soubory v repozitáři. Generování běž�
 - `IEM_VST="/cesta/k/IEM" python game/source/spatial_audio.py --sea` stejným IEM postupem zpracuje šest bezespárých vrstev moře s virtuálními zdroji ±80° a výraznějšími odrazy.
 - `SOUNDS=/cesta/ke/cc0 ONLY=outboard,recoil python game/source/build_audio.py` obnoví tři nahrané varianty lodního šroubu a katapultu z HQ náhledů (249755, 94127, 667279) a místních CC0 vrstev; používá `afconvert` na macOS.
 - `godot --headless --path . -s res://game/tests/audio_test.gd` ověřuje varianty, výstupy, návaznost pozice, smyčky a vyvážení levého a pravého kanálu při otočení kamery o ±60°. Skutečné rozmístění kanálů se zkouší na vícekanálové sestavě.
+Kolem desky v Krabukičó stojí noční město (`view/town.gd`): čtyři čtvrti (`QUARTERS`), každá s jednou barvou neonu, a mezi nimi tmavá skála. Věže a bloky (`tower`, `spire`, `block`, `reactor`, `lair`, `sign*`, `diner` z `build_models.py`) stojí jen tam, kde z žádného natočení kamery nezakryjí desku (`hides()`). Dílna s mechanickým krabem má pevné místo za deskou mezi kartami, diváci mu ho nechají. Kabely (`ROADS`, `wire.gdshader`) spojují čtvrti: podle pozice ve skladbě jimi jednou za takt proběhne světlo a krab jednou za čtyři takty dvakrát cvakne klepetem. Při klidném obrazu nebo bez hudby se nic nehýbe. Materiály `Sign` a `Pane` dostanou barvu čtvrti v `Town.paint()`.
+
 Každé dno má svou skladbu: `music_reef`, `music_vents`, `music_garden`, `music_wreck`, `music_mud` (Iron Tides of the Deep, šum moře má společný s vrakovištěm, `Sfx.WATER`); k nim `music_menu` a `music_boss` pro vedoucího a závěr kampaně. Jsou v OGG, protože hrají celé dvě až tři minuty. Skladba dohraje do konce, začátek dalšího kola nastupuje až pod posledním dozníváním a je už v souboru; odkud pak pokračovat, říká `AGAIN` v `core/sfx.gd`. Autorovy předlohy jsou přepracované generativním nástrojem Googlu.
 
 Zvuky úderů a nástrojů (seznam `RECORDED` v `source/build_audio.py`) jsou složené z nahrávek VSCO 2 Community Edition s licencí CC0; přes ně leží skutečné nahrávky z freesound.org, také CC0 (seznam v `assets/audio/zdroje.md`).
@@ -319,7 +321,7 @@ ONLY=rules,boss GAMES=12 godot --headless --path . -s res://game/tests/campaign_
 PLAY=gate ROAD=0 DIR=/tmp godot --path . -s res://game/tests/campaign_play.gd     # celá kampaň v aplikaci, ROAD=1 druhá cesta a konec
 godot --headless --path . -s res://game/tests/saved_test.gd                       # uložený zápas pokračuje přesně stejně jako nepřerušený, poškozený soubor se ignoruje
 godot --headless --path . -s res://game/tests/feats_test.gd                       # Desatero a skiny: co se počítá a co ne
-DIR=/tmp godot --path . -s res://game/tests/holes_play.gd                         # Nory v aplikaci: hudba, náhled, průchod a odhození
+DIR=/tmp godot --path . -s res://game/tests/holes_play.gd                         # Krabukičó v aplikaci: hudba, náhled, průchod a odhození
 DIR=/tmp godot --path . -s res://game/tests/feats_play.gd                         # Desatero v aplikaci: splnění, oznámení, odemčení a langustina na hřišti
 godot --headless --path . -s res://game/tests/start_test.gd                          # průkazy při startu a zvuky s místem na desce
 DIR=/tmp godot --path . -s res://game/tests/saved_play.gd                         # odchod z rozehraného zápasu a mise a návrat přes menu

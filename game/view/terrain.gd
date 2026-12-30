@@ -22,6 +22,7 @@ var level_cache := {}
 var lines := BoardLines.new()
 var stands := false               # room for a crowd, see Crowd; what grows there gives way
 var benches: Array[Vector2] = []
+var town: Town                    # around the tunnels
 var calm := false                 # a scene without a board: no grid, no landmarks in the way
 
 ## What every floor looks like: ground colours, what stands for a rock, what grows close and far away.
@@ -42,10 +43,12 @@ const LOOKS := {
 		"near": ["pebble", "pebble", "stone_a", "seagrass", "drums", "crate", "scallop", "sponge"],
 		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["polyps", 0.07, 1.0], ["ruffle", 0.05, 1.0], ["fan", 0.05, 1.0]],
 		"props": [["ribs", Vector2(-9.4, -4.4), 1.35], ["ribs", Vector2(-2.6, -8.6), 1.5], ["ribs", Vector2(9.2, -5.4), 1.4], ["ribs", Vector2(-10.6, 2.0), 1.1]]},
-	"mud": {"rock": ["ore"], "ground": {"sand_dark": Vector3(0.078, 0.070, 0.068), "sand_light": Vector3(0.178, 0.156, 0.138), "stone_tint": Vector3(0.74, 0.50, 0.42), "growth": Vector3(0.17, 0.055, 0.02), "crust": Vector3(0.20, 0.07, 0.03)},
-		"near": ["ore", "pebble", "pebble", "stone_a", "seagrass", "scallop", "sponge", "starfish"],
-		"far": [["ore", 0.16, 1.25], ["stone_a", 0.08, 1.3], ["stone_c", 0.08, 1.3], ["kelp", 0.12, 1.0], ["seagrass", 0.16, 1.1], ["sponge", 0.06, 1.0], ["fan", 0.08, 1.0], ["crate", 0.02, 0.9], ["polyps", 0.05, 1.0]],
-		"props": [["ore", Vector2(-8.9, -4.6), 2.3], ["ore", Vector2(9.0, -4.8), 2.1], ["anchor", Vector2(-2.6, -8.4), 1.5]]},
+	# A town at night: the board lies in it like a square, and everything that shines stays around.
+	"mud": {"rock": ["ore"], "ground": {"sand_dark": Vector3(0.062, 0.067, 0.070), "sand_light": Vector3(0.134, 0.140, 0.140), "stone_tint": Vector3(0.30, 0.50, 0.56), "growth": Vector3(0.018, 0.070, 0.075), "crust": Vector3(0.03, 0.05, 0.07)},
+		"near": ["pebble", "pebble", "seagrass"],
+		"far": [["seagrass", 0.05, 0.9]],
+		"town": true,
+		"props": []},
 }
 const FLAT := ["pebble", "starfish", "scallop", "seagrass", "can"]
 var smokers := {}                 # cell -> {glow, smoke, heat} of the vents
@@ -79,6 +82,14 @@ func build(state: Battle, scenery_seed: int) -> void:
 	material.set_shader_parameter("board_mark", mark_texture)
 	grow()
 	if not calm: pick_nooks(scenery_seed)
+	if town != null: town.queue_free()
+	town = null
+	if not calm and LOOKS[battle.biome].has("town"):
+		town = Town.new()
+		add_child(town)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = scenery_seed + 31
+		town.plan(self, rng, nooks.anchor.x < 0.0)      # the anchor is on the other side
 	if stands: pick_benches(scenery_seed)
 	decorate(scenery_seed)
 	lines.terrain = self
@@ -232,7 +243,9 @@ func pick_nooks(scenery_seed: int) -> void:
 	nooks.anchor = flattest(NOOKS[back], rng)
 	for kind in kinds:
 		var place: int = left.pop_at(rng.randi() % left.size())
-		nooks[kind] = flattest(NOOKS[place], rng)
+		var area: Rect2 = NOOKS[place]
+		if place < 2 and LOOKS[battle.biome].has("town"): area.position.x += 2.3 * signf(area.position.x)      # the crab has its shop here
+		nooks[kind] = flattest(area, rng)
 
 ## Where somebody can sit and see: one row away from the board, on ground that is not too steep, not in front of a toy.
 const FANS := 84
@@ -247,6 +260,7 @@ func pick_benches(scenery_seed: int) -> void:
 		if least < 1.9 or least > 17.0 or is_board(at): continue
 		if nooks.values().any(func(n): return n.distance_to(at) < 1.1 or crowds(at, n, 0.5)): continue
 		if benches.any(func(other): return other.distance_to(at) < 0.62): continue
+		if town != null and town.taken(at): continue
 		var high := height_at(at.x, at.y)
 		if range(6).any(func(i): return absf(height_at(at.x + cos(i * TAU / 6.0) * 0.2, at.y + sin(i * TAU / 6.0) * 0.2) - high) > 0.20): continue
 		benches.append(at)
@@ -303,16 +317,18 @@ func decorate(scenery_seed: int) -> void:
 	rng.seed = scenery_seed
 	var look: Dictionary = LOOKS[battle.biome]
 	var batches := {}
-	var put := func(label: String, at: Vector2, size: float, sunk := 0.04):
-		if not battle.cells.has(Hex.from_world(at)) and nooks.values().any(func(n): return crowds(at, n, size)): return
-		if not benches.is_empty() and benches.any(func(b): return absf(b.x - at.x) < 0.22 + size * 0.36 and at.y - b.y > -0.2 - size * 0.3 and at.y - b.y < 0.35 + size * 0.55): return
+	var put := func(label: String, at: Vector2, size: float, sunk := 0.04, facing := INF) -> bool:
+		if not battle.cells.has(Hex.from_world(at)) and nooks.values().any(func(n): return crowds(at, n, size)): return false
+		if not benches.is_empty() and benches.any(func(b): return absf(b.x - at.x) < 0.22 + size * 0.36 and at.y - b.y > -0.2 - size * 0.3 and at.y - b.y < 0.35 + size * 0.55): return false
 		if not batches.has(label): batches[label] = []
-		batches[label].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, height_at(at.x, at.y) - sunk * size, at.y)))
+		batches[label].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU if facing == INF else facing).scaled(Vector3.ONE * size), Vector3(at.x, height_at(at.x, at.y) - sunk * size, at.y)))
+		return true
 	for cell in battle.cells:
 		if battle.has(cell, "vent"): add_vent(cell)
 		elif battle.cells[cell].t == "rock": put.call(look.rock[rng.randi() % look.rock.size()], Hex.to_world(cell), rng.randf_range(0.92, 1.0), 0.10)
 		if battle.has(cell, "anemone"): put.call("anemone", Hex.to_world(cell), 1.0, -0.05)
 		if battle.has(cell, "hole"): put.call("den", Hex.to_world(cell), 1.0, 0.0)
+	if town != null: town.raise(put, rng)
 	for tries in 1500:
 		var at := Vector2(rng.randf_range(-16, 16), rng.randf_range(-12.4, 11))
 		var cell := Hex.from_world(at)
@@ -322,6 +338,7 @@ func decorate(scenery_seed: int) -> void:
 			var roll := rng.randf()
 			put.call("pebble" if roll < 0.55 else ("seagrass" if roll < 0.80 else ("scallop" if roll < 0.92 else "starfish")), at, rng.randf_range(0.14, 0.26))
 			continue
+		if town != null and town.houses.any(func(h): return at.distance_to(h[2]) < h[4] + 0.35): continue
 		var edge := range(6).any(func(d): return battle.cells.has(Hex.neighbor(cell, d)))
 		var near := at.y > 5.5            # between the camera and the board
 		var roll := rng.randf()
@@ -342,10 +359,11 @@ func decorate(scenery_seed: int) -> void:
 	# The toys jump up now and then.
 	for kind in nooks: tops.append([nooks[kind], 1.0, height_at(nooks[kind].x, nooks[kind].y), PackedFloat32Array([1.3, 1.3, 1.3, 1.3, 1.3, 1.3])])
 	for label in batches:
-		var scene := Coat.model(label)
+		var tone: String = label.get_slice(":", 1) if ":" in label else ""
+		var scene := Coat.model(label.get_slice(":", 0))
 		var source := scene.find_child("Body", true, false) as MeshInstance3D
 		var mesh := source.mesh.duplicate() as ArrayMesh
-		for index in mesh.get_surface_count(): mesh.surface_set_material(index, Coat.scenery(mesh.surface_get_material(index).resource_name))
+		for index in mesh.get_surface_count(): mesh.surface_set_material(index, Town.paint(mesh.surface_get_material(index).resource_name, tone))
 		var shape := outline(mesh)
 		for place: Transform3D in batches[label]:
 			# Only what stands around the board; the duck never comes elsewhere.

@@ -83,6 +83,16 @@ const LOOK := {
 	"Titan": {"base": "c8d2dc", "second": "8a98a8", "mottle": 0.15, "metal": 0.95, "rough": 0.20, "wet": 0.5, "bump": 0.0, "dirt": 0.05},
 	"Strip": {"base": "0a4a58", "second": "083a48", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "0a9cff", "glow_power": 1.5},
 	"Bar": {"base": "8a94a0", "second": "7a8490", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "bcd8ff", "glow_power": 1.3},
+	# The town in the mud: tubes and large panes in the two colours of its quarters, and what is lit at home.
+	"SignP": {"base": "5a0f34", "second": "4a0c2a", "rough": 0.4, "wet": 0.3, "bump": 0.0, "dirt": 0.0, "glow_color": "ff2a88", "glow_power": 1.7},
+	"SignC": {"base": "0a4858", "second": "083a48", "rough": 0.4, "wet": 0.3, "bump": 0.0, "dirt": 0.0, "glow_color": "18c8ff", "glow_power": 1.4},
+	"PaneP": {"base": "6a2046", "second": "5a183a", "rough": 0.7, "wet": 0.1, "bump": 0.0, "dirt": 0.0, "glow_color": "ae326e", "glow_power": 0.75},
+	"PaneC": {"base": "1a5060", "second": "144452", "rough": 0.7, "wet": 0.1, "bump": 0.0, "dirt": 0.0, "glow_color": "268fad", "glow_power": 0.75},
+	"Wine": {"base": "6a1f30", "second": "3a0f1b", "mottle": 0.4, "metal": 0.5, "rough": 0.42, "wet": 0.3, "bump": 0.0, "dirt": 0.4, "shagreen": 0.12},
+	"Wall": {"base": "20232c", "second": "14161d", "mottle": 0.5, "rough": 0.88, "wet": 0.05, "bump": 0.2, "bump_scale": 30.0, "dirt": 0.3},
+	"Tin": {"base": "343943", "second": "20242c", "mottle": 0.6, "rough": 0.85, "wet": 0.05, "bump": 0.2, "bump_scale": 30.0, "dirt": 0.4},
+	"Door": {"base": "8a6a48", "second": "7a5a3c", "rough": 0.6, "wet": 0.1, "bump": 0.0, "dirt": 0.0, "glow_color": "ffa850", "glow_power": 0.95},
+	"Window": {"base": "6a4420", "second": "4a2c14", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "ffa04c", "glow_power": 1.0},
 	"Coolant": {"base": "0a4a30", "second": "083a24", "mottle": 0.6, "rough": 0.12, "wet": 1.0, "bump": 0.0, "dirt": 0.0, "glow_color": "10e070", "glow_power": 0.55},
 	# Lacquer and lamps of the small things in the reef; see source/toys.py.
 	"Rosy": {"base": "d8386e", "second": "8a1c58", "under": "1f2226", "under_metal": 0.7, "tip": "d8386e", "mottle": 0.3, "mottle_scale": 5.0, "wear": 0.26, "rough": 0.32, "wet": 0.7, "bump": 0.0, "dirt": 0.45, "etched": 0.8, "etched_scale": 2.4},

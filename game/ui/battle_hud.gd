@@ -1013,21 +1013,21 @@ func draw_info() -> void:
 			lines = [Words.ATTACKS[how][1] if how != "" else Words.NO_CLAW[1]]
 			if how != "":
 				if Defs.ATTACKS[how].damage > 0: lines.append(Words.BATTLE.strength_note)
-				lines.append(Words.TIP % Words.TIPS[how])
+				lines.append(Ui.about(Words.TIP, Words.TIPS[how]))
 	if bang_chip.visible and (bang_chip.is_hovered() or about("bang")) and view.selected != null:
 		title = "%s: %s" % [Words.BANG.name, bang_chip.caption]
 		# Until it is ready, how to get it matters more than what to do with it.
-		lines = [Words.ATTACKS[bang_chip.icon_name][1], Words.TIP % Words.TIPS[bang_chip.icon_name] if view.battle.furious(view.battle.side) else Words.BANG.about]
+		lines = [Words.ATTACKS[bang_chip.icon_name][1], Ui.about(Words.TIP, Words.TIPS[bang_chip.icon_name]) if view.battle.furious(view.battle.side) else Words.BANG.about]
 		if Defs.ATTACKS[bang_chip.icon_name].damage > 0: lines.append(Words.BATTLE.strength_note)
 	var card := on_card() if view.watched.size() == 1 else null
 	if title == "" and view.watched.size() > 1:
 		title = Words.BATTLE.threats[0]
-		lines = [Words.BATTLE.threats[1]]
+		lines = [Ui.lead(Words.BATTLE.threats[1])]
 		tint = Ui.PAPER
 	elif title == "" and card != null:
 		title = Words.NAMES[card.kind]
 		tint = Ui.SIDES[card.team]
-		lines = [Words.BATTLE.threat]
+		lines = [Ui.lead(Words.BATTLE.threat)]
 	if title == "" and battle.cells.has(view.hover) and not view.busy:
 		var unit := battle.at(view.hover)
 		var cell: Dictionary = battle.cells[view.hover]
@@ -1036,14 +1036,14 @@ func draw_info() -> void:
 			tint = Ui.SIDES[unit.team]
 			if unit.is_charger(): lines = [Words.CHARGER]
 			else:
-				lines = ["%s: %s" % Words.ATTACKS[Defs.borg(unit.kind).attack]]
-				if battle.furious(unit.team): lines.append("%s: %s" % [Words.BANG.name, Words.ATTACKS[Defs.borg(unit.kind).bang][1]])
+				lines = [Ui.about.callv(Words.ATTACKS[Defs.borg(unit.kind).attack])]
+				if battle.furious(unit.team): lines.append(Ui.about(Words.BANG.name, Words.ATTACKS[Defs.borg(unit.kind).bang][1]))
 				elif Words.TRAITS.has(unit.kind): lines.append(Words.TRAITS[unit.kind])
 				for number in [unit.claw, unit.back]:
-					if number != 0: lines.append("%s: %s" % [Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]])
-				if unit.bubbled: lines.append(Words.STATES.bubbled)
-				if view.shown[unit.id].stuck: lines.append(Words.STATES.stuck)
-				if unit.id in view.watched: lines.append(Words.BATTLE.threat)
+					if number != 0: lines.append(Ui.about(Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]))
+				if unit.bubbled: lines.append(Ui.lead(Words.STATES.bubbled))
+				if view.shown[unit.id].stuck: lines.append(Ui.lead(Words.STATES.stuck))
+				if unit.id in view.watched: lines.append(Ui.lead(Words.BATTLE.threat))
 		elif cell.get("vent", false) or cell.get("anemone", false) or cell.get("hole", false):
 			var what := "vent" if cell.get("vent", false) else ("anemone" if cell.get("anemone", false) else "hole")
 			title = Words.GROUND[what][0]; lines = [Words.GROUND[what][1]]
@@ -1082,7 +1082,7 @@ func draw_info() -> void:
 
 func tall_of(lines: Array[String], wide: float) -> float:
 	var tall := 64.0
-	for line in lines: tall += Ui.font().get_multiline_string_size(Ui.tie(line), HORIZONTAL_ALIGNMENT_LEFT, wide - 32, 24).y + 8
+	for line in lines: tall += Ui.tall(line, wide - 32, 24) + 8
 	return tall
 
 func draw_computer() -> void:

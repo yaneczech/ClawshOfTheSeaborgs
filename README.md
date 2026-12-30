@@ -48,7 +48,7 @@ První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**
 
 Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí a kam. Krok jde vrátit, dokud nezaútočíš.
 
-![Pět den: útes, sopouchy, sasanky, vrakoviště a nory](docs/dna.jpg)
+![Pět den: útes, sopouchy, sasanky, vrakoviště a Krabukičó](docs/dna.jpg)
 
 ### Cvičiště
 Třiačtyřicet krátkých situací na jeden tah pokrývá každý útok i Třesk, 16 modulů, 4 zásoby a záludnosti dna. Dvě se otevřou až s desátým korýšem. Cvičení jsou rozdělená do šesti skupin na dvou stranách. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.

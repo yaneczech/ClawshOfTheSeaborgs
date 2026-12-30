@@ -48,7 +48,7 @@ The first start takes a while, the graphics are being prepared. Begin with the *
 
 Before you click, the game shows the damage, the direction of the push, and which module flies off and where. You can undo steps until you attack.
 
-![Five sea beds: reef, vents, anemones, wreckage and tunnels](docs/dna.jpg)
+![Five sea beds: reef, vents, anemones, wreckage and Crabukicho](docs/dna.jpg)
 
 ### Training
 Forty-three short one-turn situations cover every attack and tantrum, 16 modules, 4 supplies and the tricks of the sea bed. Two of them open with the tenth creature. They are arranged in six groups across two pages. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.

@@ -16,7 +16,7 @@ const BIOMES := {
 	"vents": ["Vents", "They blow every other round. Don’t stand close!"],
 	"garden": ["Anemones", "Push somebody into one and they stick."],
 	"wreck": ["Wreckage", "Plenty of walls, and more modules on the ground."],
-	"mud": ["Tunnels", "In one hole, out the other."],
+	"mud": ["Crabukicho", "In one hole, out the other."],
 }
 const CREW := {"giant_hint": "Kanimiso is available in the creature roster (2 slots).", "giant_cost": "2 slots", "giant_cheat": "IDKFA: Kanimiso unlocked", "scampi_cheat": "IDDQD: Langoustine unlocked", "giant_temporary": "For this session only, in local matches.", "giant_unlocked": "Kanimiso unlocked! He takes two crew slots in free matches.", "before": "Before: %s", "title": "Build your crew", "solo": "Pick your shell", "hint": "Use the {arrows|[pad:lb] / [pad:rb] buttons} to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction: a sign and a name, they all play the same. Pick the color beside it.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
 const ATTACKS := {
@@ -83,7 +83,7 @@ const TIPS := {
 	"pinch": "With an empty claw, on whoever has the best gear.",
 	"burrow": "On anybody hiding in the back, ideally in front of a chasm.",
 }
-const TIP := "When: %s"
+const TIP := "When"
 const DRILLS := {
 	"snip": ["Rip and snap on", "Let the lobster snip off the crab’s hammer. Then fetch it with your own crab.", "A ripped claw reduces the hit to at most 1 life. Losing it removes the second attack. The module drops behind its owner."],
 	"shove": ["Into the rock", "Shove the lobster into the rock to knock its battery off. The crab pushes diagonally; pick the side with the {mouse|[pad:move]}.", "A crash knocks off the back module and costs a life as well. Find the rock first, then the place to push from."],

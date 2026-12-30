@@ -15,7 +15,7 @@ const BIOMES := {
 	"vents": ["Sopouchy", "Každé druhé kolo to bouchne. Nestůj vedle!"],
 	"garden": ["Sasanky", "Koho do nich strčíš, ten se přilepí."],
 	"wreck": ["Vrakoviště", "Hodně zdí a víc modulů na zemi."],
-	"mud": ["Nory", "Jednou norou tam, druhou ven."],
+	"mud": ["Krabukičó", "Jednou norou tam, druhou ven."],
 }
 const CREW := {"giant_hint": "Kanimiso je v nabídce korýšů (2 místa).", "giant_cost": "2 místa", "giant_cheat": "IDKFA: Kanimiso odemčen", "scampi_cheat": "IDDQD: Langustina odemčena", "giant_temporary": "Do konce spuštěné hry, pouze lokálně.", "giant_unlocked": "Kanimiso odemčen! Ve volné hře zabere dvě místa v posádce.", "before": "Předtím %s", "title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "{Šipkami|Pomocí [pad:lb] / [pad:rb]} vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce: znak a jméno, umí všechny totéž. Barvu si vybereš vedle.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
 const ATTACKS := {
@@ -83,7 +83,7 @@ const TIPS := {
 	"pinch": "S prázdným klepetem na toho, kdo má nejlepší výbavu.",
 	"burrow": "Na toho, kdo se schovává vzadu, nejlíp před propastí.",
 }
-const TIP := "Kdy: %s"
+const TIP := "Kdy"
 ## The training ground: name, what to do, and what it is good for.
 const DRILLS := {
 	"snip": ["Urvi a nacvakni", "Humr cvakne krabovi kladivo. Pak pro něj dojdi svým krabem.", "Urvané klepeto tlumí ránu na nejvýš 1 život. Kdo o něj přijde, ztratí druhý útok. Modul padá za něj."],
