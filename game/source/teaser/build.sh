@@ -2,6 +2,7 @@
 # Films the teaser in the game and cuts it: dist/clawsh-teaser.mp4 and its English twin. Mac only, it encodes with AVFoundation.
 # PYTHON=<python with numpy and Pillow> game/source/teaser/build.sh [shots to film again]
 # TALL=1 makes the upright one for a phone, 1080x1920: dist/clawsh-teaser-reels.mp4 and its English twin. It needs a FILM of its own.
+# SHORT=1 cuts only what is new in this version, from the same shots, wide or TALL: dist/clawsh-novinky.mp4 and so on.
 # FILM=<folder> keeps the shots between runs; they take about 40 GB. ONLY=film or ONLY=cut does half of the work.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -42,5 +43,5 @@ fi
 afconvert -f WAVE -d LEI16@44100 docs/web/hudba/fight.m4a "$F/song.wav"
 swiftc -O game/source/teaser/encode.swift -o "$F/encode"
 for tongue in cs en; do
-	LANGUAGE=$tongue "${PYTHON:-python3}" game/source/teaser/build.py "$F" "$F/logo.png" "$F/encode" "dist/clawsh-teaser$([ "${TALL:-}" = 1 ] && printf %s -reels || true)$([ $tongue = en ] && printf %s -en || true).mp4"
+	LANGUAGE=$tongue "${PYTHON:-python3}" game/source/teaser/build.py "$F" "$F/logo.png" "$F/encode" "dist/clawsh-$([ "${SHORT:-}" = 1 ] && printf novinky || printf teaser)$([ "${TALL:-}" = 1 ] && printf %s -reels || true)$([ $tongue = en ] && printf %s -en || true).mp4"
 done
