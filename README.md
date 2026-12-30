@@ -26,13 +26,13 @@
 | ![Poustevníček letí do propasti](docs/propast.jpg) | ![Šéf z kampaně](docs/sef.jpg) |
 
 ## Jak si zahrát
-Ve [vydání 0.6](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.6) jsou tři balíčky. Instalovat se nic nemusí. Pro Windows je hra i v [Microsoft Storu](https://apps.microsoft.com/detail/9NXKVMG64CM2), tam žádné varování nevyskočí, jen nové verze přijdou o něco později.
+Ve [vydání 0.7](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.7) jsou tři balíčky. Instalovat se nic nemusí. Pro Windows je hra i v [Microsoft Storu](https://apps.microsoft.com/detail/9NXKVMG64CM2), tam žádné varování nevyskočí, jen nové verze přijdou o něco později.
 
 | Počítač | Soubor | První spuštění |
 |---|---|---|
-| Mac (Apple i Intel) | `Clawsh-0.6-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
-| Windows (64 bitů) | `Clawsh-0.6-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
-| Linux (64 bitů, x86-64) | `Clawsh-0.6-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
+| Mac (Apple i Intel) | `Clawsh-0.7-mac.zip` | Rozbal, přetáhni do Aplikací a potvrď otevření. Hra je ověřená u Applu. |
+| Windows (64 bitů) | `Clawsh-0.7-windows.zip` | Rozbal a spusť. Na modrém okně dej „Další informace“ a „Přesto spustit“, hra tam není podepsaná. |
+| Linux (64 bitů, x86-64) | `Clawsh-0.7-linux.zip` | Rozbal a spusť soubor `Clawsh.x86_64`. Případně mu nastav oprávnění ke spuštění. |
 
 První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**, naučí tě všechno potřebné.
 

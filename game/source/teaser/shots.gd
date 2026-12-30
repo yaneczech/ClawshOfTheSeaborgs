@@ -311,7 +311,7 @@ func den() -> void:
 ## First only the signs on its back.
 func kanji() -> void:
 	den()
-	look(Vector3(1.75, 1.1, 0), 3.2, 46.0, 42.0)
+	look(Vector3(1.75, 1.1, 0), 3.2, 58.0, -48.0)      # from its head: that is how they are read
 	spin = 8.0; push = -0.3
 	await rest(0.5); note("in"); await rest(3.0)
 
@@ -400,7 +400,7 @@ func giant() -> void:
 	var node: BorgActor = view.node_of(he.id)
 	view.rings[he.id].visible = false
 	for i in int(3.5 * rate):
-		node.yaw_target = PI + 0.42; node.swing = 0.35; node.jaw = 0.8
+		node.yaw_target = PI + 1.15; node.swing = 0.35; node.jaw = 0.8
 		look(node.position + Vector3(-0.35, 0.5, 0.15), 6.1, 45.0, 0.0)
 		await process_frame
 	note("in"); await rest(0.2)

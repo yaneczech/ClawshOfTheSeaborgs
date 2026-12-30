@@ -28,16 +28,17 @@ CEILING = -1.7
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 METER = pyln.Meter(RATE, filter_class='DeMan')
 # Name, original video, existing full-mix/loop points (first, quiet tail, end),
+# The order is that of the soundtrack on the web: the workshop, the seabeds as in the game, the boss, the bonus.
 # subtle source-specific EQ: low shelf at 90 Hz, presence at 2.4 kHz, air at 7.5 kHz.
 TRACKS = {
     'menu': ('menu', (0.05, 170.35, 174.2), (-0.65, 0.35, 0.45)),
     'reef': ('utes', (0.05, 120.4, 121.95), (-0.55, 0.45, 0.45)),
+    'vents': ('sopouchy', (0.05, 163.2, 167.55), (-0.65, 0.40, 0.45)),
     'garden': ('sasanky', (0.05, 120.1, 121.5), (-0.35, 0.55, 0.65)),
     'wreck': ('vrakoviste', (0.1, 165.85, 171.85), (-0.60, 0.35, 0.40)),
-    'vents': ('sopouchy', (0.05, 163.2, 167.55), (-0.65, 0.40, 0.45)),
+    'iron-tides': ('iron_tides', (0.05, 162.68, 167.2), (-0.45, 0.30, 0.35)),
     'boss': ('boss', (0.05, 156.1, 157.8), (-0.45, 0.20, 0.25)),
     'fight': ('pod-soubojem', None, (-0.55, 0.35, 0.40)),
-    'iron-tides': ('iron_tides', (0.05, 162.68, 167.2), (-0.45, 0.30, 0.35)),
 }
 GAME = {'iron-tides': 'mud'}      # the seabed a song belongs to, when it is called otherwise
 BANDS = [25, 50, 100, 150, 300, 600, 1200, 2500, 4000, 6000, 8000, 11000, 15000, 19500]
@@ -170,7 +171,7 @@ def encode_web(x, dest, existing, number, cover):
                  '-c:v', 'copy']
     else:
         args += ['-i', str(cover), '-map', '0:a:0', '-map', '1:v:0', '-c:v', 'mjpeg',
-                 '-metadata', 'title=Iron Tides of the Deep', '-metadata', 'artist=Clawsh of the Seaborgs',
+                 '-metadata', 'title=Krabukičó / Crabukicho', '-metadata', 'artist=Clawsh of the Seaborgs',
                  '-metadata', 'album_artist=Clawsh of the Seaborgs',
                  '-metadata', 'album=Clawsh of the Seaborgs: Soundtrack',
                  '-metadata', 'genre=Soundtrack', '-metadata', 'date=2026']
@@ -219,9 +220,7 @@ def process_song(name, item, number, output, source_dir, bonus, irs):
         for prefix, x in [('music_', stereo), ('phones_music_', phones)]:
             checked_export(x, lambda y: encode_vorbis(y, output / 'bonus' / (prefix + name.replace('-', '_') + '.ogg')))
     existing = ROOT / 'docs/web/hudba' / (name + '.m4a')
-    cover = output / 'iron-tides.jpg'
-    if name == 'iron-tides': ffmpeg(['-ss', '2', '-i', str(source), '-frames:v', '1', '-vf', 'scale=800:800', '-q:v', '3', str(cover)])
-    web = checked_export(stereo, lambda x: encode_web(x, output / 'web' / (name + '.m4a'), existing, number, cover))
+    web = checked_export(stereo, lambda x: encode_web(x, output / 'web' / (name + '.m4a'), existing, number, ROOT / 'docs/web/mud.jpg'))
     result['web'] = stats(web)
     print(name, 'source', result['source_stats'], 'stereo', result['stereo'], 'IEM', result['iem'],
           'band match', result['comparison'], 'game', result.get('game_comparison'), flush=True)
@@ -267,7 +266,6 @@ def main():
                     raise ValueError(f'{name} {version} does not match: {result[version]}')
         for path in (output / 'game').glob('*.ogg'): shutil.copy2(path, ROOT / 'game/assets/audio' / path.name)
         for path in (output / 'web').glob('*.m4a'): shutil.copy2(path, ROOT / 'docs/web/hudba' / path.name)
-        shutil.copy2(output / 'iron-tides.jpg', ROOT / 'docs/web/iron-tides.jpg')
 
 
 if __name__ == '__main__':

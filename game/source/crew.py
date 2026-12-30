@@ -300,7 +300,7 @@ def giant():
     # A black lacquered field for the sign, and plates laced around it like the skirt of a suit of armour.
     panel(sh, top, [(0.50, 0.27), (0.50, -0.27), (-0.52, -0.29), (-0.52, 0.29)], "Dark", 0.008, 0.024, soft=0.06)
     # Written down in a column from the tail to the head: whoever he looks at can read it.
-    for word, x in ((DEEP, -0.235), (ABYSS, 0.225)): neon(sh, top, word, (x, 0.0), 0.42, (0, 1), (-1, 0), 0.0125, 0.052)
+    for word, x in ((DEEP, -0.165), (ABYSS, 0.245)): neon(sh, top, word, (x, 0.0), 0.38, (0, 1), (-1, 0), 0.0125, 0.052)
     panel(sh, top, [(0.535, 0.24), (0.535, -0.24), (0.71, -0.14), (0.71, 0.14)], "Paint", 0.012, 0.030, crown=0.01, soft=0.04)
     pair(sh, top, [(0.50, 0.305), (0.015, 0.325), (0.015, 0.585), (0.26, 0.55), (0.44, 0.44)], "Paint", lift=0.014, thick=0.030, soft=0.03)
     pair(sh, top, [(-0.015, 0.325), (-0.51, 0.325), (-0.46, 0.47), (-0.26, 0.56), (-0.015, 0.59)], "Guard", lift=0.014, thick=0.030, soft=0.03)

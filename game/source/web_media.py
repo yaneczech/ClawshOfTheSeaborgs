@@ -92,7 +92,7 @@ if "readme" in WHAT:
     frames = [still("tear", "act", -0.25 + i * 0.025).resize((800, 450), Image.LANCZOS) for i in range(59)]
     frames[0].save(DOCS + "urvi.webp", save_all=True, append_images=frames[1:], duration=50, loop=0, quality=62, method=6)
 if "store" in WHAT:
-    for name, shot, mark, sec in [("1-tah-cs", "table", "in", 1.25), ("1-tah-en", "en_table", "in", 1.25), ("2-pila", "saw", "burst", 0.22), ("3-propast", "fall", "fall", 0.27), ("4-sef", "boss", "in", 1.1), ("5-znak", "kanji", "in", 1.5), ("6-tresk", "boom", "slide", 0.03), ("7-dno", "garden", "in", 0.5)]:
+    for name, shot, mark, sec in [("1-tah-cs", "table", "in", 1.25), ("1-tah-en", "en_table", "in", 1.25), ("2-pila", "saw", "burst", 0.22), ("3-propast", "fall", "fall", 0.27), ("4-sef", "boss", "in", 1.1), ("5-znak", "kanji", "in", 1.5), ("6-tresk", "boom", "slide", 0.03), ("7-dno", "mud", "in", 1.0)]:
         still(shot, mark, sec).save(f"{SHOP}snimek-{name}.png", optimize=True)
     for tongue in ("cs", "en"): Image.open(f"{STORE}/drill_{tongue}.png").convert("RGB").save(f"{SHOP}snimek-8-cviciste-{tongue}.png", optimize=True)
 if "posters" in WHAT:
