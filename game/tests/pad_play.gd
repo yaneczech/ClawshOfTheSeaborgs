@@ -367,6 +367,10 @@ func fight() -> void:
 	await tap(A); expect(not poked.is_empty(), "and pokes it")
 	await tap(B); expect(app.pad.board.toy == null and view.battle.cells.has(view.hover), "and comes back")
 	await axis(JOY_AXIS_TRIGGER_RIGHT, 1.0); expect(view.armed == "" and view.hud.about("bang"), "the trigger explains a tantrum that is not ready"); await shot("bang"); await axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await axis(JOY_AXIS_TRIGGER_LEFT, 1.0); await rest(0.1)
+	expect(view.watched.size() == view.battle.foes(view.battle.side).size(), "the left trigger shows the reach of the rivals"); await shot("threat")
+	await axis(JOY_AXIS_TRIGGER_LEFT, 0.0); await rest(0.1)
+	expect(view.watched.is_empty(), "only while it is held")
 	app.show_menu(); await next(view, MenuScreen)
 
 func exercise() -> void:

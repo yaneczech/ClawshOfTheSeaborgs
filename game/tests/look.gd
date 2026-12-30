@@ -7,7 +7,7 @@ func _initialize() -> void:
 func run() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	Engine.time_scale = 0.0
-	for biome in ["reef", "vents", "garden", "wreck"]:
+	for biome in Defs.BIOMES:
 		var battle := LevelGen.make({"seed": 4242, "game": 2, "mode": "match", "biome": biome, "first": 0, "crews": [[{"kind": "crab", "module": "saw"}], [{"kind": "lobster", "module": "eel"}]]})
 		var stage := Stage.new()
 		root.add_child(stage)

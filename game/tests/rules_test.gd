@@ -38,7 +38,7 @@ func c(x: int, y: int) -> Vector2i: return Vector2i(x, y)
 func _initialize() -> void:
 	walking(); tearing(); crashing(); landing(); picking(); crates(); supplies(); weapons(); currents(); abyss(); bracing()
 	attacks(); refusals(); batteries(); endings(); boards()
-	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); magnets(); bubbles(); rockets(); propellers(); catapults(); plungers(); speakers(); armours(); bangs(); vents(); anemones(); biomes(); audited()
+	hermits(); boxers(); fiddlers(); crayfish(); isopods(); spinies(); scampis(); holes(); threats(); magnets(); bubbles(); rockets(); propellers(); catapults(); plungers(); speakers(); armours(); bangs(); vents(); anemones(); biomes(); audited()
 	matches()
 	print("%d checks, %d wrong" % [count, bad])
 	print("RULES PASS" if bad == 0 else "RULES FAILED")
@@ -725,6 +725,43 @@ func rockets() -> void:
 	expect(a.pos == c(3, 0) and a.claw == 0 and b.loose.has(c(2, 0)), "and takes nothing from under others")
 	expect(not b.reachable(a).has(c(5, 0)), "it does not leave the board")
 
+func scampis() -> void:
+	var set_up := func(at: Vector2i, own := "", theirs := "") -> Array:
+		var b := board()
+		var a := b.add_unit("scampi", 0, c(0, 0), own); var foe := b.add_unit("crab", 1, at, theirs); go(b)
+		b.fury_full = 4
+		b.fury = [4, 4]
+		return [b, a, foe]
+	var s: Array = set_up.call(c(1, 0), "", "saw")
+	s[0].do_attack(s[1], "base", s[2].pos)
+	expect(s[0].kind_of(s[1].claw) == "saw" and s[2].claw == 0 and s[2].hp == Defs.BORGS.crab.hp - 1 and s[0].tears[0] == 1, "an empty claw takes the saw: %d" % s[2].hp)
+	s = set_up.call(c(1, 0), "hammer", "saw")
+	s[0].do_attack(s[1], "base", s[2].pos)
+	expect(s[0].kind_of(s[1].claw) == "hammer" and s[0].kind_of(s[2].claw) == "saw", "a full one only pinches")
+	s = set_up.call(c(1, 0), "", "armor")
+	s[0].do_attack(s[1], "base", s[2].pos)
+	expect(s[2].back == 0 and s[1].back == 0 and s[2].hp == Defs.BORGS.crab.hp, "armour is there first")
+	s = set_up.call(c(1, 1)); s[0].cells[c(1, 0)].t = "rock"; s[0].cells[c(0, 1)].t = "rock"
+	expect(s[2].pos in s[0].targets(s[1], "bang"), "it digs under anything, in any direction")
+	s[0].do_attack(s[1], "bang", s[2].pos)
+	expect(s[1].pos == c(1, 1) and s[2].hp == Defs.BORGS.crab.hp - 3 and s[1].alive and Hex.distance(s[2].pos, c(1, 1)) == 2, "and comes up where the other one stood: %s %s %d" % [s[1].pos, s[2].pos, s[2].hp])
+	s = set_up.call(c(3, 0)); s[0].cells[c(4, 0)].t = "rock"
+	s[0].do_attack(s[1], "bang", s[2].pos)
+	expect(s[2].pos == c(3, 0) and s[1].pos == c(2, 0), "beside whoever cannot go anywhere: %s" % s[1].pos)
+	s = set_up.call(c(1, 0)); s[0].cells[c(2, 0)].t = "rock"
+	s[0].do_attack(s[1], "bang", s[2].pos)
+	expect(s[1].pos == c(0, 0) and s[2].pos == c(1, 0), "a neighbour that stays leaves her where she was")
+	s = set_up.call(c(3, 0), "", "armor")
+	s[0].do_attack(s[1], "bang", s[2].pos)
+	expect(s[1].hp == Defs.SCAMPI.hp and s[2].back == 0, "nothing gets at her under the sand")
+	s = set_up.call(c(3, 0)); s[1].stuck = true
+	expect(s[0].targets(s[1], "bang").is_empty(), "whoever is stuck cannot dig")
+	s = set_up.call(c(3, 0)); s[2].boss = true
+	expect(s[2].pos not in s[0].targets(s[1], "bang"), "nobody digs under the manager")
+	s = set_up.call(c(2, 0)); s[0].cells[c(3, 0)].t = "abyss"
+	s[0].do_attack(s[1], "bang", s[2].pos)
+	expect(not s[2].alive and s[1].alive and s[1].pos == c(2, 0), "over the edge with it")
+
 func catapults() -> void:
 	var b := board()
 	var a := b.add_unit("lobster", 0, c(0, 0), "catapult")
@@ -1161,19 +1198,111 @@ func audited() -> void:
 		b = LevelGen.make(Campaign.new().trial("stamp", level_seed))
 		expect(b.exits.size() == 2 and b.exits.all(func(e): return b.ground(e) == "sand"), "both ways out of mission %d are open" % level_seed)
 
+## Two holes, one way through.
+func holes() -> void:
+	var here := c(-2, 0)
+	var there := c(2, 0)
+	var fresh := func() -> Battle:
+		var b := board()
+		for cell in [here, there]: b.cells[cell].hole = true
+		return b
+	var b: Battle = fresh.call()
+	var a := b.add_unit("crab", 0, c(-3, 0))
+	b.add_unit("crab", 1, c(0, -4))
+	b.start()
+	expect(b.way_out(here) == there and b.way_out(there) == here, "the holes lead to each other")
+	var ways := b.reachable(a)
+	expect(ways.has(here) and ways.get(c(-1, 0), []).all(func(cell): return cell != here), "nobody walks over a hole")
+	expect(b.do_move(a, here) and a.pos == there and a.steps == Defs.FIRST_STEPS - 1, "in here, out there, for a single step")
+	expect(b.do_move(a, c(3, 0)) and a.pos == c(3, 0), "and on with what is left")
+	b = fresh.call()
+	a = b.add_unit("crab", 0, c(-3, 0))
+	var other := b.add_unit("crab", 1, there)
+	b.start()
+	expect(b.do_move(a, here) and a.pos == here and other.pos == there, "when somebody stands there, the way is shut")
+	b = fresh.call()
+	a = b.add_unit("shrimp", 0, c(-4, 0))
+	other = b.add_unit("crab", 1, c(-3, 0))
+	b.start()
+	b.push(other, 0, 3)
+	expect(other.pos == there and other.hp == other.max_hp, "whoever is thrown in comes out there and flies no farther")
+	b = fresh.call()
+	a = b.add_unit("crab", 0, c(-4, 0))
+	other = b.add_unit("crab", 1, c(-3, 0))
+	other.bubbled = true
+	b.start()
+	b.push(other, 0, 1)
+	expect(other.pos == there and not other.bubbled, "not even in a bubble")
+	b = fresh.call()
+	b.cells[c(-3, 0)].flow = 0
+	other = b.add_unit("crab", 1, c(-3, 0))
+	b.add_unit("crab", 0, c(0, 4))
+	b.start()
+	b.flow()
+	expect(other.pos == there, "the current takes them through as well")
+	expect(not b.free_floor(here), "nothing is ever put into a hole")
+	for who in [2, 3, 4]:
+		var crews := range(who).map(func(_w): return [{"kind": "crab", "module": "saw"}])
+		b = LevelGen.make({"seed": 11 + who, "game": 2, "mode": "last" if who > 2 else "duel", "crews": crews, "biome": "mud"})
+		var all := b.cells.keys().filter(func(cell): return b.has(cell, "hole"))
+		expect(all.size() == (3 if who == 3 else 2) and all.all(func(cell): return b.way_out(cell) in all and b.way_out(cell) != cell), "%d players have connected holes" % who)
+
+## What is drawn as the reach of a rival is what it can really hit: somebody put there is among its targets, and nowhere else.
+func threats() -> void:
+	seed(5)
+	var checked := 0
+	for round in 40:
+		var biome: String = Defs.BIOMES.keys()[round % Defs.BIOMES.size()]
+		var b := LevelGen.make({"seed": 900 + round, "game": 2, "mode": "match", "biome": biome, "first": 0, "crews": [LevelGen.usual(Defs.TEAM), LevelGen.usual(Defs.TEAM)]})
+		var rival: Borg = b.team(1)[round % 3]
+		rival.kind = (Defs.BORGS.keys() + ["scampi"])[round % (Defs.BORGS.size() + 1)]
+		var claws := Defs.MODULES.keys().filter(func(m): return Defs.MODULES[m].slot == "claw")
+		b.modules[500] = claws[round % claws.size()]
+		rival.claw = 500
+		b.fury_full = Defs.FURY
+		b.fury[1] = b.fury_full if round % 2 else 0
+		var before := var_to_str(b.clone().take_log()) + str(b.units.map(func(u): return [u.pos, u.steps, u.hp]))
+		var got := b.threat(rival)
+		if before != var_to_str(b.clone().take_log()) + str(b.units.map(func(u): return [u.pos, u.steps, u.hp])): expect(false, "looking changes nothing")
+		var then := b.clone()
+		then.side = 1
+		then.start_turn()
+		var unit := then.by_id(rival.id)
+		var start := unit.pos
+		var real := {}
+		var dummy := then.add_unit("crab", 0, Vector2i(99, 99))
+		for one in then.units: if one.team == 0 and not one.is_charger(): one.back = 501      # something for the magnet
+		then.modules[501] = "battery"
+		var fits_in := func(cell): return then.ground(cell) != "rock" and (b.at(cell) == null or (b.at(cell).team == 0 and not b.at(cell).is_charger()))
+		for from in [start] + got.walk.keys():
+			unit.pos = from
+			for cell in then.cells:
+				if then.at(cell) != null and then.at(cell) != dummy:
+					dummy.pos = Vector2i(99, 99)
+				elif then.ground(cell) == "rock": continue
+				else: dummy.pos = cell
+				for weapon in ["base", "claw", "bang"]:
+					if then.attack_of(unit, weapon) != "trade" and cell in then.targets(unit, weapon) and then.at(cell).team == 0: real[cell] = true
+		var shown: Array = got.hit.keys().filter(fits_in)
+		var missing := real.keys().filter(func(cell): return fits_in.call(cell) and cell not in shown)
+		var extra := shown.filter(func(cell): return not real.has(cell))
+		if not missing.is_empty() or not extra.is_empty(): expect(false, "reach of %s with %s on %s: missing %s, too much %s" % [rival.kind, b.kind_of(rival.claw), biome, missing, extra])
+		checked += 1
+	expect(checked == 40, "the reach of a rival is what it can hit")
+
 func biomes() -> void:
 	for biome in Defs.BIOMES:
 		for game_seed in 60:
 			var b := LevelGen.match_for_two(game_seed, 2, 0, [], biome)
 			var fair := LevelGen.connected(b.cells)
-			var n := {"vent": 0, "anemone": 0}
+			var n := {"vent": 0, "anemone": 0, "hole": 0}
 			for cell in b.cells:
 				for what in n:
 					n[what] += int(b.has(cell, what))
 					fair = fair and b.has(cell, what) == b.has(-cell, what)
 				fair = fair and b.cells[cell].t == b.cells[-cell].t
 			for cell in b.loose: fair = fair and b.kind_of(b.loose[cell]) == b.kind_of(b.loose.get(-cell, 0))
-			expect(fair and n.vent == Defs.BIOMES[biome].vent * 2 and n.anemone == Defs.BIOMES[biome].anemone * 2, "%s %d is symmetric and has its landmarks" % [biome, game_seed])
+			expect(fair and n.vent == Defs.BIOMES[biome].vent * 2 and n.anemone == Defs.BIOMES[biome].anemone * 2 and n.hole == 2 * int(Defs.BIOMES[biome].get("hole", false)), "%s %d is symmetric and has its landmarks" % [biome, game_seed])
 
 func batteries() -> void:
 	var b := board()
@@ -1246,7 +1375,7 @@ func matches() -> void:
 		# Every other match uses everything there is.
 		var full := number % 2 == 1
 		var crews := [LevelGen.random_crew(rng), LevelGen.random_crew(rng)] if full else []
-		var b := LevelGen.match_for_two(1000 + number, 2 if full else (1 if number % 4 else 0), (number / 2) % 2, crews, Defs.BIOMES.keys()[(number / 2) % 4] if full else "reef")
+		var b := LevelGen.match_for_two(1000 + number, 2 if full else (1 if number % 4 else 0), (number / 2) % 2, crews, Defs.BIOMES.keys()[(number / 2) % Defs.BIOMES.size()] if full else "reef")
 		var acts := 0
 		while b.winner < 0 and acts < 600:
 			var plan := Brain.think(b, rng, 1.5)

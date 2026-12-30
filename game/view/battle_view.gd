@@ -3,6 +3,8 @@ extends Node3D
 ## Connects the rules to the scene: input, previews and playback of events.
 
 signal finished(battle: Battle)
+signal acted(events: Array[Dictionary])         # the same, with what the rules said about it; comes first
+var rolling := false          # what has happened is still being shown
 signal changed                 # somebody did something and the rules know already; the picture may still be catching up
 signal settled(events: Array[Dictionary])      # an action was played and nobody has won
 
@@ -168,7 +170,7 @@ func add_view(unit: Borg) -> void:
 		node.ground = terrain.stand_height
 		if unit.huge(): node.bulk = 1.35
 		add_child(node)
-		node.setup(unit.look(), Ui.tones[unit.team], Ui.flags[unit.team], unit.team % 2 == 1)
+		node.setup(unit.look(), Ui.tones[unit.team], Ui.flags[unit.team], unit.team % 2 == 1, unit.skin)
 	node.unit_id = unit.id
 	node.position = ground(unit.pos)
 	if node is BorgActor:
@@ -435,7 +437,7 @@ static func digest(events: Array[Dictionary]) -> Dictionary:
 			"slide": result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"tear": result.tears.append(event)
 			"held": result.held.append(event.id)
-			"walk": if event.how in ["plow", "hop", "plunge"]: result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
+			"walk": if event.how in ["plow", "hop", "plunge", "burrow", "dive"]: result.slides.append({"id": event.id, "from": event.path[0], "to": event.path[-1]})
 			"trade": result.trades.append(event)
 			"bubble", "stuck", "again": result[event.type].append(event.id)
 			"burst": result.tears.append({"id": event.id, "module": event.module, "from": event.at, "to": NOWHERE, "lost": true, "slot": "back"})
@@ -479,7 +481,49 @@ func paint() -> void:
 	lines.layer("hover").material_override.render_priority = 4
 	lines.outline("hover", under, 0.20, 0.09, Color(1.0, 0.98, 0.92), 1.0 if not plan.is_empty() else 0.6)
 
+# --- what the others could do next ---------------------------------------------------
+
+const PATIENCE := 0.25               # passing over somebody with the mouse draws nothing yet
+var watched: Array = []              # ids of the rivals whose reach is drawn
+var asking: Array = []
+var asked_for := 0.0
+var spying := false                  # the button of the gamepad is held
+
+## Whose reach the player wants to see: of all with the key held, otherwise of whoever is under the cursor, on the board or on a card.
+func suspects() -> Array:
+	if busy or over or paused or auto or guided or drill >= 0 or selected == null or not aim.is_empty() or away(): return []
+	var rivals := battle.foes(battle.side)
+	if spying or (not Chat.writing and Pad.keyboard_allowed(self) and Input.is_physical_key_pressed(KEY_V)): return rivals.map(func(u): return u.id)
+	if armed != "": return []
+	var one: Borg = hud.on_card()
+	if one == null and plan.is_empty(): one = battle.at(hover)
+	return [one.id] if one in rivals else []
+
+func scout(delta: float) -> void:
+	var now := suspects()
+	asked_for = asked_for + delta if now == asking else 0.0
+	asking = now
+	if now == watched or (now.size() == 1 and asked_for < PATIENCE and watched.is_empty() and not Pad.on): return
+	watched = now
+	draw_threat()
+
+func draw_threat() -> void:
+	var hit := {}
+	for id in watched:
+		var unit := battle.by_id(id)
+		if unit == null: continue
+		var one := battle.threat(unit)
+		hit.merge(one.walk)
+		hit.merge(one.hit)
+		hit[unit.pos] = true
+	# A rock in the middle of it needs no outline of its own.
+	for cell in battle.cells:
+		if battle.ground(cell) == "rock" and range(6).filter(func(d): return hit.has(Hex.neighbor(cell, d)) and battle.ground(Hex.neighbor(cell, d)) != "rock").size() >= 4: hit[cell] = true
+	terrain.lines.outline("threat", hit.keys(), 0.03, 0.15, THREAT)
+	terrain.lines.layer("threat").material_override.render_priority = 5
+
 var cheered := 0      # until when the bass box plays
+const THREAT := Color("b03cff")
 const LOUD := Color(1.0, 0.16, 0.62)
 
 func louder() -> Array:
@@ -530,6 +574,7 @@ func issue(command: Dictionary) -> bool:
 	var before := battle.clone()
 	if not carry_out(battle, command): return false
 	report(command)
+	acted.emit(battle.log)
 	if not echoing: changed.emit()      # what came from elsewhere is checked first, see listen()
 	if command.has("id"): selected = battle.by_id(command.id)
 	if command.t in ["move", "swap"]: history.append(before)
@@ -761,6 +806,7 @@ func step_back() -> void:
 
 func _process(_delta: float) -> void:
 	steer(_delta)
+	scout(_delta)
 	var id := actor_id if busy else (selected.id if selected != null else -1)
 	var node := node_of(id)
 	var on: bool = node is BorgActor and not over and not node.dead
@@ -945,6 +991,7 @@ func slow(scale_to: float, seconds: float) -> void:
 
 func run_log() -> void:
 	busy = true
+	rolling = true
 	actor_id = selected.id if selected != null else -1
 	Engine.time_scale = tempo
 	preview = null
@@ -972,6 +1019,7 @@ func run_log() -> void:
 	await wait(0.06)
 	Engine.time_scale = 1.0
 	busy = false
+	rolling = false
 	terrain.fade_overlay(1.0)
 	var wrong := difference()
 	if wrong != "":
@@ -1219,6 +1267,21 @@ func play(event: Dictionary) -> void:
 				fx.dust(node.position, 8, 0.8)
 				if coming.get("type", "") not in ["snap", "use"]: unstick(node.muzzle())
 				return
+			if event.how == "dive":
+				sound("burrow", 0.04, -5.0, 1.25)
+				fx.dust(node.position, 16, 1.0)
+				await done(node.dig())
+				fx.dust(steps[-1], 20, 1.4)
+				stage.shake(0.12)
+				await done(node.rise(steps[-1]))
+				node.plant_all()
+				return
+			if event.how == "burrow":
+				fx.dust(steps[-1], 26, 1.8)
+				await done(node.rise(steps[-1]))
+				node.plant_all()
+				fx.dust(node.position, 10, 0.9)
+				return
 			if event.how == "plow":
 				sound("scrape", 0.04, 0.0)
 				fx.wake(node, steps.size() * 0.10)
@@ -1303,12 +1366,12 @@ func play(event: Dictionary) -> void:
 			var prey := node_of(event.victim)
 			var one := gadget(event.module)
 			if prey != null:
-				Sfx.play("tear", 0.03, 0.0, 1.0, prey.gadget_point("back"))
+				Sfx.play("tear", 0.03, 0.0, 1.0, prey.gadget_point(event.slot))
 				feel("tear")
-				fx.screws(prey.gadget_point("back"), 10)
-				shout("tear", prey.gadget_point("back") + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
-				prey.drop("back", self)
-				shown[event.victim].back = 0
+				fx.screws(prey.gadget_point(event.slot), 10)
+				shout("tear", prey.gadget_point(event.slot) + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
+				prey.drop(event.slot, self)
+				shown[event.victim][event.slot] = 0
 				prey.recoil(node.position - prey.position)
 			fx.wake(one, 0.4)
 			var far := 0.24 + 0.07 * Hex.distance(event.from, event.to)
@@ -1511,7 +1574,7 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			shown[id].braced = false
 			if node_of(id) is BorgActor: node_of(id).bracing = false
 	await wait(0.12)
-	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "catapult", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer"]: node.strike(event.how, event.turn)
+	if event.how in ["shove", "blast", "snip", "punch", "magnet", "bubble", "hammer", "catapult", "torch", "eel", "mortar", "plow", "boom", "whirl", "uppercut", "slap", "clap", "kick", "tow", "press", "hug", "lunge", "skewer", "pinch"]: node.strike(event.how, event.turn)
 	match event.how:
 		"shove":
 			await wait(0.27)
@@ -1617,6 +1680,28 @@ func play_attack(event: Dictionary, node: BorgActor) -> void:
 			stage.shake(0.9, way)
 			await freeze(0.10)
 			await wait(0.10)
+		"pinch":
+			sound("pinch", 0.03, 0.0)
+			await wait(0.22)
+			fx.sparks(prey.position - way * 0.35 + Vector3(0, 0.5, 0), (-way + Vector3.UP).normalized(), 18, 0.2)
+			fx.hit(prey.position - way * 0.35 + Vector3(0, 0.5, 0), 1)
+			stage.shake(0.15, way)
+			await wait(0.08)
+		"burrow":     # only the sand shows which way it goes
+			sound("burrow", 0.0, 0.0)
+			fx.dust(node.position, 30, 1.8)
+			node.dig()
+			var there := prey.position
+			var start := node.position
+			for i in 5: get_tree().create_timer((0.30 + i * 0.08) * pace).timeout.connect(func(): fx.dust(start.lerp(there, (i + 1) / 6.0), 7, 0.7))
+			await wait(0.75)
+			heard = there
+			fx.dust(there, 40, 2.4)
+			fx.hit(there + Vector3(0, 0.4, 0), 4)
+			fx.sparks(there + Vector3(0, 0.3, 0), Vector3.UP, 40)
+			if prey is BorgActor: prey.recoil(way)
+			stage.shake(0.8, way)
+			await freeze(0.08)
 		"hug":
 			sound("hug", 0.0, 0.0)
 			var chest := node.position + Vector3(0, 0.25, 0)

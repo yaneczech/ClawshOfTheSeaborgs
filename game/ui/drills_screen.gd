@@ -33,13 +33,13 @@ func _ready() -> void:
 
 ## The first one that is not done yet.
 func following() -> int:
-	for index in Drills.LIST.size(): if Drills.LIST[index].key not in done: return index
+	for index in Drills.many(): if Drills.LIST[index].key not in done: return index
 	return -1
 
 func spot(index: int) -> Rect2:
 	var area := frame()
 	var at := Drills.place(index)
-	var many: int = Drills.ROWS[at.y]
+	var many := Drills.in_row(at.y)
 	var rows := mini(PAGE_ROWS, Drills.ROWS.size() - page_no * PAGE_ROWS)
 	at.y -= page_no * PAGE_ROWS
 	var room := Vector2(floorf((area.size.x - (many - 1) * GAP) / many), floorf((area.size.y - (rows - 1) * GAP) / rows))
@@ -59,12 +59,12 @@ static func in_lines(name: String, room: float) -> Array:
 func _process(delta: float) -> void:
 	super(delta)
 	hot = -1
-	for i in Drills.LIST.size(): if on_page(i) and spot(i).has_point(Ui.mouse(self)): hot = i
+	for i in Drills.many(): if on_page(i) and spot(i).has_point(Ui.mouse(self)): hot = i
 	previous.disabled = page_no == 0
 	next_page.disabled = page_no + 1 == page_count()
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if hot >= 0 else CURSOR_ARROW
 
-func targets() -> Array: return range(Drills.LIST.size()).filter(on_page).map(func(i): return {"rect": spot(i), "act": take.bind(i)})
+func targets() -> Array: return range(Drills.many()).filter(on_page).map(func(i): return {"rect": spot(i), "act": take.bind(i)})
 
 func take(index: int) -> void:
 	Sfx.play("click")
@@ -72,14 +72,14 @@ func take(index: int) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT): return
-	for i in Drills.LIST.size():
+	for i in Drills.many():
 		if not on_page(i) or not spot(i).has_point(event.position): continue
 		take(i)
 		return
 
 func _draw() -> void:
 	sea()
-	heading(Words.DRILL.title, Words.DRILL.count % [done.size(), Drills.LIST.size()])
+	heading(Words.DRILL.title, Words.DRILL.count % [range(Drills.many()).filter(func(i): return Drills.LIST[i].key in done).size(), Drills.many()])
 	# Use the larger translated caption for both controls and keep the footer
 	# positions derived from their real widths.
 	var navigation_width := maxf(Ui.wide(previous.caption, previous.font_size, "head"), Ui.wide(next_page.caption, next_page.font_size, "head")) + 56
@@ -91,7 +91,7 @@ func _draw() -> void:
 	if label_at.x + Ui.wide(label, 28, "head") > main.position.x - 24:
 		label_at = Vector2(frame().end.x - Ui.wide(label, 28, "head"), 164)
 	Ui.text(self, label_at, label, 28, Ui.MUTED, "head")
-	for index in Drills.LIST.size():
+	for index in Drills.many():
 		if not on_page(index): continue
 		var drill: Dictionary = Drills.LIST[index]
 		var rect := spot(index)

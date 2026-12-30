@@ -20,7 +20,7 @@ var tall := OS.get_environment("TALL") == "1"
 ## What a tall picture needs otherwise than the rest: how many times further the camera stands, how much more from above
 ## and how much more from the side. Fighters stand one behind the other there, so that both fit in and are big.
 const UPRIGHT := {"calm": [1.05, 1.0, -8.0], "motor": [1.3, 1.0, 14.0], "kanji": [1.4, 0.0, 0.0], "boss": [1.2, 2.0, 0.0], "crew": [2.05, 16.0, -8.0], "gear": [1.7, 10.0, 10.0],
-	"cafe": [1.1, 4.0, -8.0], "bass": [1.6, 6.0, -14.0], "title": [1.25, 0.0, 0.0], "reef": [1.25, 6.0, -20.0], "vents": [1.25, 6.0, -60.0], "garden": [1.25, 6.0, -35.0], "wreck": [1.25, 6.0, -75.0]}
+	"cafe": [1.1, 4.0, -8.0], "bass": [1.6, 6.0, -14.0], "title": [1.25, 0.0, 0.0], "reef": [1.25, 6.0, -20.0], "vents": [1.25, 6.0, -60.0], "garden": [1.25, 6.0, -35.0], "wreck": [1.25, 6.0, -75.0], "mud": [1.25, 6.0, -45.0]}
 const MIDDLE := {"motor": 0.25, "fall": -0.45, "plow": -0.45, "snap": -0.3, "toss": 0.4, "lunge": 0.4, "boss": 0.45, "gear": 0.35, "crew": 0.15, "tear": 0.1, "press": -0.1, "slap": -0.15}      # metres to the right
 var aside := 0.0
 
@@ -301,6 +301,7 @@ func reef() -> void: await floor_shot("reef", -25.0)
 func vents() -> void: await floor_shot("vents", 15.0)
 func garden() -> void: await floor_shot("garden", -10.0)
 func wreck() -> void: await floor_shot("wreck", 30.0)
+func mud() -> void: await floor_shot("mud", -20.0)
 
 ## The giant and those it came for.
 func den() -> void:

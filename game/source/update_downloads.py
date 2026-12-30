@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the bilingual download links from the actual standalone ZIP files."""
+"""Refresh the download links of the web pages and both readmes from the actual standalone ZIP files."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -68,6 +68,17 @@ def update_page(page, language, version, sizes):
     return text
 
 
+def update_readme(page, version):
+    """The readmes name the release three ways: in words, by its tag and by its files."""
+    text = page.read_text(encoding="utf-8")
+    for pattern, new in ((r"(vydání|release) \d[\d.]*\d(\]\()", rf"\g<1> {version}\g<2>"),
+                         (r"(releases/tag/v)\d[\d.]*\d", rf"\g<1>{version}"),
+                         (r"(Clawsh-)\d[\d.]*\d(-\w+\.zip)", rf"\g<1>{version}\g<2>")):
+        text, count = re.subn(pattern, new, text)
+        if not count: raise ValueError(f"{page}: nothing matches {pattern}")
+    return text
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
@@ -90,6 +101,7 @@ def main():
     }
     # Validate both pages before writing either.
     updates = {page: update_page(page, lang, args.version, sizes) for page, lang in pages.items()}
+    updates |= {page: update_readme(page, args.version) for page in (args.root / "README.md", args.root / "README.en.md")}
     for page, updated in updates.items():
         page.write_text(updated, encoding="utf-8")
         print(f"Updated {page}")

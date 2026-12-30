@@ -7,7 +7,7 @@ extends RefCounted
 const NOWHERE := Vector2i(99, 99)
 const DRAW := 9
 
-var cells := {}              # Vector2i -> {"t": "sand" | "rock" | "abyss", "flow": -1 or a direction, "vent"?, "anemone"?}
+var cells := {}              # Vector2i -> {"t": "sand" | "rock" | "abyss", "flow": -1 or a direction, "vent"?, "anemone"?, "hole"?}
 var biome := "reef"
 var units: Array[Borg] = []
 var modules := {}            # number -> kind; every module ever seen in this match
@@ -191,7 +191,7 @@ func reachable(unit: Borg) -> Dictionary:
 	for step in unit.steps:
 		var next: Array[Vector2i] = []
 		for from in rim:
-			if from != unit.pos and has(from, "anemone") and not flies: continue
+			if from != unit.pos and (has(from, "anemone") or has(from, "hole")) and not flies: continue
 			for dir in 6:
 				var to := Hex.neighbor(from, dir)
 				if not cells.has(to) or (not flies and not walkable(to)): continue
@@ -252,7 +252,10 @@ func targets(unit: Borg, weapon: String) -> Array[Vector2i]:
 	var how := attack_of(unit, weapon)
 	var data: Dictionary = Defs.ATTACKS[how]
 	if how == "magnet": return pulls(unit)
-	if how == "trade" and unit.stuck: return result      # no attack takes it out of an anemone
+	if how in ["trade", "burrow"] and unit.stuck: return result      # no attack takes it out of an anemone
+	if how == "burrow":
+		for other in foes(side): if not other.boss and Hex.distance(unit.pos, other.pos) <= data.range: result.append(other.pos)
+		return result
 	if how == "mortar":
 		for other in units:
 			if other.alive and other.team != side and Hex.distance(unit.pos, other.pos) == data.range: result.append(other.pos)
@@ -297,7 +300,7 @@ func refusal(unit: Borg, weapons: Array, cell: Vector2i) -> String:
 	for weapon in weapons:
 		if not can_attack(unit, weapon): continue
 		var how := attack_of(unit, weapon)
-		if how in ["magnet", "mortar", "trade"] or how in Defs.ROUND or Hex.distance(unit.pos, cell) > Defs.ATTACKS[how].range: continue
+		if how in ["magnet", "mortar", "trade", "burrow"] or how in Defs.ROUND or Hex.distance(unit.pos, cell) > Defs.ATTACKS[how].range: continue
 		var dir := Hex.line_dir(unit.pos, cell)
 		if dir < 0: why = "line"
 		elif how in ["lunge", "skewer"]:
@@ -338,12 +341,75 @@ func splash(unit: Borg, how: String, target: Vector2i, dir: int) -> Array[Borg]:
 		if other != null and other != unit and not (other.is_charger() and other.team == side): result.append(other)
 	return result
 
+## Where a rival may get to in its next turn, and what it could hit from there: {"walk", "hit"}, cells as the keys.
+## With what it wears now and everybody standing where they stand. The swap of places is left out: it reaches everywhere and hurts nobody.
+func threat(rival: Borg) -> Dictionary:
+	var result := {"walk": {}, "hit": {}}
+	if not rival.alive or rival.is_charger() or winner >= 0: return result
+	var then := clone()
+	if posmod(rival.team - first, teams) <= posmod(side - first, teams): then.round_no += 1
+	then.side = rival.team
+	then.start_turn()
+	var unit := then.by_id(rival.id)
+	then.roam(unit, result.walk)
+	var hows := []
+	for weapon in ["base", "claw", "bang"]:
+		if weapon != "bang" or then.furious(unit.team): hows.append(then.attack_of(unit, weapon))
+	var home := unit.pos
+	for from in [home] + result.walk.keys():
+		unit.pos = from
+		for how in hows: for cell in then.sweep(unit, how): result.hit[cell] = true
+	return result
+
+## Every cell the steps are enough for, also behind the holes.
+func roam(unit: Borg, into: Dictionary) -> void:
+	var from := unit.pos
+	var steps := unit.steps
+	var paths := reachable(unit)
+	for cell in paths:
+		var left: int = steps - paths[cell].size()
+		var known: bool = into.has(cell) and into[cell] >= left
+		if not known: into[cell] = left
+		if known or not has(cell, "hole"): continue
+		var out := way_out(cell)
+		if at(out) != null or into.get(out, -1) >= left: continue
+		into[out] = left
+		unit.pos = out
+		unit.steps = left
+		roam(unit, into)
+		unit.pos = from
+		unit.steps = steps
+
+## The cells where an attack would find a rival from here. The same rules as in `targets`, only for empty places.
+func sweep(unit: Borg, how: String) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if how in ["", "trade"] or (how == "burrow" and unit.stuck): return result
+	var reach: int = Defs.ATTACKS[how].range
+	if how in ["magnet", "mortar", "burrow"] or (how in Defs.ROUND and how != "hug"):
+		for cell in cells:
+			var far := Hex.distance(unit.pos, cell)
+			if far == reach or (how != "mortar" and far > 0 and far < reach): result.append(cell)
+		return result
+	for dir in 6:
+		if how in ["lunge", "skewer"]:
+			var line := lance(unit.pos, dir, reach)
+			if how == "skewer": result.append_array(line)
+			elif line.size() == reach: result.append(line[-1])
+			continue
+		var cell := unit.pos
+		for step in reach:
+			cell = Hex.neighbor(cell, dir)
+			if ground(cell) == "rock" or (how == "roll" and not rolls(unit, dir, cell)): break
+			result.append(cell)
+			if at(cell) != null: break
+	return result
+
 ## The hermit needs a clear floor all the way to whoever it wants to hit.
 func rolls(unit: Borg, dir: int, target: Vector2i) -> bool:
 	var cell := Hex.neighbor(unit.pos, dir)
 	if unit.stuck and cell != target: return false
 	while cell != target:
-		if ground(cell) != "sand" or has(cell, "anemone"): return false
+		if ground(cell) != "sand" or has(cell, "anemone") or has(cell, "hole"): return false
 		cell = Hex.neighbor(cell, dir)
 	return true
 
@@ -464,6 +530,19 @@ func travel(unit: Borg, path: Array, how: String) -> void:
 			walked = [cell]
 	if walked.size() > 1: emit("walk", {"id": unit.id, "path": walked, "how": how})
 	if has(unit.pos, "anemone"): unit.steps = 0      # it stops everybody, however they got there
+	if how != "burrow": dive(unit)
+
+## Whoever gets into a hole comes out of the other one, unless somebody stands there.
+func dive(unit: Borg) -> void:
+	if not unit.alive or not has(unit.pos, "hole"): return
+	var out := way_out(unit.pos)
+	if not walkable(out): return
+	var path: Array[Vector2i] = [unit.pos, out]
+	unit.pos = out
+	emit("walk", {"id": unit.id, "path": path, "how": "dive"})
+	if loose.has(out) and fits(unit, loose[out]): pick_up(unit)
+
+func way_out(hole: Vector2i) -> Vector2i: return LevelGen.orbit(hole, teams)[1]
 
 func do_swap(unit: Borg) -> bool:
 	var found := swappable(unit)
@@ -483,7 +562,7 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 	var how := attack_of(unit, weapon)
 	var data: Dictionary = Defs.ATTACKS[how]
 	var victim := at(target)
-	var dir := Hex.toward(unit.pos, target) if how in ["magnet", "mortar", "trade"] + Defs.ROUND else Hex.line_dir(unit.pos, target)
+	var dir := Hex.toward(unit.pos, target) if how in ["magnet", "mortar", "trade", "burrow"] + Defs.ROUND else Hex.line_dir(unit.pos, target)
 	var before := foes(side).size()
 	var also := splash(unit, how, target, dir)
 	unit.dir = dir
@@ -553,6 +632,10 @@ func do_attack(unit: Borg, weapon: String, target: Vector2i, turn := 0) -> bool:
 			for other in held: strike(unit, other, data.damage, Hex.toward(unit.pos, other.pos))
 		"skewer":
 			for other in [victim] + also: strike(unit, other, data.damage, dir)
+		"pinch":     # a free claw takes the other one's tool; the armour is there first
+			if victim.claw != 0 and unit.claw == 0 and not wears(victim, "armor"): attract(unit, victim, target, "claw")
+			strike(unit, victim, data.damage, dir)
+		"burrow": burrow(unit, victim, dir, far)
 		"snip", "saw", "mortar", "lunge": strike(unit, victim, data.damage, dir)
 		"catapult":     # nobody is dug in deep enough
 			if victim.braced and not victim.boss:
@@ -611,9 +694,26 @@ func plow(unit: Borg, victim: Borg, dir: int, far: int) -> void:
 	var cell := from
 	while cell != victim.pos and walkable(cell):
 		way.append(cell)
-		if has(cell, "anemone"): break
+		if has(cell, "anemone") or has(cell, "hole"): break
 		cell = Hex.neighbor(cell, dir)
 	if unit.alive and not unit.stuck and not way.is_empty(): travel(unit, way, "plow")
+
+## The langoustine digs its way under everything and comes up where the other one stood, or beside, when that one did not go.
+## Nothing reaches it down there, so not even the armour gives anything back.
+func burrow(unit: Borg, victim: Borg, dir: int, far: int) -> void:
+	var from := victim.pos
+	strike(unit, victim, Defs.ATTACKS.burrow.damage, dir, false)
+	push(victim, dir, far)
+	var to := from
+	if not walkable(to):
+		to = unit.pos
+		if Hex.distance(unit.pos, from) > 1:
+			for d in range(3, 9):      # its own side first
+				if walkable(Hex.neighbor(from, dir + d)):
+					to = Hex.neighbor(from, dir + d)
+					break
+	if to != unit.pos: travel(unit, [to], "burrow")
+	else: emit("walk", {"id": unit.id, "path": [to, to] as Array[Vector2i], "how": "burrow"})
 
 ## Two of them change places and everything they wear.
 func trade(unit: Borg, other: Borg) -> void:
@@ -634,10 +734,10 @@ func enrage(who: int, amount: int) -> void:
 	emit("fury", {"side": who, "now": fury[who], "full": furious(who)})
 
 ## Straight into a free slot, otherwise to the floor beside whoever pulls.
-func attract(unit: Borg, victim: Borg, from: Vector2i) -> void:
-	var module: int = victim.back if victim != null else loose[from]
+func attract(unit: Borg, victim: Borg, from: Vector2i, worn_as := "back") -> void:
+	var module: int = victim.get(worn_as) if victim != null else loose[from]
 	if victim != null:
-		victim.back = 0
+		victim.set(worn_as, 0)
 		torn[victim.id] = true
 		enrage(victim.team, 1)
 		tears[side] += 1
@@ -662,7 +762,7 @@ func close() -> void:
 # --- hits, tearing off, shoving ----------------------------------------------------
 
 ## A blow in an attack. Reactive armour swallows the first one whole, and whoever dealt it from beside gets some back.
-func strike(by: Borg, unit: Borg, damage: int, dir: int) -> void:
+func strike(by: Borg, unit: Borg, damage: int, dir: int, near := true) -> void:
 	if bass == unit.id and unit.alive and unit.team != by.team and damage > 0:
 		bass = 0
 		damage += Defs.BASS
@@ -673,7 +773,7 @@ func strike(by: Borg, unit: Borg, damage: int, dir: int) -> void:
 	var plate := unit.back
 	unit.back = 0
 	emit("burst", {"id": unit.id, "at": unit.pos, "module": plate, "dir": dir + 3})
-	if Hex.distance(by.pos, unit.pos) == 1: hit(by, Defs.ARMOR_RETURN, Hex.toward(unit.pos, by.pos))
+	if near and Hex.distance(by.pos, unit.pos) == 1: hit(by, Defs.ARMOR_RETURN, Hex.toward(unit.pos, by.pos))
 
 ## A blow takes the claw, a crash takes the back. A torn module softens the blow to one life.
 func hit(unit: Borg, damage: int, dir: int, crash := false) -> void:
@@ -720,7 +820,7 @@ func landing(from: Vector2i, dir: int) -> Vector2i:
 		if free_floor(cell): return cell
 	return nearest_free(from)
 
-func free_floor(cell: Vector2i) -> bool: return walkable(cell) and not loose.has(cell)
+func free_floor(cell: Vector2i) -> bool: return walkable(cell) and not loose.has(cell) and not has(cell, "hole")
 
 func nearest_free(from: Vector2i) -> Vector2i:
 	var best := NOWHERE
@@ -798,7 +898,7 @@ func push(unit: Borg, dir: int, distance: int, bend := 0, over := false) -> void
 			return
 		unit.pos = to
 		path.append(to)
-		if ground(to) == "abyss" or has(to, "anemone"): break
+		if ground(to) == "abyss" or has(to, "anemone") or has(to, "hole"): break
 		dir = posmod(dir + bend, 6)
 	emit("slide", {"id": unit.id, "path": path, "over": over})
 	if ground(unit.pos) == "abyss": swallow(unit)
@@ -809,8 +909,12 @@ func pop(unit: Borg) -> void:
 	unit.bubbled = false
 	emit("pop", {"id": unit.id})
 
-## Whoever did not come on their own is glued to the anemone.
+## Whoever did not come on their own is glued to the anemone, or falls through the hole.
 func stick(unit: Borg) -> void:
+	if unit.alive and has(unit.pos, "hole"):
+		pop(unit)
+		dive(unit)
+		return
 	if not unit.alive or not has(unit.pos, "anemone"): return
 	pop(unit)
 	if perk(unit.team, "grip"): return
@@ -832,7 +936,7 @@ func pull(unit: Borg, dir: int, distance: int) -> void:
 		if ground(to) == "rock" or at(to) != null: break
 		unit.pos = to
 		path.append(to)
-		if ground(to) == "abyss" or has(to, "anemone"): break
+		if ground(to) == "abyss" or has(to, "anemone") or has(to, "hole"): break
 	if path.size() > 1: emit("slide", {"id": unit.id, "path": path, "pulled": true})
 	if ground(unit.pos) == "abyss": swallow(unit)
 	elif path.size() > 1: stick(unit)

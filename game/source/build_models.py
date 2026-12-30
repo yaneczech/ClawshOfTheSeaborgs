@@ -243,6 +243,29 @@ def vent():
         a = i * 0.7 + 0.2; b.tube([(math.cos(a) * 0.30, math.sin(a) * 0.30, 0.34), (math.cos(a + 0.1) * 0.52, math.sin(a + 0.1) * 0.52, 0.26), (math.cos(a) * 0.72, math.sin(a) * 0.74, 0.06)], [0.040, 0.050, 0.020], "Ember", 6, 4)
     return [b]
 
+def den(seed=6):
+    """A way through the mud: a low mound around a hatch with a ring of light, dark inside. Flat enough for somebody to stand over it."""
+    b = Part("Body"); rng = random.Random(seed); wave = lambda k, seg: 1 + 0.05 * math.sin(k * math.tau * 5 / seg) + 0.03 * math.sin(k * math.tau * 11 / seg + 1); flat = aim((0, 0, 0), Z)
+    b.lathe([(0.03, 0), (0.03, 0.40), (0.15, 0.52), (0.17, 0.60), (0.13, 0.70), (0.05, 0.82), (-0.04, 0.92)][::-1], "Rust", flat, 72, 0.02, wave)
+    b.lathe([(0.02, 0.60), (0.18, 0.60), (0.215, 0.57), (0.215, 0.50), (0.17, 0.465), (0.055, 0.36), (0.040, 0)], "Iron", flat, 48, 0.012)
+    b.lathe([(0.050, 0.350), (0.062, 0.335), (0.048, 0)], "Eye", flat, 40, 0.004)
+    round_ = lambda r, z, w, mat: b.tube([(r * math.cos(math.tau * i / 48), r * math.sin(math.tau * i / 48), z) for i in range(49)], [w] * 49, mat, 8, 1)
+    round_(0.455, 0.172, 0.022, "Strip"); round_(0.345, 0.066, 0.009, "Strip"); round_(0.585, 0.205, 0.010, "Brass")
+    for i in range(6):
+        a = math.tau * (i + 0.5) / 6; d = Vector((math.cos(a), math.sin(a), 0)); b.bolt(d * 0.535 + Z * 0.215, Z, 0.030)
+    for i in range(16):
+        a = rng.random() * math.tau; r = rng.uniform(0.70, 0.86); s = rng.uniform(0.03, 0.07); b.ball((r * math.cos(a), r * math.sin(a), 0.10 - (r - 0.70) * 0.4), (s, s * 0.9, s * 0.6), "Stone", 12, 8, lambda p: p * (1 + lumps(p, 5.0, 0.25, 3)))
+    return [b]
+
+def ore(seed=3):
+    """Iron that grew in the mud for a million years, and what somebody already knocked off it."""
+    b = Part("Body"); rng = random.Random(seed)
+    for x, y, z, s, mat in ((0.0, 0.02, 0.24, 0.52, "Rust"), (0.38, 0.22, 0.14, 0.32, "Iron"), (-0.40, 0.18, 0.16, 0.34, "Rust"), (0.10, -0.42, 0.12, 0.31, "Iron"), (-0.30, -0.32, 0.10, 0.26, "Rust"), (0.46, -0.20, 0.08, 0.22, "Rust"), (0.10, 0.10, 0.66, 0.30, "Iron")):
+        k = rng.random() * 9; b.ball((x, y, z), (s, s * 0.95, s * 0.86), mat, 40, 26, lambda p, k=k: p * (1 + lumps(p * 0.62 + Vector((k, 0, 0)), 2.6, 0.24, 4)))
+    for i in range(7):
+        a = i * 0.9 + 0.3; b.tube([(math.cos(a) * 0.20, math.sin(a) * 0.20, 0.86 - i * 0.04), (math.cos(a + 0.2) * 0.50, math.sin(a + 0.2) * 0.50, 0.52), (math.cos(a + 0.1) * 0.70, math.sin(a + 0.1) * 0.68, 0.10)], [0.020, 0.030, 0.012], "Brass", 6, 5)
+    return [b]
+
 def anemone(seed=2):
     """A wreath of arms around an open middle, so that whoever is caught in it can be seen."""
     b = Part("Body"); rng = random.Random(seed)
@@ -405,7 +428,7 @@ def robot(torch):
 
 MODELS = {
     **CREW, **MODULES, **SUPPLIES, **TOYS,
-    "basalt": basalt, "basalt_b": lambda: basalt(8, 1.5), "vent": vent, "anemone": anemone, "drums": drums, "engine": engine, "ribs": ribs,
+    "basalt": basalt, "basalt_b": lambda: basalt(8, 1.5), "vent": vent, "anemone": anemone, "den": den, "ore": ore, "drums": drums, "engine": engine, "ribs": ribs,
     "garage": garage, "case": case, "robot_torch": lambda: robot(True), "robot_grip": lambda: robot(False),
     "charger": charger, "crate": crate, "reef": reef, "stone_a": lambda: rock(1), "stone_b": lambda: rock(4, 0.62), "stone_c": lambda: rock(7, 1.3, 0.7), "pebble": lambda: rock(9, 0.6, 0.3),
     "coral_a": lambda: coral_branch(1), "coral_b": lambda: coral_branch(6, "CoralC"), "coral_brain": coral_brain, "sponge": sponge, "polyps": polyps, "fan": fan, "ruffle": ruffle,

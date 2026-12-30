@@ -15,10 +15,15 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
+var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "feats": [], "crewed": [], "crowned": false, "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
 var giant_cheat := false       # session-only, never written to disk
 var cheat_source := ""
-var cheat_index := 0
+var scampi_cheat := false
+var cheat_index := [0, 0]            # how much of each code has been given
+## Kanimiso and the langoustine, on the keyboard and on a gamepad; hers is his the other way round.
+const CHEATS := [
+	[["I", "D", "K", "F", "A"], ["up", "up", "down", "down", "left", "right", "left", "right", "b", "a"]],
+	[["I", "D", "D", "Q", "D"], ["down", "down", "up", "up", "right", "left", "right", "left", "b", "a"]]]
 var cheat_at := 0
 var crews := {}               # mode -> crews; a rematch keeps them
 var campaign: Campaign
@@ -29,6 +34,8 @@ var worn := [[0, 1, 2, 3], [0, 1, 2, 3]]      # the factions and the colours of 
 var link: Link                # friends on other computers, or null
 var chat: Chat
 var pad := Pad.new()
+var note := FeatNote.new()
+var watch: Feats              # what is being earned in the match that is on
 static var SETTINGS: String:
 	get: return "user://%snastaveni.json" % ("test_%d_" % OS.get_process_id() if OS.has_environment("SEABORGS_TEST") else "")
 
@@ -59,6 +66,8 @@ func _ready() -> void:
 	chat = Chat.new()
 	chat.app = self
 	talk.add_child(chat)
+	note.app = self
+	talk.add_child(note)
 	layer.layer = 50
 	add_child(layer)
 	curtain.color = Ui.INK
@@ -96,6 +105,7 @@ func load_settings() -> void:
 		# An older or damaged file must not bring in something of another kind.
 		if data.has(key) and (typeof(data[key]) == typeof(settings[key]) or (data[key] is float and settings[key] is int)): settings[key] = data[key]
 	if "boss" in Campaign.restore().done: settings.giant_unlocked = true
+	if settings.giant_unlocked and "boss" not in settings.feats: settings.feats.append("boss")
 	settings.output = clampi(int(settings.output), 0, 2)
 	settings.clock = clampi(int(settings.clock), 0, Link.CLOCKS.size() - 1)
 	# A tempo of zero would stop the whole game, a volume of ten would hurt.
@@ -108,6 +118,8 @@ func load_settings() -> void:
 		if not Ui.fair_flags(settings[key]): settings[key] = [0, 1, 2, 3]
 	for who in 2: settings.drivers[who] = maxi(-1, settings.drivers[who])
 	settings.found = Toy.KINDS.filter(func(k): return k in settings.found)
+	settings.feats = Feats.LIST.filter(func(k): return k in settings.feats)
+	settings.crewed = Defs.BORGS.keys().filter(func(k): return k in settings.crewed)
 	settings.drilled = Drills.LIST.map(func(d): return d.key).filter(func(k): return k in settings.drilled)
 	while settings.taught.size() < Defs.CARDS.size(): settings.taught.append(false)
 	speak()
@@ -153,25 +165,33 @@ func apply_settings() -> void:
 func giant_available(networked: bool) -> bool:
 	return settings.giant_unlocked or (giant_cheat and not networked)
 
+func scampi_available(networked := true) -> bool: return Feats.whole(settings.feats) or (scampi_cheat and not networked)
+
+## A crew with only those that the player here may have.
+func earned_crew(crew: Array, networked: bool) -> Array: return CrewScreen.plain(crew, giant_available(networked), scampi_available(networked))
+
 ## The keyboard and controller codes work only at the main menu, with one input source.
 func cheat_input(token: String, source: String) -> bool:
 	if swapping or not scene is MenuScreen or overlay != null or graphics != null or link != null:
-		cheat_index = 0
+		cheat_index = [0, 0]
 		return false
-	var code := ["I", "D", "K", "F", "A"] if source == Pad.KEYBOARD else ["up", "up", "down", "down", "left", "right", "left", "right", "b", "a"]
 	var now := Time.get_ticks_msec()
-	if source != cheat_source or now - cheat_at > 5000: cheat_index = 0
+	if source != cheat_source or now - cheat_at > 5000: cheat_index = [0, 0]
 	cheat_source = source
 	cheat_at = now
-	if token != code[cheat_index]:
-		cheat_index = 1 if token == code[0] else 0
-		return false
-	cheat_index += 1
-	var consumed := source == Pad.KEYBOARD or token in ["b", "a"]
-	if cheat_index == code.size():
-		cheat_index = 0
-		giant_cheat = true
-		scene.cheer_cheat()
+	var consumed := false
+	for which in 2:
+		var code: Array = CHEATS[which][0 if source == Pad.KEYBOARD else 1]
+		if token != code[cheat_index[which]]:
+			cheat_index[which] = 1 if token == code[0] else 0
+			continue
+		cheat_index[which] += 1
+		if source == Pad.KEYBOARD or token in ["b", "a"]: consumed = true
+		if cheat_index[which] < code.size(): continue
+		cheat_index[which] = 0
+		if which == 0: giant_cheat = true
+		else: scampi_cheat = true
+		scene.cheer_cheat(["giant", "scampi"][which])
 		Sfx.play("unlock", 0.0, -5.0)
 	return consumed
 
@@ -179,7 +199,7 @@ func cheat_input(token: String, source: String) -> bool:
 func swap_scene(make: Callable, floor := "") -> void:
 	while swapping: await get_tree().process_frame
 	swapping = true
-	cheat_index = 0
+	cheat_index = [0, 0]
 	pad.reset_focus()
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dive: Dive = null
@@ -219,6 +239,13 @@ func screen(control: Control) -> Control:
 	return control
 
 func show_menu() -> void:
+	# Once, right after the last one.
+	if scampi_available() and not settings.crowned:
+		settings.crowned = true
+		note.hush()
+		Store.write(SETTINGS, settings)
+		show_feats()
+		return
 	Sfx.tune("music_menu")
 	swap_scene(func():
 		var menu := MenuScreen.new()
@@ -226,7 +253,7 @@ func show_menu() -> void:
 		var kept := Saved.read(Saved.MATCH)
 		if not kept.is_empty(): menu.kept = Words.MENU.play_on % [Words.GAMES[kept.card][0], kept.battle.round_no]
 		menu.mission = running(Campaign.restore())
-		menu.fresh = settings.played < 1 and settings.drilled.is_empty() and settings.found.is_empty() and menu.kept == "" and not Campaign.exists()
+		menu.fresh = settings.played < 1 and settings.drilled.is_empty() and settings.found.is_empty() and settings.feats.is_empty() and menu.kept == "" and not Campaign.exists()
 		menu.learn.connect(show_drill.bind(0, true))
 		menu.resume.connect(resume_match)
 		add_child(menu)
@@ -235,6 +262,7 @@ func show_menu() -> void:
 		menu.net.connect(show_net)
 		menu.settings.connect(show_pause.bind(true))
 		menu.finds.connect(show_finds)
+		menu.feats.connect(show_feats)
 		menu.train.connect(show_drills)
 		return menu)
 
@@ -245,6 +273,30 @@ func show_finds() -> void:
 		finds.back.connect(show_menu)
 		return screen(finds))
 
+func show_feats() -> void:
+	Sfx.tune("music_menu")
+	swap_scene(func():
+		var page := FeatsScreen.new()
+		page.earned = settings.feats
+		page.crewed = settings.crewed
+		page.back.connect(show_menu)
+		return screen(page))
+
+## What the people at this computer have just done, if anything.
+func note_feats(view: BattleView, events: Array[Dictionary]) -> void:
+	var here := range(view.battle.teams).filter(func(team): return view.brains[team] == -1 and (view.owners.is_empty() or view.link == null or view.owners[team] == view.link.me))
+	watch.see(events, view.battle, here)
+	var whole := scampi_available()
+	for key in watch.got:
+		if key in settings.feats: continue
+		settings.feats.append(key)
+		note.announce(FeatsScreen.MARKS[key], Words.FEATS.pop % [settings.feats.size(), Feats.LIST.size()], Words.FEATS.list[key][0])
+	if scampi_available() and not whole: note.announce("clap", Words.FEATS.title, Words.FEATS.prize)
+	if not watch.got.is_empty() or view.battle.winner >= 0:
+		settings.crewed = watch.crews.duplicate()
+		Store.write(SETTINGS, settings)
+	watch.got.clear()
+
 ## Somebody poked a thing in the reef; the first time it goes to the collection.
 func note_find(toy: Toy) -> void:
 	if toy.kind in settings.found: return
@@ -254,6 +306,7 @@ func note_find(toy: Toy) -> void:
 	battle_view.hud.popup(toy.global_position + Vector3(0, 0.2, 0), Words.FINDS.pop % [settings.found.size(), Toy.KINDS.size()], Ui.GOLD, 30)
 
 func show_drills() -> void:
+	Drills.whole = scampi_available(false)
 	Sfx.tune("music_menu")
 	swap_scene(func():
 		var page := DrillsScreen.new()
@@ -264,6 +317,7 @@ func show_drills() -> void:
 
 ## `lead`: straight from the menu, before the campaign.
 func show_drill(index: int, lead := false) -> void:
+	Drills.whole = scampi_available(false)
 	mission = ""
 	Sfx.tune("music_reef", -8.0)
 	swap_scene(func():
@@ -290,7 +344,7 @@ func show_drill(index: int, lead := false) -> void:
 			Store.write(SETTINGS, settings))
 		guide.next.connect(func():
 			if swapping: return
-			if index + 1 < Drills.LIST.size(): show_drill(index + 1)
+			if index + 1 < Drills.many(): show_drill(index + 1)
 			else: show_drills())
 		return view)
 
@@ -328,8 +382,9 @@ func show_crew(fixed := false) -> void:
 		crew.mode = mode
 		crew.fixed = fixed
 		crew.giant_allowed = not fixed and giant_available(link != null)
+		crew.scampi_allowed = not fixed and scampi_available(link != null)
 		crew.crews = [LevelGen.usual(Defs.TEAM), LevelGen.usual(Defs.TEAM)] if fixed else crews.get(mode, [])
-		if not crew.giant_allowed: crew.crews = crew.crews.map(CrewScreen.without_giant)
+		if not fixed: crew.crews = crew.crews.map(earned_crew.bind(link != null))
 		crew.drivers = settings.drivers.duplicate()
 		# Alone against one is a duel; the third seat invites somebody.
 		if mode == "last" and crew.drivers[2] < -1 and crew.crews.is_empty(): crew.drivers[2] = 1
@@ -342,7 +397,7 @@ func show_crew(fixed := false) -> void:
 			# A new guest must select their own earned reward, rather than inheriting a
 			# special creature stored in a seat from a previous local match.
 			for who in mini(crew.crews.size(), crew.owners.size()):
-				if crew.owners[who] > 0: crew.crews[who] = CrewScreen.without_giant(crew.crews[who])
+				if crew.owners[who] > 0: crew.crews[who] = CrewScreen.plain(crew.crews[who])
 			crew.changed.connect(lay_table)
 			lay_table.call_deferred()
 		crew.back.connect(show_pick)
@@ -371,7 +426,7 @@ static func seated(flags: Array, who: Array) -> Array:
 func plan_match() -> Array:
 	var setup := {"seed": randi_range(1, 999999), "game": game, "mode": Defs.CARDS[card], "first": first}
 	if not Defs.GAMES[game].all: return [setup, settings.drivers.slice(0, 2)]
-	if link == null and not giant_available(false): crews[setup.mode] = crews[setup.mode].map(CrewScreen.without_giant)
+	if link == null: crews[setup.mode] = crews[setup.mode].map(earned_crew.bind(false))
 	var who := range(crews[setup.mode].size()).filter(func(w): return settings.drivers[w] > -2)
 	if link != null: who = range(seats[0].size()).filter(func(w): return seats[0][w] > -2)
 	setup.crews = who.map(func(w): return crews[setup.mode][w])
@@ -403,7 +458,7 @@ func show_match() -> void:
 ## Everything that is done from now on goes to the disk, with what a rematch needs.
 func keep_match(view: BattleView) -> void:
 	view.changed.connect(func(): Saved.write(Saved.MATCH, view.battle, {"drivers": view.brains, "scenery": scenery, "card": card, "first": first, "biome": biome,
-		"seats": settings.drivers, "crews": crews.get(Defs.CARDS[card], []), "worn": worn}))
+		"seats": settings.drivers, "crews": crews.get(Defs.CARDS[card], []), "worn": worn, "feats": watch.pack()}))
 
 ## Back to the match that was left, as if nothing had happened.
 func resume_match() -> void:
@@ -426,12 +481,12 @@ func resume_match() -> void:
 	Sfx.tune("music_" + kept.battle.biome, -6.0)
 	swap_scene(func():
 		Ui.wear(worn[0], worn[1])
-		var view := open_board(kept.battle, kept.drivers, kept.scenery)
+		var view := open_board(kept.battle, kept.drivers, kept.scenery, [], kept)
 		keep_match(view)
 		view.finished.connect(show_result)
 		return view, kept.battle.biome)
 
-func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999), owners := []) -> BattleView:
+func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999), owners := [], kept := {}) -> BattleView:
 	scenery = around
 	var view := BattleView.new()
 	add_child(view)
@@ -441,6 +496,11 @@ func open_board(battle: Battle, drivers: Array, around := randi_range(1, 999999)
 	view.comics = settings.comics
 	view.setup(battle, scenery, drivers, link if not owners.is_empty() else null, owners)
 	view.toys.poked.connect(note_find)
+	watch = Feats.new()
+	watch.crews = settings.crewed.duplicate()
+	if kept.is_empty(): watch.late = battle.round_no > 1
+	else: watch.refill(kept.get("feats"))
+	view.acted.connect(func(events: Array[Dictionary]): note_feats(view, events))
 	return view
 
 func show_result(battle: Battle) -> void:
@@ -644,8 +704,8 @@ func reseat() -> void:
 	var before: Array = scene.owners.duplicate()
 	scene.owners = seat_friends(scene.drivers, scene.crews.size())
 	for who in mini(before.size(), scene.owners.size()):
-		if before[who] != scene.owners[who] and (scene.owners[who] > 0 or not giant_available(true)):
-			scene.crews[who] = CrewScreen.without_giant(scene.crews[who])
+		if before[who] != scene.owners[who]:
+			scene.crews[who] = CrewScreen.plain(scene.crews[who]) if scene.owners[who] > 0 else earned_crew(scene.crews[who], true)
 	lay_table()
 
 ## Shows the friends what the table looks like; a guest only says what its own crew is.
@@ -707,8 +767,8 @@ func see_table(message: Dictionary) -> void:
 		page.flags = message.flags.duplicate()
 		page.tones = message.tones.duplicate()
 		var mine: int = page.owners.find(page.me)
-		if mine >= 0 and not page.giant_allowed and page.crews[mine].any(func(one): return one.kind == "giant"):
-			page.crews[mine] = CrewScreen.without_giant(page.crews[mine])
+		if mine >= 0 and earned_crew(page.crews[mine], true) != page.crews[mine]:
+			page.crews[mine] = earned_crew(page.crews[mine], true)
 			reshaped = true
 			lay_table.call_deferred()
 		if reshaped:
@@ -728,6 +788,7 @@ func see_table(message: Dictionary) -> void:
 		var page := CrewScreen.new()
 		page.mode = Defs.CARDS[message.card]
 		page.giant_allowed = giant_available(true)
+		page.scampi_allowed = scampi_available()
 		page.me = link.me if link != null else 1
 		fill.call(page)
 		page.back.connect(leave_friends)
@@ -777,7 +838,7 @@ func share_board(battle: Battle, message: Dictionary, past: Array[Battle] = []) 
 	worn = [message.flags, message.tones]
 	swap_scene(func():
 		Ui.wear(worn[0], worn[1])
-		var view := open_board(battle, message.drivers, message.scenery, message.owners)
+		var view := open_board(battle, message.drivers, message.scenery, message.owners, message.get("kept", {}))
 		view.history = past
 		view.limit = message.clock
 		if link != null and link.hosting:
@@ -894,7 +955,7 @@ func sit_down() -> void:
 func keep_table() -> void:
 	if battle_view == null or battle_view.battle.winner >= 0 and battle_view.over: return
 	Saved.write(Saved.TABLE, battle_view.battle, {"drivers": battle_view.brains, "owners": battle_view.owners, "homes": homes, "tickets": link.tickets, "room": link.room.code if link.room != null else "", "scenery": scenery, "card": card, "first": first, "biome": biome,
-		"seats": seats, "crews": crews.get(Defs.CARDS[card], []), "worn": worn})
+		"seats": seats, "crews": crews.get(Defs.CARDS[card], []), "worn": worn, "feats": watch.pack()})
 
 ## The host opens a match again after it went away; the friends find their seats by their tickets.
 func reopen_table() -> void:
@@ -922,7 +983,7 @@ func reopen_table() -> void:
 	if kept.battle.winner >= 0:
 		playing = true
 		show_result(kept.battle)
-	else: share_board(kept.battle, {"drivers": kept.drivers, "owners": kept.owners, "scenery": kept.scenery, "flags": worn[0], "tones": worn[1], "missing": missing, "clock": Link.CLOCKS[settings.clock]})
+	else: share_board(kept.battle, {"drivers": kept.drivers, "owners": kept.owners, "scenery": kept.scenery, "flags": worn[0], "tones": worn[1], "missing": missing, "clock": Link.CLOCKS[settings.clock], "kept": kept})
 
 # --- the campaign ------------------------------------------------------------------------
 
@@ -993,13 +1054,13 @@ func show_mission(id: String) -> void:
 	var setup := campaign.setup(id, randi_range(1, 999999))
 	board_mission(LevelGen.make(setup), campaign.level, randi_range(1, 999999))
 
-func board_mission(battle: Battle, level: int, around: int) -> void:
+func board_mission(battle: Battle, level: int, around: int, kept := {}) -> void:
 	Sfx.tune("music_boss" if mission in ["boss", "self", "lawyer"] else "music_" + battle.biome, -6.0)
 	swap_scene(func():
-		var view := open_board(battle, [-1, level], around)
+		var view := open_board(battle, [-1, level], around, [], kept)
 		# Who went and with what: on the map the crew may be changed meanwhile.
 		var fit := campaign.fit.duplicate(true)
-		view.changed.connect(func(): Saved.write(Saved.MISSION, view.battle, {"drivers": view.brains, "scenery": scenery, "mission": mission, "fit": fit}))
+		view.changed.connect(func(): Saved.write(Saved.MISSION, view.battle, {"drivers": view.brains, "scenery": scenery, "mission": mission, "fit": fit, "feats": watch.pack()}))
 		view.finished.connect(close_mission)
 		return view, battle.biome)
 
@@ -1017,7 +1078,7 @@ func resume_mission() -> void:
 	campaign.fit = kept.fit
 	campaign.tidy(false)
 	if kept.battle.winner >= 0: close_mission(kept.battle)
-	else: board_mission(kept.battle, kept.drivers[1], kept.scenery)
+	else: board_mission(kept.battle, kept.drivers[1], kept.scenery, kept)
 
 func close_mission(battle: Battle) -> void:
 	var id := mission

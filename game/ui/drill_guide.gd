@@ -33,7 +33,7 @@ func _ready() -> void:
 	show_me.pressed.connect(demonstrate)
 	onward.hot = true
 	onward.font_size = 36
-	if index == Drills.LIST.size() - 1: onward.caption = Words.DRILL.all
+	if index == Drills.many() - 1: onward.caption = Words.DRILL.all
 	if lead: onward.caption = Words.DRILL.onto
 	onward.pressed.connect(func(): proceed())
 	more.font_size = 26

@@ -6,7 +6,7 @@ static var cache := {}
 static var wholes := {}         # label -> [picture, where it lies when the square one is Rect2(0, 0, 1, 1)]: with every claw and feeler that the square cuts off
 static var wanted := []       # signs in other colours are only taken when somebody wears them
 var busy := false
-const FLOORS := {"reef": "reef", "vents": "vent", "garden": "anemone", "wreck": "engine"}      # what stands for each floor
+const FLOORS := {"reef": "reef", "vents": "vent", "garden": "anemone", "wreck": "engine", "mud": "den"}      # what stands for each floor
 
 ## Everybody is seen the way nobody else looks, close enough to be told apart in a small square:
 ## turned by, seen from how high, looking at, how far, how high the big claw is and how wide open.
@@ -20,15 +20,17 @@ const FACES := {
 	"crayfish": [-52.0, 24.0, Vector3(-0.02, 0.62, 0.0), 3.7, 0.4, 0.7],          # the tail up like a crane
 	"isopod": [-46.0, 40.0, Vector3(0.02, 0.36, 0.02), 3.4, 0.4, 0.7],              # a dome of rings and three-cornered eyes
 	"spiny": [-50.0, 38.0, Vector3(0.34, 0.46, 0.02), 3.6, 0.25, 0.0],            # horns, thorns and a lance
+	"scampi": [-40.0, 44.0, Vector3(0.30, 0.44, 0.04), 3.9, 0.35, 0.8],            # black eyes and a pair of tweezers
 	"giant": [-28.0, 50.0, Vector3(0.10, 0.80, 0.0), 2.75, 0.5, 0.8],              # horns, lanterns and the name on his back
 }
 
 static func total() -> int: return FACES.size() * Ui.FACTIONS.size() + Ui.FACTIONS.size() + Defs.MODULES.size() + Defs.SUPPLIES.size() + FLOORS.size() + Toy.KINDS.size()
 
 ## Colour, sign, and whether he looks to the left: that is a picture of its own only for the giant, others get mirrored.
-static func of(kind: String, tone := 0, flag := tone, left := false) -> Texture2D:
+static func of(kind: String, tone := 0, flag := tone, left := false, skin := "") -> Texture2D:
 	if not FACES.has(kind): return cache.get(label([kind]))
 	var entry := [kind, tone, flag, left and kind == "giant"]
+	if skin != "": entry.append(skin)
 	if cache.has(label(entry)): return cache[label(entry)]
 	if entry not in wanted: wanted.append(entry)
 	# Until it is ready, the sign that usually goes with the colour.
@@ -52,6 +54,7 @@ func build() -> void:
 	await take(list + (Defs.MODULES.keys() + Defs.SUPPLIES + FLOORS.keys() + Toy.KINDS.map(func(k): return "toy_" + k)).map(func(k): return [k]))
 
 func take(list: Array) -> void:
+	if DisplayServer.get_name() == "headless": return      # nothing is drawn without a window; the pages do without faces
 	busy = true
 	list = list.filter(func(entry): return not cache.has(label(entry)))
 	var booths: Array[SubViewport] = []
@@ -99,7 +102,7 @@ func seat(viewport: SubViewport, entry: Array) -> Node3D:
 		var face: Array = FACES[kind]
 		node = BorgActor.new()
 		viewport.add_child(node)
-		node.setup(kind, entry[1], entry[2], entry[3])
+		node.setup(kind, entry[1], entry[2], entry[3], entry[4] if entry.size() > 4 else "")
 		# Writing must not be seen in a mirror: he turns round himself, everybody else is flipped by Ui.face().
 		var turned: bool = entry[3]
 		node.yaw = deg_to_rad(-180.0 - face[0] if turned else face[0])

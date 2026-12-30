@@ -31,6 +31,9 @@ func explore(index: int, b: Battle, seen: Array, tally: Array, known: Dictionary
 	if last: tally[1] += 1
 
 func _initialize() -> void:
+	Drills.whole = false
+	expect(Drills.LIST.slice(Drills.many()).all(func(d): return d.ours[0][0] == "scampi") and Drills.LIST.slice(0, Drills.many()).all(func(d): return d.ours[0][0] != "scampi"), "nobody hears of the langoustine before she is earned")
+	Drills.whole = true
 	expect(Drills.ROWS.reduce(func(a, b): return a + b) == Drills.LIST.size() and Words.DRILL.rows.size() == Drills.ROWS.size(), "the rows are full")
 	var attacks := {}
 	var modules := {}
@@ -45,7 +48,7 @@ func _initialize() -> void:
 		for number in b.loose.values():
 			if b.is_supply(number): supplies[b.kind_of(number)] = true
 		expect(Words.DRILLS.has(key) and Words.DRILLS[key].size() == 3, key + " has its words")
-		expect(b.team(0).all(func(u): return u.steps == Defs.BORGS[u.kind].get("steps", Defs.STEPS) + b.team(0).filter(func(v): return b.wears(v,"battery")).size()), key + " starts with all its steps")
+		expect(b.team(0).all(func(u): return u.steps == Defs.borg(u.kind).get("steps", Defs.STEPS) + b.team(0).filter(func(v): return b.wears(v,"battery")).size()), key + " starts with all its steps")
 		expect(not Drills.met(index, b, seen), key + " is not done yet")
 		var done := true
 		for command in Drills.commands(index):

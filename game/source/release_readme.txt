@@ -33,15 +33,15 @@ ZAČNI TADY
 Jazyk přepneš v menu pod „Nastavení a nápověda“ (Česky / English).
 Dej Zápas a první kartu, První hra. Naučí tě chodit, praštit, urvat a nacvaknout.
 Proti počítači nebo ve dvou u jednoho počítače, to si vybereš na stejné obrazovce.
-Nevíš, kdy který útok použít? V menu dej Cvičiště: třiadvacet krátkých úloh, každá na jeden trik.
+Nevíš, kdy který útok použít? V menu dej Cvičiště: 43 krátkých úloh, každá na jeden trik.
 
 
 HRA PO SÍTI
 
 1. Všichni musí mít stejnou verzi hry.
-2. Ve stejné domácí síti: jeden dá Hra po síti a Založit, ostatní ho uvidí v seznamu.
-3. Každý jinde: zapněte si všichni stejnou VPN, třeba Tailscale, ZeroTier nebo Hamachi. Kdo hru založil, pošle ostatním svou adresu.
-4. Když se počítač zeptá na firewall, povol hru pro důvěryhodnou místní síť. Ve Windows může hostitel otevřít Hra po síti → Firewall Windows → Povolit LAN. Používá TCP 24816 a UDP 24817.
+2. Každý jinde: jeden dá Hra po síti a Přes internet. Ukáže se mu kód místnosti a ten pošle ostatním. Účet ani VPN není potřeba.
+3. Ve stejné domácí síti: jeden dá Hra po síti a V domácí síti, ostatní ho uvidí v seznamu.
+4. Když se v domácí síti počítač zeptá na firewall, povol hru pro důvěryhodnou místní síť. Ve Windows může hostitel otevřít Hra po síti → Firewall Windows → Povolit LAN. Používá TCP 24816 a UDP 24817.
 
 
 CO NÁS ZAJÍMÁ

@@ -91,8 +91,20 @@ const LIST := [
 		"want": {"use": "glue", "out": 1}, "way": [[0, "move", Vector2i(-1, 0)], [0, "base", Vector2i(0, 0)]]},
 	{"key": "espresso", "icon": "espresso", "loose": {Vector2i(0, 0): "espresso"}, "ours": [["lobster", Vector2i(-2, 0)]], "theirs": [["crab", Vector2i(1, 0), "", {"hp": 3}], ["shrimp", Vector2i(0, 1), "", {"hp": 3}]], "fury": true, "fury_start": 5,
 		"want": {"use": "espresso", "bang": "whirl", "out": 2}, "way": [[0, "move", Vector2i(0, 0)], [0, "bang", Vector2i(1, 0)]]},
+	{"key": "hole", "icon": "fall", "cells": {Vector2i(-2, 0): "hole", Vector2i(2, 0): "hole", Vector2i(0, 0): "rock", Vector2i(0, -1): "rock", Vector2i(0, 1): "rock"}, "ours": [["lobster", Vector2i(-3, 1)]], "theirs": [["crab", Vector2i(3, 0), "", {"hp": 2}]],
+		"want": {"out": 1}, "way": [[0, "move", Vector2i(-2, 0)], [0, "base", Vector2i(3, 0)]]},
+	# The last ones are for whoever has earned the langoustine; until then nobody learns of them.
+	{"key": "pinch", "icon": "pinch", "ours": [["scampi", Vector2i(-3, 1)]], "theirs": [["crab", Vector2i(0, 0), "saw"], ["lobster", Vector2i(2, -1), "armor"]],
+		"want": {"attack": "pinch", "wear": "saw"}, "way": [[0, "move", Vector2i(-1, 0)], [0, "base", Vector2i(0, 0)]]},
+	{"key": "bang_burrow", "icon": "burrow", "cells": {Vector2i(-1, 0): "rock", Vector2i(-1, 1): "rock", Vector2i(0, -1): "rock", Vector2i(3, 0): "abyss"}, "ours": [["scampi", Vector2i(-3, 1)]], "theirs": [["crab", Vector2i(1, 0)]], "fury": true,
+		"want": {"bang": "burrow", "fall": 1}, "way": [[0, "move", Vector2i(-2, 0)], [0, "bang", Vector2i(1, 0)]]},
 ]
-const ROWS := [9, 8, 6, 8, 5, 4]      # own attacks, modules, all together
+const ROWS := [9, 8, 6, 8, 5, 7]      # own attacks, modules, all together, tantrums, equipment, supplies and the rest
+const EARNED := 2                     # how many at the end wait for the langoustine
+static var whole := false             # she is here
+
+static func many() -> int: return LIST.size() - (0 if whole else EARNED)
+static func in_row(row: int) -> int: return ROWS[row] - (EARNED if row == ROWS.size() - 1 and not whole else 0)
 const PLAYER := 0
 
 ## Which row an exercise is in, and which one of it.
@@ -111,7 +123,9 @@ static func make(index: int) -> Battle:
 	var drill: Dictionary = LIST[index]
 	var b := Battle.new()
 	b.cells = LevelGen.plain()
-	for cell in drill.get("cells", {}): b.cells[cell].t = drill.cells[cell]
+	for cell in drill.get("cells", {}):
+		if drill.cells[cell] == "hole": b.cells[cell].hole = true
+		else: b.cells[cell].t = drill.cells[cell]
 	b.game = 2
 	b.fury_full = Defs.FURY if drill.get("fury", false) else 0
 	b.crate_every = 99

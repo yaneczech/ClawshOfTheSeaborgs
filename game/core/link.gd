@@ -14,7 +14,7 @@ signal ended(why: String)          # guest: the connection is over; a key of Wor
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 12               # raise whenever the rules or the messages change; link_test reminds of the rules
+const PROTOCOL := 13               # raise whenever the rules or the messages change; link_test reminds of the rules
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
@@ -410,7 +410,7 @@ static func fair_crew(crew: Variant, mode: String) -> bool:
 		var spare_count: int = 1 if one.kind == "giant" else plan.get("spares", 0)
 		if not spares is Array or spares.size() != spare_count or not spares.all(func(s): return s is String and Defs.MODULES.has(s)): return false
 		if one.kind == "giant" and (plan.crew < 2 or Defs.slot(one.module) != "claw" or Defs.slot(spares[0]) != "back"): return false
-		if one.size() != (3 if spare_count > 0 else 2): return false
+		if not Skins.fits(one.get("skin", ""), one.kind) or one.size() != (3 if spare_count > 0 else 2) + int(one.has("skin")): return false
 	return Defs.crew_cost(crew) == plan.crew
 
 static func whole(value: Variant, low: int, high: int) -> bool: return value is int and value >= low and value <= high

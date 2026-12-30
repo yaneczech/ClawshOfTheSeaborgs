@@ -41,9 +41,19 @@ func run() -> void:
 	if FileAccess.file_exists(App.SETTINGS): DirAccess.remove_absolute(App.SETTINGS)
 	Picture.take({"window": -7, "fps": 99, "scale": "x", "edges": 1e9})
 	expect(Picture.now.window == 0 and Picture.now.fps == 4 and Picture.now.scale == 0 and Picture.now.edges == 3, "a damaged file brings nothing impossible")
-	expect(Picture.take({}, "Windows").window == 2 and Picture.take({}, "macOS").window == 0 and Picture.take({}, "Linux").window == 0, "Windows starts on the whole screen, the others in a window")
-	expect(Picture.take({"window": 0.0}, "Windows").window == 2, "also when an older version wrote down a window nobody chose")
-	expect(Picture.take({"window": 0.0, "chosen": 1.0}, "Windows").window == 0, "but a chosen window stays")
+	Picture.start = 2
+	expect(Picture.take({}).window == 2, "the game starts on the whole screen")
+	expect(Picture.take({"window": 0.0}).window == 2, "also when an older version wrote down a window nobody chose")
+	expect(Picture.take({"window": 0.0, "chosen": 1.0}).window == 0, "but a chosen window stays")
+	Picture.take({})
+	Picture.apply(root)
+	await wait(2.5)
+	expect(Picture.full(root), "and it really fills the screen")
+	Picture.start = 0
+	Picture.take({})
+	Picture.apply(root)
+	await wait(2.5)
+	expect(not Picture.full(root), "the tests stay in a window")
 	Picture.take({})
 	for index in Picture.PRESETS.size():
 		Picture.now.merge(Picture.PRESETS[index], true)

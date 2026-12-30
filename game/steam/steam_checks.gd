@@ -34,12 +34,12 @@ static func check(exported := false) -> bool:
 ## cannot detect that a newly defined module is missing from a release.
 static func assets_missing() -> Array[String]:
 	var missing: Array[String] = []
-	var models := Defs.BORGS.keys() + Defs.MODULES.keys() + Defs.SUPPLIES + ["giant"] + Portraits.FLOORS.values()
+	var models := Defs.BORGS.keys() + Defs.MODULES.keys() + Defs.SUPPLIES + Defs.EARNED.keys() + Portraits.FLOORS.values()
 	for label in models:
 		var path := "res://game/assets/models/%s.glb" % label
 		if not ResourceLoader.exists(path, "PackedScene"): missing.append(path)
 	var sounds := Sfx.GAIN.keys() + Sfx.VARIANTS.keys()
-	for kind in Defs.BORGS.keys() + ["giant"]: sounds.append("walk_" + kind)
+	for kind in Defs.BORGS.keys() + Defs.EARNED.keys(): sounds.append("walk_" + kind)
 	for label in sounds:
 		if label == "step": continue
 		var variants: int = 4 if label.begins_with("walk_") else Sfx.VARIANTS.get(label, 0)

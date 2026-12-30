@@ -22,13 +22,14 @@ var strikes := 1             # how many it may use
 var belt: Array[int] = []    # spare modules; they fill an empty slot at the start of the turn
 var boss := false            # nobody moves it, and the match is about it
 var bounty_claimed := false  # first module torn from the recruited giant in score mode
+var skin := ""               # only how it looks, see Skins
 var guard := false           # the hermit already used up its tin for this round
 
 func clone() -> Borg:
 	var b := Borg.new()
 	b.id = id; b.kind = kind; b.team = team; b.pos = pos; b.hp = hp; b.max_hp = max_hp; b.dir = dir
 	b.alive = alive; b.claw = claw; b.back = back; b.steps = steps; b.acted = acted; b.braced = braced
-	b.stuck = stuck; b.bubbled = bubbled; b.guard = guard
+	b.stuck = stuck; b.bubbled = bubbled; b.guard = guard; b.skin = skin
 	b.used = used.duplicate(); b.strikes = strikes; b.belt = belt.duplicate(); b.boss = boss; b.bounty_claimed = bounty_claimed
 	return b
 

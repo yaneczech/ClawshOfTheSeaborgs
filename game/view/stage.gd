@@ -31,6 +31,7 @@ const MOODS := {
 	"vents": [Color("ffe6dc"), 2.75, Color("ff5a50"), 0.8, Color("220a2c")],
 	"garden": [Color("fff0fa"), 2.45, Color("a068f0"), 0.85, Color("1c0f4a")],
 	"wreck": [Color("ecffe8"), 2.45, Color("30c8a8"), 0.85, Color("06282f")],
+	"mud": [Color("ffeccc"), 2.5, Color("5a7ce8"), 0.85, Color("14182e")],
 }
 
 func mood(biome: String) -> void:

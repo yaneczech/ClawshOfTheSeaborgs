@@ -87,7 +87,7 @@ def loudness(x):
     return np.sqrt(np.mean(signal.sosfilt(signal.butter(2, 38, 'highpass', fs=SR, output='sos'), shelf, axis=0) ** 2))
 
 
-def tonal_match(original, spatial, loop=False):
+def tonal_match(original, spatial, loop=False, max_db=4):
     """Apply the same smooth, minimum-phase correction to both ears."""
     f, ref = signal.welch(original, SR, nperseg=N, axis=0)
     _, actual = signal.welch(spatial, SR, nperseg=N, axis=0)
@@ -98,7 +98,7 @@ def tonal_match(original, spatial, loop=False):
     gain[f < 28] = gain[np.searchsorted(f, 28)]
     gain[f > 18000] = gain[np.searchsorted(f, 18000)]
     # Broad tonal correction only, not a sharp inverse of the HRTF.
-    gain = np.clip(gain, -np.log(10) * 4 / 20, np.log(10) * 4 / 20)
+    gain = np.clip(gain, -np.log(10) * max_db / 20, np.log(10) * max_db / 20)
     cepstrum = np.fft.irfft(gain, N)
     cepstrum[1:N // 2] *= 2
     cepstrum[N // 2 + 1:] = 0
@@ -109,9 +109,9 @@ def tonal_match(original, spatial, loop=False):
     return signal.oaconvolve(spatial, eq[:, None], axes=0)[:len(original)]
 
 
-def render(path, irs, loop=False):
-    x, rate = sf.read(path, dtype='float64')
-    assert rate == SR and x.shape[1] == 2
+def spatialize(x, irs, loop=False):
+    """Spatialize decoded stereo PCM, keeping the original length and tonal balance."""
+    assert x.ndim == 2 and x.shape[1] == 2
     # Pre-roll from the loop end keeps the ambience seamless at the boundary.
     pre = SR if loop else 0
     source = np.concatenate((x[-pre:], x), axis=0) if loop else x
@@ -121,6 +121,13 @@ def render(path, irs, loop=False):
         for ear in range(2): y[:, ear] += signal.oaconvolve(high[:, side], irs[side, :, ear])[:len(source)]
     y = tonal_match(x, y[pre:], loop)
     y *= loudness(x) / loudness(y)
+    return y
+
+
+def render(path, irs, loop=False):
+    x, rate = sf.read(path, dtype='float64')
+    assert rate == SR
+    y = spatialize(x, irs, loop)
     # Uniform headroom preserves transients and avoids nonlinear soft clipping.
     true_peak = np.max(np.abs(signal.resample_poly(y, 4, 1, axis=0)))
     y *= min(1.0, 10 ** (-1.0 / 20) / true_peak)

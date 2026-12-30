@@ -19,6 +19,7 @@ func wake() -> void:
 
 func sleep() -> void:
 	calm()
+	view.spying = false
 	if not view.busy and not view.over: view.look_at_cell(BattleView.NOWHERE)
 
 ## Forgets a held button; it has to be pressed anew.
@@ -40,6 +41,7 @@ func go(cell: Vector2i) -> void:
 func on_screen(one: Toy) -> Vector2: return view.stage.camera.unproject_position(one.global_position + one.middle)
 
 func process(delta: float) -> void:
+	if not pad.down.get("lt", false): view.spying = false
 	if view.over: return
 	if toy != null:
 		if is_instance_valid(toy) and toy.visible: view.toys.point(on_screen(toy))
@@ -164,6 +166,7 @@ func press(key: String) -> void:
 				if guide.show_me.visible: guide.demonstrate()
 			elif view.hud.stand_in.visible: view.hud.stand_in.pressed.emit()
 			elif view.hud.coach >= 0 and view.hud.next_chip.visible: view.hud.advance()
+			else: view.spying = true
 		"lb", "rb":
 			if view.busy: return
 			view.cycle(-1 if key == "lb" else 1)

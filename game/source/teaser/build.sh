@@ -18,7 +18,7 @@ trap 'rm -f override.cfg' EXIT
 export G F
 film() {
 	rm -rf "${F:?}/$1"; mkdir -p "$F/$1"
-	case $1 in calm|motor|bass|crew|gear|*table|kanji|boss|crab|shrimp|giant|*title|reef|vents|garden|wreck) rate=60;; *) rate=120;; esac
+	case $1 in calm|motor|bass|crew|gear|*table|kanji|boss|crab|shrimp|giant|*title|reef|vents|garden|wreck|mud) rate=60;; *) rate=120;; esac
 	case $1 in en_*) tongue=en;; *) tongue=cs;; esac
 	SHOT=${1#en_} RATE=$rate LANGUAGE=$tongue "$G" --path . --disable-vsync --fixed-fps $rate --write-movie "$F/$1/f.png" -s res://game/source/teaser/shots.gd > "$F/$1/log.txt" 2>&1
 	grep -hE 'REFUSED|SCRIPT ERROR' "$F/$1/log.txt" || true

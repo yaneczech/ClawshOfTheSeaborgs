@@ -307,6 +307,12 @@ func _input(event: InputEvent) -> void:
 			view.select(card[1])
 			get_viewport().set_input_as_handled()
 
+## Whose card the mouse is on, or null.
+func on_card(at := Ui.mouse(self)) -> Borg:
+	if Pad.on: return null
+	for card in cards: if card[0].has_point(at): return view.battle.by_id(card[1].id)
+	return null
+
 ## Everything a balloon must not lie on.
 func panels() -> Array[Rect2]:
 	var high := TILE + GAP + 112 + (METER + GAP if view.battle.fury_full > 0 else 0.0)
@@ -721,8 +727,8 @@ func draw_status() -> void:
 	var rect := Rect2(roundf(size.x * 0.5) - 224, RIM, 448, 56)
 	Ui.plate(self, rect, Color(Ui.PANEL, 0.96), Color(0, 0, 0, 0), false)
 	if view.drill >= 0:
-		Ui.text(self, rect.position + Vector2(0, 38), Words.DRILL.status % [view.drill + 1, Drills.LIST.size()], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
-		Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), view.drill + 1, Drills.LIST.size(), Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
+		Ui.text(self, rect.position + Vector2(0, 38), Words.DRILL.status % [view.drill + 1, Drills.many()], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+		Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), view.drill + 1, Drills.many(), Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
 		return
 	Ui.text(self, rect.position + Vector2(0, 38), Words.BATTLE.round % [battle.round_no, battle.rounds], 30, Ui.PAPER, "head", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 	Ui.gauge(self, Rect2(rect.position + Vector2(0, 52), Vector2(rect.size.x, 4)), battle.round_no, battle.rounds, Ui.PAPER, Color(Ui.PAPER, 0.16), 2.0)
@@ -1013,6 +1019,15 @@ func draw_info() -> void:
 		# Until it is ready, how to get it matters more than what to do with it.
 		lines = [Words.ATTACKS[bang_chip.icon_name][1], Words.TIP % Words.TIPS[bang_chip.icon_name] if view.battle.furious(view.battle.side) else Words.BANG.about]
 		if Defs.ATTACKS[bang_chip.icon_name].damage > 0: lines.append(Words.BATTLE.strength_note)
+	var card := on_card() if view.watched.size() == 1 else null
+	if title == "" and view.watched.size() > 1:
+		title = Words.BATTLE.threats[0]
+		lines = [Words.BATTLE.threats[1]]
+		tint = Ui.PAPER
+	elif title == "" and card != null:
+		title = Words.NAMES[card.kind]
+		tint = Ui.SIDES[card.team]
+		lines = [Words.BATTLE.threat]
 	if title == "" and battle.cells.has(view.hover) and not view.busy:
 		var unit := battle.at(view.hover)
 		var cell: Dictionary = battle.cells[view.hover]
@@ -1028,8 +1043,9 @@ func draw_info() -> void:
 					if number != 0: lines.append("%s: %s" % [Words.SHORT[battle.kind_of(number)], Words.MODULES[battle.kind_of(number)]])
 				if unit.bubbled: lines.append(Words.STATES.bubbled)
 				if view.shown[unit.id].stuck: lines.append(Words.STATES.stuck)
-		elif cell.get("vent", false) or cell.get("anemone", false):
-			var what := "vent" if cell.get("vent", false) else "anemone"
+				if unit.id in view.watched: lines.append(Words.BATTLE.threat)
+		elif cell.get("vent", false) or cell.get("anemone", false) or cell.get("hole", false):
+			var what := "vent" if cell.get("vent", false) else ("anemone" if cell.get("anemone", false) else "hole")
 			title = Words.GROUND[what][0]; lines = [Words.GROUND[what][1]]
 		elif view.hover in battle.exits: title = Words.GROUND.exit[0]; lines = [Words.GROUND.exit[1]]
 		elif battle.boiling(view.hover) and not battle.loose.has(view.hover): title = Words.GROUND.boil[0]; lines = [Words.GROUND.boil[1]]; tint = Ui.RED

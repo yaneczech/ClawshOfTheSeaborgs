@@ -42,6 +42,10 @@ const LOOKS := {
 		"near": ["pebble", "pebble", "stone_a", "seagrass", "drums", "crate", "scallop", "sponge"],
 		"far": [["drums", 0.05, 0.95], ["engine", 0.03, 1.2], ["crate", 0.06, 0.9], ["kelp", 0.16, 1.05], ["seagrass", 0.16, 1.1], ["stone_a", 0.08, 1.3], ["stone_c", 0.07, 1.3], ["polyps", 0.07, 1.0], ["ruffle", 0.05, 1.0], ["fan", 0.05, 1.0]],
 		"props": [["ribs", Vector2(-9.4, -4.4), 1.35], ["ribs", Vector2(-2.6, -8.6), 1.5], ["ribs", Vector2(9.2, -5.4), 1.4], ["ribs", Vector2(-10.6, 2.0), 1.1]]},
+	"mud": {"rock": ["ore"], "ground": {"sand_dark": Vector3(0.078, 0.070, 0.068), "sand_light": Vector3(0.178, 0.156, 0.138), "stone_tint": Vector3(0.74, 0.50, 0.42), "growth": Vector3(0.17, 0.055, 0.02), "crust": Vector3(0.20, 0.07, 0.03)},
+		"near": ["ore", "pebble", "pebble", "stone_a", "seagrass", "scallop", "sponge", "starfish"],
+		"far": [["ore", 0.16, 1.25], ["stone_a", 0.08, 1.3], ["stone_c", 0.08, 1.3], ["kelp", 0.12, 1.0], ["seagrass", 0.16, 1.1], ["sponge", 0.06, 1.0], ["fan", 0.08, 1.0], ["crate", 0.02, 0.9], ["polyps", 0.05, 1.0]],
+		"props": [["ore", Vector2(-8.9, -4.6), 2.3], ["ore", Vector2(9.0, -4.8), 2.1], ["anchor", Vector2(-2.6, -8.4), 1.5]]},
 }
 const FLAT := ["pebble", "starfish", "scallop", "seagrass", "can"]
 var smokers := {}                 # cell -> {glow, smoke, heat} of the vents
@@ -308,12 +312,13 @@ func decorate(scenery_seed: int) -> void:
 		if battle.has(cell, "vent"): add_vent(cell)
 		elif battle.cells[cell].t == "rock": put.call(look.rock[rng.randi() % look.rock.size()], Hex.to_world(cell), rng.randf_range(0.92, 1.0), 0.10)
 		if battle.has(cell, "anemone"): put.call("anemone", Hex.to_world(cell), 1.0, -0.05)
+		if battle.has(cell, "hole"): put.call("den", Hex.to_world(cell), 1.0, 0.0)
 	for tries in 1500:
 		var at := Vector2(rng.randf_range(-16, 16), rng.randf_range(-12.4, 11))
 		var cell := Hex.from_world(at)
 		if battle.cells.has(cell):
 			# Only small things, and only in the corners of cells: the board has to stay readable.
-			if battle.cells[cell].t != "sand" or battle.has(cell, "anemone") or battle.cells[cell].flow >= 0 or at.distance_to(Hex.to_world(cell)) < 0.72 or rng.randf() < 0.72: continue
+			if battle.cells[cell].t != "sand" or battle.has(cell, "anemone") or battle.has(cell, "hole") or battle.cells[cell].flow >= 0 or at.distance_to(Hex.to_world(cell)) < 0.72 or rng.randf() < 0.72: continue
 			var roll := rng.randf()
 			put.call("pebble" if roll < 0.55 else ("seagrass" if roll < 0.80 else ("scallop" if roll < 0.92 else "starfish")), at, rng.randf_range(0.14, 0.26))
 			continue

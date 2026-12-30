@@ -57,6 +57,17 @@ func run() -> void:
 		await button(code)
 	expect(app.giant_cheat and app.scene is MenuScreen, "controller Konami code unlocks without selecting a menu item")
 	shot("pad_cheat")
+	expect(not app.scampi_cheat, "his codes do not let the langoustine in")
+	app.giant_cheat = false
+	for code in [KEY_I, KEY_D, KEY_D, KEY_Q, KEY_D]: await key(code)
+	expect(app.scampi_cheat and not app.giant_cheat and app.scampi_available(false) and not app.scampi_available(true), "IDDQD lets in only her, and only for local play")
+	shot("scampi_cheat")
+	app.scampi_cheat = false
+	for code in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_B, JOY_BUTTON_A]:
+		await button(code)
+	expect(app.scampi_cheat and not app.giant_cheat and app.scene is MenuScreen, "the other way round it is hers on a controller")
+	app.scampi_cheat = false
+	app.giant_cheat = true
 	app.card = 2
 	app.game = 2
 	app.show_crew()
@@ -67,13 +78,13 @@ func run() -> void:
 	page.crews[0] = LevelGen.usual(["spiny", "crab", "shrimp"])
 	page.turn(0, 0, "kind", 1)
 	await wait(0.3)
-	expect(page.crews[0].size() == 2 and page.crews[0][0].kind == "giant" and Link.fair_crew(page.crews[0], "match"), "selecting Bisque consumes two ordinary slots")
+	expect(page.crews[0].size() == 2 and page.crews[0][0].kind == "giant" and Link.fair_crew(page.crews[0], "match"), "selecting Kanimiso consumes two ordinary slots")
 	shot("crew")
 	page.turn(0, 0, "module", 1)
 	page.turn(0, 0, "0", 1)
 	expect(Link.fair_crew(page.crews[0], "match"), "both of the giant's equipment selectors keep the correct slot")
 	page.turn(0, 0, "kind", -1)
-	expect(page.crews[0].size() == 3 and Link.fair_crew(page.crews[0], "match"), "unselecting Bisque restores three ordinary slots")
+	expect(page.crews[0].size() == 3 and Link.fair_crew(page.crews[0], "match"), "unselecting Kanimiso restores three ordinary slots")
 	page.turn(0, 0, "kind", 1)
 	app.crews.match = page.crews
 	app.giant_cheat = false

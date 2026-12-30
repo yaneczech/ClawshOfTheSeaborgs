@@ -12,13 +12,13 @@
 
 [![Přehrát teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/)
 
-- **Devět korýšů, šestnáct modulů, čtyři dna.** Co má soupeř na sobě, můžeš mít za chvíli ty.
-- **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou.
+- **Devět korýšů, šestnáct modulů, pět den.** Co má soupeř na sobě, můžeš mít za chvíli ty. Desátého korýše získáš, když splníš všech deset úkolů Desatera.
+- **Každý tah vidíš předem.** Hra ukáže zranění, směr odhození i to, kam odletí urvaný modul. Nic se nehází kostkou. Najeď na soupeře a uvidíš i to, kam dosáhne on.
 - **Pět herních režimů a kampaň** s jedenácti misemi a dvěma konci.
 - **Myší i gamepadem,** Xbox nebo PlayStation. Nabídky projdeš i šipkami.
 - **Větší text a klidný obraz,** kdo chce.
-- **Prostorová hudba na sluchátka.** V Nastavení a nápovědě → Hra → Hudební výstup si vyber Stereo, Sluchátka 3D nebo Domácí kino.
-- **U jednoho počítače i po síti,** proti kamarádům, proti počítači, nebo obojí najednou.
+- **Prostorová hudba na sluchátka.** V Nastavení a nápovědě → Hra → Zvukový výstup si vyber Stereo, Sluchátka 3D nebo Domácí kino.
+- **U jednoho počítače, v domácí síti i přes internet,** proti kamarádům, proti počítači, nebo obojí najednou.
 
 | | |
 |---|---|
@@ -48,10 +48,10 @@ První start chvíli trvá, připravuje se grafika. Začni kartou **První hra**
 
 Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí a kam. Krok jde vrátit, dokud nezaútočíš.
 
-![Čtyři dna: útes, sopouchy, sasanky a vrakoviště](docs/dna.jpg)
+![Pět den: útes, sopouchy, sasanky, vrakoviště a nory](docs/dna.jpg)
 
 ### Cvičiště
-Čtyřicet krátkých situací na jeden tah pokrývá všech 28 útoků a Třesků, 16 modulů a 4 zásoby. Cvičení jsou rozdělená do šesti skupin na dvou stranách. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
+Třiačtyřicet krátkých situací na jeden tah pokrývá každý útok i Třesk, 16 modulů, 4 zásoby a záludnosti dna. Dvě se otevřou až s desátým korýšem. Cvičení jsou rozdělená do šesti skupin na dvou stranách. Když něco nevyjde, dáš **Znovu**, nebo si to necháš ukázat. Kdy se který útok hodí, řekne i zápas, stačí najet myší na jeho tlačítko.
 
 ### Další režimy
 - **Souboj:** jeden na jednoho, dva různé útoky za tah, tři náhradní moduly v kapse.
@@ -62,7 +62,11 @@ Než klikneš, hra ukáže zranění, směr odhození i to, který modul odletí
 Na každé místo jde posadit člověka nebo lehký, střední či těžký počítač.
 
 ### Hra po síti
-Jeden hráč hru založí (**Hra po síti → Založit**) a pošle ostatním svou adresu, až tři se k ní připojí. V domácí síti se hra většinou najde sama. Kdo je každý jinde, zapne si se všemi stejnou VPN (Hamachi, ZeroTier, Tailscale, Radmin). Žádný server není potřeba. Všichni musí mít stejnou verzi hry a hostitel musí hru pustit přes firewall (TCP 24816, hledání v okolí UDP 24817). Ve Windows použij na hostitelově počítači **Hra po síti → Firewall Windows → Povolit LAN**, potvrď žádost správce a zkus připojení. K dispozici je i ruční průvodce.
+Jeden hráč hru založí v nabídce **Hra po síti**, až tři se připojí. Všichni musí mít stejnou verzi hry. Během hry si můžete psát v chatu a hostitel může omezit čas na tah.
+
+**Přes internet:** hostitel tuhle možnost vybere, dostane devítimístný kód místnosti a pošle ho ostatním. Účet ani VPN není potřeba, spojení zařídí služba Epic Online Services. Co se při tom posílá, popisuje stránka [Soukromí](https://yaneczech.github.io/ClawshOfTheSeaborgs/soukromi.html).
+
+**V domácí síti:** hra se většinou najde sama, jinak hostitel pošle svou adresu. Internet k tomu není potřeba. Hostitel musí hru pustit přes firewall (TCP 24816, hledání v okolí UDP 24817). Ve Windows použij na hostitelově počítači **Hra po síti → Firewall Windows → Povolit LAN**, potvrď žádost správce a zkus připojení. K dispozici je i ruční průvodce.
 
 Když kamarádovi vypadne spojení, hra na něj minutu počká a sama ho zkouší vrátit. Pak za něj hraje počítač, ale vrátit se může, dokud zápas trvá (**Hra po síti → Vrátit se do hry**). Zápas hostitele se ukládá, takže ho po pádu nebo odchodu může otevřít znovu (**Otevřít znovu**).
 

@@ -14,7 +14,7 @@ func _initialize() -> void:
 		var ordinary := LevelGen.random_crew(rng)
 		var giant := {"kind": "giant", "module": claws[rng.randi_range(0, claws.size() - 1)], "spares": [backs[rng.randi_range(0, backs.size() - 1)]]}
 		var recruited := [giant, ordinary[2]]
-		var biome: String = Defs.BIOMES.keys()[number % 4]
+		var biome: String = Defs.BIOMES.keys()[number % Defs.BIOMES.size()]
 		for side in 2:
 			var crews := [recruited, normal] if side == 0 else [normal, recruited]
 			var battle := LevelGen.make({"seed": 5000 + number, "game": 2, "mode": mode, "first": 0, "crews": crews, "biome": biome})

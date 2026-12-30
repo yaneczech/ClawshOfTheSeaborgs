@@ -28,6 +28,7 @@ var go := SeaPage.main_chip(Words.CREW.fight)
 var shuffle := Chip.new(Words.CREW.shuffle, Vector2.ZERO, Vector2(120, 64), "link")
 var leave := Chip.new(Words.CREW.back, Vector2.ZERO, Vector2(120, 64), "link")
 var giant_allowed := false
+var scampi_allowed := false
 var benched := {}              # the slot temporarily given to the giant
 var fixed := false                 # introductory matches have a fixed crew and floor
 var player_step := -1
@@ -168,12 +169,19 @@ func give(what: Array, who: int, one: int) -> void:
 	what[what.find(one)] = what[who]
 	what[who] = one
 
-## Restore a full ordinary crew when the temporary unlock is unavailable.
-static func without_giant(crew: Array) -> Array:
+## A full crew without those that have not been earned here.
+static func plain(crew: Array, giant := false, scampi := false) -> Array:
+	var free := func(taken: Array) -> String: return Defs.BORGS.keys().filter(func(k): return taken.all(func(one): return one.kind != k))[0]
+	if not scampi and crew.any(func(one): return one.kind == "scampi"):
+		crew = crew.duplicate(true)
+		for one in crew: if one.kind == "scampi":
+			one.kind = free.call(crew)
+			one.erase("skin")
+	if giant: return crew
 	var result := crew.filter(func(one): return one.kind != "giant")
 	if result.size() == crew.size(): return crew
 	while result.size() < Defs.crew_cost(crew):
-		var kind: String = Defs.BORGS.keys().filter(func(k): return result.all(func(one): return one.kind != k))[0]
+		var kind: String = free.call(result)
 		result.append({"kind": kind, "module": Defs.BORGS[kind].module})
 	return result
 
@@ -186,6 +194,7 @@ func turn(who: int, index: int, what: String, way: int) -> void:
 	var one: Dictionary = crew[index]
 	var all: Array = Defs.BORGS.keys() if what == "kind" else Defs.MODULES.keys()
 	var spare := int(what) if what.is_valid_int() else -1
+	if what == "kind" and scampi_allowed: all.append("scampi")
 	if what == "kind" and giant_allowed and Defs.MODES[mode].crew >= 2: all.append("giant")
 	if one.kind == "giant" and what != "kind":
 		all = all.filter(func(k): return Defs.slot(k) == ("claw" if what == "module" else "back"))
@@ -221,6 +230,7 @@ func turn(who: int, index: int, what: String, way: int) -> void:
 		if is_instance_valid(Pad.active): Pad.active.reset_focus()
 	else:
 		traded = [who, index, what, before]
+		if what == "kind": one.erase("skin")      # it was made for somebody else
 		if spare < 0: one[what] = selected
 		else: one.spares[spare] = selected
 	Sfx.play("select" if what == "kind" else "equip", 0.04, -8.0)
@@ -435,8 +445,10 @@ func pick_floor(kind: String) -> void:
 func draw_floors() -> void:
 	var from := page_rect(0).position.x
 	var room := page_rect(crews.size() - 1).end.x - from
-	var wide := floorf((room - 48) / 4.0)
-	for i in 4:
+	var many := Defs.BIOMES.size()
+	var wide := floorf((room - 16 * (many - 1)) / many)
+	var letters: int = Words.BIOMES.values().map(func(f): return Chip.fit(f[0], 34, wide - 132, "head")).min()      # all the same, by the longest
+	for i in many:
 		var kind: String = Defs.BIOMES.keys()[i]
 		var rect := Rect2(from + i * (wide + 16), row(), wide, ROW)
 		var on := kind == biome
@@ -445,6 +457,6 @@ func draw_floors() -> void:
 		var face := Portraits.of(kind)
 		if face != null: draw_texture_rect(face, Rect2(rect.position + Vector2(12, 8), Vector2(88, 88)), false)
 		var label: String = Words.BIOMES[kind][0]
-		Ui.text(self, rect.position + Vector2(120, 64), label, Chip.fit(label, 34, wide - 132, "head"), Ui.PAPER if on or over else Ui.QUIET, "head")
+		Ui.text(self, rect.position + Vector2(120, 64), label, letters, Ui.PAPER if on or over else Ui.QUIET, "head")
 		if on: draw_rect(Rect2(rect.position, Vector2(wide, 6)), Ui.GOLD)
 		if player_step < 0 and me == 0: spots.append([rect, pick_floor.bind(kind), "%s: %s" % Words.BIOMES[kind]])

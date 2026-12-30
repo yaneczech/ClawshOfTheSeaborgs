@@ -3,12 +3,12 @@ class_name WordsEn
 ## The keys and the shape of every table are those of WordsCs; tests/words_test.gd keeps watch over that.
 
 const SIDES := ["wreckers", "trenchers", "jellies", "kelpers"]
-const NAMES := {"giant": "Bisque", "crab": "Crab", "shrimp": "Shrimp", "lobster": "Lobster", "hermit": "Hermit", "boxer": "Mantis", "fiddler": "Fiddler", "crayfish": "Crayfish", "isopod": "Isopod", "spiny": "Langouste", "charger": "Charger",
+const NAMES := {"giant": "Kanimiso", "crab": "Crab", "shrimp": "Shrimp", "lobster": "Lobster", "hermit": "Hermit", "boxer": "Mantis", "fiddler": "Fiddler", "crayfish": "Crayfish", "isopod": "Isopod", "spiny": "Langouste", "scampi": "Langoustine", "charger": "Charger",
 	"saw": "Chainsaw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
 	"magnet": "Magnet", "bubble": "Bubble gun", "hammer": "Sledgehammer", "torch": "Blowtorch", "eel": "Electric eel", "mortar": "Mortar", "catapult": "Launch spring", "plunger": "Plunger", "rocket": "Rocket booty", "armor": "Reactive armor", "propeller": "Boat propeller", "speaker": "Bass box", "kit": "Last-gasp tin", "brew": "Energy drink", "glue": "Superglue", "espresso": "Espresso"}
 const SHORT := {"saw": "Saw", "harpoon": "Harpoon", "battery": "Battery", "weight": "Dumbbell",
 	"magnet": "Magnet", "bubble": "Bubbler", "hammer": "Hammer", "torch": "Torch", "eel": "Eel", "mortar": "Mortar", "catapult": "Spring", "plunger": "Plunger", "rocket": "Rocket", "armor": "Armor", "propeller": "Propeller", "speaker": "Bass", "kit": "Tin", "brew": "Drink", "glue": "Glue", "espresso": "Espresso"}
-const NICKS := {"crab": "Digger", "shrimp": "Bang", "lobster": "Snips", "hermit": "Tin Can", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Reverse", "isopod": "Cuddles", "spiny": "Antenna"}
+const NICKS := {"crab": "Digger", "shrimp": "Bang", "lobster": "Snips", "hermit": "Tin Can", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Reverse", "isopod": "Cuddles", "spiny": "Antenna", "scampi": "Mole"}
 const TRAITS := {"giant": "10 lives, 2 base steps and 2 different attacks per turn. Has the natural effect of a Dumbbell. Costs 2 slots; counts as two on the hill. In Scrap, its first torn module earns 2 points and a knockout earns 4.", "hermit": "Tin can: the first direct damaging hit between its own turns hurts 1 less. Collisions and boiling water do not count.", "isopod": "Heavyweight: 2 base steps per turn. Batteries and supplies can add more.", "spiny": "Lunge reaches exactly 2 cells. A claw module or tantrum can target adjacent rivals."}
 const STATES := {"bubbled": "In a bubble: cannot brace, flies until an obstacle or chasm when pushed; a dumbbell limits it. The bubble also pops at the end of its turn.", "stuck": "Stuck: cannot move on its own until the end of its next available turn, but can still attack."}
 const BIOMES := {
@@ -16,8 +16,9 @@ const BIOMES := {
 	"vents": ["Vents", "They blow every other round. Don’t stand close!"],
 	"garden": ["Anemones", "Push somebody into one and they stick."],
 	"wreck": ["Wreckage", "Plenty of walls, and more modules on the ground."],
+	"mud": ["Tunnels", "In one hole, out the other."],
 }
-const CREW := {"giant_hint": "Bisque is available in the creature roster (2 slots).", "giant_cost": "2 slots", "giant_cheat": "IDKFA: Bisque unlocked", "giant_temporary": "For this session only, in local matches.", "giant_unlocked": "Bisque unlocked! He takes two crew slots in free matches.", "before": "Before: %s", "title": "Build your crew", "solo": "Pick your shell", "hint": "Use the {arrows|[pad:lb] / [pad:rb] buttons} to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction: a sign and a name, they all play the same. Pick the color beside it.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
+const CREW := {"giant_hint": "Kanimiso is available in the creature roster (2 slots).", "giant_cost": "2 slots", "giant_cheat": "IDKFA: Kanimiso unlocked", "scampi_cheat": "IDDQD: Langoustine unlocked", "giant_temporary": "For this session only, in local matches.", "giant_unlocked": "Kanimiso unlocked! He takes two crew slots in free matches.", "before": "Before: %s", "title": "Build your crew", "solo": "Pick your shell", "hint": "Use the {arrows|[pad:lb] / [pad:rb] buttons} to change creatures and modules. Who plays is set at the top of each panel.", "side": "Faction: a sign and a name, they all play the same. Pick the color beside it.", "worn": "equipped", "pocket": "in pocket", "empty": "This seat is free. Use the button above to put somebody in it.", "fight": "Fight", "shuffle": "Shuffle", "back": "Back"}
 const ATTACKS := {
 	"shove": ["Shove", "A hit of strength 1 on an adjacent creature, including a friend. Pushes it one cell diagonally away, on the side you choose."],
 	"blast": ["Blast", "Blows the first creature in line within 3 cells back 2, including a friend. Only a resulting collision hurts."],
@@ -47,6 +48,8 @@ const ATTACKS := {
 	"tow": ["Tow Away", "A hit of strength 3 on an adjacent rival creature, throwing it over your back up to 3 cells behind you."],
 	"hug": ["Group Hug", "Pulls the first rival within 2 cells in each direction. Hits those who end up adjacent with strength 2. Chargers and the Manager must already be adjacent."],
 	"skewer": ["Kebab", "Hits every rival on the first 2 cells in line with strength 3. Passes friends; rocks stop it."],
+	"pinch": ["Tweezers", "A hit of strength 1 on a neighbor. With an empty claw it also takes the module out of their claw and puts it on at once. Armor prevents the theft."],
+	"burrow": ["Burrow", "Hits a rival within 4 cells from below with strength 3, in any direction, even under obstacles. Throws them 2 cells and comes up in their place. Not while stuck."],
 }
 const TIPS := {
 	"shove": "Look for a rock or a chasm diagonally behind your rival.",
@@ -77,6 +80,8 @@ const TIPS := {
 	"tow": "Keep the chasm behind you, not in front.",
 	"hug": "With a chasm between you, they fall in on the way.",
 	"skewer": "When two rivals stand one right behind the other.",
+	"pinch": "With an empty claw, on whoever has the best gear.",
+	"burrow": "On anybody hiding in the back, ideally in front of a chasm.",
 }
 const TIP := "When: %s"
 const DRILLS := {
@@ -120,8 +125,11 @@ const DRILLS := {
 	"brew": ["Extra steps", "Pick up the energy drink on the way, reach the distant mantis and snip it.", "The drink immediately grants 2 extra steps if the creature can still walk."],
 	"glue": ["Brace on the move", "Step on the glue beside the crab, then snip it.", "Glue braces you immediately while still allowing movement and attacks."],
 	"espresso": ["Charge the tantrum", "Your team needs two tantrum points. Pick up the espresso and knock out both rivals with Blender.", "Espresso adds up to 2 points to the shared tantrum meter."],
+	"hole": ["Shortcut", "The crab hides behind the rocks, too far to walk. Take the tunnel and snip it on the other side.", "Tunnels are connected: in one hole, out the other, at no extra step. You can throw rivals in as well."],
+	"pinch": ["Mind if I borrow it?", "The crab has a saw and the langoustine an empty claw. Take it with the Tweezers.", "She puts a stolen module on at once. Her claw has to be empty, though, and the victim must not wear armor."],
+	"bang_burrow": ["Undermined", "There are rocks between you. Dig below them, knock the crab into the chasm and come up in its place.", "It reaches 4 cells, in line or not. The rival flies away from you, so choose first where to start digging."],
 }
-const DRILL := {"page": "Page %d/%d", "previous": "Previous", "next_page": "Next page", "goal_missing": "Try using the correct ability or collecting the required supply.","title": "Training", "menu": "Training", "rows": ["Own attacks", "Modules", "Combos", "Tantrums", "Equipment", "Supplies"], "status": "Drill %d of %d", "count": "%d of %d", "back": "Back", "start": "Start drill %d", "here": "Start here", "on": "Continue here", "again": "Play again",
+const DRILL := {"page": "Page %d/%d", "previous": "Previous", "next_page": "Next page", "goal_missing": "Try using the correct ability or collecting the required supply.","title": "Training", "menu": "Training", "rows": ["Own attacks", "Modules", "Combos", "Tantrums", "Equipment", "Supplies & seabed"], "status": "Drill %d of %d", "count": "%d of %d", "back": "Back", "start": "Start drill %d", "here": "Start here", "on": "Continue here", "again": "Play again",
 	"show": "Show me", "watch": "Watch this", "yours": "Now you", "retry": "Retry", "won": "Nailed it!", "missed": "Not quite", "missed_about": "Press Retry. Or let me show you.", "onto": "To the campaign", "more": "Next drill", "step": "Step %d of %d", "pause": "Step by step", "go": "Next step", "walks": "%s walks to the marked cell.", "hits": "%s uses %s.",
 	"why": {"far": "%s is out of steps and can’t reach anybody. Get closer first, then attack.", "fall_none": "Nobody fell into the chasm. Stand so that it lies exactly in the direction of the hit.", "fall_held": "The rival is braced and nobody can move it. Break the brace first.", "fall_some": "Only %d of %d fell in. Find a spot from which you hit them all.",
 		"out": "Knocked out %d of %d. Try another spot or another order.", "claw": "It still has its claw. Only a hit for 2 or more rips it off.", "wear": "The claw is on the ground, but nobody fetched it. Step on it with somebody empty-clawed.", "back": "The back module stayed on. The rival has to crash into something.", "back_some": "Only %d of %d lost what was on the back. Knock one into the other."}, "next": "Next", "all": "All drills"}
@@ -156,6 +164,7 @@ const GROUND := {
 	"flow": ["Current", "At round end it carries creatures and loose modules 1 cell. Obstructions stop them; bracing, the Manager and non-slip feet resist the current."],
 	"vent": ["Vent", "At the end of every even round, throws adjacent creatures 2 cells. Bracing, the Manager and non-slip feet resist it."],
 	"anemone": ["Anemone", "Stops movement. A creature forced in cannot move on its own until the end of its next available turn, unless it has non-slip feet."],
+	"hole": ["Tunnel", "The holes are connected. Whoever gets into one, or is knocked into it, comes out of the other. If somebody stands there, they stay in the first."],
 	"crate": ["Crate", "Lands here next round."],
 	"boil": ["Boiling water", "Be here at the end of the round and you lose 2 lives."],
 	"soon": ["Warming up", "Next round the water boils here."],
@@ -195,18 +204,18 @@ const NETS := {"home": "home network", "hamachi": "Hamachi", "zerotier": "ZeroTi
 const GAMES := [
 	["First game", "Walk, whack, rip, snap on."],
 	["Second game", "Now with crates. Skip your attack and you brace."],
-	["Free game", "Nine creatures, sixteen modules, four sea beds and tantrums."],
+	["Free game", "Nine creatures, sixteen modules, five sea beds and tantrums."],
 	["Duel", "One on one. Two attacks a turn and full pockets."],
 	["Last Crab Standing", "Two to four players, no friends, boiling water."],
 	["Scrap Value", "Points for anything you rip off. More crates."],
 	["King of the Heap", "Hold the middle. Whoever stands there, rules."],
 ]
-const BATTLE := {"strength_note": "Strength is base damage. The preview shows the actual outcome.", "end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
+const BATTLE := {"threat": "Purple outline: what it can reach next turn with the gear it has now.", "threats": ["Rivals' reach", "Purple outline: what they can reach next turn with the gear they have now."], "strength_note": "Strength is base damage. The preview shows the actual outcome.", "end": "End turn", "sure": "Press again", "turn": "%s to play", "round": "Round %d of %d", "points": ["action points", "action point", "action points"], "far": "Out of reach", "near": "Too close, back off", "line": "Straight lines only", "blocked": "Something is in the way", "done": "Already attacked",
 	"held": "Holding!", "torn": "Ripped off!", "out": "Knocked out", "fall": "Into the chasm", "broken": "Charger busted", "lost": "Gone", "soon": "next round", "chain": "Chain ×%d", "vent": "about to blow!", "stuck": "Stuck!", "burst": "Boom!", "again": "Again!", "spin": "Gotta go!", "espresso": "+%d to tantrum", "swap": "Swap", "brew": ["+%d steps", "+%d step", "+%d steps"], "glue": "Glued down!", "empty": "Done?",
 	"steps": ["%d steps", "%d step", "%d steps"], "hits": ["%d attacks", "%d attack", "%d attacks"], "wasted": ["%d steps lost", "%d step lost", "%d steps lost"], "rest": ["%d left", "%d left", "%d left"], "other": "next target (%d/%d)", "side": "direction", "choose": "pick direction", "yes": "confirm", "no": "cancel", "aim": "click: confirm · right button: cancel", "can_hit": "Can still attack: %s", "can_walk": "Can still walk: %s", "nobody": "Nobody in reach", "target": "target",
 	"boss": "The Manager", "pocket": "From the pocket!", "belt": "pocket", "no_belt": "pocket empty", "exit": "Filed!", "boil": "It’s boiling!", "thinks": "Computer’s turn", "plans": "Plotting something shellfish."}
 const LEGEND := {"rounds": "%d more rounds, then remaining lives decide.", "last": "The last round. Remaining lives decide.", "score": "The numbers are points. First to %d wins.", "chargers": "The bolts are chargers still standing. Lose both and you lose the match."}
-const GOALS := {"giant_score": "Module 1, knockout 2. Bisque: first module 2, knockout 4. First to %d.", "giant_hill": "More creatures on the hill earns a point. Bisque counts twice. First to %d.",
+const GOALS := {"giant_score": "Module 1, knockout 2. Kanimiso: first module 2, knockout 4. First to %d.", "giant_hill": "More creatures on the hill earns a point. Kanimiso counts twice. First to %d.",
 	"crew": "Knock out all rivals.",
 	"chargers": "Knock out all rivals or destroy both chargers.",
 	"score": "Ripped module 1 point, knockout 2. First to %d wins.",
@@ -253,6 +262,20 @@ const TOYS := {
 		["…", "I know where you bathe."],
 		["Pfffffffff!", "Blow me up again. Please."]]},
 }
+const FEATS := {"title": "Ten Legs", "link": "Ten legs", "count": "%d of %d", "pop": "Ten legs: %d of %d", "back": "Back", "unknown": "Who is it?",
+	"goal": ["Every task you finish lights one leg.", "With all ten she digs herself out and joins you."],
+	"done": ["The tenth crustacean is yours.", "Find her when you build a crew for a free match."], "prize": "Langoustine unlocked!",
+	"list": {
+		"swim": ["Non-swimmer", "Knock a rival creature into a chasm with an attack."],
+		"back": ["Return to sender", "Knock out a rival with a module you tore off a rival earlier."],
+		"taxi": ["Taxi!", "Move your own creature with an attack, then knock somebody out with it the same turn."],
+		"alibi": ["Alibi", "Let the current take a rival or a vent finish one. You were never there."],
+		"pair": ["Two for one", "Knock out two rival creatures with a single attack."],
+		"soup": ["Soup of the day", "Let a rival cook in boiling water. Try Last Crab Standing."],
+		"bare": ["Bare claws", "Win a match without ever attacking with a claw module."],
+		"last": ["On the last leg", "Win with a crew that is down to one creature with 2 lives or less."],
+		"nine": ["Full house", "Win with each of the nine crustaceans."],
+		"boss": ["Boss on a plate", "Take the campaign all the way to the boss and beat him."]}}
 const FINDS := {"title": "Finds", "count": "%d of %d", "link": "Finds %d of %d", "pop": "Find %d of %d!", "back": "Back", "unknown": "Not found yet", "hint": "Now and then something moves in the reef around the board."}
 const PAUSE := {"input_ready": "Player setup", "input_fixed": "Choose your faction, colour and controls. This mode has a fixed crew.", "input_lobby": "Choose the players and battlefield first. Then each person sets up their own crew and controls.", "input_shared": "Whatever’s at hand", "input_keyboard": "Keyboard & mouse", "input_pad": "Controller", "input_missing": "Disconnected controller", "input_device": "Controls", "input_test": "Test vibration", "input_player": "Player %d", "input_setup": "Set up players", "input_next": "Next player", "input_start": "Start match", "input_confirm": "Choose your crew, colour and controls. Confirm to pass setup to the next player.", "steam_native": "Steam Input · custom bindings", "steam_unbound": "Unbound", "steam_legacy": "Steam emulates Xbox. Icons refer to virtual outputs; check custom bindings in Steam.", "steam_first": "First attack", "steam_second": "Second attack", "steam_reset": "Whole board", "steam_up": "Up", "steam_down": "Down", "steam_left": "Left", "steam_right": "Right", "percent": "%d%%", "title": "Paused", "help": "Settings and help", "back": "Back to game", "done": "Done", "leave": "Leave match", "leave_drill": "Back to training", "leave_host": "It stays saved, reopen it in Network game", "leave_guest": "You can return while it’s being played", "leave_kept": "It stays saved, finish it later",
 	"tabs": ["Game", "Controls", "Gamepad", "Rules", "Graphics"], "goal": "What this match is about", "keyboard": "Keyboard and mouse",
@@ -276,9 +299,9 @@ const HELP := [
 	["Tantrum", "A lost life or ripped module adds 1 point; a fall adds 2. A full meter allows one tantrum, which removes targets’ braces. From the free game on."],
 	["Winning", "Knock out the entire rival crew or destroy both chargers. After twelve rounds, remaining lives decide. Other games show their goal at the top."],
 ]
-const KEYS := [["1  2  3", "two attacks and the tantrum"], ["Tab", "next creature"], ["Space", "end turn"], ["Z", "undo"], ["Q  E", "turn the camera"], ["Wheel", "zoom to the cursor"], ["W A S D", "move, or use the right button"], ["C", "whole board"], ["F11", "full screen"], ["T", "chat in a network game"], ["Arrows  Enter", "menus without a mouse, Q and E change an option"]]
-const KEYS_PAD := [["ls  dpad", "pick a cell, press: chat"], ["a", "walk, hit, swap"], ["b", "cancel, undo"], ["x  y", "two attacks"], ["rt", "tantrum"], ["lb  rb", "previous / next creature"], ["view", "end turn"], ["rs", "camera, press: whole board"], ["lt", "hint, next tip"], ["menu", "pause"]]
-const PAD_MAP := {"lt": ["hint, next tip", ""], "lb": ["previous creature", "menus: change option"], "ls": ["pick a cell", "press: network chat"], "dpad": ["pick a cell", "menus: choose"],
+const KEYS := [["1  2  3", "two attacks and the tantrum"], ["Tab", "next creature"], ["Space", "end turn"], ["Z", "undo"], ["Q  E", "turn the camera"], ["Wheel", "zoom to the cursor"], ["W A S D", "move, or use the right button"], ["C", "whole board"], ["V", "hold: rivals' reach"], ["F11", "full screen"], ["T", "chat in a network game"], ["Arrows  Enter", "menus without a mouse, Q and E change an option"]]
+const KEYS_PAD := [["ls  dpad", "pick a cell, press: chat"], ["a", "walk, hit, swap"], ["b", "cancel, undo"], ["x  y", "two attacks"], ["rt", "tantrum"], ["lb  rb", "previous / next creature"], ["view", "end turn"], ["rs", "camera, press: whole board"], ["lt", "hint, hold: rivals' reach"], ["menu", "pause"]]
+const PAD_MAP := {"lt": ["hint, rivals' reach", ""], "lb": ["previous creature", "menus: change option"], "ls": ["pick a cell", "press: network chat"], "dpad": ["pick a cell", "menus: choose"],
 	"rt": ["tantrum", ""], "rb": ["next creature", "menus: change option"], "y  x": ["two attacks", "again: next target"], "b": ["cancel, undo", "menus: back"], "a": ["walk, hit, swap", "menus: confirm"],
 	"rs": ["turn and zoom", "press: whole board"], "view": ["end turn", ""], "menu": ["pause", "menus: main button"]}
 
@@ -332,7 +355,7 @@ const QUIPS := {
 		"clown": "Who’s the clawn now?",
 		"crusty": "Crusty the Clown? That’s my cousin!",
 		"krabs": "Mr. Krabs would charge extra for this!",
-		"sebastian": "Sebastian would not approve.",
+		"sebastian": "Sebastian the Crab would not approve.",
 		"ariel": "Ariel never sang about this!",
 		"dory": "What would Dory do? I forgot.",
 		"nemo": "Instead of Nemo, we found trouble.",
@@ -347,12 +370,12 @@ const QUIPS := {
 		"barnacle": "One barnacle to rule them all.",
 	},
 	"out": {"any": ["Mommy, I want to go home!", "Don’t look, I’m naked!", "That was a company shell!", "Call my insurance!", "I was only filling in anyway.", "Let me know how it ends!"],
-		"lobster": ["Fine, but NOT the hot tub!"], "hermit": ["That can was a rental!"], "shrimp": ["Bang… and it was me."], "crab": ["I’m leaving. Sideways, but leaving."], "boxer": ["Who threw in the towel?"], "fiddler": ["No encore, then."], "crayfish": ["I’m leaving. Backwards, so I can watch you."], "isopod": ["I’m leaving. And nobody hugged me."], "spiny": ["Losing signal!"]},
+		"lobster": ["Fine, but NOT the hot tub!"], "hermit": ["That can was a rental!"], "shrimp": ["Bang… and it was me."], "crab": ["I’m leaving. Sideways, but leaving."], "boxer": ["Who threw in the towel?"], "fiddler": ["No encore, then."], "crayfish": ["I’m leaving. Backwards, so I can watch you."], "isopod": ["I’m leaving. And nobody hugged me."], "spiny": ["Losing signal!"], "scampi": ["Just bury me here."]},
 	"fall": {"any": ["I’m in over my head…", "This wasn’t on the maaaap!", "I’ll send a postcard!"]},
 	"tear": {"any": ["Hey! That was screwed on!", "Give it back, I have the receipt!", "That was a gift from Grandma!", "I’m still paying that off!", "Ow. And also ow."],
-		"lobster": ["That was my right-claw man!", "Dr. Zoidberg promised it would grow back!"], "crab": ["Now I can’t even scoop sand!"], "shrimp": ["Thieves!"], "hermit": ["Me too? All I have is a can!"], "boxer": ["Below the belt!"], "fiddler": ["Who cut my bass?"], "crayfish": ["Who parked in my claw?"], "isopod": ["How do I hug now?"], "spiny": ["That was my only claw!"]},
+		"lobster": ["That was my right-claw man!", "Dr. Zoidberg promised it would grow back!"], "crab": ["Now I can’t even scoop sand!"], "shrimp": ["Thieves!"], "hermit": ["Me too? All I have is a can!"], "boxer": ["Below the belt!"], "fiddler": ["Who cut my bass?"], "crayfish": ["Who parked in my claw?"], "isopod": ["How do I hug now?"], "spiny": ["That was my only claw!"], "scampi": ["I had only just borrowed that!"]},
 	"snap": {"any": ["Fits like a claw!", "Finders keepers.", "Still warm.", "Exactly my size.", "No need to wrap it, thanks."],
-		"lobster": ["Proper cutlery at last."], "crab": ["I can carry that. That too.", "I’m like a cat. I love cardboard boxes!"], "shrimp": ["Now it’ll REALLY go bang!"], "hermit": ["There’s always room in the can."], "boxer": ["Moving up a weight class!"], "fiddler": ["Finally, a proper instrument."], "crayfish": ["I can tow this. And that."], "isopod": ["Let’s squeeze it and see."], "spiny": ["A claw at last! Sort of."]},
+		"lobster": ["Proper cutlery at last."], "crab": ["I can carry that. That too.", "I’m like a cat. I love clawboard boxes!"], "shrimp": ["Now it’ll REALLY go bang!"], "hermit": ["There’s always room in the can."], "boxer": ["Moving up a weight class!"], "fiddler": ["Finally, a proper instrument."], "crayfish": ["I can tow this. And that."], "isopod": ["Let’s squeeze it and see."], "spiny": ["A claw at last! Sort of."], "scampi": ["I’m only borrowing it. Forever."]},
 	"use": {"any": ["Expired? So is everything down here.", "I can feel all ten legs again.", "I ate the instructions too.", "Tasty. Is there another one?"], "espresso": ["I can hear colors.", "Why is everybody talking so slowly?", "One more and I can see tomorrow.", "I am calm. Perfectly calm. CALM."]},
 	"refit": {"any": ["I’ve got a spare!", "Always pack a spare.", "Pockets aren’t just for keys."]},
 	"bump": {"any": ["Who put a rock here?", "It’s nothing, I’ve always had that dent.", "Ow, my back!", "I’m better at parking, honest."], "hermit": ["Another dent for the collection."]},
@@ -364,7 +387,7 @@ const QUIPS := {
 	"exit": {"any": ["Hi, this will only take a minute!"]},
 	"win": {"any": ["And now, lunch!", "Who’s next?", "I’m keeping the screws.", "Told you it’d work. Sideways.", "Claws down, losers!"]},
 	"turn": {"rival": ["crab", "I hope this crab isn’t cancerous!"], "any": ["Shell we?", "I’m hungry and I have a harpoon.", "Play with fire, get steamed.", "I feel like ripping something off today.", "An eye for an eye, a claw for a claw."],
-		"lobster": ["Freshly sharpened.", "Homer Simpson would ask for a doughnut."], "crab": ["Move it, wide load!"], "shrimp": ["Cover your ears."], "hermit": ["I’d rather stay home. Oh wait, I am home.", "Shell & Roll!"], "boxer": ["Left, right, form a line, please.", "Two punches and you’ll need a stomatologist."], "fiddler": ["And here comes the chorus!"], "crayfish": ["Beep. Beep. Beep.", "This is crayzy!", "My cousin calls it shell-fried rice."], "isopod": ["Who needs a hug?", "I've got a crust on you!"], "spiny": ["Two steps back, please."]},
+		"lobster": ["Freshly sharpened.", "Crusty the Clown? That’s my cousin!"], "crab": ["Move it, wide load!"], "shrimp": ["Cover your ears."], "hermit": ["I’d rather stay home. Oh wait, I am home.", "Rocks & Roll!"], "boxer": ["Left, right, form a line, please.", "I’m a stomatopod and you’ll need a stomatologist."], "fiddler": ["And here comes the chorus!"], "crayfish": ["Beep. Beep. Beep.", "This is crayzy!", "My cousin calls it shell-fried rice."], "isopod": ["Who needs a hug?", "I've got a crust on you!"], "spiny": ["Two steps back, please."], "scampi": ["Ten legs, all of them left ones.", "I dig this place."]},
 }
 
 const COMPUTER := {
@@ -395,12 +418,12 @@ const LOADING := {"start": "Taking photos for the staff passes…", "secret": "C
 	"lines": {"any": ["Please do not smile.", "Valid until caught.", "Any likeness is accidental."],
 		"crab": ["Won't face forward. Only sideways.", "Licensed to drive: diggers."], "lobster": ["Claws out of the frame, please.", "Allergies: boiling water."],
 		"shrimp": ["The lens cracked. Once more.", "Distinguishing marks: loud."], "hermit": ["Permanent address: his back.", "Take the can off, please. No?"],
-		"boxer": ["The photographer is back next week.", "Sees us. All of us. At once."], "fiddler": ["He waved. Blurry again.", "The eyes did not fit in the frame."], "crayfish": ["Freshwater only. Brings his own.", "Came in last. Says he was reversing first."], "isopod": ["Has not eaten in five years. Not hungry, he says.", "Came for a hug. The photographer is lying down."], "spiny": ["The antennae did not fit. Neither did the rest.", "Gets seventy channels. Nothing on."], "giant": ["Does not fit in the picture."], "toy": ["Lost property. No peeking."],
+		"boxer": ["The photographer is back next week.", "Sees us. All of us. At once."], "fiddler": ["He waved. Blurry again.", "The eyes did not fit in the frame."], "crayfish": ["Freshwater only. Brings his own.", "Came in last. Says he was reversing first."], "isopod": ["Has not eaten in five years. Not hungry, he says.", "Came for a hug. The photographer is lying down."], "spiny": ["The antennae did not fit. Neither did the rest.", "Gets seventy channels. Nothing on."], "scampi": ["No pass without ten stamps."], "giant": ["Does not fit in the picture."], "toy": ["Lost property. No peeking."],
 		"saw": ["Hand luggage."], "harpoon": ["An extension cord for fish."], "battery": ["Charged. Please don't lick."], "weight": ["We start on Monday."],
 		"magnet": ["It wiped our memory card."], "bubble": ["Ages three and up."], "hammer": ["For delicate mechanisms."], "torch": ["Burns underwater. Don't ask."],
 		"eel": ["230 volts, pedigree enclosed."], "mortar": ["Mail. Delivered from above."], "catapult": ["All right, who sat on it?"], "plunger": ["Used only once. Don’t ask."], "rocket": ["No sitting down in this one."], "armor": ["Single use. Literally."], "propeller": ["Posed for one picture. Then left."], "speaker": ["The neighbors complained. Not anymore."],
 		"kit": ["Only slightly expired."], "brew": ["Gives you fins."], "glue": ["The pass is stuck to the desk."], "espresso": ["Sleep is for fish."],
-		"reef": ["Sunny flat, running water everywhere."], "vents": ["Flat with underfloor heating."], "garden": ["A clingy neighbourhood."], "wreck": ["Needs a little work."]},
+		"reef": ["Sunny flat, running water everywhere."], "vents": ["Flat with underfloor heating."], "garden": ["A clingy neighbourhood."], "wreck": ["Needs a little work."], "mud": ["Walk-through flat, two entrances."]},
 	"dive": ["Are we there yet? How about now?", "Who had the submarine keys last?", "No seat belts. The shell will do.", "Back in a moment. Sideways.", "Did I leave the oven on?", "I read the manual. Nice pictures.",
 		"Complaints in writing only.", "If you have no claw, raise a claw.", "Just try to look expensive.", "Pressure in your ears? Performance pressure."]}
 const CHAINS := {4: "Two-for-one service!", 6: "Free full overhaul!", 8: "EVERYTHING MUST GO!"}

@@ -30,7 +30,7 @@ func run() -> void:
 		var plan: Dictionary = Defs.MODES[mode]
 		var crews := []
 		for who in int(OS.get_environment("SEATS")) if OS.has_environment("SEATS") else plan.seats: crews.append(LevelGen.random_crew(rng, plan.crew, plan.get("spares", 0)))
-		setup = {"mode": mode, "seed": 700 + number, "crews": crews, "biome": Defs.BIOMES.keys()[number % 4]}
+		setup = {"mode": mode, "seed": 700 + number, "crews": crews, "biome": Defs.BIOMES.keys()[number % Defs.BIOMES.size()]}
 	var view := BattleView.new()
 	root.add_child(view)
 	view.pace = float(OS.get_environment("PACE")) if OS.has_environment("PACE") else 0.3

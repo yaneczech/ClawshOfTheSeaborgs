@@ -12,13 +12,13 @@
 
 [![Play the teaser](docs/teaser.jpg)](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/)
 
-- **Nine creatures, sixteen modules, four sea beds.** Whatever your rival is wearing could soon be yours.
-- **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere.
+- **Nine creatures, sixteen modules, five sea beds.** Whatever your rival is wearing could soon be yours. Finish all ten achievements and a tenth creature joins you.
+- **You see every move in advance.** The game shows the damage, the direction of the push and where the ripped module lands. No dice anywhere. Point at a rival to see how far they can reach, too.
 - **Five game modes and a campaign** with eleven missions and two endings.
 - **Mouse or gamepad,** Xbox or PlayStation. Menus work with the arrow keys too.
 - **Larger text and a calm picture,** for whoever wants them.
-- **Spatial music for headphones.** In Settings and help → Game → Music output, choose Stereo, 3D headphones or Home cinema.
-- **On one computer or over a network,** against friends, against the computer, or both at once.
+- **Spatial music for headphones.** In Settings and help → Game → Audio output, choose Stereo, 3D headphones or Home cinema.
+- **On one computer, on a home network or over the internet,** against friends, against the computer, or both at once.
 
 | | |
 |---|---|
@@ -48,10 +48,10 @@ The first start takes a while, the graphics are being prepared. Begin with the *
 
 Before you click, the game shows the damage, the direction of the push, and which module flies off and where. You can undo steps until you attack.
 
-![Four sea beds: reef, vents, anemones and wreckage](docs/dna.jpg)
+![Five sea beds: reef, vents, anemones, wreckage and tunnels](docs/dna.jpg)
 
 ### Training
-Forty short one-turn situations cover all 28 attacks and tantrums, 16 modules and 4 supplies, arranged in six groups across two pages. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
+Forty-three short one-turn situations cover every attack and tantrum, 16 modules, 4 supplies and the tricks of the sea bed. Two of them open with the tenth creature. They are arranged in six groups across two pages. If it doesn’t work out, press **Retry**, or have the game show you. During a match, point at an attack button to read when to use it.
 
 ### Other modes
 - **Duel:** one on one, two different attacks per turn, three spare modules in your pocket.
@@ -62,7 +62,11 @@ Forty short one-turn situations cover all 28 attacks and tantrums, 16 modules an
 Any seat can be taken by a human or by an easy, medium or hard computer.
 
 ### Network game
-One player hosts (**Network game → Host**) and sends the others their address; up to three can join. On a home network the game is usually found by itself. If you’re not in the same house, everybody turns on the same VPN (Hamachi, ZeroTier, Tailscale, Radmin). No server needed. Everybody needs the same version, and the host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817). On Windows, use **Network game → Windows firewall → Allow LAN** on the host computer, confirm the administrator prompt and try connecting again. Manual instructions are also available.
+One player hosts under **Network game** and up to three can join. Everybody needs the same version. You can chat during the match, and the host can limit the time per turn.
+
+**Over the internet:** the host picks this option, gets a nine-digit room code and sends it to the others. Nobody needs an account or a VPN; Epic Online Services makes the connection. The [Privacy page](https://yaneczech.github.io/ClawshOfTheSeaborgs/en/privacy.html) says what is sent.
+
+**On a home network:** the game is usually found by itself, otherwise the host sends their address. No internet needed. The host has to let the game through the firewall (TCP 24816, finding games nearby UDP 24817). On Windows, use **Network game → Windows firewall → Allow LAN** on the host computer, confirm the administrator prompt and try connecting again. Manual instructions are also available.
 
 If a friend loses connection, the game waits a minute and keeps trying to bring them back. Then the computer takes over, but they can return for as long as the match lasts (**Network game → Return to the match**). The host’s match is saved, so after a crash or a break the host can open it again (**Open again**).
 

@@ -152,7 +152,7 @@ func setup_of(label: String, number: int) -> Dictionary:
 	var plan: Dictionary = Defs.MODES[mode]
 	var crews := []
 	for who in teams: crews.append(LevelGen.random_crew(rng, plan.crew, plan.get("spares", 0)))
-	return {"mode": mode, "seed": 4000 + number, "crews": crews, "biome": Defs.BIOMES.keys()[number % 4], "first": (number / 4) % teams}
+	return {"mode": mode, "seed": 4000 + number, "crews": crews, "biome": Defs.BIOMES.keys()[number % Defs.BIOMES.size()], "first": (number / 4) % teams}
 
 func matches(label: String) -> void:
 	var games := int(OS.get_environment("GAMES")) if OS.has_environment("GAMES") else 12
@@ -202,7 +202,7 @@ func levels() -> void:
 		for number in games:
 			var rng := RandomNumberGenerator.new(); rng.seed = number + int(OS.get_environment("FROM"))
 			var crew := LevelGen.random_crew(rng)
-			var b := LevelGen.match_for_two(900 + rng.seed, 2, number % 2, [crew, crew.duplicate(true)], Defs.BIOMES.keys()[number % 4])
+			var b := LevelGen.match_for_two(900 + rng.seed, 2, number % 2, [crew, crew.duplicate(true)], Defs.BIOMES.keys()[number % Defs.BIOMES.size()])
 			var strong := (number / 2) % 2
 			while b.winner < 0:
 				var level: int = pair[0] if b.side == strong else pair[1]

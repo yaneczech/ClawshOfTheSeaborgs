@@ -23,6 +23,7 @@ const NATURE := {
 	"crayfish": {"base": "33291c", "second": "18130c"},
 	"isopod": {"base": "35303c", "second": "19161e"},
 	"spiny": {"base": "3a1f26", "second": "1a0e14"},
+	"scampi": {"base": "3d2620", "second": "1c100d"},
 	"giant": {"base": "3a1a1e", "second": "180a10"},
 }
 const LOOK := {
@@ -78,6 +79,8 @@ const LOOK := {
 	"Hull": {"base": "30333f", "second": "20222c", "under": "4a5060", "under_metal": 0.8, "mottle": 0.3, "wear": 0.12, "metal": 0.35, "rough": 0.34, "wet": 0.5, "bump": 0.0, "dirt": 0.35, "etched": 1.0, "etched_scale": 1.1},
 	"Deck": {"base": "1c1e25", "second": "121318", "under": "5a606c", "under_metal": 0.8, "mottle": 0.4, "wear": 0.2, "metal": 0.2, "rough": 0.62, "wet": 0.12, "bump": 0.0, "dirt": 0.4, "etched": 0.8, "etched_scale": 1.6, "shagreen": 0.2},
 	"Frame": {"base": "2b2e38", "second": "1a1c24", "mottle": 0.4, "metal": 0.7, "rough": 0.42, "wet": 0.3, "bump": 0.0, "dirt": 0.4, "shagreen": 0.12},
+	"Ion": {"base": "0c4650", "second": "083038", "rough": 0.2, "wet": 0.8, "bump": 0.0, "dirt": 0.0, "glow_color": "12d8ff", "glow_power": 1.15},      # cold light, the same on every side: it stands out on any lacquer
+	"Titan": {"base": "c8d2dc", "second": "8a98a8", "mottle": 0.15, "metal": 0.95, "rough": 0.20, "wet": 0.5, "bump": 0.0, "dirt": 0.05},
 	"Strip": {"base": "0a4a58", "second": "083a48", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "0a9cff", "glow_power": 1.5},
 	"Bar": {"base": "8a94a0", "second": "7a8490", "rough": 0.3, "wet": 0.5, "bump": 0.0, "dirt": 0.0, "glow_color": "bcd8ff", "glow_power": 1.3},
 	"Coolant": {"base": "0a4a30", "second": "083a24", "mottle": 0.6, "rough": 0.12, "wet": 1.0, "bump": 0.0, "dirt": 0.0, "glow_color": "10e070", "glow_power": 0.55},
@@ -135,15 +138,16 @@ const MARK := {
 	"crayfish": [2, Vector4(-0.12, 0.98, 0.32, 0.30), 0.46],
 	"isopod": [4, Vector4(-0.06, 0.27, 0.23, 0.0), 0.0],
 	"spiny": [2, Vector4(-0.20, 0.98, 0.32, 0.30), 0.45],
+	"scampi": [2, Vector4(-0.20, 0.94, 0.28, 0.26), 0.45],
 	"charger": [3, Vector4(0.66, 0.0, 0.23, 0.34), -0.16],
 }
 
 ## Paint with the sign on it: for the shell and for the lid of the big claw.
-static func marked(label: String, kind: String, side: int, way: int, place: Vector4, axis := 0.5, flag := -1, left := side % 2 == 1) -> Material:
+static func marked(label: String, kind: String, side: int, way: int, place: Vector4, axis := 0.5, flag := -1, left := side % 2 == 1, skin := "") -> Material:
 	if flag < 0: flag = side
-	var key := "mark/%s/%s/%d/%d/%s" % [label, kind, side, flag, left]
+	var key := "mark/%s/%s/%d/%d/%s/%s" % [label, kind, side, flag, left, skin]
 	if cache.has(key): return cache[key]
-	var m := surface(label, kind, side).duplicate() as ShaderMaterial
+	var m := surface(label, kind, side, skin).duplicate() as ShaderMaterial
 	m.shader = noise(SHADER)
 	m.set_shader_parameter("mark", MARKS[flag])
 	m.set_shader_parameter("mark_color", MARK_COLOR[side])
@@ -170,10 +174,11 @@ static func spray(mesh: MeshInstance3D, label: String, material: Material) -> vo
 	for index in mesh.mesh.get_surface_count():
 		if mesh.mesh.surface_get_material(index).resource_name == label: mesh.set_surface_override_material(index, material)
 
-static func surface(label: String, kind := "", team := -1) -> Material:
+static func surface(label: String, kind := "", team := -1, skin := "") -> Material:
 	if label in ["Leaf", "Kelp", "Tentacle"]: return plant(label)
 	var personal: bool = label in ["Paint", "Limb", "Lamp", "Glow", "Guard", "Bone", "Tint", "Wire", "Decal"]
 	var key := "%s/%s/%d" % [label, kind, team] if personal else label
+	if skin != "": key += "/%s/%s" % [kind, skin]
 	if cache.has(key): return cache[key]
 	var m := ShaderMaterial.new()
 	if label == "Decal":
@@ -202,6 +207,7 @@ static func surface(label: String, kind := "", team := -1) -> Material:
 		look.used = {"Bone": 0.8, "Module": 1.35}.get(label, 1.0)
 		look.used_seed = side * 5.3 + absi(kind.hash() % 97) * 0.31
 		look.primer = TEAM[side].lerp(Color("c8b8a0"), 0.55).darkened(0.25) if label != "Module" else Color("6b7078")
+	Skins.tune(look, label, skin)
 	for one in look:
 		m.set_shader_parameter(one, Color(look[one]) if look[one] is String else look[one])
 	cache[key] = m
@@ -218,12 +224,12 @@ static func plant(label: String) -> Material:
 	return m
 
 ## Dresses every mesh of a loaded model and returns them.
-static func dress(root: Node, kind := "", team := -1) -> Array[MeshInstance3D]:
+static func dress(root: Node, kind := "", team := -1, skin := "") -> Array[MeshInstance3D]:
 	var result: Array[MeshInstance3D] = []
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		for index in mesh.mesh.get_surface_count():
-			mesh.set_surface_override_material(index, surface(mesh.mesh.surface_get_material(index).resource_name, kind, team))
+			mesh.set_surface_override_material(index, surface(mesh.mesh.surface_get_material(index).resource_name, kind, team, skin))
 		result.append(mesh)
 	return result
 

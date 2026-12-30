@@ -43,8 +43,8 @@ static func line_of(kind: String) -> String:
 	var lines: Dictionary = Words.LOADING.lines
 	return (lines[kind] if lines.has(kind) else lines.any).pick_random()
 
-## The giant and the finds are for the player to discover, so their passes do not say who it is.
-static func secret(kind: String) -> bool: return kind in ["giant", "toy"]
+## The giant, the tenth crustacean and the finds are for the player to discover, so their passes do not say who it is.
+static func secret(kind: String) -> bool: return kind in ["giant", "scampi", "toy"]
 
 static func title(kind: String) -> String:
 	if secret(kind): return "???"

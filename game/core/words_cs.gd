@@ -2,12 +2,12 @@ class_name WordsCs
 ## The game in Czech, the language it was written in. English is in WordsEn; everybody reads Words.
 
 const SIDES := ["vrakaři", "hlubináři", "medúzáři", "řasnáči"]      # the factions; their signs are Ui.MARKS
-const NAMES := {"giant": "Bisque", "crab": "Krab", "shrimp": "Kreveta", "lobster": "Humr", "hermit": "Poustevníček", "boxer": "Strašek", "fiddler": "Houslista", "crayfish": "Rak", "isopod": "Stejnonožec", "spiny": "Langusta", "charger": "Nabíječka",
+const NAMES := {"giant": "Kanimiso", "crab": "Krab", "shrimp": "Kreveta", "lobster": "Humr", "hermit": "Poustevníček", "boxer": "Strašek", "fiddler": "Houslista", "crayfish": "Rak", "isopod": "Stejnonožec", "spiny": "Langusta", "scampi": "Langustina", "charger": "Nabíječka",
 	"saw": "Motorová pila", "harpoon": "Harpuna", "battery": "Baterie", "weight": "Závaží",
 	"magnet": "Magnet", "bubble": "Bublinomet", "hammer": "Bourací kladivo", "torch": "Hořák", "eel": "Elektrický úhoř", "mortar": "Minomet", "catapult": "Odpalovací pružina", "plunger": "Přísavka", "rocket": "Raketový zadeček", "armor": "Reaktivní pancíř", "propeller": "Lodní vrtule", "speaker": "Basová bedna", "kit": "Krabička poslední záchrany", "brew": "Energeťák", "glue": "Vteřinové lepidlo", "espresso": "Espresso"}
 const SHORT := {"saw": "Pila", "harpoon": "Harpuna", "battery": "Baterie", "weight": "Závaží",
 	"magnet": "Magnet", "bubble": "Bublinomet", "hammer": "Kladivo", "torch": "Hořák", "eel": "Úhoř", "mortar": "Minomet", "catapult": "Pružina", "plunger": "Přísavka", "rocket": "Raketa", "armor": "Pancíř", "propeller": "Vrtule", "speaker": "Basy", "kit": "KPZ", "brew": "Energeťák", "glue": "Lepidlo", "espresso": "Espresso"}
-const NICKS := {"crab": "Bagr", "shrimp": "Prásk", "lobster": "Kudla", "hermit": "Plechovka", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Couvák", "isopod": "Mazel", "spiny": "Anténa"}
+const NICKS := {"crab": "Bagr", "shrimp": "Prásk", "lobster": "Kudla", "hermit": "Plechovka", "boxer": "Boxer", "fiddler": "Maestro", "crayfish": "Couvák", "isopod": "Mazel", "spiny": "Anténa", "scampi": "Krtek"}
 const TRAITS := {"giant": "10 životů, 2 základní kroky a 2 různé útoky za tah. Má přirozený účinek Závaží. Zabírá 2 místa; v Králi hromady se počítá za dva. V Šrotovném je první urvaný modul za 2 body, vyřazení za 4.", "hermit": "Plechovka: první přímá zraňující rána od začátku jeho tahu do dalšího ubere o 1 méně. Náraz a vařící voda se nepočítají.", "isopod": "Těžká váha: má 2 základní kroky za tah. Baterie a zásoby mu je mohou přidat.", "spiny": "Výpad: dosáhne přesně na 2 pole; na souseda může použít modul nebo Třesk."}
 const STATES := {"bubbled": "V bublině: je bez zapření a po odstrčení letí až k překážce nebo propasti; závaží ho brzdí. Bublina praskne i na konci jeho tahu.", "stuck": "Přilepený: do konce svého nejbližšího tahu se sám nepohne, útočit může."}
 const BIOMES := {
@@ -15,8 +15,9 @@ const BIOMES := {
 	"vents": ["Sopouchy", "Každé druhé kolo to bouchne. Nestůj vedle!"],
 	"garden": ["Sasanky", "Koho do nich strčíš, ten se přilepí."],
 	"wreck": ["Vrakoviště", "Hodně zdí a víc modulů na zemi."],
+	"mud": ["Nory", "Jednou norou tam, druhou ven."],
 }
-const CREW := {"giant_hint": "Bisque je v nabídce korýšů (2 místa).", "giant_cost": "2 místa", "giant_cheat": "IDKFA: Bisque odemčen", "giant_temporary": "Do konce spuštěné hry, pouze lokálně.", "giant_unlocked": "Bisque odemčen! Ve volné hře zabere dvě místa v posádce.", "before": "Předtím %s", "title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "{Šipkami|Pomocí [pad:lb] / [pad:rb]} vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce: znak a jméno, umí všechny totéž. Barvu si vybereš vedle.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
+const CREW := {"giant_hint": "Kanimiso je v nabídce korýšů (2 místa).", "giant_cost": "2 místa", "giant_cheat": "IDKFA: Kanimiso odemčen", "scampi_cheat": "IDDQD: Langustina odemčena", "giant_temporary": "Do konce spuštěné hry, pouze lokálně.", "giant_unlocked": "Kanimiso odemčen! Ve volné hře zabere dvě místa v posádce.", "before": "Předtím %s", "title": "Postav posádku", "solo": "Vyber si krunýř", "hint": "{Šipkami|Pomocí [pad:lb] / [pad:rb]} vyměň korýše i modul. Kdo hraje, přepneš nahoře v panelu.", "side": "Frakce: znak a jméno, umí všechny totéž. Barvu si vybereš vedle.", "worn": "na sobě", "pocket": "v kapse", "empty": "Tohle místo je volné. Tlačítkem nahoře někoho posaď.", "fight": "Do boje", "shuffle": "Zamíchat", "back": "Zpět"}
 const ATTACKS := {
 	"shove": ["Strk", "Rána silou 1 do souseda, i vlastního. Odstrčí o pole šikmo od sebe, stranu vybíráš."],
 	"blast": ["Prásk", "Prvního korýše v řadě do 3 polí odfoukne o 2, i vlastního. Zraňuje jen případný náraz."],
@@ -46,6 +47,8 @@ const ATTACKS := {
 	"tow": ["Odtah", "Rána silou 3 do sousedního soupeřova korýše a přehození přes vlastní záda až o 3 pole dozadu."],
 	"hug": ["Objetí", "V každém směru přitáhne prvního soupeře do 2 polí. Všechny, kdo pak stojí vedle něj, zasáhne silou 2. Nabíječku a vedoucího zasáhne jen zblízka."],
 	"skewer": ["Špíz", "V přímé řadě na prvních 2 polích zasáhne každého soupeře silou 3. Vlastní mine, skála ho zastaví."],
+	"pinch": ["Pinzeta", "Rána silou 1 do souseda. Máš-li prázdné klepeto, vezme mu modul z klepeta a hned si ho nasadí. Pancíř krádeži zabrání."],
+	"burrow": ["Podkop", "Soupeře do 4 polí zasáhne zespodu silou 3, jakýmkoli směrem i pod překážkami. Odhodí ho o 2 pole a vyleze na jeho místě. Přilepená nekope."],
 }
 ## When it is worth using.
 const TIPS := {
@@ -77,6 +80,8 @@ const TIPS := {
 	"tow": "Propast nech za sebou, ne před sebou.",
 	"hug": "Když je propast mezi vámi, spadne do ní cestou.",
 	"skewer": "Když stojí dva soupeři těsně za sebou.",
+	"pinch": "S prázdným klepetem na toho, kdo má nejlepší výbavu.",
+	"burrow": "Na toho, kdo se schovává vzadu, nejlíp před propastí.",
 }
 const TIP := "Kdy: %s"
 ## The training ground: name, what to do, and what it is good for.
@@ -121,8 +126,11 @@ const DRILLS := {
 	"brew": ["Extra kroky", "Seber energeťák na cestě a dojdi k vzdálenému straškovi. Vyřaď ho Cvaknutím.", "Energeťák okamžitě přidá 2 kroky, pokud ještě můžeš chodit."],
 	"glue": ["Zapření při pohybu", "Dojdi na lepidlo hned vedle kraba a pak ho Cvaknutím vyřaď.", "Lepidlo tě hned zapře. Můžeš dál chodit i útočit."],
 	"espresso": ["Dobij Třesk", "Týmu chybí dva body Třesku. Dojdi pro espresso a vyřaď oba soupeře Mlýnkem.", "Espresso přidá až 2 body společného ukazatele Třesku."],
+	"hole": ["Zkratka", "Krab se schoval za skály a pěšky k němu nedojdeš. Vlez do nory a po výstupu ho cvakni.", "Nory jsou propojené: do jedné vlezeš, z druhé vylezeš a nestojí to ani krok navíc. Soupeře do nich můžeš i odhodit."],
+	"pinch": ["Půjčím si to", "Krab má pilu a langustina prázdné klepeto. Vezmi mu ji Pinzetou.", "Ukradený modul si langustina hned nasadí. Musí ale mít prázdné klepeto a oběť nesmí mít pancíř."],
+	"bang_burrow": ["Podkop", "Mezi vámi jsou skály. Podhrab se pod nimi, vyraz kraba do propasti a vylez na jeho místě.", "Podkop míří do 4 polí i mimo řadu. Soupeř letí směrem od tebe, takže si napřed vyber, odkud začneš kopat."],
 }
-const DRILL := {"page": "Strana %d/%d", "previous": "Předchozí", "next_page": "Další strana", "goal_missing": "Zkus použít správnou schopnost nebo sebrat potřebnou zásobu.","title": "Cvičiště", "menu": "Cvičiště", "rows": ["Vlastní útoky", "Moduly", "Dohromady", "Třesky", "Výbava", "Zásoby"], "status": "Cvičení %d z %d", "count": "%d z %d", "back": "Zpět", "start": "Začít %d. cvičení", "here": "Začni tady", "on": "Pokračuj tady", "again": "Projít znovu",
+const DRILL := {"page": "Strana %d/%d", "previous": "Předchozí", "next_page": "Další strana", "goal_missing": "Zkus použít správnou schopnost nebo sebrat potřebnou zásobu.","title": "Cvičiště", "menu": "Cvičiště", "rows": ["Vlastní útoky", "Moduly", "Dohromady", "Třesky", "Výbava", "Zásoby a dno"], "status": "Cvičení %d z %d", "count": "%d z %d", "back": "Zpět", "start": "Začít %d. cvičení", "here": "Začni tady", "on": "Pokračuj tady", "again": "Projít znovu",
 	"show": "Ukaž mi to", "watch": "Dívej se", "yours": "A teď ty", "retry": "Znovu", "won": "Povedlo se!", "missed": "Tudy ne", "missed_about": "Dej Znovu. Nebo si to nech ukázat.", "onto": "Do kampaně", "more": "Další cvičení", "step": "Krok %d z %d", "pause": "Krokovat", "go": "Další krok", "walks": "%s jde na označené pole.", "hits": "%s použije %s.",
 	"why": {"far": "%s už nemá kroky a na nikoho nedosáhne. Napřed se přibliž, pak teprve útoč.", "fall_none": "Nikdo do propasti nespadl. Stoupni si tak, aby byla přesně ve směru rány.", "fall_held": "Soupeř se zapřel a nikdo ho neposune. Napřed zruš zapření.", "fall_some": "Do propasti spadl jen %d z %d. Najdi místo, odkud je zasáhneš všechny.",
 		"out": "Vyřazeno %d z %d. Zkus jiné místo nebo jiné pořadí.", "claw": "Klepeto mu zůstalo. Urve ho jen rána za 2 a víc.", "wear": "Klepeto je dole, ale nikdo si pro něj nedošel. Šlápni na něj tím, kdo má prázdno.", "back": "Modul na zádech zůstal. Soupeř musí do něčeho narazit.", "back_some": "O záda přišel jen %d z %d. Naraz jednoho do druhého."}, "next": "Další", "all": "Přehled"}
@@ -157,6 +165,7 @@ const GROUND := {
 	"flow": ["Proud", "Na konci kola nese korýše a volné moduly o 1 pole. Překážky je zastaví; zapření, vedoucí a protiskluzové nohy proud ustojí."],
 	"vent": ["Sopouch", "Na konci každého sudého kola odhodí sousední korýše o 2 pole. Zapření, vedoucí a protiskluzové nohy odolají."],
 	"anemone": ["Sasanka", "Zastaví pohyb. Kdo je do ní nuceně posunut, nepohne se do konce svého příštího tahu, pokud nemá protiskluzové nohy."],
+	"hole": ["Nora", "Nory jsou propojené. Kdo do jedné vleze nebo je do ní odhozen, vyleze druhou. Stojí-li tam někdo, zůstane v první."],
 	"crate": ["Bedna", "Příští kolo spadne sem."],
 	"boil": ["Vařící voda", "Kdo tu zůstane na konci kola, přijde o 2 životy."],
 	"soon": ["Voda se ohřívá", "Příští kolo to tu začne vřít."],
@@ -192,25 +201,25 @@ const NET := {"far": "Přes internet", "near": "V domácí síti", "far_about": 
 const CHAT := {"title": "Chat", "write": "Napiš zprávu…", "send": "Poslat", "mute": "Ztlumit", "empty": "Zatím ticho. Napiš něco, nebo {klikni na|vyber} hlášku.", "fast": "Pomalu, ostatní to nestíhají číst.",
 	"close": "Zavřít", "older": "Starší", "newer": "Novější", "emoji": "Emoji", "mute_hint": "Ztlumit oznámení",
 	"faces": ["Veselý krab", "Smích", "Naštvaný krab", "Smutný krab", "Zamilovaný krab", "Pohodář", "Překvapení", "Závrať", "Krabí klepeto", "Výbuch", "Blesk", "Srdce", "Bublina", "Lebka", "Káva", "Gumová kachnička", "Krevetový špíz", "Krevetový koktejl", "Trofej s klepetem", "Perla v mušli"],
-	"quick": ["Ahoj!", "Dobrý tah!", "Au!", "Moje klepeto!", "Chvilku, přemýšlím", "Pospěš si!", "Dobrá hra!", "Dáme odvetu?"]}
+	"quick": ["Ahoj!", "Dobrý tah!", "Au!", "Moje klepeto!", "Chvilku, přemýšlím…", "Pospěš si!", "Dobrá hra!", "Dáme odvetu?"]}
 const NETS := {"home": "domácí síť", "hamachi": "Hamachi", "zerotier": "ZeroTier", "tailscale": "Tailscale", "radmin": "Radmin VPN"}
 const GAMES := [
 	["První hra", "Dojdi, prašť, urvi, nacvakni."],
 	["Druhá hra", "Navíc bedny. Kdo neútočil, zapře se."],
-	["Volná hra", "Devět korýšů, šestnáct modulů, čtyři dna a Třesk."],
+	["Volná hra", "Devět korýšů, šestnáct modulů, pět den a Třesk."],
 	["Souboj", "Jeden na jednoho. Dva útoky za tah a plné kapsy."],
 	["Poslední krab", "Dva až čtyři hráči, každý za sebe. A voda se vaří."],
 	["Šrotovné", "Body za všechno, co urveš. Bedny padají každé kolo."],
 	["Král hromady", "Drž střed hřiště. Kdo tam stojí, ten vládne."],
 ]
-const BATTLE := {"strength_note": "Síla je základní zranění. Náhled ukazuje skutečný výsledek.", "end": "Konec tahu", "sure": "Ještě jednou", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "near": "Moc blízko, poodstup", "line": "Jen v přímé řadě", "blocked": "Něco je v cestě", "done": "Už útočil",
+const BATTLE := {"threat": "Fialový obrys: kam v příštím tahu dosáhne s tím, co má teď na sobě.", "threats": ["Dosah soupeřů", "Fialový obrys: kam v příštím tahu dosáhnou s tím, co mají teď na sobě."], "strength_note": "Síla je základní zranění. Náhled ukazuje skutečný výsledek.", "end": "Konec tahu", "sure": "Ještě jednou", "turn": "Hrají %s", "round": "Kolo %d z %d", "points": ["akčních bodů", "akční bod", "akční body"], "far": "Tam nedosáhneš", "near": "Moc blízko, poodstup", "line": "Jen v přímé řadě", "blocked": "Něco je v cestě", "done": "Už útočil",
 	"held": "Drží!", "torn": "Urváno!", "out": "Vyřazen", "fall": "Do propasti", "broken": "Nabíječka v háji", "lost": "Pryč", "soon": "příští kolo", "chain": "Řetěz ×%d", "vent": "bouchne!", "stuck": "Přilepen!", "burst": "Bum!", "again": "Znovu!", "spin": "A mizíme!", "espresso": "+%d do Třesku", "swap": "Vyměnit", "brew": ["+%d kroků", "+%d krok", "+%d kroky"], "glue": "Přilepeno!", "empty": "Hotovo?",
 	"steps": ["%d kroků", "%d krok", "%d kroky"], "hits": ["%d útoků", "%d útok", "%d útoky"], "wasted": ["%d kroků propadne", "%d krok propadne", "%d kroky propadnou"], "rest": ["zbude %d", "zbude %d", "zbudou %d"], "other": "další cíl (%d/%d)", "side": "směr", "choose": "vybrat směr", "yes": "potvrdit", "no": "zrušit", "aim": "klikni: potvrdit · pravé tlačítko: zrušit", "can_hit": "Ještě může útočit: %s", "can_walk": "Ještě může jít: %s", "nobody": "Nikdo není na dosah", "target": "cíl",
 	"boss": "Vedoucí", "pocket": "Z kapsy!", "belt": "v kapse", "no_belt": "kapsa prázdná", "exit": "Podáno!", "boil": "Voda vře!", "thinks": "Hraje počítač", "plans": "Přemýšlí, kam s klepetem."}
 ## What a player should do, over the board.
 ## What the marks on the upper sign mean.
 const LEGEND := {"rounds": "Ještě %d kol do konce, pak rozhodnou zbylé životy.", "last": "Poslední kolo. Rozhodnou zbylé životy.", "score": "Čísla jsou body. Vyhrává %d.", "chargers": "Blesky jsou nabíječky, které ještě stojí. Kdo přijde o obě, prohrál."}
-const GOALS := {"giant_score": "Modul 1, vyřazení 2. Bisque: první modul 2, vyřazení 4. Do %d.", "giant_hill": "Víc korýšů na hromadě = bod. Bisque za dva. Do %d.",
+const GOALS := {"giant_score": "Modul 1, vyřazení 2. Kanimiso: první modul 2, vyřazení 4. Do %d.", "giant_hill": "Víc korýšů na hromadě = bod. Kanimiso za dva. Do %d.",
 	"crew": "Vyřaď všechny soupeře.",
 	"chargers": "Vyřaď všechny soupeře, nebo znič obě nabíječky.",
 	"score": "Urvaný modul 1 bod, vyřazený 2. Vyhrává %d.",
@@ -242,7 +251,7 @@ const TOYS := {
 		["Ještě čtyři.", "Stíníš mi."],
 		["Tak jo. Do práce!", "Vstávám. Vidíš to?", "Pro dnešek stačilo."]]},
 	"anchor": {"name": "Josefova kotva", "about": "Nahoře už třetí den loví velrybu. Tuhle.", "acts": [
-		["Hej! Kdo to byl?!", "Josefe, ty saháš na kotvu?"],
+		["Hej! Kdo to byl?!", "Josef, ty saháš na kotvu?"],
 		["Josefe, máme záběr!", "Josefe, kde máš botu?", "Vrať mi ji!"],
 		["Táhni, Josefe!", "To bude velryba!", "Josefe. To je naše kotva."]]},
 	"tire": {"name": "Rybka v pneumatice", "about": "Řidičák nemá. Paměť taky ne.", "acts": [
@@ -258,6 +267,20 @@ const TOYS := {
 		["…", "Vím, kde máš vanu."],
 		["Pfffffffff!", "Nafoukni mě. Prosím."]]},
 }
+const FEATS := {"title": "Desatero", "link": "Desatero", "count": "%d z %d", "pop": "Desatero %d z %d", "back": "Zpět", "unknown": "Kdo to je?",
+	"goal": ["Každý splněný úkol rozsvítí jednu nohu.", "Se všemi deseti vyleze a přidá se k tobě."],
+	"done": ["Desátý korýš je tvůj.", "Najdeš ho při stavbě posádky ve volné hře."], "prize": "Langustina odemčena!",
+	"list": {
+		"swim": ["Neplavec", "Shoď útokem soupeřova korýše do propasti."],
+		"back": ["Reklamace vyřízena", "Vyřaď soupeře modulem, který jsi předtím někomu urval."],
+		"taxi": ["Taxi!", "Přesuň útokem vlastního korýše a ještě ten tah s ním někoho vyřaď."],
+		"alibi": ["Alibi", "Ať soupeře odnese proud nebo dorazí sopouch. Tys tam nebyl."],
+		"pair": ["Dva na jeden zátah", "Vyřaď dva soupeřovy korýše jediným útokem."],
+		"soup": ["Polévka dne", "Nech soupeře uvařit. Voda vře v režimu Poslední krab."],
+		"bare": ["Holými klepety", "Vyhraj zápas a ani jednou neútoč modulem z klepeta."],
+		"last": ["Na poslední noze", "Vyhraj s posádkou, ze které zbyl jeden korýš s nejvýš 2 životy."],
+		"nine": ["Plný počet", "Vyhraj s každým z devíti korýšů."],
+		"boss": ["Šéf na talíři", "Dotáhni kampaň až k šéfovi a poraz ho."]}}
 const FINDS := {"title": "Nálezy", "count": "%d z %d", "link": "Nálezy %d z %d", "pop": "Nález %d z %d!", "back": "Zpět", "unknown": "Ještě nenalezeno", "hint": "V útesu kolem hřiště se občas něco hýbe."}
 const PAUSE := {"input_ready": "Příprava hráčů", "input_fixed": "Vyber svou frakci, barvu a ovládání. Posádka je v tomto režimu daná.", "input_lobby": "Nejdřív vyber hráče a bojiště. Potom si každý člověk nastaví vlastní posádku a ovládání.", "input_shared": "Cokoliv je po ruce", "input_keyboard": "Klávesnice & myš", "input_pad": "Ovladač", "input_missing": "Odpojený ovladač", "input_device": "Ovládání", "input_test": "Vyzkoušet vibrace", "input_player": "Hráč %d", "input_setup": "Nastavit hráče", "input_next": "Další hráč", "input_start": "Spustit hru", "input_confirm": "Vyber svou posádku, barvu a ovládání. Potvrzením předáš výběr dalšímu hráči.", "steam_native": "Steam Input · vlastní přiřazení", "steam_unbound": "Nepřiřazeno", "steam_legacy": "Steam emuluje Xbox. Znaky označují virtuální výstupy; vlastní přiřazení ověř ve Steamu.", "steam_first": "První útok", "steam_second": "Druhý útok", "steam_reset": "Celé hřiště", "steam_up": "Nahoru", "steam_down": "Dolů", "steam_left": "Vlevo", "steam_right": "Vpravo", "percent": "%d %%", "title": "Pauza", "help": "Nastavení a nápověda", "back": "Zpět do hry", "done": "Hotovo", "leave": "Opustit zápas", "leave_drill": "Zpět na cvičiště", "leave_host": "Zůstane uložený, znovu ho otevřeš v Hře po síti", "leave_guest": "Vrátit se můžeš, dokud se hraje", "leave_kept": "Zůstane uložený, dohraješ ho později",
 	"tabs": ["Hra", "Ovládání", "Ovladač", "Pravidla", "Grafika"], "goal": "Teď jde o tohle", "keyboard": "Klávesnice a myš",
@@ -281,11 +304,11 @@ const HELP := [
 	["Třesk", "Ztracený život a urvaný modul přidají po bodu, pád do propasti 2. Plný ukazatel dovolí jednorázový Třesk, který ruší zapření cílů. Od volné hry."],
 	["Výhra", "Vyřaď celou soupeřovu posádku, nebo znič obě nabíječky. Po dvanácti kolech rozhodnou zbylé životy. Jiné hry mají svůj cíl napsaný nahoře."],
 ]
-const KEYS := [["1  2  3", "dva útoky a Třesk"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["F11", "celá obrazovka"], ["T", "chat ve hře po síti"], ["Šipky  Enter", "nabídky bez myši, Q a E mění volbu"]]
+const KEYS := [["1  2  3", "dva útoky a Třesk"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["V", "podržet: dosah soupeřů"], ["F11", "celá obrazovka"], ["T", "chat ve hře po síti"], ["Šipky  Enter", "nabídky bez myši, Q a E mění volbu"]]
 ## The same for a gamepad; the names of buttons are those of Glyph.
-const KEYS_PAD := [["ls  dpad", "vybrat pole, stisk: chat"], ["a", "jít, udeřit, vyměnit"], ["b", "zrušit, krok zpět"], ["x  y", "dva útoky"], ["rt", "Třesk"], ["lb  rb", "předchozí / další korýš"], ["view", "konec tahu"], ["rs", "kamera, stisk: celé hřiště"], ["lt", "poradit, další rada"], ["menu", "pauza"]]
+const KEYS_PAD := [["ls  dpad", "vybrat pole, stisk: chat"], ["a", "jít, udeřit, vyměnit"], ["b", "zrušit, krok zpět"], ["x  y", "dva útoky"], ["rt", "Třesk"], ["lb  rb", "předchozí / další korýš"], ["view", "konec tahu"], ["rs", "kamera, stisk: celé hřiště"], ["lt", "rada, podržet: dosah soupeřů"], ["menu", "pauza"]]
 ## The page with the outline: what a button does in a match, and in the menus.
-const PAD_MAP := {"lt": ["poradit, další rada", ""], "lb": ["předchozí korýš", "v menu: měnit volbu"], "ls": ["vybrat pole", "stisk: chat po síti"], "dpad": ["vybrat pole", "v menu: výběr"],
+const PAD_MAP := {"lt": ["rada, dosah soupeřů", ""], "lb": ["předchozí korýš", "v menu: měnit volbu"], "ls": ["vybrat pole", "stisk: chat po síti"], "dpad": ["vybrat pole", "v menu: výběr"],
 	"rt": ["Třesk", ""], "rb": ["další korýš", "v menu: měnit volbu"], "y  x": ["dva útoky", "znovu: další cíl"], "b": ["zrušit, krok zpět", "v menu: zpět"], "a": ["jít, udeřit, vyměnit", "v menu: potvrdit"],
 	"rs": ["otočit a přiblížit", "stisk: celé hřiště"], "view": ["konec tahu", ""], "menu": ["pauza", "v menu: hlavní tlačítko"]}
 
@@ -342,12 +365,12 @@ const QUIPS := {
 		"clown": "Kdo je teď šašek?",
 		"crusty": "Klaun Krusty? To je můj bratranec!",
 		"krabs": "Tohle bych v Křupavém krabovi zpeněžil!",
-		"sebastian": "Sebastian by ze mě neměl radost.",
+		"sebastian": "Krab Sebastian by ze mě neměl radost.",
 		"ariel": "Tak o tomhle Ariel nezpívala!",
-		"dory": "Co by udělala Dory? Už nevím.",
+		"dory": "Co by udělala Dory? Zapomněl jsem.",
 		"nemo": "Místo Nema jsme našli problém.",
 		"zoidberg": "Kde je doktor Zoidberg, když ho potřebuju?",
-		"law": "Klepeta zákona!",
+		"law": "Nasadíme klepeta!",
 		"magnet": "Přitažlivá nabídka!",
 		"anemone": "Sasanko, pusť mě!",
 		"dance": "Zatančíme si?",
@@ -357,12 +380,12 @@ const QUIPS := {
 		"barnacle": "Jeden vilejš vládne všem",
 	},
 	"out": {"any": ["Mámo, já chci domů!", "Nekoukejte, jsem nahatý!", "To byl služební krunýř!", "Volejte pojišťovnu!", "Já tu byl stejně jen na záskok.", "Dejte vědět, jak to dopadlo!"],
-		"lobster": ["Ale do vařící vody nejdu!"], "hermit": ["Ta plechovka byla v nájmu!"], "shrimp": ["Prásk… a byl jsem to já."], "crab": ["Odcházím. Bokem, ale odcházím."], "boxer": ["Ručník! Kdo hodil ručník?"], "fiddler": ["Přídavek nebude."], "crayfish": ["Odcházím. Pozpátku, ať na vás vidím."], "isopod": ["Odcházím. Ani jste mě neobjali."], "spiny": ["Ztrácím signál!"]},
+		"lobster": ["Ale do vařící vody nejdu!"], "hermit": ["Ta plechovka byla v nájmu!"], "shrimp": ["Prásk… a byl jsem to já."], "crab": ["Odcházím. Bokem, ale odcházím."], "boxer": ["Ručník! Kdo hodil ručník?"], "fiddler": ["Přídavek nebude."], "crayfish": ["Odcházím. Pozpátku, ať na vás vidím."], "isopod": ["Odcházím. Ani jste mě neobjali."], "spiny": ["Ztrácím signál!"], "scampi": ["Zahrabte mě, prosím."]},
 	"fall": {"any": ["Je tu nějak hluboko…", "Tohle nebylo na mapěěě!", "Pošlu pohled!"]},
 	"tear": {"any": ["Hele! To bylo přišroubované!", "Vrať to, mám na to účtenku!", "To byl dárek od babičky!", "Ještě to bylo na splátky!", "Au. A zase au."],
-		"lobster": ["Moje levá pravá!", "Dr. Zoidberg slíbil, že to doroste!"], "crab": ["Bez toho nenaberu ani písek!"], "shrimp": ["Zloději!"], "hermit": ["Mně taky? Já mám jen plechovku!"], "boxer": ["Pod pás!"], "fiddler": ["Kdo mi vypnul basy?"], "crayfish": ["Kdo mi couvl do klepeta?"], "isopod": ["Čím mám teď objímat?"], "spiny": ["A zrovna jsem jedno klepeto měla!"]},
+		"lobster": ["Moje levá pravá!", "Dr. Zoidberg slíbil, že to doroste!"], "crab": ["Bez toho nenaberu ani písek!"], "shrimp": ["Zloději!"], "hermit": ["Mně taky? Já mám jen plechovku!"], "boxer": ["Pod pás!"], "fiddler": ["Kdo mi vypnul basy?"], "crayfish": ["Kdo mi couvl do klepeta?"], "isopod": ["Čím mám teď objímat?"], "spiny": ["A zrovna jsem jedno klepeto měla!"], "scampi": ["To jsem si zrovna půjčila!"]},
 	"snap": {"any": ["Sedí jak ulité!", "Kdo to najde, toho to je.", "Ještě teplé.", "Přesně moje velikost.", "Děkuji, nemusíte balit."],
-		"lobster": ["Konečně pořádný příbor."], "crab": ["To uvezu. To uvezu taky.", "Jsem jako kočka. Miluju krabice!"], "shrimp": ["Teď to teprve bude rána!"], "hermit": ["Do plechovky se vejde všechno."], "boxer": ["Vyšší váhová kategorie!"], "fiddler": ["Konečně pořádný nástroj."], "crayfish": ["Tohle odtáhnu. Tohle taky."], "isopod": ["Zmáčknu to a uvidíme."], "spiny": ["Konečně klepeto! Skoro."]},
+		"lobster": ["Konečně pořádný příbor."], "crab": ["To uvezu. To uvezu taky.", "Jsem jako kočka. Miluju krabice!"], "shrimp": ["Teď to teprve bude rána!"], "hermit": ["Do plechovky se vejde všechno."], "boxer": ["Vyšší váhová kategorie!"], "fiddler": ["Konečně pořádný nástroj."], "crayfish": ["Tohle odtáhnu. Tohle taky."], "isopod": ["Zmáčknu to a uvidíme."], "spiny": ["Konečně klepeto! Teda skoro…"], "scampi": ["Jen si to půjčím. Napořád."]},
 	"use": {"any": ["Prošlé? To je v moři všechno.", "Už zase cítím všech deset nohou.", "Příbalový leták jsem snědl taky.", "To bylo dobré. Je tam ještě jedna?"], "espresso": ["Slyším barvy.", "Proč všichni mluvíte tak pomalu?", "Ještě jedno a vidím do zítřka.", "Klid. Jsem úplně klidný. KLIDNÝ."]},
 	"refit": {"any": ["Mám ještě jednu!", "Náhradní díly jsou základ.", "Kapsy nejsou jen na klíče."]},
 	"bump": {"any": ["Kdo sem dal tu skálu?", "To nic, tu mám odjakživa.", "Au, moje záda!", "Parkovat umím líp."], "hermit": ["Další promáčklina."]},
@@ -374,7 +397,7 @@ const QUIPS := {
 	"exit": {"any": ["Dobrý den, já jdu jen na chvilku!"]},
 	"win": {"any": ["A teď oběd!", "Kdo další?", "Šroubky si nechám.", "Říkal jsem, že to půjde. Bokem.", "Klepeto dolů, kdo prohrál!"]},
 	"turn": {"rival": ["crayfish", "Doufám, že nechytím raka!"], "any": ["Tak kdo z koho?", "Mám hlad a harpunu.", "Kdo si hraje s ohněm, má uvařeno.", "Dneska cítím, že někomu něco urvu.", "Zub za zub, klepeto za klepeto."],
-		"lobster": ["Nabroušeno.", "Humr Simpson. Kde mám koblihu?"], "crab": ["Z cesty, široký náklad!"], "shrimp": ["Zacpěte si uši."], "hermit": ["Já bych radši zůstal doma. Aha, já jsem doma.", "Rak & Roll!"], "boxer": ["Pravačka, levačka, prosím frontu.", "Patřím do řádu Stomatopoda. Ty půjdeš na stomatologii.", "Nové Strašecí, okres Rakovník. To není náhoda."], "fiddler": ["A teď přijde refrén!"], "crayfish": ["Píp. Píp. Píp.", "Můj bratranec z Číny jí zásadně korýži."], "isopod": ["Kdo chce obejmout?", "Mám pro tebe slabost. A tvrdý krunýř!"], "spiny": ["Dva kroky odstup, prosím."]},
+		"lobster": ["Nabroušeno.", "Humr Simpson. Kde mám koblihu?"], "crab": ["Z cesty, široký náklad!"], "shrimp": ["Zacpěte si uši."], "hermit": ["Radši bych zůstal doma. Aha, já jsem doma.", "Rak & Roll!"], "boxer": ["Pravačka, levačka, prosím frontu.", "Stomatopod tě pošle na stomatologii.", "Nové Strašecí, okres Rakovník. To není náhoda."], "fiddler": ["A teď přijde refrén!"], "crayfish": ["Píp. Píp. Píp.", "Můj bratranec z Číny jí zásadně korýži."], "isopod": ["Kdo chce obejmout?", "Hemolymfa není voda."], "spiny": ["Dva kroky odstup, prosím."], "scampi": ["Deset nohou a všechny levé.", "Kdo jinému jámu kopá, jsem já."]},
 }
 
 ## The ship computer: at most one short sentence per action, the rarest thing first.
@@ -394,11 +417,11 @@ const COMPUTER := {
 	"snap": ["Nalezen neoriginální díl. Funguje líp.", "Cizí modul přijat. Heslo bylo 1234.", "Aktualizace zařízení proběhla násilím."],
 	"use": ["Zásoby vydány bez razítka.", "Použito. Obal prosím do tříděného odpadu."],
 	"crate": ["Zásilka doručena. Podpis není nutný."],
-	"boil": ["Teplota vody: polévka.", "Prosíme humry, aby zachovali klid."],
+	"boil": ["Teplota vody: na polévku.", "Prosíme humry, aby zachovali klid."],
 	"scald": ["Někdo se právě vaří. Doporučuji koření."],
 	"join": ["Dorazila posila. Neohlášená, jako vždy.", "Další zákazník ve frontě."],
 	"refit": ["Náhradní díl vyndán z kapsy. Chytré."],
-	"furious": ["Posádka je naštvaná. Třesk nabitý.", "Tlak v kotli: dost."],
+	"furious": ["Posádka je naštvaná. Třesk nabitý.", "Tlak v kotli: dostatečný."],
 	"hurt": ["Zásah."],
 }
 ## While the game starts and while a match is being built. `lines` belong under the passes: "any" is for whoever has none of their own.
@@ -406,12 +429,12 @@ const LOADING := {"start": "Fotíme posádku na průkazy…", "secret": "CENZURO
 	"lines": {"any": ["Prosíme, neusmívat se.", "Platí do vylovení.", "Podoba čistě náhodná."],
 		"crab": ["Zepředu to nejde. Umí jen bokem.", "Druh průkazu: řidičský, bagr."], "lobster": ["Klepeta prosím mimo záběr.", "Alergie: vroucí voda."],
 		"shrimp": ["Prasklo sklo. Fotíme znovu.", "Zvláštní znamení: rány."], "hermit": ["Trvalé bydliště: na zádech.", "Sundejte prosím plechovku. Ne?"],
-		"boxer": ["Fotograf je zpátky za týden.", "Vidí nás. Všechny. Najednou."], "fiddler": ["Mával. Zase rozmazaný.", "Oči se nevešly do rámečku."], "crayfish": ["Sladkovodní. Vodu si nosí s sebou.", "Přišel poslední. Tvrdí, že couval první."], "isopod": ["Pět let nejedl. Prý není co slavit.", "Přišel nás obejmout. Fotograf leží."], "spiny": ["Tykadla se nevešla. Zbytek taky ne.", "Chytá sedmdesát stanic. A všechny soupeře."], "giant": ["Nevejde se do záběru."], "toy": ["Ztráty a nálezy. Nekoukat."],
+		"boxer": ["Fotograf je zpátky za týden.", "Vidí nás. Všechny. Najednou."], "fiddler": ["Mával. Zase rozmazaný.", "Oči se nevešly do rámečku."], "crayfish": ["Sladkovodní. Vodu si nosí s sebou.", "Přišel poslední. Tvrdí, že couval první."], "isopod": ["Pět let nejedl. Prý není co slavit.", "Přišel nás obejmout. Fotograf leží."], "spiny": ["Tykadla se nevešla. Zbytek taky ne.", "Chytá sedmdesát stanic. A všechny soupeře."], "scampi": ["Průkaz až po deseti razítkách."], "giant": ["Nevejde se do záběru."], "toy": ["Ztráty a nálezy. Nekoukat."],
 		"saw": ["Příruční zavazadlo."], "harpoon": ["Prodlužovací kabel na ryby."], "battery": ["Nabito. Prosím nelízat."], "weight": ["Od pondělí cvičíme."],
 		"magnet": ["Smazal nám kartu do foťáku."], "bubble": ["Hračka od tří let."], "hammer": ["Na jemnou mechaniku."], "torch": ["Pod vodou hoří. Neptejte se."],
 		"eel": ["Přívod 230 V, rodokmen přiložen."], "mortar": ["Pošta. Doručujeme shora."], "catapult": ["Kdo si na to sedl?"], "plunger": ["Použitý jen jednou. Víc neříkej."], "rocket": ["Sedět se s tím nedá."], "armor": ["Jednorázové. Doslova."], "propeller": ["Vyfotit se nechala. Pak ujela."], "speaker": ["Sousedi si stěžovali. Už ne."],
-		"kit": ["Prošlé jen trochu."], "brew": ["Dává ploutve."], "glue": ["Průkaz nejde odlepit od stolu."], "espresso": ["Spánek je pro ryby."],
-		"reef": ["Slunný byt, tekoucí voda všude."], "vents": ["Byt s podlahovým topením."], "garden": ["Přilnavé sousedství."], "wreck": ["Nutná menší rekonstrukce."]},
+		"kit": ["Prošlé jen trochu."], "brew": ["Dává ti ploutve."], "glue": ["Průkaz nejde odlepit od stolu."], "espresso": ["Spánek je pro ryby."],
+		"reef": ["Slunný byt, tekoucí voda všude."], "vents": ["Byt s podlahovým topením."], "garden": ["Přilnavé sousedství."], "wreck": ["Nutná menší rekonstrukce."], "mud": ["Průchozí byt, dva vchody."]},
 	"dive": ["Jsme tam? A teď?", "Kdo měl poslední klíče od ponorky?", "Pásy nemáme. Krunýř musí stačit.", "Jen si odskočím. Bokem.", "Vypnul jsem doma troubu?", "Návod jsem četl. Obrázky byly hezké.",
 		"Reklamace přijímáme jen písemně.", "Kdo nemá klepeto, ať zvedne klepeto.", "Hlavně se tvařte draze.", "Tlak v uších? To je tlak na výkon."]}
 const CHAINS := {4: "Dvojitý servis!", 6: "Generálka zdarma!", 8: "VÝPRODEJ NÁHRADNÍCH DÍLŮ!"}

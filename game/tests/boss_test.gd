@@ -72,7 +72,7 @@ func run() -> void:
 	unit = b.boss_of(1)
 	var before := unit.pos
 	b.push(unit, 0, 3)
-	expect(unit.pos == before and unit.hp == 10 and unit.boss, "campaign Bisque retains original immunity and stats")
+	expect(unit.pos == before and unit.hp == 10 and unit.boss, "campaign Kanimiso retains original immunity and stats")
 	b.knock_out(unit, 0)
 	expect(b.winner == 0, "defeating the campaign boss still wins the mission immediately")
 	print("BOSS ", "PASS" if bad == 0 else "FAIL %d" % bad)

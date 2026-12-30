@@ -16,12 +16,13 @@ static var now := BASE.duplicate()
 
 static func many(key: String) -> int: return Words.PICTURE[key].size() if Words.PICTURE[key] is Array else 2
 
-## On Windows the game starts on the whole screen, elsewhere in a window.
-static func defaults(system := OS.get_name()) -> Dictionary: return BASE.merged({"window": 2 if system == "Windows" else 0}, true)
+## The game starts on the whole screen everywhere; only the tests stay in a window and leave the screen to whoever works there.
+static var start := 0 if OS.has_environment("SEABORGS_TEST") else 2
+static func defaults() -> Dictionary: return BASE.merged({"window": start}, true)
 
 ## Takes saved choices; a damaged file brings nothing impossible.
-static func take(saved: Dictionary, system := OS.get_name()) -> Dictionary:
-	var base := defaults(system)
+static func take(saved: Dictionary) -> Dictionary:
+	var base := defaults()
 	for key in BASE:
 		var value = saved.get(key, base[key])
 		now[key] = clampi(int(value), 0, many(key) - 1) if value is float or value is int else base[key]
