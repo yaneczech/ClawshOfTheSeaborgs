@@ -297,11 +297,11 @@ const PICTURE := {"title": "Grafika", "own": "Vlastní", "on": "zapnuto", "off":
 	"window": ["V okně", "Bez okrajů", "Celá obrazovka"], "fps": ["Bez omezení", "30", "60", "120", "144"], "preset": ["Nízká", "Střední", "Vysoká", "Nejvyšší"],
 	"scale": ["Automaticky", "100 %", "85 %", "70 %", "55 %"], "edges": ["Vypnuté", "2×", "4×", "8×"], "shadows": ["Vypnuté", "Hrubé", "Jemné", "Nejjemnější"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
-	["Tah", "Každý korýš má 3 základní kroky (Stejnonožec 2), začínající tým v prvním tahu 2. V souboji a Posledním krabovi má 2 různé útoky, jinde 1. Po posledním útoku končí, zbylé kroky propadnou. Dojít je smí jen ten, kdo má lodní vrtuli."],
-	["Urvání", "Údaj o síle je základní zranění jedné rány. Rána silou 2 a víc bere modul z klepeta, náraz bere záda. Utržení omezuje zranění na nejvýš 1. Zapření, obrana a bonusy je mohou dál měnit; náhled ukazuje skutečný výsledek."],
+	["Tah", "Korýš má 3 kroky (Stejnonožec 2) a 1 útok, v Souboji a Posledním krabovi 2 různé. Po posledním útoku chodí jen s lodní vrtulí. Začínající tým má v prvním tahu 2 kroky."],
+	["Urvání", "Síla je základní zranění. Rána silou 2 a víc urve modul z klepeta, náraz ze zad. Urvání omezí zranění na 1. Obrana a bonusy ho mění, náhled ukáže výsledek."],
 	["Moduly", "Šlápni na modul a je tvůj. Máš plno? {Klikni na svého korýše|Potvrď na svém korýši tlačítkem [pad:a]} a vyměň ho. Bílé zásoby pomůžou hned."],
-	["Zapření", "Od druhé hry se na konci tahu zapře, kdo ještě neútočil, neskončil a není v bublině. Brání posunu a snižuje zranění o 1. Zapření ruší Bublina, Katapult a Třesk; samo končí začátkem vlastního tahu."],
-	["Třesk", "Ztracený život a urvaný modul přidají po bodu, pád do propasti 2. Plný ukazatel dovolí jednorázový Třesk, který ruší zapření cílů. Od volné hry."],
+	["Zapření", "Kdo neútočil a není v bublině, se na konci tahu zapře: nejde posunout a zranění má o 1 menší. Zruší to jeho další tah, Bublina, Katapult i Třesk. Od druhé hry."],
+	["Třesk", "Ztracený život i urvaný modul dají 1 bod, pád do propasti 2. Plný ukazatel stačí na jeden Třesk, ten cílům zruší i zapření. Od volné hry."],
 	["Výhra", "Vyřaď celou soupeřovu posádku, nebo znič obě nabíječky. Po dvanácti kolech rozhodnou zbylé životy. Jiné hry mají svůj cíl napsaný nahoře."],
 ]
 const KEYS := [["1  2  3", "dva útoky a Třesk"], ["Tab", "další korýš"], ["Mezerník", "konec tahu"], ["Z", "krok zpět"], ["Q  E", "otočit kameru"], ["Kolečko", "přiblížit ke kurzoru"], ["W A S D", "posunout, i pravým tlačítkem"], ["C", "celé hřiště"], ["V", "podržet: dosah soupeřů"], ["F11", "celá obrazovka"], ["T", "chat ve hře po síti"], ["Šipky  Enter", "nabídky bez myši, Q a E mění volbu"]]

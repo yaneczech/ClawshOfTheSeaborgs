@@ -19,6 +19,7 @@ var in_menu := false
 var drill := false           # leaving an exercise loses nothing
 var shared := ""             # "host" or "guest" in a match with friends elsewhere
 var open := "game"
+var back: Chip
 var tabs := {}
 var lists := {"game": [], "pad": []}      # [key, control] of the settings, from above
 var rows: Array: get = shown_rows
@@ -47,14 +48,12 @@ func _ready() -> void:
 		chip.pressed.connect(show_tab.bind(TABS[i]))
 		add_child(chip)
 		tabs[TABS[i]] = chip
-	var foot := get_viewport_rect().size.y - Ui.FOOT
-	var back := SeaPage.main_chip(Words.PAUSE.done if in_menu else Words.PAUSE.back)
-	back.position = Vector2(frame().end.x - Ui.MAIN.x, foot)
+	back = SeaPage.main_chip(Words.PAUSE.done if in_menu else Words.PAUSE.back)
 	back.pad = "b"
 	back.pressed.connect(func(): closed.emit())
 	add_child(back)
 	if not in_menu:
-		quit = Chip.new(Words.PAUSE.leave if not drill else Words.PAUSE.leave_drill, Vector2(frame().position.x, foot + 8), Vector2(320, 80), "link")
+		quit = Chip.new(Words.PAUSE.leave if not drill else Words.PAUSE.leave_drill, Vector2.ZERO, Vector2(320, 80), "link")
 		if not drill: quit.sub = Words.PAUSE["leave_" + shared] if shared != "" else Words.PAUSE.leave_kept
 		quit.pressed.connect(func(): leave.emit())
 		add_child(quit)
@@ -158,6 +157,9 @@ func flip(way: int) -> void:
 
 func arrange() -> void:
 	var area := frame()
+	var foot := get_viewport_rect().size.y - Ui.FOOT
+	back.position = Vector2(area.end.x - Ui.MAIN.x, foot)
+	if quit != null: quit.position = Vector2(area.position.x, foot + 8)
 	for i in TABS.size():
 		tabs[TABS[i]].position = area.position + Vector2(i * (TAB.x + 12.0), 0)
 		tabs[TABS[i]].active = TABS[i] == open
@@ -282,7 +284,7 @@ func draw_lost(at: Vector2, wide: float) -> float:
 func draw_goal(at: Vector2, wide: float) -> float:
 	var now := battle()
 	var goal := Words.goal(now, true)
-	var tall := 104.0 + Ui.font("bold").get_multiline_string_size(Ui.tie(goal), HORIZONTAL_ALIGNMENT_LEFT, wide - 56, 32).y
+	var tall := 68.0 + Ui.font("bold").get_multiline_string_size(Ui.tie(goal), HORIZONTAL_ALIGNMENT_LEFT, wide - 56, 32).y
 	var rect := Rect2(at, Vector2(wide, tall))
 	Ui.plate(self, rect, Ui.GOLD.lerp(Ui.INK, 0.82), Color(0, 0, 0, 0), false)
 	draw_rect(Rect2(at, Vector2(8, tall)), Ui.GOLD)
@@ -325,10 +327,20 @@ func draw_rules() -> void:
 	var y := top()
 	if battle() != null: y += draw_goal(Vector2(area.position.x, y), area.size.x) + 16
 	var wide := (area.size.x - 64) * 0.5
-	var tall := floorf((area.end.y - y) / 3.0)
-	var side := minf(120.0, tall - 24.0)
+	var side := 120.0
+	var column := wide - side - 28
+	# All in one size, the largest that fits; every row is as high as the longer of its two texts.
+	var letters := 28
+	var heights := []
+	while true:
+		heights = range(0, Words.HELP.size(), 2).map(func(i): return maxf(side + 8, 72 - Ui.font().get_ascent(letters)
+			+ maxf(Ui.tall(Words.by(Words.HELP[i][1]), column, letters), Ui.tall(Words.by(Words.HELP[i + 1][1]), column, letters))))
+		if letters == 20 or heights[0] + heights[1] + heights[2] + 24 <= area.end.y - y: break
+		letters -= 1
+	var gap := clampf((area.end.y - y - heights[0] - heights[1] - heights[2]) * 0.5, 8, 44)
 	for i in Words.HELP.size():
-		var at := Vector2(area.position.x + i % 2 * (wide + 64), y + i / 2 * tall)
+		var at := Vector2(area.position.x + i % 2 * (wide + 64), y)
+		if i % 2: y += heights[i / 2] + gap
 		var face := Rect2(at + Vector2(0, 8), Vector2.ONE * side)
 		draw_rect(face, Ui.SHELL)
 		var shot := Portraits.of(FACES[i][0], Ui.tones[0], Ui.flags[0])
@@ -336,4 +348,4 @@ func draw_rules() -> void:
 		elif shot != null: draw_texture_rect(shot, face, false)
 		Ui.stamp(self, face.end - Vector2(20, 20), FACES[i][1], 40, Ui.INK, Ui.GOLD)
 		Ui.text(self, at + Vector2(side + 28, 38), Words.HELP[i][0], 34, Ui.GOLD, "head")
-		Ui.block(self, at + Vector2(side + 28, 72), Words.by(Words.HELP[i][1]), wide - side - 28, 26 if tall > 170 else 24, Ui.PAPER)
+		Ui.block(self, at + Vector2(side + 28, 72), Words.by(Words.HELP[i][1]), column, letters, Ui.PAPER)

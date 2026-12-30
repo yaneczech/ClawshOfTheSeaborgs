@@ -292,11 +292,11 @@ const PICTURE := {"title": "Graphics", "own": "Custom", "on": "on", "off": "off"
 	"window": ["Window", "Borderless", "Full screen"], "fps": ["Unlimited", "30", "60", "120", "144"], "preset": ["Low", "Medium", "High", "Ultra"],
 	"scale": ["Automatic", "100%", "85%", "70%", "55%"], "edges": ["Off", "2×", "4×", "8×"], "shadows": ["Off", "Rough", "Fine", "Finest"], "vsync": "", "ao": "", "glow": "", "blur": "", "fans": ""}
 const HELP := [
-	["Turn", "Each creature has 3 base steps (Isopod 2); the starting team has 2 on its first turn. Duel and Last Crab allow 2 different attacks; other modes allow 1. The last attack ends its turn: any steps left are gone, unless it wears a boat propeller."],
-	["Ripping", "Strength is the base damage of one hit. Strength 2 or more takes the claw module; a collision takes the back module. Ripping caps damage at 1. Bracing, defenses and bonuses can change it further; the preview shows the actual outcome."],
+	["Turn", "Creatures have 3 steps (Isopod 2) and 1 attack, in Duel and Last Crab 2 different ones. After the last attack only a boat propeller lets them walk. The first team starts with 2 steps."],
+	["Ripping", "Strength is the base damage. Strength 2 or more rips the claw module, a collision the back one. Ripping caps damage at 1. Defenses and bonuses change it; see the preview."],
 	["Modules", "Step on a module and it’s yours. No room? {Click your own creature|Confirm on your own creature with [pad:a]} to swap. White supplies help right away."],
-	["Bracing", "From the second game on, creatures that did not attack, are not done and are not bubbled brace at turn end. It stops forced movement and reduces damage by 1. Bubbles, catapults and tantrums remove the brace; it also ends at the start of your turn."],
-	["Tantrum", "A lost life or ripped module adds 1 point; a fall adds 2. A full meter allows one tantrum, which removes targets’ braces. From the free game on."],
+	["Bracing", "Whoever did not attack and is not bubbled braces at turn end: it can’t be moved and takes 1 less damage. Its next turn, a bubble, catapult or tantrum ends it. From game two on."],
+	["Tantrum", "A lost life or ripped module adds 1 point, a fall 2. A full meter allows one tantrum, which also breaks the targets’ braces. From the free game on."],
 	["Winning", "Knock out the entire rival crew or destroy both chargers. After twelve rounds, remaining lives decide. Other games show their goal at the top."],
 ]
 const KEYS := [["1  2  3", "two attacks and the tantrum"], ["Tab", "next creature"], ["Space", "end turn"], ["Z", "undo"], ["Q  E", "turn the camera"], ["Wheel", "zoom to the cursor"], ["W A S D", "move, or use the right button"], ["C", "whole board"], ["V", "hold: rivals' reach"], ["F11", "full screen"], ["T", "chat in a network game"], ["Arrows  Enter", "menus without a mouse, Q and E change an option"]]
