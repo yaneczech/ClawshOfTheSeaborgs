@@ -90,8 +90,16 @@ func run() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = OS.get_process_id()
 	var late := Time.get_ticks_msec() + 200000; var acts := 0; var shots := 0
 	var quits := int(OS.get_environment("QUITS"))
+	var told := []
+	# What the crews say and the drawings over the board; the friends have to see the same.
+	var overhear := func():
+		for one in view.hud.speeches + view.hud.comics:
+			if one.has("told"): continue
+			one.told = true
+			told.append(one.get("line", one.get("word")))
 	while is_instance_valid(view) and app.link != null and not view.over and Time.get_ticks_msec() < late:
 		await process_frame
+		if is_instance_valid(view): overhear.call()
 		if not is_instance_valid(view) or view.over: break
 		if view.remote() and shots < 1 and view.busy and acts > 0:
 			shots += 1
@@ -112,6 +120,7 @@ func run() -> void:
 	if is_instance_valid(view):
 		expect(view.drift == 0 and acts > 0, "the picture agrees with the rules")
 		print("SUM ", view.battle.checksum(), " winner ", view.battle.winner, " round ", view.battle.round_no)
+		print("TOLD ", told.size(), " ", told)
 	await until(func(): return at(DuelScreen), "result")
 	await rest(0.2); await shot("5result")
 	if role == "host":

@@ -340,7 +340,7 @@ const GOT_IT := "Got it"
 ## What comes from the stands: when it goes well for theirs, and when it does not.
 const CROWD := {
 	"joy": ["Rip it off!", "Do it again!", "I’m recording this!", "Claws up!", "That’s MY crustacean!", "That’s how it’s done!", "Turn up the volts!"],
-	"woe": ["I want a refund!", "The ref is a blobfish!", "Nothing some wire can’t fix.", "Don’t look, kid.", "It’s fine, it has eight of them.", "I left my kids with a squid for this."],
+	"woe": ["I want a refund!", "The ref is a blobfish!", "I left my kids with a squid for this.", "Nothing some wire can’t fix.", "Don’t look, kid.", "It’s fine, it has eight of them."],
 }
 const SHOUTS := {
 	"tear": ["Crunch!", "Rrrip!", "Yoink!", "Snap!", "Mine!"],

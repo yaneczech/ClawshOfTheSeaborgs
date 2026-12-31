@@ -47,6 +47,12 @@ const RARE_INTERVAL_MS := 45000
 var rare_shown := {}
 var rare_next_at := 0
 var comics := true           # drawings and speech bubbles over the board
+# Friends on other computers hear the same jokes, each in their own language: nothing is sent, all draw from the same board.
+var origin := 0              # of the reef; the same for everybody at the table
+var moment := 0              # fingerprint of the board after the action being shown
+var beat := -1               # which event of it
+var spoken := false          # somebody in the crew talks during this action
+var fans_round := 2          # when the crowd may shout again over the network
 var brains := []             # for each team -1 for a person, or the level of the computer, see Brain
 var thinking := false
 var link: Link               # friends on other computers, or null
@@ -82,6 +88,7 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	link = friends
 	owners = whose
 	luck.randomize()
+	origin = scenery_seed
 	stage = Stage.new()
 	add_child(stage)
 	stage.mood(battle.biome)
@@ -91,7 +98,9 @@ func setup(state: Battle, scenery_seed: int, minds := [], friends: Link = null, 
 	terrain.build(battle, scenery_seed)
 	add_child(fx)
 	add_child(crowd)
-	crowd.setup(terrain, battle, func(who: Node3D, joy: bool): if comics and not over and hud.speeches.is_empty(): hud.speech(who, Words.CROWD["joy" if joy else "woe"].pick_random(), 0.75))
+	crowd.setup(terrain, battle, func(who: Node3D, joy: bool): if comics and not over and (link != null or hud.speeches.is_empty()): hud.speech(who, pick(Words.CROWD["joy" if joy else "woe"], "crowd"), 0.75))
+	crowd.free = fans_free
+	crowd.chance = chance
 	add_child(toys)
 	toys.setup(terrain, fx, stage.camera, func(line: String, toy: Toy): if comics and not over: hud.speech(toy, line, toy.high))
 	# Two rings with a dark one under them: whoever plays has to stand out on light sand too.
@@ -1001,7 +1010,11 @@ func run_log() -> void:
 	paint()
 	fist = 0
 	var events := battle.take_log()
+	moment = battle.checksum()
+	beat = -1
 	var chat := chatter(events)
+	spoken = not chat.is_empty()
+	if not comics: chat = {}      # it still had to be drawn, the friends may be listening
 	if not chat.has("rare"): speak(events, not chat.is_empty())
 	for index in events.size():
 		var talks: bool = chat.get("index", -1) == index and node_of(chat.id) != null
@@ -1009,6 +1022,7 @@ func run_log() -> void:
 		if talks and not chat.has("rare") and events[index].type != "turn": hud.speech(node_of(chat.id), chat.line)
 		if talks and chat.get("rare", "") == "depth": show_rare(chat, node_of(chat.id))
 		coming = events[index + 1] if index + 1 < events.size() else {}
+		beat = index
 		await play(events[index])
 		if talks and chat.has("rare"):
 			if events[index].type == "turn": await wait(0.3)
@@ -1057,8 +1071,8 @@ func conclude() -> void:
 		stage.look_from(node_of(champions[0].id).position + Vector3(0, 0.4, 0), 9.5, 28.0, -20.0)
 		if comics:
 			var victory: Array[Dictionary] = [{"type": "victory", "id": champions[0].id}]
-			var special := rare_chatter(victory, Time.get_ticks_msec(), randf())
-			if special.is_empty(): hud.speech(node_of(champions[0].id), quip("win", champions[0].kind))
+			var special := rare_chatter(victory, clock(), chance("rare"))
+			if special.is_empty(): hud.speech(node_of(champions[0].id), quip("win", champions[0].kind, "", chance("line")))
 			else: show_rare(special, node_of(champions[0].id))
 	await wait(2.4)
 	while paused: await get_tree().process_frame
@@ -1069,9 +1083,36 @@ func lonely_loss() -> bool:
 	var people := range(battle.teams).filter(func(who): return (who >= brains.size() or brains[who] < 0) and (link == null or owners[who] == link.me))
 	return people.size() == 1 and battle.winner != people[0]
 
+## A number from 0 to 1 for one decision about a joke. With friends it is the same on every computer.
+func chance(about: String) -> float:
+	return randf() if link == null else rand_from_seed(hash([origin, moment, beat, about]))[0] / 4294967296.0
+
+func pick(list: Array, about: String) -> Variant: return list[mini(int(chance(about) * list.size()), list.size() - 1)]
+
+## Milliseconds between rare jokes. The clocks of two computers differ, so with friends every round counts as one interval.
+func clock() -> int: return Time.get_ticks_msec() if link == null else battle.round_no * RARE_INTERVAL_MS
+
+## May the crowd shout now? Over the network once a round and never into somebody's speech.
+func fans_free() -> bool:
+	if link == null: return crowd.quiet <= 0.0
+	if spoken or battle.round_no < fans_round: return false
+	fans_round = battle.round_no + 1
+	return true
+
+## What has been said already, for a friend who comes back in the middle.
+func told() -> Dictionary: return {"lan": lan_joke_shown, "rare": rare_shown.keys(), "next": rare_next_at, "fans": fans_round}
+
+func recall(said: Variant) -> void:
+	if not said is Dictionary or not said.get("lan") is bool or not said.get("rare") is Array: return
+	if not Link.whole(said.get("next"), 0, 1 << 40) or not Link.whole(said.get("fans"), 0, 1 << 20): return
+	lan_joke_shown = said.lan
+	for key in said.rare: if key is String and Words.QUIPS.rare.has(key): rare_shown[key] = true
+	rare_next_at = said.next
+	fans_round = said.fans
+
 ## Who says what during an action: at most one of them, and not every time. {} or {"index", "id", "line"}
 func chatter(events: Array[Dictionary]) -> Dictionary:
-	if not comics: return {}
+	if not comics and link == null: return {}
 	if link != null and not lan_joke_shown:
 		for index in events.size():
 			var event := events[index]
@@ -1080,7 +1121,7 @@ func chatter(events: Array[Dictionary]) -> Dictionary:
 			if langouste.is_empty(): continue
 			lan_joke_shown = true
 			return {"index": index, "id": langouste[0].id, "line": Words.NET.langusta}
-	var special := rare_chatter(events, Time.get_ticks_msec(), randf())
+	var special := rare_chatter(events, clock(), chance("rare"))
 	if not special.is_empty(): return special
 	for wish in Words.CHATTY:
 		for index in events.size():
@@ -1090,36 +1131,41 @@ func chatter(events: Array[Dictionary]) -> Dictionary:
 			if wish[0] == "turn":
 				var team := battle.team(event.side)
 				if team.is_empty(): continue
-				id = team.pick_random().id
+				id = pick(team, "speaker").id
 			var unit := battle.by_id(id)
 			if unit == null or unit.is_charger() or (wish[0] == "tear" and not unit.alive): continue
-			if randf() > wish[1]: break
+			if chance("talk " + wish[0]) > wish[1]: break
 			if wish[0] == "turn":
 				var rival: Array = Words.QUIPS.turn.rival
-				if battle.foes(unit.team).any(func(foe): return foe.kind == rival[0]) and randf() < 0.25:
+				if battle.foes(unit.team).any(func(foe): return foe.kind == rival[0]) and chance("rival") < 0.25:
 					return {"index": index, "id": id, "line": rival[1]}
-			return {"index": index, "id": id, "line": quip(wish[0], unit.kind, event.get("kind", ""))}
+			return {"index": index, "id": id, "line": quip(wish[0], unit.kind, event.get("kind", ""), chance("line"))}
 	return {}
 
 ## Optional cultural references share a per-match cooldown and each can be displayed once.
 func rare_room() -> bool:
+	if link != null: return true      # what is on the screen here is not what is on theirs
 	return hud != null and hud.quiet <= 0.0 and hud.speeches.is_empty() and hud.said_time <= 0.0
 
 func show_rare(note: Dictionary, speaker: Node3D) -> void:
-	if speaker == null or not rare_room() or rare_shown.has(note.rare): return
+	if speaker == null or not rare_room() or (link == null and rare_shown.has(note.rare)): return
 	hud.speech(speaker, note.line)
-	rare_shown[note.rare] = true
-	rare_next_at = Time.get_ticks_msec() + RARE_INTERVAL_MS
+	if link == null: spend(note.rare)
+
+func spend(key: String) -> void:
+	rare_shown[key] = true
+	rare_next_at = clock() + RARE_INTERVAL_MS
 
 func rare_chatter(events: Array[Dictionary], now: int, roll: float) -> Dictionary:
 	if not rare_room() or now < rare_next_at or roll >= RARE_CHANCE: return {}
-	var eligible := rare_candidates(events, battle).filter(func(note): return not rare_shown.has(note.rare))
+	var eligible := rare_candidates(events, battle, chance("dory")).filter(func(note): return not rare_shown.has(note.rare))
 	if eligible.is_empty(): return {}
-	var note: Dictionary = eligible.pick_random()
+	var note: Dictionary = pick(eligible, "which")
 	note.line = Words.QUIPS.rare[note.rare]
+	if link != null: spend(note.rare)      # whether anybody here sees it or not
 	return note
 
-static func rare_candidates(events: Array[Dictionary], state: Battle) -> Array[Dictionary]:
+static func rare_candidates(events: Array[Dictionary], state: Battle, roll := randf()) -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	for index in events.size():
 		var event := events[index]
@@ -1128,7 +1174,7 @@ static func rare_candidates(events: Array[Dictionary], state: Battle) -> Array[D
 				if unit.kind == "lobster": candidates.append({"rare": "crusty", "index": index, "id": unit.id})
 				if unit.kind == "crab": candidates.append({"rare": "sebastian", "index": index, "id": unit.id})
 			var crew := state.team(event.side)
-			if not crew.is_empty(): candidates.append({"rare": "dory", "index": index, "id": crew.pick_random().id})
+			if not crew.is_empty(): candidates.append({"rare": "dory", "index": index, "id": crew[mini(int(roll * crew.size()), crew.size() - 1)].id})
 			continue
 		var unit := state.by_id(event.get("id", -1))
 		if event.type == "attract":
@@ -1169,14 +1215,19 @@ static func rare_candidates(events: Array[Dictionary], state: Battle) -> Array[D
 	return candidates
 
 ## `about` what happened, `kind` who speaks, `what` it was: after coffee nobody talks about anything else.
-static func quip(about: String, kind: String, what := "") -> String:
+## `roll` gives the same joke in every language: the longest list of all decides how many there are to draw from.
+static func quip(about: String, kind: String, what := "", roll := randf()) -> String:
 	var lines: Dictionary = Words.QUIPS[about]
-	if about == "use" and lines.has(what): return lines[what].pick_random()
-	return (lines.any + lines.get(kind, []) + lines.get(kind, [])).pick_random()
+	var drawn := []
+	for part in [what] if about == "use" and lines.has(what) else ["any", kind, kind]:
+		for i in maxi(WordsCs.QUIPS[about].get(part, []).size(), WordsEn.QUIPS[about].get(part, []).size()): drawn.append([part, i])
+	var one: Array = drawn[mini(int(roll * drawn.size()), drawn.size() - 1)]
+	var own: Array = lines.get(one[0], lines.any)
+	return own[one[1] % own.size()]
 
 ## A drawing with a word in it; whoever does not want comics gets the plain word.
 func shout(shape: String, at: Vector3, words: Array, plain: String, color: Color, size_value: int) -> void:
-	if comics: hud.comic(shape, at, words.pick_random())
+	if comics: hud.comic(shape, at, pick(words, "shout " + shape))
 	elif plain != "": hud.popup(at, plain, color, size_value)
 
 ## One sentence of the ship computer for a whole action, the rarest event wins.
@@ -2101,7 +2152,7 @@ func play_out(event: Dictionary, node: Node3D) -> void:
 		var p := here + way * (i + 1) * 0.9 + way.orthogonal() * sin(i * 1.4) * 0.35
 		steps.append(Vector3(p.x, 0, p.y))
 	sound("flee", 0.0, -3.0)
-	if comics and randf() < 0.5 and hud.speeches.is_empty(): hud.speech(node, "")
+	if comics and chance("swear") < 0.5 and (not spoken if link != null else hud.speeches.is_empty()): hud.speech(node, "")
 	node.flee(steps)
 	await wait(0.65)
 

@@ -837,6 +837,7 @@ func share_board(battle: Battle, message: Dictionary, past: Array[Battle] = []) 
 		Ui.wear(worn[0], worn[1])
 		var view := open_board(battle, message.drivers, message.scenery, message.owners, message.get("kept", {}))
 		view.history = past
+		view.recall(message.get("said"))
 		view.limit = message.clock
 		if link != null and link.hosting:
 			for team in message.get("missing", {}): view.missing[team] = 0
@@ -900,6 +901,7 @@ func friend_back(who: int) -> void:
 		if link == null: return
 	var message := {"t": "state", "card": card, "scenery": scenery, "flags": worn[0], "tones": worn[1], "clock": Link.CLOCKS[settings.clock]}
 	if battle_view != null:
+		message.said = battle_view.told()
 		for team in mini(homes.size(), battle_view.owners.size()):
 			if homes[team] != who or battle_view.owners[team] == who: continue
 			battle_view.owners[team] = who

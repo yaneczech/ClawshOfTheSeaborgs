@@ -327,6 +327,7 @@ godot --headless --path . -s res://game/tests/start_test.gd                     
 DIR=/tmp godot --path . -s res://game/tests/saved_play.gd                         # odchod z rozehraného zápasu a mise a návrat přes menu
 godot --headless --path . -s res://game/tests/online_test.gd                      # místnosti na internetu s náhradním Epicem, bez klíčů (sám pustí dva hosty)
 godot --headless --path . -s res://game/tests/link_test.gd                        # síť bez obrazu: kdo smí dovnitř, co se zahodí (chyby decode_variant jsou schválně)
+godot --headless --path . -s res://game/tests/same_quips_test.gd                 # hráči po síti slyší stejné hlášky, každý ve svém jazyce, i po návratu do zápasu
 game/tests/net_play.sh 4 2 3 /tmp                                                 # tři spuštěné hry spolu: karta, počet kamarádů, po kolika tazích poslední odejde
 game/tests/net_back.sh /tmp                                                       # dvě spuštěné hry: výpadek, odchod a návrat, pád hostitele a znovuotevření
 MODE=last SEATS=4 SEED=1 PACE=0.2 godot --path . -s res://game/tests/watch.gd     # počítače hrají na skutečné desce, MISSION=boss mise
