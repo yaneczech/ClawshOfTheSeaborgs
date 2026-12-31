@@ -59,7 +59,7 @@ Třiačtyřicet krátkých situací na jeden tah pokrývá každý útok i Třes
 - **Šrotovné:** bod za urvaný modul, dva za vyřazení, hraje se do sedmi.
 - **Král hromady:** kdo má na konci kola uprostřed hřiště víc korýšů, bere bod. Hraje se do čtyř.
 
-Na každé místo jde posadit člověka nebo lehký, střední či těžký počítač.
+Na každé místo jde posadit člověka nebo počítač: pro děti, lehký, střední či těžký.
 
 ### Hra po síti
 Jeden hráč hru založí v nabídce **Hra po síti**, až tři se připojí. Všichni musí mít stejnou verzi hry. Během hry si můžete psát v chatu a hostitel může omezit čas na tah.

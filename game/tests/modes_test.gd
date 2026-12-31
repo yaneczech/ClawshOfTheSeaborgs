@@ -204,7 +204,7 @@ func sane(b: Battle) -> bool:
 ## Every level should beat the one below it, and none may keep people waiting.
 func levels() -> void:
 	var games := int(OS.get_environment("GAMES")) if OS.has_environment("GAMES") else 8
-	for pair in [[1, 0], [2, 1]]:
+	for pair in [[0, 3], [1, 0], [2, 1]]:
 		var won := 0.0; var worst := 0; var sum := 0; var thoughts := 0
 		for number in games:
 			var rng := RandomNumberGenerator.new(); rng.seed = number + int(OS.get_environment("FROM"))

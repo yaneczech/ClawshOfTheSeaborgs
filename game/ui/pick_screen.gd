@@ -23,7 +23,7 @@ func _ready() -> void:
 	out = leave
 	leave.pressed.connect(func(): back.emit())
 	driver.font_size = 28
-	driver.stepped.connect(func(way: int): rival = posmod(rival + 1 + way, 4) - 1)
+	driver.stepped.connect(func(way: int): rival = Brain.turn(rival, way, -1))
 	add_child(leave)
 	add_child(driver)
 	for who in 2:

@@ -14,7 +14,7 @@ signal ended(why: String)          # guest: the connection is over; a key of Wor
 
 static var PORT := int(OS.get_environment("SEABORGS_PORT")) if OS.has_environment("SEABORGS_PORT") else 24816
 const CALL := 24817                # guests shout here, hosts answer
-const PROTOCOL := 13               # raise whenever the rules or the messages change; link_test reminds of the rules
+const PROTOCOL := 14               # raise whenever the rules or the messages change; link_test reminds of the rules
 const MOST := 3                    # guests
 const SILENCE := 40000             # ms without a word; loading a board takes a while
 const HAIL := "CLAWSH?"
@@ -423,7 +423,7 @@ static func fair_table(m: Dictionary) -> bool:
 	if not whole(m.get("card"), 2, Defs.CARDS.size() - 1) or not m.get("biome") in Defs.BIOMES or not m.get("crews") is Array or not Ui.fair_flags(m.get("flags")) or not Ui.fair_flags(m.get("tones")): return false
 	var mode: String = Defs.CARDS[m.card]
 	var most: int = Defs.MODES[mode].most
-	return m.crews.size() == most and m.crews.all(func(c): return fair_crew(c, mode)) and numbers(m.get("drivers"), most, -2, 2) and numbers(m.get("owners"), most, 0, MOST)
+	return m.crews.size() == most and m.crews.all(func(c): return fair_crew(c, mode)) and numbers(m.get("drivers"), most, -2, 3) and numbers(m.get("owners"), most, 0, MOST)
 
 ## The beginning of a match: {"card", "setup", "scenery", "drivers", "owners", "flags", "tones", "clock"}
 static func fair_start(m: Dictionary) -> bool:
@@ -437,7 +437,7 @@ static func fair_start(m: Dictionary) -> bool:
 		many = s.crews.size()
 		if many < 2 or many > Defs.MODES[s.mode].most or not s.crews.all(func(c): return fair_crew(c, s.mode)): return false
 	elif s.has("crews") or s.has("biome"): return false
-	return m.get("clock") in CLOCKS and whole(s.get("first"), 0, many - 1) and numbers(m.get("drivers"), many, -1, 2) and numbers(m.get("owners"), many, 0, MOST)
+	return m.get("clock") in CLOCKS and whole(s.get("first"), 0, many - 1) and numbers(m.get("drivers"), many, -1, 3) and numbers(m.get("owners"), many, 0, MOST)
 
 ## What somebody says: a ready-made line, which everybody reads in their own language, or their own words. {} when it is neither.
 static func fair_say(m: Dictionary) -> Dictionary:
@@ -467,7 +467,7 @@ static func fair_state(m: Dictionary) -> bool:
 
 ## Who plays for whom: {"drivers", "owners", "missing": team -> seconds left, 0 for as long as it takes}
 static func fair_seats(m: Dictionary, teams: int) -> bool:
-	if not numbers(m.get("drivers"), teams, -1, 2) or not numbers(m.get("owners"), teams, 0, MOST) or not m.get("missing") is Dictionary: return false
+	if not numbers(m.get("drivers"), teams, -1, 3) or not numbers(m.get("owners"), teams, 0, MOST) or not m.get("missing") is Dictionary: return false
 	return m.missing.keys().all(func(k): return whole(k, 0, teams - 1)) and m.missing.values().all(func(s): return whole(s, 0, 3600))
 
 ## Boards as they travel: what may still be taken back this turn, and the one that counts at the end.

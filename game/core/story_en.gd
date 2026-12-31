@@ -9,7 +9,7 @@ const PEOPLE := {
 	"desk": ["Counter 7", "crab", 1], "boss": ["Dr. Kanimiso, PhD", "giant", 1],
 }
 const UI := {"title": "The Claim", "go": "Let’s go", "on": "Continue", "afresh": "Restart", "later": "Changes count once you restart", "trade": "Changes places with: %s.", "off": "Click to take it off.", "put": "Click to put on: %s.", "change": "Click to swap for: %s.", "bare": "The store is empty. Whatever you rip off in a mission is yours to keep.", "hint_kind": "{Click|Pick} a creature to change it. ", "replaces": "A new mission replaces the one you left: %s.", "back": "To menu", "again": "Start over", "sure": "Really erase it?", "crew": "Who’s going", "stock": "In stock", "none": "nothing yet, rip spares off in missions", "perks": "Perks", "foes": "Against", "skip": "Skip", "next": "Next", "click": "Click:", "more": "next line", "whole": "finish the sentence", "onward": "continue",
-	"level": "Rival", "levels": ["easy", "medium", "hard"], "tier": "Floor −%d", "ground": "Ground floor", "joined": "%s joins you", "claw": "claw", "backs": "back", "pocket": "pocket", "mercy": "Loyalty discount: your crew has extra lives.",
+	"level": "Rival", "levels": ["easy", "medium", "hard", "kids"], "tier": "Floor −%d", "ground": "Ground floor", "joined": "%s joins you", "claw": "claw", "backs": "back", "pocket": "pocket", "mercy": "Loyalty discount: your crew has extra lives.",
 	"hint": "{Click|Pick} a creature or a module to change it.", "over": "Case closed. You can start over and end up somewhere else.", "perk": "Pick one perk", "last": "What about the claim?", "wait": "Decide about the claim first.", "same": "your own copies"}
 const PERKS := {
 	"tank": ["Bigger tank", "Everybody has one more life."],

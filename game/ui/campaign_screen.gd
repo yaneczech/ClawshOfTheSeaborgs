@@ -43,7 +43,7 @@ func _ready() -> void:
 		sure = true
 		anew.caption = Story.UI.sure)
 	foe.font_size = 28
-	foe.stepped.connect(func(way: int): campaign.level = posmod(campaign.level + way, 3); campaign.save())
+	foe.stepped.connect(func(way: int): campaign.level = Brain.turn(campaign.level, way); campaign.save())
 	for chip in [start, leave, anew, afresh, foe]: add_child(chip)
 	var open := campaign.open()
 	here = running if running != "" else open[0] if not open.is_empty() else (campaign.done[-1] if not campaign.done.is_empty() else "gate")

@@ -350,7 +350,8 @@ func sync_lights(delta: float) -> void:
 	apply_lights(desired)
 
 ## How the gamepad shakes in the hand: weak and strong motor of 1, for so many seconds.
-const FEEL := {"select": [0.18, 0.0, 0.05], "hit": [0.35, 0.25, 0.12], "snap": [0.45, 0.0, 0.06], "tear": [0.6, 0.9, 0.16], "bump": [0.2, 0.8, 0.26], "bang": [1.0, 1.0, 0.5]}
+const FEEL := {"select": [0.18, 0.0, 0.05], "hit": [0.35, 0.25, 0.12], "snap": [0.45, 0.0, 0.06], "tear": [0.6, 0.9, 0.16], "bump": [0.2, 0.8, 0.26], "bang": [1.0, 1.0, 0.5],
+	"ouch": [0.7, 0.8, 0.22], "push": [0.3, 0.55, 0.18], "quake": [0.7, 1.0, 0.45]}      # what others do to my crew
 
 static func vibration_source() -> String:
 	if is_instance_valid(active):
@@ -361,6 +362,24 @@ static func vibration_source() -> String:
 			var source: String = assigned if assigned != "" else active.turn_input
 			return "" if source == KEYBOARD else source
 	return (steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)) if on else ""
+
+## The gamepads of those whose crew something has happened to, whoever is on turn.
+static func sources_of(teams: Array) -> Array:
+	if not is_instance_valid(active): return []
+	active.sync_turn()
+	var view: BattleView = active.app.battle_view
+	if not is_instance_valid(view): return []
+	teams = teams.filter(func(who): return view.local(who))
+	if teams.is_empty(): return []
+	var result := []
+	if not active.hotseat(view): result = [vibration_source()]
+	else:
+		for who in teams:
+			var source: String = active.seat_inputs.get(who, "")
+			# One gamepad goes round the table: while a computer plays, it lies in somebody's hands.
+			if source == "" and view.brained() and current_source() not in active.seat_inputs.values(): source = current_source()
+			if source not in result: result.append(source)
+	return result.filter(func(source): return source not in ["", KEYBOARD])
 
 ## False when the gamepad itself says that it has nothing to shake with, or a program in between hides it.
 static func test_vibration() -> bool:

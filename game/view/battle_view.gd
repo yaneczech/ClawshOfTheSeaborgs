@@ -981,8 +981,17 @@ func wait(seconds: float) -> void:
 func done(tween: Tween) -> void:
 	while tween.is_valid() and tween.is_running(): await get_tree().process_frame
 
-## In the hand, for whoever plays with a gamepad.
-func feel(what: String) -> void: if not auto: Pad.feel(what)
+## Somebody at this computer plays for them.
+func local(team: int) -> bool: return (team >= brains.size() or brains[team] < 0) and (link == null or owners[team] == link.me)
+
+## In the hand, for whoever plays with a gamepad: `what` for the one who did it, `taken` for those it was done to.
+func feel(what: String, ids := [], taken := what) -> void:
+	if auto: return
+	var struck := Pad.sources_of(ids.map(func(id): return battle.by_id(id).team))
+	for source in struck: Pad.feel(taken, source)
+	if what == "" or by_sea or not local(battle.side): return
+	var source := Pad.vibration_source()
+	if source != "" and source not in struck: Pad.feel(what, source)
 
 ## Hit stop: a few frozen frames make impacts readable and heavy.
 func freeze(seconds: float) -> void:
@@ -1272,9 +1281,12 @@ func field_sound(label: String, cells: Array, volume: float) -> void:
 
 var playing := {}
 var coming := {}             # and what follows
+var by_sea := false          # nobody's doing: vents, currents, boiling water, a crate
 
 func play(event: Dictionary) -> void:
 	playing = event
+	if event.type in ["erupt", "current", "scald", "boil", "crate"]: by_sea = true
+	elif event.type in ["turn", "walk", "attack", "swap", "use", "bang"]: by_sea = false
 	crowd.watch(event, battle)
 	var node := node_of(event.get("id", -1))
 	heard = node.position if node != null else Sfx.NOWHERE
@@ -1382,10 +1394,10 @@ func play(event: Dictionary) -> void:
 			fx.bubbles(node.position + Vector3(0, 0.4, 0), 6 + event.amount * 4)
 			sound("hit", 0.12, -2.0, 1.15 - event.amount * 0.12)
 			var team: int = battle.by_id(event.id).team
-			if event.hp == 1 and (team >= brains.size() or brains[team] < 0) and (link == null or owners[team] == link.me):
+			if event.hp == 1 and local(team):
 				Sfx.play("danger", 0.0, -8.0)
 			stage.shake(0.12 + event.amount * 0.08)
-			feel("hit")
+			feel("hit", [event.id], "ouch")
 			await freeze(0.05 + event.amount * 0.015)
 		"loud":      # whoever plays for it, plays now
 			# The whole cheer takes two bars and nobody waits for it. A blow in the middle of it gets only a beat.
@@ -1411,6 +1423,7 @@ func play(event: Dictionary) -> void:
 			fx.bubble(node.position, Color(1.0, 0.86, 0.5))
 			hud.popup(node.position + Vector3(0, 1.25, 0), Words.BATTLE.held, Ui.PAPER, 36)
 			sound("block")
+			feel("", [event.id], "push")
 			await wait(0.12)
 		"tear": await play_tear(event, node)
 		"attract":
@@ -1418,7 +1431,7 @@ func play(event: Dictionary) -> void:
 			var one := gadget(event.module)
 			if prey != null:
 				Sfx.play("tear", 0.03, 0.0, 1.0, prey.gadget_point(event.slot))
-				feel("tear")
+				feel("tear", [event.victim])
 				fx.screws(prey.gadget_point(event.slot), 10)
 				shout("tear", prey.gadget_point(event.slot) + Vector3(0, 1.1, 0), Words.SHOUTS.tear, Words.BATTLE.torn, Ui.GOLD, 54)
 				prey.drop(event.slot, self)
@@ -1435,6 +1448,7 @@ func play(event: Dictionary) -> void:
 			node.bracing = false
 			shown[event.id].braced = false
 			node.enclose(true)
+			feel("", [event.id], "push")
 			fx.bubbles(node.position + Vector3(0, 0.5, 0), 24, 1.2)
 			await wait(0.35)
 		"pop":
@@ -1444,6 +1458,7 @@ func play(event: Dictionary) -> void:
 		"stuck":
 			shown[event.id].stuck = true
 			sound("stuck", 0.05, 0.0)
+			feel("", [event.id], "push")
 			node.lean = Vector3(0, -0.2, 0)
 			hud.popup(node.position + Vector3(0, 1.2, 0), Words.BATTLE.stuck, Ui.PAPER, 40)
 			await wait(0.25)
@@ -1456,6 +1471,7 @@ func play(event: Dictionary) -> void:
 			sound("shield", 0.02, -6.0)
 			sound("crunch", 0.07, -11.0)
 			sound("burst", 0.03, 1.0)
+			feel("", [event.id], "bump")
 			fx.sparks(spot, direction(event.dir) + Vector3.UP * 0.4, 110, 0.6)
 			fx.screws(spot, 14)
 			fx.wave(node.position, Color(1.0, 0.7, 0.35, 0.9), 1.9)
@@ -1479,6 +1495,8 @@ func play(event: Dictionary) -> void:
 			field_sound("erupt", event.cells, 2.0)
 			for cell in event.cells: terrain.erupt(cell, fx)
 			stage.shake(0.9)
+			# Whoever stands beside a vent feels it under the feet, even if nothing moves them.
+			feel("", views.keys().filter(func(id): return event.cells.any(func(cell): return Hex.distance(Hex.from_world(Vector2(node_of(id).position.x, node_of(id).position.z)), cell) == 1)), "quake")
 			await wait(0.35)
 		"slide":
 			var points := points_of(event.path)
@@ -1486,6 +1504,7 @@ func play(event: Dictionary) -> void:
 			fx.dust(node.position, 8)
 			fx.wake(node, points.size() * 0.13)
 			sound("whoosh", 0.08, -4.0, 0.9)
+			feel("", [event.id], "push")
 			if event.get("over", false):       # over the back of the crayfish first
 				await done(node.toss(points[1], 1.9, 0.46 * pace, -1.0))
 				fx.dust(node.position, 14, 1.3)
@@ -1507,7 +1526,7 @@ func play(event: Dictionary) -> void:
 			fx.dust(at - Vector3(0, 0.3, 0), 10, 1.2)
 			Sfx.play("bump", 0.08, 0.0, 1.0, at)
 			stage.shake(0.45, way)
-			feel("bump")
+			feel("bump", [event.id] + ([event.other] if event.other >= 0 else []))
 			node.recoil(-way)
 			var other := node_of(event.other)
 			if other != null: other.recoil(way)
@@ -1518,7 +1537,7 @@ func play(event: Dictionary) -> void:
 			shown[event.id].alive = false
 			views.erase(event.id)
 			sound("fall")
-			feel("fall")
+			feel("fall", [event.id])
 			fx.bubbles(node.position + Vector3(0, 0.2, 0), 30, 1.6, 0.2)
 			shout("splash", node.position + Vector3(0, 1.6, 0), Words.SHOUTS.fall, Words.BATTLE.fall, Ui.PAPER, 40)
 			slow(0.45, 0.5)
@@ -1539,6 +1558,7 @@ func play(event: Dictionary) -> void:
 			await wait(0.22)
 		"current":
 			field_sound("current", event.moves.map(func(move): return move.from), -2.0)
+			feel("", event.moves.filter(func(move): return move.has("id")).map(func(move): return move.id), "push")
 			for move in event.moves:
 				var one: Node3D = node_of(move.id) if move.has("id") else gadget(move.module)
 				fx.wake(one, 0.6 * pace)
@@ -1971,7 +1991,7 @@ func play_tear(event: Dictionary, node: BorgActor) -> void:
 	shown[event.id][event.slot] = 0
 	if one == null: return
 	Sfx.play("tear", 0.03, 2.0, 1.0, at)
-	feel("tear")
+	feel("tear", [event.id])
 	fx.screws(at, 12)
 	fx.sparks(at, Vector3.UP, 30)
 	fx.bubbles(at, 18, 1.2)
@@ -2052,7 +2072,7 @@ func snap_on(node: BorgActor, slot: String, number: int, id: int, time := 0.24, 
 	shown[id][slot] = number
 	var at := node.gadget_point(slot)
 	Sfx.play("snap", 0.02, 3.0, 1.0, at)
-	feel("snap")
+	feel("snap", [id])
 	fx.light(at, Color(1.0, 0.9, 0.6), 6, 3, 0.25)
 	fx.wave(at - Vector3(0, 0.1, 0), Color(1.0, 0.9, 0.55, 0.9), 0.9, 0.25)
 	fx.sparks(at, Vector3.UP, 16, 0.2)
@@ -2102,6 +2122,7 @@ func play_use(event: Dictionary, node: BorgActor) -> void:
 func play_out(event: Dictionary, node: Node3D) -> void:
 	shown[event.id].alive = false
 	views.erase(event.id)
+	feel("", [event.id], "bang")
 	if node is Charger:
 		sound("boom", 0.05, -1.0)
 		sound("powerdown")

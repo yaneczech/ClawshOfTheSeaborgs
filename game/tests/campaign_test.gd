@@ -46,7 +46,7 @@ func rules() -> void:
 	expect("lobster" in c.roster and c.fit[2].kind == "lobster" and c.open() == ["depot", "mail"], "somebody joins and the way forks")
 	c.save()
 	var again := Campaign.restore()
-	expect(again.done == c.done and again.garage == c.garage and again.fit == c.fit and again.level == 1, "it can be saved")
+	expect(again.done == c.done and again.garage == c.garage and again.fit == c.fit and again.level == c.level, "it can be saved")
 	var file := FileAccess.open(Campaign.SAVE, FileAccess.WRITE); file.store_string('{"done": ["nic"], "level": 7}'); file.close()
 	expect(Campaign.restore().done.is_empty(), "a damaged file starts again")
 	c.done.append("depot"); c.done.append("queue"); c.roster.erase("crayfish"); c.save()
@@ -89,7 +89,7 @@ func rate(id: String) -> void:
 	var games := env("GAMES", 8); var from := env("FROM", 0)
 	var won := 0; var rounds := 0; var kept := 0
 	for number in range(from, from + games):
-		var c := Campaign.new()
+		var c := Campaign.new(); c.level = env("LEVEL", 1)
 		var b := LevelGen.make(c.trial(id, 70 + number))
 		var rng := RandomNumberGenerator.new(); rng.seed = number
 		var acts := 0

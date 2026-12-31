@@ -44,7 +44,7 @@ var fit: Array = []          # {"kind", "claw", "back", "pocket"} of whoever goe
 var perks: Array = []
 var offer: Array = []        # perks waiting for a choice
 var fails := {}              # mission -> how often it was lost
-var level := 1
+var level := 0               # of the rivals, see Brain
 var heard: Array = []        # stories already told
 var crossroads := false      # the boss is beaten and the claim may be settled
 var ended := ""              # "peace" or "screw"
@@ -117,7 +117,7 @@ func next_part(index: int, slot: String, way := 1) -> String:
 func setup(id: String, level_seed: int) -> Dictionary:
 	var plan: Dictionary = MISSIONS[id].duplicate(true)
 	# Who keeps losing gets a discount for loyal customers.
-	var mercy := mini(2, maxi(0, int(fails.get(id, 0)) - 1))
+	var mercy := 2 if level == 3 else mini(2, maxi(0, int(fails.get(id, 0)) - 1))      # children have it from the start
 	var mine := []
 	for one in fit.slice(0, plan.crew):
 		if one.kind != "": mine.append({"kind": one.kind, "module": "", "spares": [one.claw, one.back, one.pocket], "hp": Defs.BORGS[one.kind].hp + mercy + plan.get("more", 0)})
@@ -217,7 +217,7 @@ static func restore() -> Campaign:
 		and c.perks.all(func(p): return p in Defs.PERKS) and c.offer.all(func(p): return p in Defs.PERKS) and c.roster.size() >= 2 and c.ended in ["", "peace", "screw"] \
 		and c.fit.all(func(f): return f is Dictionary and f.has_all(["kind", "claw", "back", "pocket"]) and (f.kind == "" or f.kind in c.roster and c.fit.filter(func(o): return o is Dictionary and o.get("kind") == f.kind).size() == 1))
 	if not sound: return fresh
-	c.level = clampi(c.level, 0, 2)
+	c.level = clampi(c.level, 0, 3)
 	# A campaign from an older version: whoever joins after a mission that is already done has not come yet.
 	for id in c.done: if MISSIONS[id].has("gain") and MISSIONS[id].gain not in c.roster: c.roster.append(MISSIONS[id].gain)
 	c.tidy(false)

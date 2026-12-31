@@ -1,15 +1,18 @@
 class_name Brain
 ## The computer plays by the same rules as a person and sees nothing more. Pure data, so it may think in a thread.
-## Levels: 0 leaves chances lying about, 1 takes the best thing at hand, 2 also asks what the others will do about it.
+## Levels: 3 is for children and mostly just wanders about, 0 leaves chances lying about, 1 takes the best thing at hand,
+## 2 also asks what the others will do about it. The numbers are in saved games, so the order for people is in LADDER.
 
 const WORTH := {"": 0.0, "saw": 4.0, "harpoon": 3.0, "hammer": 3.0, "torch": 4.0, "eel": 3.0, "mortar": 3.0, "catapult": 3.0, "plunger": 3.0, "battery": 4.0, "weight": 1.5, "magnet": 1.0, "bubble": 2.0, "rocket": 2.0, "armor": 3.0, "propeller": 3.0, "speaker": 2.5, "kit": 6.0, "brew": 0.8, "glue": 1.0, "espresso": 1.2}
-const SLOPPY := [5.0, 0.6, 0.0]
-const LAZY := 0.30           # how often the easy one does not see a chance at all
+const LADDER := [3, 0, 1, 2]
+const SLOPPY := [6.0, 0.6, 0.0, 9.0]
+const LAZY := [0.45, 0.0, 0.0, 0.6]      # how often it does not see a chance at all
+const DOZY := [0.35, 0.0, 0.0, 0.6]      # how many of the crew do not think of hitting anybody this turn
 const REPLIES := 4           # how many of its best ideas the clever one thinks through
 
 ## {"t": "move" | "swap" | "attack" | "end", ...}
 static func decide(b: Battle, rng: RandomNumberGenerator, level := 1) -> Dictionary:
-	var ideas := list(b, rng, SLOPPY[level], LAZY if level == 0 else 0.0)
+	var ideas := list(b, rng, SLOPPY[level], LAZY[level], DOZY[level])
 	if ideas[0].do.t != "swap" and level == 2 and ideas.size() > 1:
 		for idea in ideas.slice(0, REPLIES): idea.worth = idea.worth * 0.5 + after_reply(b, idea, rng) * 0.5
 		ideas = ideas.slice(0, REPLIES)
@@ -20,7 +23,7 @@ static func decide(b: Battle, rng: RandomNumberGenerator, level := 1) -> Diction
 static func think(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0) -> Dictionary: return list(b, rng, sloppy)[0].do
 
 ## Everything that beats doing nothing, the best first: {"do": command, "worth", "then": what follows the step}.
-static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0.0) -> Array:
+static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0.0, dozy := 0.0) -> Array:
 	var me := b.side
 	var ideas := [{"do": {"t": "end"}, "worth": value(b, me) + 0.01, "then": {}}]
 	for unit in b.team(me):
@@ -28,6 +31,7 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 		if found != 0 and WORTH[b.kind_of(found)] > WORTH[b.kind_of(unit.get(b.slot_of(found)))]:
 			return [{"do": {"t": "swap", "id": unit.id}, "worth": 0.0, "then": {}}]
 		if unit.acted: continue
+		var dozing := dozy > 0.0 and dozes(b, unit, dozy)
 		var spots: Array = [unit.pos] + b.reachable(unit).keys()
 		for cell in spots:
 			var base := b
@@ -36,6 +40,7 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 				base.do_move(base.by_id(unit.id), cell)
 				ideas.append({"do": {"t": "move", "id": unit.id, "to": cell}, "worth": value(base, me) + rng.randf() * sloppy, "then": {}})
 			var actor := base.by_id(unit.id)
+			if dozing: continue
 			var idle := value(base, me)
 			for weapon in Defs.WEAPONS:
 				var aims := base.targets(actor, weapon)
@@ -56,6 +61,15 @@ static func list(b: Battle, rng: RandomNumberGenerator, sloppy := 0.0, lazy := 0
 	ideas = ideas.filter(func(i): return i.worth >= floor_worth)
 	ideas.sort_custom(func(x, y): return x.worth > y.worth)
 	return ideas
+
+## The same answer for the whole turn, however many times it is asked.
+static func dozes(b: Battle, unit: Borg, dozy: float) -> bool:
+	return rand_from_seed(hash([b.round_no, unit.id, b.units.map(func(u): return u.kind)]))[0] / 4294967296.0 < dozy
+
+## The next one of whoever may sit there: people first, then the computers from the mildest.
+static func turn(level: int, way: int, lowest := 0) -> int:
+	var all := range(lowest, 0) + LADDER
+	return all[posmod(all.find(level) + way, all.size())]
 
 ## How things look once whoever comes next has had one good blow.
 static func after_reply(b: Battle, idea: Dictionary, rng: RandomNumberGenerator) -> float:

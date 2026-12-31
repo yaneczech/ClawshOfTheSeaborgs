@@ -95,6 +95,23 @@ func run():
 	Pad.steam.started = false
 	Pad.steam.api = null
 	Pad.steam.clear()
+	# A blow is felt by whoever it lands on, not only by whoever deals it.
+	var mine: int = view.battle.team(0)[0].id; var theirs: int = view.battle.team(1)[0].id
+	var feels := func(side: int, brains: Array, what: String, ids: Array, taken: String, sea := false) -> Array:
+		view.battle.side = side; view.brains = brains; view.by_sea = sea
+		pad.sync_turn(); Pad.felt = []; Pad.on = true; Pad.hand = 7
+		for device in [7, 8]: Input.stop_joy_vibration(device)
+		view.feel(what, ids, taken)
+		return [Pad.felt.duplicate(), Input.get_joy_vibration_strength(7).length() > 0.0, Input.get_joy_vibration_strength(8).length() > 0.0]
+	pad.seat_inputs = {0: "joy:7", 1: "joy:8"}
+	expect(feels.call(1, [-1, -1], "hit", [mine], "ouch") == [["ouch", "hit"], true, true], "both the one who hits and the one who is hit feel it")
+	expect(feels.call(1, [-1, -1], "", [mine], "push") == [["push"], true, false], "a push is felt by its victim alone")
+	expect(feels.call(0, [-1, -1], "", [theirs], "quake", true) == [["quake"], false, true], "a vent shakes whoever stands beside it")
+	expect(feels.call(1, [-1, 1], "hit", [mine], "ouch")[0] == ["ouch"], "a computer hits my crew and I feel it")
+	expect(feels.call(1, [-1, 1], "hit", [theirs], "ouch")[0] == [], "what computers do to each other stays with them")
+	expect(feels.call(0, [-1, 1], "hit", [theirs], "ouch")[0] == ["hit"], "my own blow is felt as before")
+	expect(feels.call(0, [-1, 1], "hit", [theirs], "ouch", true)[0] == [], "the sea is nobody's blow")
+	view.brains = [-1, -1]; view.by_sea = false; pad.seat_inputs = {}
 	# Player setup can never start the game at the first confirmation.
 	var crew := CrewScreen.new()
 	crew.crews = [LevelGen.usual(Defs.TEAM), LevelGen.usual(Defs.TEAM)]
