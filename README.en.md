@@ -26,13 +26,13 @@
 | ![A hermit crab flying into a chasm](docs/propast.jpg) | ![The campaign boss](docs/sef.jpg) |
 
 ## How to get it
-There are three packages in [release 0.7](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.7). Nothing to install. For Windows the game is also in the [Microsoft Store](https://apps.microsoft.com/detail/9NXKVMG64CM2), without any warning, though new versions get there a little later. The game speaks Czech and English.
+There are three packages in [release 0.7.1](https://github.com/yaneczech/ClawshOfTheSeaborgs/releases/tag/v0.7.1). Nothing to install. For Windows the game is also in the [Microsoft Store](https://apps.microsoft.com/detail/9NXKVMG64CM2), without any warning, though new versions get there a little later. The game speaks Czech and English.
 
 | Computer | File | First start |
 |---|---|---|
-| Mac (Apple and Intel) | `Clawsh-0.7-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
-| Windows (64-bit) | `Clawsh-0.7-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
-| Linux (64-bit, x86-64) | `Clawsh-0.7-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
+| Mac (Apple and Intel) | `Clawsh-0.7.1-mac.zip` | Unzip, drag to Applications and confirm that you want to open it. Notarized by Apple. |
+| Windows (64-bit) | `Clawsh-0.7.1-windows.zip` | Unzip and run. On the blue window choose “More info” and “Run anyway”; the game isn’t signed there. |
+| Linux (64-bit, x86-64) | `Clawsh-0.7.1-linux.zip` | Unzip and run `Clawsh.x86_64`. Grant execute permission if needed. |
 
 The first start takes a while, the graphics are being prepared. Begin with the **First game** card, it teaches you all you need.
 
@@ -59,7 +59,7 @@ Forty-three short one-turn situations cover every attack and tantrum, 16 modules
 - **Scrap Value:** one point for a ripped module, two for a knockout, first to seven.
 - **King of the Heap:** whoever has more creatures in the middle at the end of a round scores. First to four.
 
-Any seat can be taken by a human or by an easy, medium or hard computer.
+Any seat can be taken by a human or by a computer: for kids, easy, medium or hard.
 
 ### Network game
 One player hosts under **Network game** and up to three can join. Everybody needs the same version. You can chat during the match, and the host can limit the time per turn.

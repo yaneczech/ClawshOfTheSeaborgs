@@ -112,9 +112,12 @@ func feel(team: int, what: float, seconds: float) -> void:
 func rouse(loser: int, teams: int, much: float) -> void:
 	for team in teams: feel(team, -much if team == loser else much, 0.9 + 1.3 * much)
 	if much < 0.7 or not free.call() or boards.is_empty() or not visible: return
+	# The mood first: whoever came back in the middle has other people on the benches.
+	var joy: bool = chance.call("mood") * teams >= 1.0
+	var fitting := boards.filter(func(b): return (b[1] != loser) == joy)
+	if fitting.is_empty(): return
 	quiet = randf_range(22.0, 40.0)
-	var one: Array = boards[mini(int(chance.call("fan") * boards.size()), boards.size() - 1)]
-	say.call(one[0], one[1] != loser)
+	say.call(fitting[mini(int(chance.call("fan") * fitting.size()), fitting.size() - 1)][0], joy)
 
 func watch(event: Dictionary, battle: Battle) -> void:
 	var teams := battle.teams

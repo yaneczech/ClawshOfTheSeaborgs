@@ -982,11 +982,13 @@ func done(tween: Tween) -> void:
 	while tween.is_valid() and tween.is_running(): await get_tree().process_frame
 
 ## Somebody at this computer plays for them.
-func local(team: int) -> bool: return (team >= brains.size() or brains[team] < 0) and (link == null or owners[team] == link.me)
+func local(team: int) -> bool:
+	if drill >= 0: return team == Drills.PLAYER
+	return (team >= brains.size() or brains[team] < 0) and (link == null or owners[team] == link.me)
 
 ## In the hand, for whoever plays with a gamepad: `what` for the one who did it, `taken` for those it was done to.
 func feel(what: String, ids := [], taken := what) -> void:
-	if auto: return
+	if auto or paused: return
 	var struck := Pad.sources_of(ids.map(func(id): return battle.by_id(id).team))
 	for source in struck: Pad.feel(taken, source)
 	if what == "" or by_sea or not local(battle.side): return
@@ -1024,7 +1026,7 @@ func run_log() -> void:
 	var chat := chatter(events)
 	spoken = not chat.is_empty()
 	if not comics: chat = {}      # it still had to be drawn, the friends may be listening
-	if not chat.has("rare"): speak(events, not chat.is_empty())
+	if not chat.has("rare"): speak(events, spoken)
 	for index in events.size():
 		var talks: bool = chat.get("index", -1) == index and node_of(chat.id) != null
 		# At the start of a turn the big sign goes first.
@@ -1146,7 +1148,9 @@ func chatter(events: Array[Dictionary]) -> Dictionary:
 			if chance("talk " + wish[0]) > wish[1]: break
 			if wish[0] == "turn":
 				var rival: Array = Words.QUIPS.turn.rival
-				if battle.foes(unit.team).any(func(foe): return foe.kind == rival[0]) and chance("rival") < 0.25:
+				# Each language jokes about somebody else; friends hear it only when it fits them all.
+				var about: Array = [rival[0]] if link == null else [WordsCs.QUIPS.turn.rival[0], WordsEn.QUIPS.turn.rival[0]]
+				if about.all(func(kind): return battle.foes(unit.team).any(func(foe): return foe.kind == kind)) and chance("rival") < 0.25:
 					return {"index": index, "id": id, "line": rival[1]}
 			return {"index": index, "id": id, "line": quip(wish[0], unit.kind, event.get("kind", ""), chance("line"))}
 	return {}
@@ -1256,9 +1260,11 @@ func speak(events: Array[Dictionary], shy := false) -> void:
 			return
 	for kind in Words.COMPUTER:
 		if not heard.has(kind): continue
-		if shy and randf() < 0.6: return
-		if kind == "snap" and randf() < 0.5: return
-		hud.say(Words.COMPUTER[kind][randi() % Words.COMPUTER[kind].size()])
+		if shy and chance("shy") < 0.6: return
+		if kind == "snap" and chance("bored") < 0.5: return
+		# The same remark in every language, see quip().
+		var many := maxi(WordsCs.COMPUTER[kind].size(), WordsEn.COMPUTER[kind].size())
+		hud.say(Words.COMPUTER[kind][mini(int(chance("computer") * many), many - 1) % Words.COMPUTER[kind].size()])
 		return
 
 func points_of(cells: Array) -> Array: return cells.map(func(c): return ground(c))
@@ -1954,6 +1960,7 @@ func play_bang(event: Dictionary, node: BorgActor) -> void:
 func play_trade(event: Dictionary, node: BorgActor) -> void:
 	var other: BorgActor = node_of(event.other)
 	sound("whoosh", 0.03, 1.0, 0.9)
+	feel("", [event.other], "push")
 	for one in [node, other]:
 		fx.wake(one, 0.55 * pace)
 		fx.dust(one.position, 14, 1.3)

@@ -69,6 +69,36 @@ func run() -> void:
 		var there: Dictionary = WordsEn.QUIPS[["turn", "tear", "snap", "bump", "out", "held", "stuck"][i % 7]]
 		if not where.keys().any(func(part): return where[part].has(first[i][5]) and there[part][where[part].find(first[i][5])] == english[i][5]): twins = false
 	expect(twins, "and each line is the translation of the other")
+	# The jokes about a rival: each language has another one in mind.
+	var greeted := func(rivals: Array) -> Array:
+		for i in 2: battle.units[i * 2 + 1].kind = rivals[i]
+		var heard := [[], []]
+		for k in 2:
+			var view := table(battle, link)
+			for note in listen(view, ["cs", "en"][k], 0, 1400): heard[k].append(note[5] == Words.QUIPS.turn.rival[1])
+			discard(view)
+		return heard
+	var apart: Array = greeted.call(["crab", "boxer"])
+	expect(not apart[0].has(true) and not apart[1].has(true), "a joke that fits only one language is left out")
+	var both: Array = greeted.call(["crab", "crayfish"])
+	expect(both[0] == both[1] and both[0].has(true), "one that fits them all is heard by all")
+	for i in 2: battle.units[i * 2 + 1].kind = [kinds[1], kinds[3]][i]
+	# The ship itself: which remark, and whether any.
+	var ship := func(tongue: String) -> Array:
+		var view := table(battle, link)
+		view.voice = true
+		Words.talk(tongue)
+		var heard := []
+		for i in 200:
+			view.moment = i * 7919
+			view.hud.said = ""
+			var events: Array[Dictionary] = [{"type": ["snap", "fall", "use", "boil"][i % 4], "id": 1}]
+			view.speak(events, i % 3 == 0)
+			heard.append(Words.COMPUTER[events[0].type].find(view.hud.said))
+		discard(view)
+		return heard
+	var aloud: Array = ship.call("cs")
+	expect(aloud == ship.call("en") and aloud.has(-1) and aloud.has(0) and aloud.has(1), "the ship computer says the same too")
 	# Somebody drops out and comes back in the middle.
 	var host := table(battle, link)
 	listen(host, "cs", 0, 200)

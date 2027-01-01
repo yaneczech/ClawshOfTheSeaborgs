@@ -203,6 +203,7 @@ func swap_scene(make: Callable, floor := "") -> void:
 	swapping = true
 	cheat_index = [0, 0]
 	pad.reset_focus()
+	Pad.hush()
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dive: Dive = null
 	if floor != "":
@@ -699,7 +700,7 @@ func seat_friends(drivers: Array, most: int) -> Array:
 		var friend: bool = who > 0 and who <= ids.size()
 		owners.append(ids[who - 1] if friend else 0)
 		if who == 0 or friend: drivers[who] = -1
-		elif drivers[who] == -1: drivers[who] = 1 if who < 2 else -2      # nobody shares a computer here
+		elif drivers[who] == -1: drivers[who] = 0 if who < 2 else -2      # nobody shares a computer here
 	return owners
 
 func reseat() -> void:
@@ -1110,6 +1111,7 @@ func close_mission(battle: Battle) -> void:
 func show_pause(menu := false) -> void:
 	if overlay != null or swapping: return
 	pad.reset_focus()
+	Pad.hush()
 	if battle_view != null:
 		battle_view.paused = true
 		battle_view.hud.visible = false

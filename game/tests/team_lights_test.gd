@@ -75,6 +75,9 @@ func run() -> void:
 	pad.seat_inputs = {0: Pad.KEYBOARD, 1: "steam:101"}
 	expect(pad.desired_lights(available, "joy:7") == {"steam:101": Ui.FACTIONS[0]}, "a keyboard assignment leaves the other player's controller alone")
 
+	battle.brains = []; battle.drill = 3
+	expect(pad.desired_lights(available, "joy:7") == {"joy:7": Ui.FACTIONS[3]} and battle.local(0) and not battle.local(1), "a drill has one player, the targets belong to nobody here")
+	battle.drill = -1
 	battle.brains = [-1, 1]
 	expect(pad.desired_lights(available, "joy:7") == {"joy:7": Ui.FACTIONS[3]}, "solo player keeps their team colour during the AI's turn")
 	# The light also tells what is going on.
@@ -88,6 +91,9 @@ func run() -> void:
 	battle.shown[weak.id].hp = 1
 	expect(pad.light_news(0, 1000.0) == "last" and pad.light_news(1, 1000.0) == "", "the last life dims only the light of its crew")
 	battle.hud.rage[0] = 7
+	battle.shown[weak.id].alive = false
+	expect(pad.light_news(0, 1000.0) == "", "a crew that is out has nothing to be angry with")
+	battle.shown[weak.id].alive = true
 	battle.battle.side = 1
 	expect(pad.light_news(0, 1000.0) == "last", "in the turn of the others the danger comes first")
 	battle.battle.side = 0

@@ -394,7 +394,7 @@ const COMPUTER := {
 	"bang": ["Recommended dose of rage exceeded.", "This use is not covered in the manual.", "Safety valve open. All of them."],
 	"charger": ["Charger disconnected. The bill is in the mail.", "Power outage. Try turning it off and on again.", "The fuses are fine. The charger is not."],
 	"fall": ["A crew member has left the map.", "The chasm reports a new arrival."],
-	"out": ["Shell removed. Please look away.", "Crew fleeing without pants.", "Employment terminated by mutual agreement.", "Carcinology just got carcinogenic!", "Thank you for your service. Return the shell to reception."],
+	"out": ["Shell removed. Please look away.", "Crew fleeing without pants.", "Employment terminated by mutual agreement.", "Thank you for your service. Return the shell to reception.", "Carcinology just got carcinogenic!"],
 	"lost": ["Module dropped into the chasm. Claim denied.", "Module filed in the deep archive."],
 	"claw": ["Claw detached. Not covered by warranty.", "Caution, claw at large.", "One claw missing. Please check your pockets.", "Claw under new ownership. Paperwork is up to you."],
 	"back": ["Back module released. One screw left over.", "The cargo has shifted. A lot.", "Back empty. Your spine says thanks."],

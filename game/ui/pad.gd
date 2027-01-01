@@ -195,6 +195,12 @@ func track_raw(source: String, key: String, held: bool) -> bool:
 	if raw_held[source].is_empty(): wait_neutral.erase(source)
 	return false
 
+## Nothing shakes any more and nothing that was still to come will.
+static func hush() -> void:
+	vibration_epoch += 1
+	for device in Input.get_connected_joypads(): Input.stop_joy_vibration(device)
+	for handle in steam.motors.keys(): steam.rumble_on(handle, 0.0, 0.0, 0.0)
+
 func stop_hand() -> void:
 	if hand == STEAM_HAND: steam.rumble(0.0, 0.0, 0.0)
 	else: Input.stop_joy_vibration(hand)
@@ -271,8 +277,7 @@ func desired_lights(available: Array, preferred: String) -> Dictionary:
 	var claimed := false
 	var view: BattleView = app.battle_view
 	if is_instance_valid(view) and view.battle != null and not view.over:
-		players = range(view.battle.teams).filter(func(who):
-			return who < view.brains.size() and view.brains[who] == -1 and (view.link == null or (who < view.owners.size() and view.owners[who] == view.link.me)))
+		players = range(view.battle.teams).filter(view.local)
 		colors = Ui.SIDES
 		assigned = seat_inputs if hotseat(view) else {}
 		if players.size() == 1: shared = players[0]
@@ -311,9 +316,11 @@ func light_news(who: int, now: float) -> String:
 	if struck.has(who) and now - struck[who] < FLASH: return "hit"
 	# By the picture, not by the rules, which are ahead of it.
 	var ready: bool = view.battle.fury_full > 0 and who < view.hud.rage.size() and view.hud.rage[who] >= view.battle.fury_full
-	var last := view.shown.keys().any(func(id):
+	var crew := view.shown.keys().filter(func(id):
 		var unit := view.battle.by_id(id)
-		return unit != null and unit.team == who and not unit.is_charger() and view.shown[id].get("alive", false) and view.shown[id].hp == 1)
+		return unit != null and unit.team == who and not unit.is_charger() and view.shown[id].get("alive", false))
+	if crew.is_empty(): return ""
+	var last := crew.any(func(id): return view.shown[id].hp == 1)
 	if ready and (view.battle.side == who or not last): return "bang"
 	return "last" if last else ""
 
@@ -411,8 +418,11 @@ static func sources_of(teams: Array) -> Array:
 	else:
 		for who in teams:
 			var source: String = active.seat_inputs.get(who, "")
-			# One gamepad goes round the table: while a computer plays, it lies in somebody's hands.
-			if source == "" and view.brained() and current_source() not in active.seat_inputs.values(): source = current_source()
+			# One gamepad goes round the table. It tells what the sea and the computers do, and what happens to whoever holds it;
+			# a blow of the one on turn they have felt already as their own.
+			if source == "" and (view.brained() or view.by_sea or who == view.battle.side):
+				source = active.turn_input if active.turn_input != "" else current_source()
+				if source in active.seat_inputs.values(): source = ""
 			if source not in result: result.append(source)
 	return result.filter(func(source): return source not in ["", KEYBOARD])
 
