@@ -1398,6 +1398,7 @@ func play(event: Dictionary) -> void:
 				Sfx.play("danger", 0.0, -8.0)
 			stage.shake(0.12 + event.amount * 0.08)
 			feel("hit", [event.id], "ouch")
+			Pad.strike(team)
 			await freeze(0.05 + event.amount * 0.015)
 		"loud":      # whoever plays for it, plays now
 			# The whole cheer takes two bars and nobody waits for it. A blow in the middle of it gets only a beat.

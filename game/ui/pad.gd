@@ -65,6 +65,10 @@ var light_tick := 0.0
 var last_light_pad := ""
 var applied_lights := {}      # physical output -> last colour actually sent
 const NEUTRAL_LIGHT := Color("2060ff")
+var lit := {}                 # source -> the team whose colour it wears
+static var struck := {}       # team -> when it was hit last, ms
+const FLASH := 450.0          # ms of red after a hit
+const BREATH := 2000.0        # ms of one slow pulse
 
 static func joy_source(device: int) -> String: return "joy:%d" % device
 static func steam_source(handle: int) -> String: return "steam:%d" % handle
@@ -283,15 +287,42 @@ func desired_lights(available: Array, preferred: String) -> Dictionary:
 		assigned = crew.inputs
 		if crew.player_step in players: shared = crew.player_step
 		elif players.size() == 1: shared = players[0]
-	var result := {}
+	lit = {}
 	for who in players:
 		var source: String = assigned.get(who, "")
-		if source in available and source != "" and source != KEYBOARD: result[source] = colors[who]
+		if source in available and source != "" and source != KEYBOARD: lit[source] = who
 	if shared >= 0 and assigned.get(shared, "") == "" and preferred != KEYBOARD:
 		var free := available.filter(func(source): return source != "" and source != KEYBOARD and source not in assigned.values())
-		if preferred in free: result[preferred] = colors[shared]
-		elif not claimed and free.size() == 1: result[free[0]] = colors[shared]
+		if preferred in free: lit[preferred] = shared
+		elif not claimed and free.size() == 1: lit[free[0]] = shared
+	var result := {}
+	for source in lit: result[source] = colors[lit[source]]
 	return result
+
+## Something has hit this crew; whoever holds their gamepad sees it too.
+static func strike(team: int) -> void:
+	struck[team] = Time.get_ticks_msec()
+	if is_instance_valid(active): active.light_tick = 0.0
+
+## What the light has to say about a crew just now: "hit", "bang" ready, "last" life of somebody, or nothing.
+func light_news(who: int, now: float) -> String:
+	var view: BattleView = app.battle_view
+	if not is_instance_valid(view) or view.over or app.overlay != null or Stage.calm: return ""
+	if struck.has(who) and now - struck[who] < FLASH: return "hit"
+	# By the picture, not by the rules, which are ahead of it.
+	var ready: bool = view.battle.fury_full > 0 and who < view.hud.rage.size() and view.hud.rage[who] >= view.battle.fury_full
+	var last := view.shown.keys().any(func(id):
+		var unit := view.battle.by_id(id)
+		return unit != null and unit.team == who and not unit.is_charger() and view.shown[id].get("alive", false) and view.shown[id].hp == 1)
+	if ready and (view.battle.side == who or not last): return "bang"
+	return "last" if last else ""
+
+## A hit fades from red, a ready tantrum breathes towards white and the last life towards the dark. Slowly and in steps, never a flicker.
+static func light_tone(base: Color, news: String, now: float, since := 0.0) -> Color:
+	if news == "": return base
+	if news == "hit": return Color(1, 0, 0).lerp(base, snappedf(smoothstep(0.35, 1.0, (now - since) / FLASH), 0.125))
+	var breath := snappedf(0.5 - 0.5 * cos(now / BREATH * TAU), 0.125)
+	return base.lerp(Color.WHITE, breath * 0.75) if news == "bang" else base.lerp(Color.BLACK, breath * 0.85)
 
 ## Device identity, never the manually selected glyph layout.
 static func sony_rgb(title: String, info: Dictionary) -> bool:
@@ -344,9 +375,13 @@ func sync_lights(delta: float) -> void:
 	var preferred := current_source() if on else last_light_pad
 	var desired := {}
 	var targets := desired_lights(sources(), preferred)
+	var now := float(Time.get_ticks_msec())
 	for source in targets:
 		var output := light_output(source)
-		if output != "": desired[output] = targets[source]
+		if output == "": continue
+		var news := light_news(lit[source], now)
+		if news != "": light_tick = 0.06
+		desired[output] = light_tone(targets[source], news, now, struck.get(lit[source], 0))
 	apply_lights(desired)
 
 ## How the gamepad shakes in the hand: weak and strong motor of 1, for so many seconds.
