@@ -15,7 +15,7 @@ var settle := 0
 var game := 0                 # index to Defs.GAMES
 var card := 0                 # index to Defs.CARDS, the game that was picked
 var first := 0                # who starts; the next match begins with somebody else
-var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "outlined": 0, "drivers": [-1, 1, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "feats": [], "crewed": [], "crowned": false, "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
+var settings := {"output": 0, "music": 0.7, "sound": 0.9, "tempo": 0.85, "voice": true, "comics": true, "updates": true, "played": 0, "taught": [false, false, false], "outlined": 0, "drivers": [-1, 0, -2, -2], "flags": [0, 1, 2, 3], "tones": [0, 1, 2, 3], "found": [], "feats": [], "crewed": [], "crowned": false, "drilled": [], "picture": {}, "language": "", "pad": 0, "buzz": 2, "twice": false, "swift": 1.0, "dead": 0.25, "flipped": false, "large": false, "calm": false, "clock": 2, "giant_unlocked": false, "team_lights": true}
 var giant_cheat := false       # session-only, never written to disk
 var cheat_source := ""
 var scampi_cheat := false
@@ -112,7 +112,7 @@ func load_settings() -> void:
 	# A tempo of zero would stop the whole game, a volume of ten would hurt.
 	settings.tempo = clampf(settings.tempo, 0.5, 1.4)
 	for key in ["music", "sound"]: settings[key] = clampf(settings[key], 0.0, 1.0)
-	settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 2) if d is float or d is int else -2)
+	settings.drivers = settings.drivers.map(func(d): return clampi(int(d), -2, 3) if d is float or d is int else -2)
 	while settings.drivers.size() < 4: settings.drivers.append(-2)
 	for key in ["flags", "tones"]:
 		settings[key] = settings[key].map(func(f): return int(f) if f is float or f is int else -1)
@@ -203,6 +203,7 @@ func swap_scene(make: Callable, floor := "") -> void:
 	swapping = true
 	cheat_index = [0, 0]
 	pad.reset_focus()
+	Pad.hush()
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dive: Dive = null
 	if floor != "":
@@ -389,7 +390,7 @@ func show_crew(fixed := false) -> void:
 		if not fixed: crew.crews = crew.crews.map(earned_crew.bind(link != null))
 		crew.drivers = settings.drivers.duplicate()
 		# Alone against one is a duel; the third seat invites somebody.
-		if mode == "last" and crew.drivers[2] < -1 and crew.crews.is_empty(): crew.drivers[2] = 1
+		if mode == "last" and crew.drivers[2] < -1 and crew.crews.is_empty(): crew.drivers[2] = maxi(0, crew.drivers[1])
 		crew.biome = biome
 		crew.flags = settings.flags.duplicate()
 		crew.tones = settings.tones.duplicate()
@@ -699,7 +700,7 @@ func seat_friends(drivers: Array, most: int) -> Array:
 		var friend: bool = who > 0 and who <= ids.size()
 		owners.append(ids[who - 1] if friend else 0)
 		if who == 0 or friend: drivers[who] = -1
-		elif drivers[who] == -1: drivers[who] = 1 if who < 2 else -2      # nobody shares a computer here
+		elif drivers[who] == -1: drivers[who] = 0 if who < 2 else -2      # nobody shares a computer here
 	return owners
 
 func reseat() -> void:
@@ -837,6 +838,7 @@ func share_board(battle: Battle, message: Dictionary, past: Array[Battle] = []) 
 		Ui.wear(worn[0], worn[1])
 		var view := open_board(battle, message.drivers, message.scenery, message.owners, message.get("kept", {}))
 		view.history = past
+		view.recall(message.get("said"))
 		view.limit = message.clock
 		if link != null and link.hosting:
 			for team in message.get("missing", {}): view.missing[team] = 0
@@ -900,6 +902,7 @@ func friend_back(who: int) -> void:
 		if link == null: return
 	var message := {"t": "state", "card": card, "scenery": scenery, "flags": worn[0], "tones": worn[1], "clock": Link.CLOCKS[settings.clock]}
 	if battle_view != null:
+		message.said = battle_view.told()
 		for team in mini(homes.size(), battle_view.owners.size()):
 			if homes[team] != who or battle_view.owners[team] == who: continue
 			battle_view.owners[team] = who
@@ -1108,6 +1111,7 @@ func close_mission(battle: Battle) -> void:
 func show_pause(menu := false) -> void:
 	if overlay != null or swapping: return
 	pad.reset_focus()
+	Pad.hush()
 	if battle_view != null:
 		battle_view.paused = true
 		battle_view.hud.visible = false

@@ -14,6 +14,8 @@ var boards: Array = []              # [sign, team, its height, own beat]
 var say: Callable
 var quiet := 14.0                   # nobody shouts before this passes
 var many := 0
+var free := func() -> bool: return quiet <= 0.0     # may anybody shout; over the network the match decides
+var chance := func(_about: String) -> float: return randf()
 
 func setup(terrain: BoardTerrain, battle: Battle, speak: Callable) -> void:
 	say = speak
@@ -109,10 +111,13 @@ func feel(team: int, what: float, seconds: float) -> void:
 ## What just happened to `loser`; everybody else likes it.
 func rouse(loser: int, teams: int, much: float) -> void:
 	for team in teams: feel(team, -much if team == loser else much, 0.9 + 1.3 * much)
-	if quiet > 0.0 or boards.is_empty() or much < 0.7 or not visible: return
+	if much < 0.7 or not free.call() or boards.is_empty() or not visible: return
+	# The mood first: whoever came back in the middle has other people on the benches.
+	var joy: bool = chance.call("mood") * teams >= 1.0
+	var fitting := boards.filter(func(b): return (b[1] != loser) == joy)
+	if fitting.is_empty(): return
 	quiet = randf_range(22.0, 40.0)
-	var one: Array = boards.pick_random()
-	say.call(one[0], one[1] != loser)
+	say.call(fitting[mini(int(chance.call("fan") * fitting.size()), fitting.size() - 1)][0], joy)
 
 func watch(event: Dictionary, battle: Battle) -> void:
 	var teams := battle.teams

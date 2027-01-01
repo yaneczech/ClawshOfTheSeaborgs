@@ -11,7 +11,7 @@ const PART := 96.0
 const ROW := 104.0            # floors
 var mode := "match"
 var crews := []
-var drivers := [-1, -1]      # for each seat -2 nobody, -1 a person, 0 to 2 the computer
+var drivers := [-1, -1]      # for each seat -2 nobody, -1 a person, 0 to 3 the computer, see Brain
 var biome := "reef"
 var flags := [0, 1, 2, 3]    # the faction of each seat
 var tones := [0, 1, 2, 3]    # and its colour
@@ -145,8 +145,7 @@ func mix() -> void:
 ## The next one who could sit there; the third and the fourth seat may stay empty.
 func seat(who: int, way := 1) -> void:
 	if me > 0 or player_step >= 0 or fixed or (not owners.is_empty() and not may(who)): return
-	var lowest := -1 if who < 2 else -2
-	drivers[who] = posmod(drivers[who] - lowest + way, 3 - lowest) + lowest
+	drivers[who] = Brain.turn(drivers[who], way, -1 if who < 2 else -2)
 	if drivers[who] != -1:
 		inputs.erase(who)
 		by_hand.erase(who)

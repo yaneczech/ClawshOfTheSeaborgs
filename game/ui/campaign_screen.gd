@@ -43,7 +43,7 @@ func _ready() -> void:
 		sure = true
 		anew.caption = Story.UI.sure)
 	foe.font_size = 28
-	foe.stepped.connect(func(way: int): campaign.level = posmod(campaign.level + way, 3); campaign.save())
+	foe.stepped.connect(func(way: int): campaign.level = Brain.turn(campaign.level, way); campaign.save())
 	for chip in [start, leave, anew, afresh, foe]: add_child(chip)
 	var open := campaign.open()
 	here = running if running != "" else open[0] if not open.is_empty() else (campaign.done[-1] if not campaign.done.is_empty() else "gate")
@@ -198,7 +198,8 @@ func draw_brief() -> void:
 		about = Words.by(Story.UI.hint) if not campaign.stock().is_empty() else (Words.by(Story.UI.hint_kind) if campaign.roster.size() > 1 else "") + Story.UI.bare
 		if campaign.ended != "": about = Story.UI.over
 		elif running not in ["", here] and ready_to_go(): about = Story.UI.replaces % Story.MISSIONS[running][0]
-		elif int(campaign.fails.get(here, 0)) > 1 and here != running and ready_to_go(): about = Story.UI.mercy
+		elif campaign.level == 3 and (foe.is_hovered() or Pad.chosen == foe): about = Story.UI.mercy_kids
+		elif int(campaign.fails.get(here, 0)) > 1 and here != running and ready_to_go(): about = Story.UI.mercy_kids if campaign.level == 3 else Story.UI.mercy
 	Ui.text(self, Vector2(from.x, strip + 38), about, Chip.fit(about, 26, wide - 24, "body"), Ui.PAPER if line != "" else Ui.MUTED)
 
 ## The name of a part of the page with a line to its end; both sides have their own colour.
@@ -271,7 +272,9 @@ func draw_crew(from: Vector2, y: float, wide: float, needed: int) -> float:
 		Ui.text(self, at + Vector2(FACE + 16, 64), attack[0], 26, Color(Ui.GOLD, fade), "bold")
 		# Only two of them: there is room to say what the attack does, beside the modules.
 		var past := slots.size() * (PART + 16)
-		if column - past > 260: Ui.block(self, at + Vector2(past, FACE + 18), attack[1], column - past - 28, 24, Color(Ui.MUTED, fade))
+		if column - past > 260:
+			var fits := settle(attack[1], column - past - 28, TALL - 22)
+			Ui.block(self, at + Vector2(past, fits.x), attack[1], column - past - 28, int(fits.y), Color(Ui.MUTED, fade))
 		if turns: spots.append([face, campaign.turn_kind.bind(index, 1), about_kind(index), func(way: int): campaign.turn_kind(index, way), [index, "kind"]])
 		for i in slots.size():
 			var kind: String = one[slots[i]]
@@ -282,6 +285,15 @@ func draw_crew(from: Vector2, y: float, wide: float, needed: int) -> float:
 			Ui.text(self, part.position + Vector2(-6, PART + 28), label, Chip.fit(label, 24, PART + 12, "head"), Color(Ui.PAPER if kind != "" else Ui.QUIET, fade), "head", HORIZONTAL_ALIGNMENT_CENTER, PART + 12)
 			spots.append([part, swap_part.bind(index, slots[i]), about_part(index, slots[i]), func(way: int): swap_part(index, slots[i], way), [index, slots[i]]])
 	return y + TALL
+
+## Where a description starts and how big it is, so that it stays on its card: first it moves up, then it shrinks.
+static func settle(value: String, wide: float, bottom: float) -> Vector2:
+	var start := FACE + 18.0
+	var letters := 24
+	while letters > 18 and start - letters + Ui.tall(value, wide, letters) > bottom:
+		if start > 96.0: start = maxf(96.0, start - 10.0)
+		else: letters -= 1
+	return Vector2(start, letters)
 
 func about_kind(index: int) -> String:
 	var other := campaign.partner(index)

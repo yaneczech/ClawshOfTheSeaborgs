@@ -67,10 +67,10 @@ func run() -> void:
 	for i in 4: await process_frame
 	expect(page.crews.size() == 4 and page.table()[0].size() == 2, "four places, two taken")
 	expect(page.spots.size() == 4 * 3 + 2 * (3 + 3 * 3) + Defs.BIOMES.size(), "an empty place offers nothing to turn (%d)" % page.spots.size())
-	for turn in 5:
+	for turn in 6:
 		await tap(page.seats[2].position + page.seats[2].size * 0.5)
-		expect(page.drivers[2] == [-1, 0, 1, 2, -2][turn], "the third seat: %s" % Words.DRIVERS[page.drivers[2] + 2])
-	for turn in 4: await tap(page.seats[0].position + page.seats[0].size * 0.5)
+		expect(page.drivers[2] == [-1, 3, 0, 1, 2, -2][turn], "the third seat: %s" % Words.DRIVERS[page.drivers[2] + 2])
+	for turn in 5: await tap(page.seats[0].position + page.seats[0].size * 0.5)
 	expect(page.drivers[0] == -1, "the first seat never stays empty")
 	var spare: String = page.crews[0][0].spares[1]
 	await tap(page.spots[3 + 3 + 2 * 3 + 1][0].get_center())

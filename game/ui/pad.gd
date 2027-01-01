@@ -65,6 +65,10 @@ var light_tick := 0.0
 var last_light_pad := ""
 var applied_lights := {}      # physical output -> last colour actually sent
 const NEUTRAL_LIGHT := Color("2060ff")
+var lit := {}                 # source -> the team whose colour it wears
+static var struck := {}       # team -> when it was hit last, ms
+const FLASH := 450.0          # ms of red after a hit
+const BREATH := 2000.0        # ms of one slow pulse
 
 static func joy_source(device: int) -> String: return "joy:%d" % device
 static func steam_source(handle: int) -> String: return "steam:%d" % handle
@@ -191,6 +195,12 @@ func track_raw(source: String, key: String, held: bool) -> bool:
 	if raw_held[source].is_empty(): wait_neutral.erase(source)
 	return false
 
+## Nothing shakes any more and nothing that was still to come will.
+static func hush() -> void:
+	vibration_epoch += 1
+	for device in Input.get_connected_joypads(): Input.stop_joy_vibration(device)
+	for handle in steam.motors.keys(): steam.rumble_on(handle, 0.0, 0.0, 0.0)
+
 func stop_hand() -> void:
 	if hand == STEAM_HAND: steam.rumble(0.0, 0.0, 0.0)
 	else: Input.stop_joy_vibration(hand)
@@ -267,8 +277,7 @@ func desired_lights(available: Array, preferred: String) -> Dictionary:
 	var claimed := false
 	var view: BattleView = app.battle_view
 	if is_instance_valid(view) and view.battle != null and not view.over:
-		players = range(view.battle.teams).filter(func(who):
-			return who < view.brains.size() and view.brains[who] == -1 and (view.link == null or (who < view.owners.size() and view.owners[who] == view.link.me)))
+		players = range(view.battle.teams).filter(view.local)
 		colors = Ui.SIDES
 		assigned = seat_inputs if hotseat(view) else {}
 		if players.size() == 1: shared = players[0]
@@ -283,15 +292,44 @@ func desired_lights(available: Array, preferred: String) -> Dictionary:
 		assigned = crew.inputs
 		if crew.player_step in players: shared = crew.player_step
 		elif players.size() == 1: shared = players[0]
-	var result := {}
+	lit = {}
 	for who in players:
 		var source: String = assigned.get(who, "")
-		if source in available and source != "" and source != KEYBOARD: result[source] = colors[who]
+		if source in available and source != "" and source != KEYBOARD: lit[source] = who
 	if shared >= 0 and assigned.get(shared, "") == "" and preferred != KEYBOARD:
 		var free := available.filter(func(source): return source != "" and source != KEYBOARD and source not in assigned.values())
-		if preferred in free: result[preferred] = colors[shared]
-		elif not claimed and free.size() == 1: result[free[0]] = colors[shared]
+		if preferred in free: lit[preferred] = shared
+		elif not claimed and free.size() == 1: lit[free[0]] = shared
+	var result := {}
+	for source in lit: result[source] = colors[lit[source]]
 	return result
+
+## Something has hit this crew; whoever holds their gamepad sees it too.
+static func strike(team: int) -> void:
+	struck[team] = Time.get_ticks_msec()
+	if is_instance_valid(active): active.light_tick = 0.0
+
+## What the light has to say about a crew just now: "hit", "bang" ready, "last" life of somebody, or nothing.
+func light_news(who: int, now: float) -> String:
+	var view: BattleView = app.battle_view
+	if not is_instance_valid(view) or view.over or app.overlay != null or Stage.calm: return ""
+	if struck.has(who) and now - struck[who] < FLASH: return "hit"
+	# By the picture, not by the rules, which are ahead of it.
+	var ready: bool = view.battle.fury_full > 0 and who < view.hud.rage.size() and view.hud.rage[who] >= view.battle.fury_full
+	var crew := view.shown.keys().filter(func(id):
+		var unit := view.battle.by_id(id)
+		return unit != null and unit.team == who and not unit.is_charger() and view.shown[id].get("alive", false))
+	if crew.is_empty(): return ""
+	var last := crew.any(func(id): return view.shown[id].hp == 1)
+	if ready and (view.battle.side == who or not last): return "bang"
+	return "last" if last else ""
+
+## A hit fades from red, a ready tantrum breathes towards white and the last life towards the dark. Slowly and in steps, never a flicker.
+static func light_tone(base: Color, news: String, now: float, since := 0.0) -> Color:
+	if news == "": return base
+	if news == "hit": return Color(1, 0, 0).lerp(base, snappedf(smoothstep(0.35, 1.0, (now - since) / FLASH), 0.125))
+	var breath := snappedf(0.5 - 0.5 * cos(now / BREATH * TAU), 0.125)
+	return base.lerp(Color.WHITE, breath * 0.75) if news == "bang" else base.lerp(Color.BLACK, breath * 0.85)
 
 ## Device identity, never the manually selected glyph layout.
 static func sony_rgb(title: String, info: Dictionary) -> bool:
@@ -344,13 +382,18 @@ func sync_lights(delta: float) -> void:
 	var preferred := current_source() if on else last_light_pad
 	var desired := {}
 	var targets := desired_lights(sources(), preferred)
+	var now := float(Time.get_ticks_msec())
 	for source in targets:
 		var output := light_output(source)
-		if output != "": desired[output] = targets[source]
+		if output == "": continue
+		var news := light_news(lit[source], now)
+		if news != "": light_tick = 0.06
+		desired[output] = light_tone(targets[source], news, now, struck.get(lit[source], 0))
 	apply_lights(desired)
 
 ## How the gamepad shakes in the hand: weak and strong motor of 1, for so many seconds.
-const FEEL := {"select": [0.18, 0.0, 0.05], "hit": [0.35, 0.25, 0.12], "snap": [0.45, 0.0, 0.06], "tear": [0.6, 0.9, 0.16], "bump": [0.2, 0.8, 0.26], "bang": [1.0, 1.0, 0.5]}
+const FEEL := {"select": [0.18, 0.0, 0.05], "hit": [0.35, 0.25, 0.12], "snap": [0.45, 0.0, 0.06], "tear": [0.6, 0.9, 0.16], "bump": [0.2, 0.8, 0.26], "bang": [1.0, 1.0, 0.5],
+	"ouch": [0.7, 0.8, 0.22], "push": [0.3, 0.55, 0.18], "quake": [0.7, 1.0, 0.45]}      # what others do to my crew
 
 static func vibration_source() -> String:
 	if is_instance_valid(active):
@@ -361,6 +404,27 @@ static func vibration_source() -> String:
 			var source: String = assigned if assigned != "" else active.turn_input
 			return "" if source == KEYBOARD else source
 	return (steam_source(steam.active_handle) if hand == STEAM_HAND else joy_source(hand)) if on else ""
+
+## The gamepads of those whose crew something has happened to, whoever is on turn.
+static func sources_of(teams: Array) -> Array:
+	if not is_instance_valid(active): return []
+	active.sync_turn()
+	var view: BattleView = active.app.battle_view
+	if not is_instance_valid(view): return []
+	teams = teams.filter(func(who): return view.local(who))
+	if teams.is_empty(): return []
+	var result := []
+	if not active.hotseat(view): result = [vibration_source()]
+	else:
+		for who in teams:
+			var source: String = active.seat_inputs.get(who, "")
+			# One gamepad goes round the table. It tells what the sea and the computers do, and what happens to whoever holds it;
+			# a blow of the one on turn they have felt already as their own.
+			if source == "" and (view.brained() or view.by_sea or who == view.battle.side):
+				source = active.turn_input if active.turn_input != "" else current_source()
+				if source in active.seat_inputs.values(): source = ""
+			if source not in result: result.append(source)
+	return result.filter(func(source): return source not in ["", KEYBOARD])
 
 ## False when the gamepad itself says that it has nothing to shake with, or a program in between hides it.
 static func test_vibration() -> bool:

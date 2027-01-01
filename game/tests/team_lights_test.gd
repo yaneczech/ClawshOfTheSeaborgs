@@ -75,8 +75,45 @@ func run() -> void:
 	pad.seat_inputs = {0: Pad.KEYBOARD, 1: "steam:101"}
 	expect(pad.desired_lights(available, "joy:7") == {"steam:101": Ui.FACTIONS[0]}, "a keyboard assignment leaves the other player's controller alone")
 
+	battle.brains = []; battle.drill = 3
+	expect(pad.desired_lights(available, "joy:7") == {"joy:7": Ui.FACTIONS[3]} and battle.local(0) and not battle.local(1), "a drill has one player, the targets belong to nobody here")
+	battle.drill = -1
 	battle.brains = [-1, 1]
 	expect(pad.desired_lights(available, "joy:7") == {"joy:7": Ui.FACTIONS[3]}, "solo player keeps their team colour during the AI's turn")
+	# The light also tells what is going on.
+	battle.hud = BattleHud.new()
+	battle.hud.rage = [0, 0]
+	battle.battle.fury_full = 7
+	var weak: Borg = battle.battle.team(0).filter(func(u): return not u.is_charger())[0]
+	battle.shown = {weak.id: {"hp": 3, "alive": true}}
+	Pad.struck = {}
+	expect(pad.lit == {"joy:7": 0} and pad.light_news(0, 1000.0) == "", "nothing to tell, just the colour of the team")
+	battle.shown[weak.id].hp = 1
+	expect(pad.light_news(0, 1000.0) == "last" and pad.light_news(1, 1000.0) == "", "the last life dims only the light of its crew")
+	battle.hud.rage[0] = 7
+	battle.shown[weak.id].alive = false
+	expect(pad.light_news(0, 1000.0) == "", "a crew that is out has nothing to be angry with")
+	battle.shown[weak.id].alive = true
+	battle.battle.side = 1
+	expect(pad.light_news(0, 1000.0) == "last", "in the turn of the others the danger comes first")
+	battle.battle.side = 0
+	expect(pad.light_news(0, 1000.0) == "bang", "in one's own the tantrum does")
+	Pad.struck = {0: 900}
+	expect(pad.light_news(0, 1000.0) == "hit" and pad.light_news(0, 1400.0) == "bang", "a hit is seen before anything else, and only for a moment")
+	Stage.calm = true
+	expect(pad.light_news(0, 1000.0) == "", "a calm picture means a calm light")
+	Stage.calm = false
+	desk.overlay = Control.new()
+	expect(pad.light_news(0, 1000.0) == "", "and so does a pause")
+	desk.overlay.free(); desk.overlay = null
+	var tone: Color = Ui.FACTIONS[3]
+	expect(Pad.light_tone(tone, "hit", 900.0, 900.0) == Color.RED and Pad.light_tone(tone, "hit", 1350.0, 900.0).is_equal_approx(tone), "red fades back into the colour of the team")
+	expect(Pad.light_tone(tone, "bang", Pad.BREATH * 0.5).get_luminance() > tone.get_luminance() and Pad.light_tone(tone, "last", Pad.BREATH * 0.5).get_luminance() < tone.get_luminance() * 0.3, "the tantrum brightens it, the last life dims it")
+	var shades := {}
+	for ms in int(Pad.BREATH): shades[Pad.light_tone(tone, "last", ms)] = true
+	expect(shades.size() == 9, "one breath is a few steps, not a flood of orders")
+	battle.hud.stand_in.free(); battle.hud.free(); battle.hud = null
+	Pad.struck = {}
 	var link := Link.new()
 	link.me = 1
 	battle.link = link
